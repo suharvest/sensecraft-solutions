@@ -8,8 +8,8 @@ type: nrf52_usb
 
 detection:
   method: usb_serial
-  usb_vendor_id: "0x2886"
-  usb_product_id: "0x0057"
+  usb_vendor_id: "0x1915"
+  usb_product_id: "0x520f"
 
 firmware:
   protocol: adafruit_dfu
