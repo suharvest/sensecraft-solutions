@@ -13,6 +13,7 @@ ha_integration:
     - "*.json"
     - "*.yaml"
     - "*.yml"
+    - "LICENSE"
   restart: true
   config_flow_data:
     - name: url

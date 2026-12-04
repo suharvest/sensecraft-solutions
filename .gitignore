@@ -9,6 +9,7 @@ uv.lock
 *.zip
 bundled_hashes.json
 manifest.json
+!solutions/*/assets/custom_components/**/manifest.json
 
 # Local scratch: deleted solutions parked before removal, and
 # playwright-cli run logs. Neither is repository content.
