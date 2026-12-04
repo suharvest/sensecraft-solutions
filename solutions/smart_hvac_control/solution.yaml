@@ -282,4 +282,4 @@ deployment:
     autostart:
       enabled: true
       mode: fullscreen
-      url: http://localhost:8280
+      url: https://localhost:8280

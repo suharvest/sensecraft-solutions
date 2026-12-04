@@ -53,10 +53,13 @@ docker:
     remove_orphans: true
     build: false
 
+  # Port 8280 serves HTTPS with a self-signed certificate; omitting `port`
+  # directs the deployer to poll Docker's native HEALTHCHECK on container
+  # `missionpack_knn` (certificate-pinned HTTPS /readyz) instead of probing HTTP.
   services:
-    - name: app
-      port: 8280
-      health_check_endpoint: /api/v1/health
+    - name: missionpack_knn
+      health_check_endpoint: /readyz
+      health_check_timeout: 90
       required: true
 
 # SSH defaults applied to the derived remote view.
@@ -359,7 +362,7 @@ pre_checks:
 
 post_deployment:
   open_browser: true
-  url: "http://localhost:8280"
+  url: "https://localhost:8280"
 
 # Remote-specific overrides — applied when deriving the docker_remote view.
 remote_overrides:
@@ -378,4 +381,4 @@ remote_overrides:
       description: At least 1GB for HVAC control Docker image
   post_deployment:
     open_browser: true
-    url: "http://{{host}}:8280"
+    url: "https://{{host}}:8280"

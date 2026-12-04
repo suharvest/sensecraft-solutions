@@ -5,7 +5,7 @@
 set -e
 
 KIOSK_USER="${1:-user}"
-APP_URL="${2:-http://localhost:8280}"
+APP_URL="${2:-https://localhost:8280}"
 
 echo ">>> Configuring Kiosk mode for user: ${KIOSK_USER}..."
 

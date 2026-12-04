@@ -64,12 +64,18 @@ Deploy over SSH to a reComputer R1100 or another Linux device on the plant netwo
 | SSH connection failed | Check the device IP, username, credentials and that sshd is running |
 | Remote device has no Docker | Install Docker Engine on the device first |
 | Deployment timeout | Check that the device can reach the image registry |
-| Web page not loading | Open port 8280 through the device firewall |
+| Web page not loading | Open port 8280 through the device firewall; use `https://<device-ip>:8280` and accept the self-signed certificate prompt (for LAN/Tailscale IP access without SAN mismatch, set `MISSIONPACK_TLS_IP_ADDRESSES` / `MISSIONPACK_TLS_HOSTNAMES` in `docker-compose.yml` and restart) |
+| `/app/log/app.log` PermissionError on startup | Set ownership of `./configs`, `./uploads`, `./models`, `./log` on the host to the container's `missionpack` UID/GID (e.g. `sudo chown -R "$(docker run --rm --entrypoint id sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.7.0 -u):$(docker run --rm --entrypoint id sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.7.0 -g)" ./configs ./uploads ./models ./log`) |
 | `/dev/ttyUSB0` missing in the container | Redeploy with the serial-device profile |
 
 ## Step 2: Open the Control Dashboard {#dashboard type=web_dashboard required=true config=devices/dashboard.yaml}
 
-Open the console, create the first administrator, and check that the sources from Step 1 are online.
+Open `https://<host>:8280` (for LAN or Tailscale access, add the device's IP/hostname to `MISSIONPACK_TLS_IP_ADDRESSES` / `MISSIONPACK_TLS_HOSTNAMES` in `docker-compose.yml` so the generated TLS certificate matches the address, then verify and trust the certificate before signing in), create the first administrator, and check that the sources from Step 1 are online.
+
+> **Remote First-Run Setup (LAN / Tailscale):** Creating the first administrator from a non-loopback address requires a one-time commissioning link. Run on the deployment host (replace `192.168.1.100` with your device IP) and open the printed URL within 10 minutes:
+> ```bash
+> docker exec missionpack_knn python -m app_server.cli.commissioning --url "https://192.168.1.100:8280/console/" --ttl 600
+> ```
 
 ### Prerequisites
 

@@ -10,7 +10,7 @@ user_inputs:
     name_i18n:
       zh: 主机 IP
 web_dashboard:
-  url: "http://{{host}}:8280"
+  url: "https://{{host}}:8280"
   title: HVAC Control Dashboard
   description: Monitor and control HVAC systems in real time
   title_i18n:

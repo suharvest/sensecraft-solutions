@@ -64,12 +64,18 @@
 | SSH 连接失败 | 检查设备 IP、用户名、凭据，以及 sshd 是否在运行 |
 | 远程设备无 Docker | 先在设备上安装 Docker Engine |
 | 部署超时 | 检查设备能否访问镜像仓库 |
-| 网页打不开 | 在设备防火墙上放行 8280 端口 |
+| 网页打不开 | 在设备防火墙上放行 8280 端口；使用 `https://<设备IP>:8280` 访问（局域网/Tailscale 访问如需匹配证书 SAN，请在 `docker-compose.yml` 中配置 `MISSIONPACK_TLS_IP_ADDRESSES` / `MISSIONPACK_TLS_HOSTNAMES` 后重启容器） |
+| 容器启动报 `/app/log/app.log` PermissionError | 将宿主机 `./configs`、`./uploads`、`./models`、`./log` 属主设为容器内 `missionpack` 用户的 UID/GID（例如 `sudo chown -R "$(docker run --rm --entrypoint id sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.7.0 -u):$(docker run --rm --entrypoint id sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.7.0 -g)" ./configs ./uploads ./models ./log`） |
 | 容器内看不到 `/dev/ttyUSB0` | 改用串口设备部署配置重新部署 |
 
 ## 步骤 2: 打开控制面板 {#dashboard type=web_dashboard required=true config=devices/dashboard.yaml}
 
-打开控制台，创建首个管理员账号，确认步骤 1 配置的数据源在线。
+使用 `https://<主机IP>:8280` 打开控制台（局域网或 Tailscale 访问前，建议在 `docker-compose.yml` 中将设备 IP/主机名加入 `MISSIONPACK_TLS_IP_ADDRESSES` / `MISSIONPACK_TLS_HOSTNAMES` 以匹配证书 SAN，核对并信任证书后再输入凭据），创建首个管理员账号，并确认步骤 1 配置的数据源在线。
+
+> **局域网 / Tailscale 远程首次初始化：** 从非本机回环地址（非 `localhost`/`127.0.0.1`）访问首次设置页面时，需要一次性初始化链接。请在部署主机上执行以下命令（将 `192.168.1.100` 替换为实际设备 IP）并在 10 分钟内打开输出的 URL：
+> ```bash
+> docker exec missionpack_knn python -m app_server.cli.commissioning --url "https://192.168.1.100:8280/console/" --ttl 600
+> ```
 
 ### 前置条件
 
