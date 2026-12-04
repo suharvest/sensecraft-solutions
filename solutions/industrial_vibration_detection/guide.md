@@ -198,7 +198,7 @@ Vibration anomaly detection relies on rigid contact and mechanical vibration tra
 ### Wiring
 
 1. **Avoid Damping Materials**: Do not use soft foam or sponge tape (damping significantly degrades high-frequency impact features);
-2. **Recommended Adhesive**: Use **3M VHB 4910 (0.5mm acrylic tape)** or a high-strength magnetic base;
+2. **Recommended Adhesive**: Use **3M VHB 4910 (1.0mm acrylic tape)** or a high-strength magnetic base;
 3. **Measurement Point**: Select a flat metal bearing housing, motor frame, or pump casing along the radial load path, cleaned of grease and debris;
 4. **Orientation**: Press the device firmly against the flat metal surface. Connect the magnetic data cable to prepare for baseline calibration.
 
