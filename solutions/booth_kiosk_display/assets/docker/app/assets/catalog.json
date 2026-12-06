@@ -1,0 +1,3104 @@
+[
+  {
+    "slug": "acoustic-audio-ai",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/acoustic-audio-ai",
+    "en": {
+      "title": "Acoustic & Audio AI",
+      "tagline": "Hear clearly, then turn speech into text, voice and dialogue locally",
+      "desc": "Standard mics struggle with room echo and ongoing cloud per-minute fees. Seeed noise-canceling mic arrays and local edge boxes handle far-field pickup, offline transcription, and voice dialogue on-site—no internet or cloud audio uploads needed.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/banner-hero-voice-scene-a5a00d19.webp",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/archi_new-unified.png",
+      "where_cards": [
+        {
+          "label": "Capture & transcription",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/cover-41074c7f.jpg"
+        },
+        {
+          "label": "Conversational voice AI",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/conversational-voice-ai-card-3ced4af8.png"
+        },
+        {
+          "label": "Meetings and training",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/scene-meeting.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reSpeaker Lite dual-mic (desk, near-field)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-107990273-respeaker-lite-45font.jpg"
+        },
+        {
+          "name": "reRouter CM4 (local VAD · ASR)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/110110110_preview-16.png"
+        },
+        {
+          "name": "reSpeaker XVF3800 4-mic array (on-board AEC, room coverage)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-respeaker-xvf3800-4-mic-array.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "音频与声音智能",
+      "tagline": "听清声音，在本地转成文字、语音和对话",
+      "desc": "普通麦克风在嘈杂现场容易混响啸叫，全传云端又按时长持续收费。Seeed 降噪麦克风阵列搭配本地边缘盒子，在现场完成远场拾音、离线转写和语音对话，录音不出本地、断网也能用。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/banner-hero-voice-scene-a5a00d19.webp",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/archi_new-unified.png",
+      "where_cards": [
+        {
+          "label": "语音采集与转录",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/cover-41074c7f.jpg"
+        },
+        {
+          "label": "对话式语音 AI",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/conversational-voice-ai-card-3ced4af8.png"
+        },
+        {
+          "label": "会议与培训",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/scene-meeting.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reSpeaker Lite 双麦（桌面近场）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-107990273-respeaker-lite-45font.jpg"
+        },
+        {
+          "name": "reRouter CM4（本地 VAD · ASR）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/110110110_preview-16.png"
+        },
+        {
+          "name": "reSpeaker XVF3800 四麦阵列（板上 AEC，覆盖房间）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-respeaker-xvf3800-4-mic-array.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "agri-env-monitor",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/agri-env-monitor",
+    "en": {
+      "title": "Agri Env Monitor",
+      "tagline": "Agri Env Monitor",
+      "desc": "Field sensor readings become a dashboard you can watch and get alerts from.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Agricultural Environment Monitoring",
+      "tagline": "Agri Env Monitor",
+      "desc": "把 SenseCAP 土壤与空气传感器接到 Home Assistant 看板上——可以走 SenseCAP 云，也可以用自建的 LoRaWAN 网络服务器，全程不联外网。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "ai-lab",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/ai-lab",
+    "en": {
+      "title": "Ai Lab",
+      "tagline": "Ai Lab",
+      "desc": "Three kinds of AI model to try on one Rockchip box.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "AI Lab — Edge AI Model Hub on Rockchip",
+      "tagline": "Ai Lab",
+      "desc": "在 reComputer RK3576/RK3588 上一站式试用主流 AI 模型——目标检测、对话、图片理解，全部本地运行。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "building-energy-management",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/building-energy-management",
+    "en": {
+      "title": "Building Energy Management",
+      "tagline": "Save energy on existing buildings without rewiring",
+      "desc": "Keep existing HVAC, lighting, and meters: an industrial gateway connects directly to current panels and wireless room sensors to cut waste automatically while keeping energy data on-site.",
+      "hero_url": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-management/%E5%88%87%E5%9B%BE-156-scaled-f867d1f8.png",
+      "features": [
+        "Reuse Existing Equipment",
+        "Room-Level Wireless Sensing",
+        "Runs Locally Off-Cloud"
+      ],
+      "where": [
+        "Legacy System Integration",
+        "Cross-Floor Wireless Mesh",
+        "Edge AI Load Inference"
+      ],
+      "hardware": [
+        "reComputer R1000 / R1100",
+        "SenseCAP LoRaWAN Sensors",
+        "reCamera 2002"
+      ],
+      "arch_img": "/_kiosk/assets/arch/hvac-en.png",
+      "hero_img": "/_kiosk/assets/heroes/hvac.png",
+      "where_cards": [
+        {
+          "label": "Legacy System Integration",
+          "img": "/_kiosk/assets/scenes/hvac-s1.png"
+        },
+        {
+          "label": "Cross-Floor Wireless Mesh",
+          "img": "/_kiosk/assets/scenes/hvac-s2.png"
+        },
+        {
+          "label": "Edge AI Load Inference",
+          "img": "/_kiosk/assets/scenes/hvac-s3.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer R1225",
+          "img": "/_kiosk/assets/hw/recomputer-r1225-lorawan-gat.jpg"
+        },
+        {
+          "name": "SenseCAP S2100",
+          "img": "/_kiosk/assets/hw/sensecap-s2100-data-logger-r.jpg"
+        },
+        {
+          "name": "SenseCAP S2101",
+          "img": "/_kiosk/assets/hw/sensecap-s2101-lorawan-t-h-s.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "楼宇能耗监测与管理",
+      "tagline": "有人自动调、人走自动关，老楼省电不动装修",
+      "desc": "老旧空调、照明与电表不用拆换：网关直接对接现场原有控制箱与传感器，在楼内自动按房间在场人数调温关灯，能耗数据不出楼。",
+      "hero_url": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-management/%E5%88%87%E5%9B%BE-156-scaled-f867d1f8.png",
+      "features": [
+        "老设备直接利旧",
+        "房间级无线感知",
+        "楼内独立运行"
+      ],
+      "where": [
+        "既有系统协议利旧",
+        "跨楼层无线传感网",
+        "边缘 AI 负荷推断"
+      ],
+      "hardware": [
+        "reComputer R1000 / R1100",
+        "SenseCAP LoRaWAN 传感器",
+        "reCamera 2002"
+      ],
+      "arch_img": "/_kiosk/assets/arch/hvac-zh.png",
+      "hero_img": "/_kiosk/assets/heroes/hvac.png",
+      "where_cards": [
+        {
+          "label": "既有系统协议利旧",
+          "img": "/_kiosk/assets/scenes/hvac-s1.png"
+        },
+        {
+          "label": "跨楼层无线传感网",
+          "img": "/_kiosk/assets/scenes/hvac-s2.png"
+        },
+        {
+          "label": "边缘 AI 负荷推断",
+          "img": "/_kiosk/assets/scenes/hvac-s3.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer R1225",
+          "img": "/_kiosk/assets/hw/recomputer-r1225-lorawan-gat.jpg"
+        },
+        {
+          "name": "SenseCAP S2100",
+          "img": "/_kiosk/assets/hw/sensecap-s2100-data-logger-r.jpg"
+        },
+        {
+          "name": "SenseCAP S2101",
+          "img": "/_kiosk/assets/hw/sensecap-s2101-lorawan-t-h-s.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "building-energy-retrofit",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/building-energy-retrofit",
+    "en": {
+      "title": "Building Energy Retrofit",
+      "tagline": "Wireless sensor submetering for power, HVAC and climate without rewiring",
+      "desc": "LoRaWAN sensors mount on the wall, one gateway connects existing Modbus and BACnet equipment, and the data goes to an open-source dashboard or your own platform.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/banner-hero-b5be522e.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "HVAC Energy Retrofit",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/scene-hvac-236ccea3.jpg"
+        },
+        {
+          "label": "Lighting System Retrofit",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/indicator-sensor-fecb2dbb.jpg"
+        },
+        {
+          "label": "Power System Retrofit",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/cabinet-r1000-v2-ad3d6e7b.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer R1225 LoRaWAN Gateway + Industrial Controller (EU868)",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/r1225-dfbd50b4.jpg"
+        },
+        {
+          "name": "SenseCAP S2100 Data Logger (RS485 → LoRaWAN, for legacy meters)",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/s2100-fdeafe4d.jpg"
+        },
+        {
+          "name": "SenseCAP S2101 LoRaWAN T&H Sensor",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/s2101-e1959c16.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "旧建筑节能改造",
+      "tagline": "免布线无线传感接入，看清老楼用电、空调与室内环境",
+      "desc": "LoRaWAN 传感器贴墙安装，一台网关接入 Modbus、BACnet 等既有设备，数据进入开源面板或你自己的平台。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/banner-hero-b5be522e.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "暖通空调节能改造",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/scene-hvac-236ccea3.jpg"
+        },
+        {
+          "label": "照明系统节能改造",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/indicator-sensor-fecb2dbb.jpg"
+        },
+        {
+          "label": "供电系统监控与改造",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/cabinet-r1000-v2-ad3d6e7b.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer R1225 LoRaWAN 网关 + 工业控制器(EU868)",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/r1225-dfbd50b4.jpg"
+        },
+        {
+          "name": "SenseCAP S2100 DTU 采集器(RS485 → LoRaWAN,接老表计)",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/s2100-fdeafe4d.jpg"
+        },
+        {
+          "name": "SenseCAP S2101 LoRaWAN 温湿度传感器",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/s2101-e1959c16.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "campus-safety-management",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/campus-safety-management",
+    "en": {
+      "title": "Campus Safety Management",
+      "tagline": "Locate people and spot hazards when it matters most",
+      "desc": "Staff wear compact positioning badges for discreet double-press SOS; existing IP cameras connect to a local host for automatic intrusion and fall alerts.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/campus-safety-management/main_banner-scaled-f91c617b.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Indoor-Outdoor Tracking",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/campus-safety-management/scene_2-2-46a32f00.png"
+        },
+        {
+          "label": "Double-Press SOS Reporting",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/campus-safety-management/scene_1-1-e7513b3b.png"
+        },
+        {
+          "label": "AI Anomaly Detection",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/campus-safety-management/scene_3-46cad06b.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP T1000-A Tracker",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993073-sensecap-card-tracker-t1000-a.jpg"
+        },
+        {
+          "name": "SenseCAP M2 LoRaWAN Gateway (frequency band by deployment country)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/d/a/data_eu.jpg"
+        },
+        {
+          "name": "SenseCAP BC03 BLE Beacon",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-bc03-bluetooth-beacon.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "园区安全管理",
+      "tagline": "关键时刻找得到人、看得见险情",
+      "desc": "员工随身佩戴定位工卡，遇险双击即可悄悄求助；原有监控不用换机，加一台本地主机就能自动识别入侵、跌倒等异常。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/campus-safety-management/main_banner-scaled-f91c617b.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "室内外一体定位",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/campus-safety-management/scene_2-2-46a32f00.png"
+        },
+        {
+          "label": "双击 SOS 上报",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/campus-safety-management/scene_1-1-e7513b3b.png"
+        },
+        {
+          "label": "AI 异常事件检测",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/campus-safety-management/scene_3-46cad06b.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP T1000-A Tracker",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993073-sensecap-card-tracker-t1000-a.jpg"
+        },
+        {
+          "name": "SenseCAP M2 LoRaWAN Gateway（频段按部署国家确认）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/d/a/data_eu.jpg"
+        },
+        {
+          "name": "SenseCAP BC03 BLE Beacon",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-bc03-bluetooth-beacon.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "conversational-voice-ai",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/conversational-voice-ai",
+    "en": {
+      "title": "On-Site Voice Control",
+      "tagline": "Far-field mic array noise reduction with on-device LLM equipment control",
+      "desc": "A voice entry point users can interrupt, added to existing equipment; recognition runs on a local host and works offline after setup.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/hero-onsite-voice-control-rebot-740fb8fa.webp",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Pickup & Barge-in",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/tab-pickup-card-eb6cbef2.webp"
+        },
+        {
+          "label": "On-Device Recognition",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/scene-desktop-reachy-714675fb.webp"
+        },
+        {
+          "label": "Voice-Driven Equipment",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/tab-control-card-rebot-9b74e957.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "XIAO ESP32-S3 Sense (Built-in Microphone)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/2/-/2-113991115-xiao-esp32-s3-sense_1.jpg"
+        },
+        {
+          "name": "ReSpeaker Lite (2-Mic Near-Field)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-107990273-respeaker-lite-45font.jpg"
+        },
+        {
+          "name": "reRouter CM4 102032",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-110110110.png"
+        }
+      ]
+    },
+    "zh": {
+      "title": "现场语音控制",
+      "tagline": "远场阵列降噪拾音，本地离线大模型驱动设备执行",
+      "desc": "给设备加一个可随时打断的语音入口；识别和理解在本地主机上完成，首次装好后可断网运行。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/hero-onsite-voice-control-rebot-740fb8fa.webp",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "远场拾音与打断",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/tab-pickup-card-eb6cbef2.webp"
+        },
+        {
+          "label": "本地识别与理解",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/scene-desktop-reachy-714675fb.webp"
+        },
+        {
+          "label": "指令驱动设备",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/tab-control-card-rebot-9b74e957.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "XIAO ESP32-S3 Sense (板载麦克风)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/2/-/2-113991115-xiao-esp32-s3-sense_1.jpg"
+        },
+        {
+          "name": "ReSpeaker Lite (2-Mic 近场)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-107990273-respeaker-lite-45font.jpg"
+        },
+        {
+          "name": "reRouter CM4 102032",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-110110110.png"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "conversational-voice-ai-rd",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/conversational-voice-ai-rd",
+    "en": {
+      "title": "Conversational Voice Ai",
+      "tagline": "Conversational Voice Ai",
+      "desc": "A voice terminal that talks back and can be cut off mid-sentence.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Interruptible Conversational Voice AI",
+      "tagline": "Conversational Voice Ai",
+      "desc": "一个能对话、能随时被打断的语音终端。听和说都在设备本地完成；对话模型接你自己的云端接口，或整个放在设备上。可以跑在 reComputer RK、reComputer J30 / J40（Orin）或reComputer R2000 系列上，对话语言在部署时选定。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "crayfish-behavior-recognition",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/crayfish-behavior-recognition",
+    "en": {
+      "title": "Crayfish Behavior & Fighting Recognition",
+      "tagline": "Detect fighting and cannibalism risks in aquaculture tanks with on-device AI.",
+      "desc": "Autonomous 4-stage funnel pipeline running entirely on reCamera edge devices — detects aquaculture crayfish fighting, molting cannibalism risks, and sex ratios with zero video leaving the camera.",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/crayfish_behavior_recognition/cover-9e914789.webp",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "水产螯虾打斗与行为识别方案",
+      "tagline": "水槽端侧实时检测打斗与残食风险，公母性别自动鉴别。",
+      "desc": "基于 reCamera 智能边缘相机的纯端侧 4 级漏斗处理流水线：实时检测高密度水产养殖中澳洲淡水龙虾的打斗骚扰、蜕壳期残食风险与公母性别比例，视频不出摄像头。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/crayfish_behavior_recognition/cover-9e914789.webp",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "depth-anything-v3",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/depth-anything-v3",
+    "en": {
+      "title": "Depth Anything V3",
+      "tagline": "Depth Anything V3",
+      "desc": "Distance estimates from an ordinary USB camera.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Depth Anything V3 on Jetson",
+      "tagline": "Depth Anything V3",
+      "desc": "基于预构建 Docker 镜像，通过 SSH 一键部署 Depth Anything V3 到 NVIDIA Jetson。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "edge-anpr-plate-recognition",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/edge-anpr-plate-recognition",
+    "en": {
+      "title": "Edge ANPR & License Plate Recognition",
+      "tagline": "Edge ANPR & License Plate Recognition",
+      "desc": "Read plates from your existing gate cameras on one on-site host and open the barrier for whitelisted vehicles. For parking operators and integrators.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "边缘车牌识别与道闸联动",
+      "tagline": "Edge ANPR & License Plate Recognition",
+      "desc": "用现有出入口摄像头加一台现场主机读车牌，白名单车辆自动抬杆，每辆车留车牌和截图记录。面向停车场运营与集成商，跨平台部署。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "edge-inspection-assembly",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/edge-inspection-assembly",
+    "en": {
+      "title": "Edge Inspection Assembly",
+      "tagline": "Edge Inspection Assembly",
+      "desc": "It checks assembly work at the station so a person does not have to.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Assembly Inspection — Missing Parts and Dimensions",
+      "tagline": "Edge Inspection Assembly",
+      "desc": "在边缘设备本地完成的缺件与尺寸质检。一个工位一台固定相机，核对该有的件与量出的尺寸，合并成一个 OK/NG 判定，同时送到 PLC 与 MES。可以跑在 reComputer J30 / J40（Orin）上，也可以跑在选配 Hailo-8 的 reComputer R2000 系列（R2035-12）上。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "edge-inspection-surface",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/edge-inspection-surface",
+    "en": {
+      "title": "Edge Inspection Surface",
+      "tagline": "Edge Inspection Surface",
+      "desc": "It checks steel surfaces for defects on the line.",
+      "hero_url": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "features": [],
+      "where": [
+        "PCB Assembly",
+        "Metal & Plastics",
+        "Packaging Lines",
+        "Automotive Parts"
+      ],
+      "hardware": [
+        "reComputer Industrial J4012",
+        "reCamera Pro",
+        "Industrial GigE Cam"
+      ],
+      "arch_img": "/_kiosk/assets/arch/surf-en.png",
+      "hero_img": "/_kiosk/assets/heroes/surf.jpg",
+      "where_cards": [
+        {
+          "label": "Surface Scratch",
+          "img": "/_kiosk/assets/heroes/surf.jpg"
+        },
+        {
+          "label": "PCB / Assembly",
+          "img": "/_kiosk/assets/heroes/surf.jpg"
+        },
+        {
+          "label": "Packaging QA",
+          "img": "/_kiosk/assets/scenes/surf-s3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer J4012",
+          "img": "/_kiosk/assets/hw/recomputer-j4012.jpg"
+        },
+        {
+          "name": "reCamera Pro",
+          "img": "/_kiosk/assets/hw/recamera-pro.png"
+        },
+        {
+          "name": "Industrial GigE Cam",
+          "img": "/_kiosk/assets/hw/industrial-gige-cam.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "Surface Defect Inspection",
+      "tagline": "Edge Inspection Surface",
+      "desc": "在边缘设备本地完成的钢材表面缺陷质检：固定相机对着钢带或工件，逐帧给出一个 OK/NG 判定，同时送到 PLC 与 MES。可以跑在 reComputer J30 / J40（Orin）上，也可以跑在选配 Hailo-8 的 reComputer R2000 系列（R2035-12）上。",
+      "hero_url": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "features": [],
+      "where": [
+        "PCB 产线质检",
+        "金属/塑胶外观",
+        "包装产线",
+        "汽配零件"
+      ],
+      "hardware": [
+        "reComputer Industrial J4012",
+        "reCamera Pro",
+        "工业网口相机"
+      ],
+      "arch_img": "/_kiosk/assets/arch/surf-zh.png",
+      "hero_img": "/_kiosk/assets/heroes/surf.jpg",
+      "where_cards": [
+        {
+          "label": "表面划痕检测",
+          "img": "/_kiosk/assets/heroes/surf.jpg"
+        },
+        {
+          "label": "产线装配质检",
+          "img": "/_kiosk/assets/heroes/surf.jpg"
+        },
+        {
+          "label": "包装外观复核",
+          "img": "/_kiosk/assets/scenes/surf-s3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer J4012",
+          "img": "/_kiosk/assets/hw/recomputer-j4012.jpg"
+        },
+        {
+          "name": "reCamera Pro",
+          "img": "/_kiosk/assets/hw/recamera-pro.png"
+        },
+        {
+          "name": "工业网口相机",
+          "img": "/_kiosk/assets/hw/industrial-gige-cam.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "edge-retail-recognition",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/edge-retail-recognition",
+    "en": {
+      "title": "Edge Retail Recognition",
+      "tagline": "Edge Retail Recognition",
+      "desc": "A camera reads the products on a shelf or a checkout belt.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Supermarket Product Recognition",
+      "tagline": "Edge Retail Recognition",
+      "desc": "识别收银台或货架上的每一件商品：收银台输出商品清单，货架报出缺货和错放。新商品拍 3–8 张照片即可注册，不用重训模型。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "edge-security",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/edge-security",
+    "en": {
+      "title": "Edge AI Security Alerts",
+      "tagline": "Reuse existing cameras for local intrusion alerts",
+      "desc": "Zone intrusion, line-crossing, and loitering alerts run locally on an edge box over your existing cameras—no camera replacement, zero cloud fees, and video stays on-site.",
+      "hero_url": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/edge_security/perimeter-restricted-area-3338e707.webp",
+      "features": [],
+      "where": [
+        "Substations",
+        "Logistics Yards",
+        "Construction Sites",
+        "Server Rooms"
+      ],
+      "hardware": [
+        "reComputer J4012 Industrial",
+        "reCamera 2002",
+        "PoE IR Camera"
+      ],
+      "arch_img": "/_kiosk/assets/arch/security-en.png",
+      "hero_img": "/_kiosk/assets/heroes/security.webp",
+      "where_cards": [
+        {
+          "label": "Zone Intrusion",
+          "img": "/_kiosk/assets/heroes/security.webp"
+        },
+        {
+          "label": "Line Crossing",
+          "img": "/_kiosk/assets/scenes/security-s2.jpg"
+        },
+        {
+          "label": "Night Perimeter",
+          "img": "/_kiosk/assets/scenes/security-s3.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer J4012",
+          "img": "/_kiosk/assets/hw/recomputer-j4012.jpg"
+        },
+        {
+          "name": "reCamera 2002",
+          "img": "/_kiosk/assets/hw/recamera-2002.png"
+        },
+        {
+          "name": "reCamera Pro",
+          "img": "/_kiosk/assets/hw/recamera-pro.png"
+        }
+      ]
+    },
+    "zh": {
+      "title": "边缘智能安防告警",
+      "tagline": "现有监控不用换，越界入侵本地秒级告警",
+      "desc": "禁区入侵、越线和滞留告警都在现场边缘盒子上完成。原有监控不用拆换、断网照常告警且无云端分析费，视频全程不出场地。",
+      "hero_url": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/edge_security/perimeter-restricted-area-3338e707.webp",
+      "features": [],
+      "where": [
+        "变电站周界",
+        "物流园区",
+        "施工工地",
+        "机房门禁"
+      ],
+      "hardware": [
+        "reComputer J4012 工业版",
+        "reCamera 2002",
+        "PoE 红外摄像机"
+      ],
+      "arch_img": "/_kiosk/assets/arch/security-zh.png",
+      "hero_img": "/_kiosk/assets/heroes/security.webp",
+      "where_cards": [
+        {
+          "label": "区域入侵告警",
+          "img": "/_kiosk/assets/heroes/security.webp"
+        },
+        {
+          "label": "越线检测",
+          "img": "/_kiosk/assets/scenes/security-s2.jpg"
+        },
+        {
+          "label": "夜间周界防护",
+          "img": "/_kiosk/assets/scenes/security-s3.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer J4012",
+          "img": "/_kiosk/assets/hw/recomputer-j4012.jpg"
+        },
+        {
+          "name": "reCamera 2002",
+          "img": "/_kiosk/assets/hw/recamera-2002.png"
+        },
+        {
+          "name": "reCamera Pro",
+          "img": "/_kiosk/assets/hw/recamera-pro.png"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "edge-waste-sorting",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/edge-waste-sorting",
+    "en": {
+      "title": "Edge Waste Sorting",
+      "tagline": "Edge Waste Sorting",
+      "desc": "It tells people which bin an item goes in, right at the drop-off point.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Waste Sorting at the Bin",
+      "tagline": "Edge Waste Sorting",
+      "desc": "在投放点触发拍一张，拿回这件东西是什么材质、该进中国生活垃圾四分类里的哪一档——一件物品一条 MQTT 消息，判定在设备上完成，另有驱动翻盖或分道指示灯的 GPIO 输出。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "elderly-care-monitoring",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/elderly-care-monitoring",
+    "en": {
+      "title": "Elderly Care Monitoring",
+      "tagline": "Fall alerts reach carers in seconds; video stays local",
+      "desc": "No wearables or cloud video required. A single reCamera Pro handles both audio and video analysis for new rooms, or connect existing cameras to an edge box for local fall and distress alerts.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/elderly-care-monitoring/banner-hero-45636774.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/elderly-care-monitoring/intro-deployment-overview-ci-v1-676c6c11.png",
+      "where_cards": [
+        {
+          "label": "Vision Fall Detection",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/fall_detection/scenario-fall-home-alone-v2-ad51eee3.webp"
+        },
+        {
+          "label": "Distress Sound Detection",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/fall_detection/scenario-fall-rehab-corridor-v2-3f17f23e.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera Pro 2GB",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png"
+        },
+        {
+          "name": "reComputer RK3588-40",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/3/5/3588_26__1.png"
+        },
+        {
+          "name": "reSpeaker XVF3800",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-respeaker-xvf3800-4-mic-array.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "养老看护",
+      "tagline": "老人跌倒后几秒内通知到护理人员，视频不出房间",
+      "desc": "无需老人戴手环或上传录像。新装用一台 reCamera Pro 即可同时收音与看护；已有监控接上边缘盒子就能本地识别跌倒与呼救，只向外发告警。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/elderly-care-monitoring/banner-hero-45636774.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/elderly-care-monitoring/intro-deployment-overview-ci-v1-676c6c11.png",
+      "where_cards": [
+        {
+          "label": "视觉跌倒检测",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/fall_detection/scenario-fall-home-alone-v2-ad51eee3.webp"
+        },
+        {
+          "label": "呼救与异常声音",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/fall_detection/scenario-fall-rehab-corridor-v2-3f17f23e.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera Pro 2GB",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png"
+        },
+        {
+          "name": "reComputer RK3588-40",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/3/5/3588_26__1.png"
+        },
+        {
+          "name": "reSpeaker XVF3800",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-respeaker-xvf3800-4-mic-array.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "environment-monitoring",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/environment-monitoring",
+    "en": {
+      "title": "Environmental Sensing",
+      "tagline": "Measure weather, air, soil and water, and send the data to your own platform",
+      "desc": "Wireless devices offer long battery life without cabling, while legacy probes bridge via data loggers.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/environment-monitoring/env-monitor-banner-d2fcf723.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Urban Microclimate",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/environment-monitoring/scene-weather-pole-kit-f6dc6f8e.jpg"
+        },
+        {
+          "label": "Building & Livestock",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/environment-monitoring/scene-wireless-sensors-5d1f3c61.jpg"
+        },
+        {
+          "label": "Aquaculture & Water",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/environment-monitoring/scene-water-quality-gateways-4e7f0ad3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP S500 5-in-1 Weather Station (temp/humidity, pressure, wind speed & direction; RS485/SDI-12)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/0/-/0-101991021-sensecap-s500-5-in-1-compact-weather-station-45font.jpg"
+        },
+        {
+          "name": "SenseCAP S2103 LoRaWAN CO₂ / Temperature & Humidity Sensor",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-31_1.jpg"
+        },
+        {
+          "name": "SenseCAP S2105 LoRaWAN Soil Sensor (moisture, temperature, EC)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-13_1.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "环境监测与感知",
+      "tagline": "测气象、空气、土壤和水质，数据传到你自己的平台",
+      "desc": "现场设备免布线长效续航，既有工业探头加采集器即可利旧接入。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/environment-monitoring/env-monitor-banner-d2fcf723.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "城市微气象",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/environment-monitoring/scene-weather-pole-kit-f6dc6f8e.jpg"
+        },
+        {
+          "label": "楼宇与养殖",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/environment-monitoring/scene-wireless-sensors-5d1f3c61.jpg"
+        },
+        {
+          "label": "水产与河湖",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/environment-monitoring/scene-water-quality-gateways-4e7f0ad3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP S500 5-in-1 气象站（温湿度/气压/风速/风向，RS485/SDI-12）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/0/-/0-101991021-sensecap-s500-5-in-1-compact-weather-station-45font.jpg"
+        },
+        {
+          "name": "SenseCAP S2103 LoRaWAN CO₂/温湿度 传感器",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-31_1.jpg"
+        },
+        {
+          "name": "SenseCAP S2105 LoRaWAN 土壤三参数 传感器",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-13_1.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "fall-detection",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/fall-detection",
+    "en": {
+      "title": "Fall Detection",
+      "tagline": "The camera sees someone fall and raises the alarm",
+      "desc": "Fall detection that runs entirely on the edge device—use an all-in-one camera for new rooms or connect existing IP cameras to an edge box with zero video leaving the site.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "跌倒检测",
+      "tagline": "摄像头看到有人跌倒就报警",
+      "desc": "不用老人戴手环，新装可用一体化相机一机搞定，已有监控接上边缘盒子就能在本地识别跌倒，只发告警不出视频。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "gpt-oss-20b",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/gpt-oss-20b",
+    "en": {
+      "title": "Gpt Oss 20B",
+      "tagline": "Gpt Oss 20B",
+      "desc": "A 20-billion-parameter chat model on one Jetson.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "GPT OSS 20B on Jetson",
+      "tagline": "Gpt Oss 20B",
+      "desc": "一键通过 SSH 在 NVIDIA Jetson 上部署 GPT OSS 20B，使用预构建 Docker 镜像，自动启动推理服务。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "gun-detection-frigate",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/gun-detection-frigate",
+    "en": {
+      "title": "AI Gun Detection",
+      "tagline": "Existing CCTV + Frigate NVR",
+      "desc": "Spots a visible firearm on the RTSP cameras you already have, raises the alert, and saves the clip with Frigate NVR.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "AI Gun Detection",
+      "tagline": "Existing CCTV + Frigate NVR",
+      "desc": "Detect a visible firearm on existing RTSP cameras, raise the alert, and save the evidence clip.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "hazard-response",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/hazard-response",
+    "en": {
+      "title": "Emergency Response Command",
+      "tagline": "Portable field-deployable workstations with local closed-loop personnel tracking and hazard sensing",
+      "desc": "A post-disaster data and device-management solution: build a local network first, then choose 4G, satellite, or another available link for backhaul.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/hazard-response/banner-6-scaled-4c713e36.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Hazard Monitoring",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/hazard-response/scene3-2-aa843c7d.png"
+        },
+        {
+          "label": "Off-Grid Comms",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/hazard-response/scene1-1-d265ec29.png"
+        },
+        {
+          "label": "Search & Rescue Tracking",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/hazard-response/scene2-2-4cb15f71.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP S500 5-in-1 Weather Station (temp/humidity, pressure, wind speed & direction; RS485/SDI-12)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/0/-/0-101991021-sensecap-s500-5-in-1-compact-weather-station-45font.jpg"
+        },
+        {
+          "name": "SenseCAP T1000-A Tracker",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993073-sensecap-card-tracker-t1000-a.jpg"
+        },
+        {
+          "name": "SenseCAP BC03 BLE Beacon",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-bc03-bluetooth-beacon.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "应急救援指挥",
+      "tagline": "便携工作站现场开箱组网，队员随身定位与灾害因子监测就地闭环",
+      "desc": "便携工作站现场开箱组网，队员随身定位与灾害因子监测就地闭环，有卫星或蜂窝时按需上报。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/hazard-response/banner-6-scaled-4c713e36.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "灾害因子监控预测",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/hazard-response/scene3-2-aa843c7d.png"
+        },
+        {
+          "label": "离网远距离通讯",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/hazard-response/scene1-1-d265ec29.png"
+        },
+        {
+          "label": "人员搜救定位",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/hazard-response/scene2-2-4cb15f71.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP S500 5-in-1 气象站（温湿度/气压/风速/风向，RS485/SDI-12）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/0/-/0-101991021-sensecap-s500-5-in-1-compact-weather-station-45font.jpg"
+        },
+        {
+          "name": "SenseCAP T1000-A Tracker",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993073-sensecap-card-tracker-t1000-a.jpg"
+        },
+        {
+          "name": "SenseCAP BC03 BLE Beacon",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-bc03-bluetooth-beacon.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "home-assistant-local-voice-hub",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/home-assistant-local-voice-hub",
+    "en": {
+      "title": "Home Assistant Local Voice Hub",
+      "tagline": "Home Assistant Local Voice Hub",
+      "desc": "Control lights, curtains and air conditioning in Home Assistant by voice, with speech recognition and synthesis on a local host. For smart-home integrators.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Home Assistant 本地语音中枢与全屋智能联动",
+      "tagline": "Home Assistant Local Voice Hub",
+      "desc": "把 HomeKit 和 Aqara 等 Zigbee 设备接入 Home Assistant，用语音控制；语音识别和语音合成在本地 Jetson 上完成。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "home-building-automation",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/home-building-automation",
+    "en": {
+      "title": "Home & Building Automation",
+      "tagline": "See building energy use and bring existing equipment under one control layer",
+      "desc": "Sensor and meter data flow into an edge gateway where one point model connects OPC UA, Modbus and BACnet equipment; applications run locally or connect to your platform.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/home-building-automation/banner-hero-b5be522e.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Energy retrofit",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/cabinet-r1000-v2-ad3d6e7b.jpg"
+        },
+        {
+          "label": "Building device automation",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/scene-hvac-236ccea3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer R1225 LoRaWAN Gateway + Industrial Controller (EU868)",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/r1225-dfbd50b4.jpg"
+        },
+        {
+          "name": "SenseCAP S2100 Data Logger (RS485 → LoRaWAN, for legacy meters)",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/s2100-fdeafe4d.jpg"
+        },
+        {
+          "name": "SenseCAP S2101 LoRaWAN T&H Sensor",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/s2101-e1959c16.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "家居与建筑自动化",
+      "tagline": "看清楼宇能耗，把既有设备接进同一套控制",
+      "desc": "传感器与电表数据汇入边缘网关，同一套点位模型接入 OPC UA、Modbus、BACnet 设备，应用可本地运行或接入你的平台。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/home-building-automation/banner-hero-b5be522e.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "能耗监测与改造",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/cabinet-r1000-v2-ad3d6e7b.jpg"
+        },
+        {
+          "label": "建筑设备自动化",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/scene-hvac-236ccea3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer R1225 LoRaWAN 网关 + 工业控制器（下单按地区选频段）",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/r1225-dfbd50b4.jpg"
+        },
+        {
+          "name": "SenseCAP S2100 DTU 采集器(RS485 → LoRaWAN,接老表计)",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/s2100-fdeafe4d.jpg"
+        },
+        {
+          "name": "SenseCAP S2101 LoRaWAN 温湿度传感器",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/s2101-e1959c16.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "in-person-conversation-intelligence",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/in-person-conversation-intelligence",
+    "en": {
+      "title": "In-Person Conversation Intelligence",
+      "tagline": "Smart badges turn in-person conversations into text",
+      "desc": "Transcription runs in the cloud or on your own host; for fixed counters and windows, see \"In-Store & Counter Service QA\".",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/in-person-conversation-intelligence/banner-hero-1bf555aa.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/archi_new-unified.png",
+      "where_cards": [
+        {
+          "label": "Wearable Offline Capture",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/smart_retail-f37e0a91.jpg"
+        },
+        {
+          "label": "Upload to Your Own Host",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/scene-field.png"
+        },
+        {
+          "label": "Private Transcription",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/scene-field.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reSpeaker Clip (one per employee)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/2/0/2026.7.1.100020126.jpg"
+        },
+        {
+          "name": "reComputer J3011 (recommended for 5–20 badges)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/110110147.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "线下客户对话分析",
+      "tagline": "智能工牌随身录音，门店、外勤、面谈对话转成文字",
+      "desc": "转写可放在云端，也可放在企业自有主机上；固定柜台、窗口的拾音见「门店与柜台服务质检」。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/in-person-conversation-intelligence/banner-hero-1bf555aa.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/archi_new-unified.png",
+      "where_cards": [
+        {
+          "label": "随身录音离线缓存",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/smart_retail-f37e0a91.jpg"
+        },
+        {
+          "label": "音频上传到自有主机",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/scene-field.png"
+        },
+        {
+          "label": "私有化转写",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/scene-field.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reSpeaker Clip（每位员工 1 台）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/2/0/2026.7.1.100020126.jpg"
+        },
+        {
+          "name": "reComputer J3011（主流推荐 5~20 枚）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/110110147.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "indoor-outdoor-positioning",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/indoor-outdoor-positioning",
+    "en": {
+      "title": "Indoor Positioning & Tracking",
+      "tagline": "Smart badge blends BLE and GNSS tracking with one-touch SOS",
+      "desc": "BLE beacons and outdoor GNSS provide seamless hybrid tracking, though enclosed metal basements require denser anchors to prevent signal shadowing.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/banner-hero-38990fbc.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Campus Safety",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/campus-safety-v2.png"
+        },
+        {
+          "label": "Hospital Emergency",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/hospital-emergency-v2.png"
+        },
+        {
+          "label": "Vehicle & Asset",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/vehicle-asset-v2.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP T1000-A Tracker",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993073-sensecap-card-tracker-t1000-a.jpg"
+        },
+        {
+          "name": "SenseCAP M2 LoRaWAN Gateway (frequency band by deployment country)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/d/a/data_eu.jpg"
+        },
+        {
+          "name": "SenseCAP BC03 BLE Beacon",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-bc03-bluetooth-beacon.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "室内定位与资产追踪",
+      "tagline": "工牌胸卡融合蓝牙与卫星定位，遇险双击一键报警",
+      "desc": "室内BLE信标与室外GNSS无缝融合定位，但地下金属密闭空间需加密布设基站以防信号屏蔽。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/banner-hero-38990fbc.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "校园安全",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/campus-safety-v2.png"
+        },
+        {
+          "label": "医院应急",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/hospital-emergency-v2.png"
+        },
+        {
+          "label": "车辆与资产",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/vehicle-asset-v2.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP T1000-A Tracker",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993073-sensecap-card-tracker-t1000-a.jpg"
+        },
+        {
+          "name": "SenseCAP M2 LoRaWAN Gateway（频段按部署国家确认）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/d/a/data_eu.jpg"
+        },
+        {
+          "name": "SenseCAP BC03 BLE Beacon",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-bc03-bluetooth-beacon.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "indoor-positioning-ble-lorawan",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/indoor-positioning-ble-lorawan",
+    "en": {
+      "title": "Indoor & Outdoor Campus Positioning",
+      "tagline": "Track personnel & assets seamlessly indoors and outdoors",
+      "desc": "One badge-sized tracker works everywhere: cable-free Bluetooth beacons indoors and automatic satellite positioning outdoors, with floor-plan geofence alerts and offline maps.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/campus-outdoor-v2.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "室内外园区定位",
+      "tagline": "一张图同时定位室内与室外人员资产",
+      "desc": "工卡大小设备一卡两用：室内靠蓝牙信标免拉网线定位、室外自动切卫星定位，在楼层平面图与园区地图上直接划电子围栏告警，无外网也能看离线地图。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/indoor-outdoor-positioning/campus-outdoor-v2.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "industrial-control-automation",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/industrial-control-automation",
+    "en": {
+      "title": "Industrial Control & Automation",
+      "tagline": "Connect PLCs, meters and controllers to one gateway",
+      "desc": "Collection, automation and dashboards run on a local gateway; a touchscreen mounts by the machine.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-control-automation/banner-hero-e4a34227.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-control-automation/intro-deployment-overview-ci-v1-76562858.png",
+      "where_cards": [
+        {
+          "label": "Factory Data & Maintenance",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/multi_protocol_gateway/console-topology-en-acd9e355.webp"
+        },
+        {
+          "label": "Building Energy & HVAC",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/smart_hvac_control/scenario-hvac-factory-workshop-8f3cb13d.webp"
+        },
+        {
+          "label": "Visual Inspection",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/edge_inspection_surface/scenario-surface-plc-line-4bc8e3b3.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer Industrial RK3576-30",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/0/100094701-gallery_img_1.png"
+        },
+        {
+          "name": "Data server (cloud or on-site, your own)",
+          "img": ""
+        }
+      ]
+    },
+    "zh": {
+      "title": "现场控制与自动化",
+      "tagline": "把 PLC、仪表和控制器接进一台边缘网关",
+      "desc": "采集、联动和看板在本地网关上运行；触屏终端可装在设备旁直接操作。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-control-automation/banner-hero-e4a34227.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-control-automation/intro-deployment-overview-ci-v1-76562858.png",
+      "where_cards": [
+        {
+          "label": "工厂数据采集与运维",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/multi_protocol_gateway/console-topology-zh-62fb023f.webp"
+        },
+        {
+          "label": "楼宇能耗与暖通控制",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/smart_hvac_control/scenario-hvac-factory-workshop-8f3cb13d.webp"
+        },
+        {
+          "label": "工业视觉质检",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/edge_inspection_surface/scenario-surface-plc-line-4bc8e3b3.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer Industrial RK3576-30",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/0/100094701-gallery_img_1.png"
+        },
+        {
+          "name": "数据服务器（云端或本地，自备）",
+          "img": ""
+        }
+      ]
+    }
+  },
+  {
+    "slug": "industrial-vibration-detection",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/industrial-vibration-detection",
+    "en": {
+      "title": "Industrial Vibration Detection with T1000-E",
+      "tagline": "Detect machinery vibration on-device and broadcast alerts to phones off-grid.",
+      "desc": "Out-of-the-box Meshtastic off-grid mesh communication on T1000-E, combined with edge vibration anomaly detection for industrial inspection alerts.",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/industrial_vibration_detection/scenario-pump-compressor-offline-inspection.webp",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "基于 T1000-E 的工业设备振动异常监测系统",
+      "tagline": "设备贴上卡片即测机械振动，离网也能把告警发到手机。",
+      "desc": "T1000-E 开箱即用的 Meshtastic 离网自组网通信，结合端侧轻量振动异常检测与工况标定，实现无公网工业现场的自主巡检告警。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/industrial_vibration_detection/scenario-pump-compressor-offline-inspection.webp",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "industrial-visual-inspection",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/industrial-visual-inspection",
+    "en": {
+      "title": "Industrial Visual Inspection",
+      "tagline": "Millisecond edge inspection on-station, direct to PLC",
+      "desc": "Fanless edge IPCs provide real-time inspection verdicts locally, while high catch rates require retraining with line defect samples.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-visual-inspection/banner-hero-84435629.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-visual-inspection/intro-deployment-overview-ci-v1-246ef5db.png",
+      "where_cards": [
+        {
+          "label": "Surface Defect Detection",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/edge_inspection_surface/scenario-surface-coil-line-6c9b5e25.webp"
+        },
+        {
+          "label": "Assembly & Dimension Check",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/edge_inspection_assembly/scenario-assembly-incoming-9926f634.webp"
+        },
+        {
+          "label": "Label OCR",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-visual-inspection/card-label-ocr-4a05dd93.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera Pro 2GB",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png"
+        },
+        {
+          "name": "reComputer Industrial J3011",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/1110110193.jpg"
+        },
+        {
+          "name": "Station camera (RTSP or USB, your own)",
+          "img": ""
+        }
+      ]
+    },
+    "zh": {
+      "title": "工业视觉质检",
+      "tagline": "工位就地完成毫秒级质检，判定直达PLC与执行机构",
+      "desc": "工位边缘工控机就地完成实时质检判定且原图不出厂，但高检出率依赖产线真实缺陷样本重训与现场标定。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-visual-inspection/banner-hero-84435629.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-visual-inspection/intro-deployment-overview-ci-v1-246ef5db.png",
+      "where_cards": [
+        {
+          "label": "表面缺陷检测",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/edge_inspection_surface/scenario-surface-coil-line-6c9b5e25.webp"
+        },
+        {
+          "label": "漏装与尺寸检测",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/edge_inspection_assembly/scenario-assembly-incoming-9926f634.webp"
+        },
+        {
+          "label": "标签字符识别",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-visual-inspection/card-label-ocr-4a05dd93.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera Pro 2GB",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png"
+        },
+        {
+          "name": "reComputer Industrial J3011",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/1110110193.jpg"
+        },
+        {
+          "name": "工位相机（RTSP 或 USB，自备）",
+          "img": ""
+        }
+      ]
+    }
+  },
+  {
+    "slug": "intelligent-video-analytics",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/intelligent-video-analytics",
+    "en": {
+      "title": "Edge Video Analytics",
+      "tagline": "Direct On-Site Structured Alerts & Counting",
+      "desc": "Video is analyzed locally on AI cameras or edge boxes, and existing IP cameras can connect too.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/intelligent-video-analytics/banner-hero-orig-cd98b230.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Safety Alerts",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/intelligent-video-analytics/iva-anomaly-card-a4861522.jpg"
+        },
+        {
+          "label": "People & Vehicle Counting",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/intelligent-video-analytics/iva-heatmap-53734f4c.jpg"
+        },
+        {
+          "label": "Industrial Inspection",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-visual-inspection/card-label-ocr-4a05dd93.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera 2002 HQ PoE 8GB",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/7f7f32ef807b8c2c2215b49801c56084/1/-/1-100029708-recamera-2002-hq-poe-8gb_1.jpg"
+        },
+        {
+          "name": "reComputer J3011 (Orin Nano 8GB Super)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010-nano-8g.jpg"
+        },
+        {
+          "name": "IP Camera (customer-supplied, 1080p RTSP)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/48035b5512857d0ab907b31a092da78f/2/-/2-110992084-rs485-vision-ai-camera-45font_1.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "边缘视频智能分析",
+      "tagline": "现场直接输出结构化告警与计数",
+      "desc": "视频在 AI 摄像头或边缘盒子上本地分析，已有的网络摄像头也能接入。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/intelligent-video-analytics/banner-hero-orig-cd98b230.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "安全预警",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/intelligent-video-analytics/iva-anomaly-card-a4861522.jpg"
+        },
+        {
+          "label": "人流统计",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/intelligent-video-analytics/iva-heatmap-53734f4c.jpg"
+        },
+        {
+          "label": "工业质检",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/industrial-visual-inspection/card-label-ocr-4a05dd93.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera 2002 HQ PoE 8GB",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/7f7f32ef807b8c2c2215b49801c56084/1/-/1-100029708-recamera-2002-hq-poe-8gb_1.jpg"
+        },
+        {
+          "name": "reComputer J3011 (Orin Nano 8GB Super)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010-nano-8g.jpg"
+        },
+        {
+          "name": "网络摄像头（客户自带，1080p RTSP）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/48035b5512857d0ab907b31a092da78f/2/-/2-110992084-rs485-vision-ai-camera-45font_1.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "jetson-voice-assistant",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/jetson-voice-assistant",
+    "en": {
+      "title": "Jetson Voice Assistant",
+      "tagline": "Jetson Voice Assistant",
+      "desc": "A local speech service on one edge host.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Local Voice Service",
+      "tagline": "Jetson Voice Assistant",
+      "desc": "给你自己的应用用的本地语音服务：把音频发进去拿回文字，把文字发进去拿回语音。跑在 reComputer J40 / J30、reComputer RK3588 / RK3576 或 Pi 5 上，首次部署后可断网运行。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "multi-protocol-gateway",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/multi-protocol-gateway",
+    "en": {
+      "title": "Multi-Protocol Industrial Gateway",
+      "tagline": "Unify legacy equipment across protocols in one gateway",
+      "desc": "Keep existing HVAC units, PLCs, and meters: one industrial gateway translates multi-vendor protocols into a unified data format for direct reading and control.",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/missionpack_industrial_gateway/access-list-en-9837244f.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "多协议工业网关",
+      "tagline": "不同品牌老设备一线接通",
+      "desc": "不用更换现场老旧空调、PLC 或电表：一台工业网关把各种品牌的设备数据自动翻译成统一格式，直接接入您的平台读写控制。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/missionpack_industrial_gateway/access-list-en-9837244f.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "off-grid-mesh-communication",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/off-grid-mesh-communication",
+    "en": {
+      "title": "Off-Grid Communication",
+      "tagline": "Send messages and share locations where there is no cellular signal",
+      "desc": "LoRa Mesh nodes relay messages across long distances without cellular coverage; tracker badges send location and SOS straight to your phone app (862–930 MHz regions; not compatible with 470 MHz).",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/off-grid-mesh-communication/banner-hero-a1046351.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Temporary Mesh Networks",
+          "img": "https://raw.githubusercontent.com/rebeccah321/seeed-solution-assets/main/off-grid-mesh/s2-remote-camp.jpg"
+        },
+        {
+          "label": "Remote Personnel Tracking",
+          "img": "https://raw.githubusercontent.com/rebeccah321/seeed-solution-assets/main/off-grid-mesh/scene2-card.jpg"
+        },
+        {
+          "label": "Remote Patrol Backhaul",
+          "img": "https://raw.githubusercontent.com/rebeccah321/seeed-solution-assets/main/off-grid-mesh/cat2-remote-inspection-backhaul.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP Card Tracker T1000-E for Meshtastic (personal device)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993369-sensecap-card-tracker-t1000-e-for-meshtastic.jpg"
+        },
+        {
+          "name": "SenseCAP Solar Node P1-Pro for Meshtastic (fixed relay, battery and GPS included)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993643-sensecap-solar-node-p1-for-meshtastic.jpg"
+        },
+        {
+          "name": "XIAO nRF52840 & Wio-SX1262 Kit for Meshtastic (prototype node)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-102010710-nrf52840_wio-sx1262-kit_1.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "离网与自组网通信",
+      "tagline": "没有手机信号的地方，也能收发消息、共享位置",
+      "desc": "LoRa Mesh 节点之间远距离中继消息，定位工牌发送位置与 SOS，手机 APP 查看（适用 862–930 MHz 频段，不适用中国大陆 470 MHz）。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/off-grid-mesh-communication/banner-hero-a1046351.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "临时 Mesh 组网",
+          "img": "https://raw.githubusercontent.com/rebeccah321/seeed-solution-assets/main/off-grid-mesh/s2-remote-camp.jpg"
+        },
+        {
+          "label": "偏远地区人员定位与追踪",
+          "img": "https://raw.githubusercontent.com/rebeccah321/seeed-solution-assets/main/off-grid-mesh/scene2-card.jpg"
+        },
+        {
+          "label": "偏远户外巡检与数据回传",
+          "img": "https://raw.githubusercontent.com/rebeccah321/seeed-solution-assets/main/off-grid-mesh/cat2-remote-inspection-backhaul.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP Card Tracker T1000-E for Meshtastic（人员终端）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993369-sensecap-card-tracker-t1000-e-for-meshtastic.jpg"
+        },
+        {
+          "name": "SenseCAP Solar Node P1-Pro for Meshtastic（固定中继，含电池与 GPS）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993643-sensecap-solar-node-p1-for-meshtastic.jpg"
+        },
+        {
+          "name": "XIAO nRF52840 & Wio-SX1262 Kit for Meshtastic（原型节点）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-102010710-nrf52840_wio-sx1262-kit_1.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "on-device-lm",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/on-device-lm",
+    "en": {
+      "title": "On-Device LLMs",
+      "tagline": "Air-Gapped Private LLM with Sub-Second TTFT",
+      "desc": "Eliminate public cloud latency and network jitter. Execute natural voice interaction, private document Q&A, and complex industrial machine commands directly on edge gateways.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/banner-hero-voice-scene-a5a00d19.webp",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/on-device-lm/intro-deployment-overview-fa5a4e17.jpg",
+      "where_cards": [
+        {
+          "label": "Direct Voice Control",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/card-onsite-voice-control-rebot-8b79d45a.webp"
+        },
+        {
+          "label": "Dialogue Quality Audit",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/smart_retail-f37e0a91.jpg"
+        },
+        {
+          "label": "Warehouse Voice Picking",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/scene1-pickup-v1.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer RK3576-30 (RK3576, 8GB)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/3/-/3-rk3576.jpg"
+        },
+        {
+          "name": "reSpeaker XVF3800 Microphone Array",
+          "img": ""
+        },
+        {
+          "name": "NVMe M.2 2280 SSD 1TB",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-112990267-nvme-m.2-2280-ssd-1tb-45font.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "端侧大语言模型",
+      "tagline": "大模型全离线部署毫秒级响应",
+      "desc": "摆脱公有云依赖与网络抖动，在边缘网关与工控终端就地完成自然语言交互、私有文档问答与复杂设备指令解析。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/banner-hero-voice-scene-a5a00d19.webp",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/on-device-lm/intro-deployment-overview-fa5a4e17.jpg",
+      "where_cards": [
+        {
+          "label": "语音直驱",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/card-onsite-voice-control-rebot-8b79d45a.webp"
+        },
+        {
+          "label": "对话质检",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/smart_retail-f37e0a91.jpg"
+        },
+        {
+          "label": "仓储分拣",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/scene1-pickup-v1.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reComputer RK3576-30 (RK3576, 8GB)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/3/-/3-rk3576.jpg"
+        },
+        {
+          "name": "reSpeaker XVF3800 麦克风阵列",
+          "img": ""
+        },
+        {
+          "name": "NVMe M.2 2280 SSD 1TB",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-112990267-nvme-m.2-2280-ssd-1tb-45font.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "openclaw-deploy",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/openclaw-deploy",
+    "en": {
+      "title": "Openclaw Deploy",
+      "tagline": "Openclaw Deploy",
+      "desc": "One AI assistant shared by more than 20 chat platforms.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "OpenClaw AI Gateway",
+      "tagline": "Openclaw Deploy",
+      "desc": "在 reComputer 上一键部署 OpenClaw（龙虾机器人）AI 消息网关，可选搭配本地模型，对话数据不出设备。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "parking-entry-exit-counting",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/parking-entry-exit-counting",
+    "en": {
+      "title": "Parking Entry & Exit Vehicle Counting",
+      "tagline": "Parking Entry & Exit Vehicle Counting",
+      "desc": "Count vehicles in and out with existing gate cameras.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "停车场出入口车辆进出计数",
+      "tagline": "Parking Entry & Exit Vehicle Counting",
+      "desc": "用出入口现有的网络摄像头统计车辆进出，并通过 MQTT 实时发布场内车辆数和剩余车位。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "parking-space-occupancy-detection",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/parking-space-occupancy-detection",
+    "en": {
+      "title": "Parking Space Occupancy Detection",
+      "tagline": "Parking Space Occupancy Detection",
+      "desc": "Use the IP cameras already in your car park to report each bay as occupied or free over MQTT. No per-bay sensors; video stays on site.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "停车场车位占用检测与空闲引导",
+      "tagline": "Parking Space Occupancy Detection",
+      "desc": "用停车场现有的 IP 摄像头看哪些车位有车。边缘主机在现场分析每路画面，逐个车位报告「占用 / 空闲」，通过 MQTT 发给你的系统，视频不出场地。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "parking-traffic-vision",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/parking-traffic-vision",
+    "en": {
+      "title": "Parking Lot Management",
+      "tagline": "No ground loops: local bay detection & gate ANPR",
+      "desc": "Monitor parking spaces on all-in-one cameras with no central server, and connect existing gate cameras to an edge box for vehicle counting and ANPR—video stays on-site.",
+      "hero_url": "https://files.seeedstudio.com/Solution/landpage_asset/parking-traffic-vision/parking-entrance-afa800d0.jpg",
+      "features": [
+        "Server-Free Bay Sensing",
+        "Offline Gate & Privacy",
+        "Reuse Gate Cameras"
+      ],
+      "where": [
+        "Bay Occupancy Detection",
+        "Vehicle In/Out Counting",
+        "Plate Recognition"
+      ],
+      "hardware": [
+        "reCamera 2002",
+        "reComputer J4012 (Orin NX)",
+        "PoE IP Camera"
+      ],
+      "arch_img": "/_kiosk/assets/arch/parktrv-en.png",
+      "hero_img": "/_kiosk/assets/heroes/parktrv.jpg",
+      "where_cards": [
+        {
+          "label": "Bay Occupancy Detection",
+          "img": "/_kiosk/assets/scenes/parktrv-s1.jpg"
+        },
+        {
+          "label": "Vehicle In/Out Counting",
+          "img": "/_kiosk/assets/scenes/parktrv-s2.jpg"
+        },
+        {
+          "label": "Plate Recognition",
+          "img": "/_kiosk/assets/scenes/parktrv-s3.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera 2002w",
+          "img": "/_kiosk/assets/hw/recamera-2002.png"
+        },
+        {
+          "name": "reComputer RK3576",
+          "img": "/_kiosk/assets/hw/recomputer-rk3576.png"
+        },
+        {
+          "name": "reComputer J4012",
+          "img": "/_kiosk/assets/hw/recomputer-j4012.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "停车场管理",
+      "tagline": "不用砸地埋线，空车位检测与车牌抬杆本地搞定",
+      "desc": "车位检测由一体机本地完成、免中心服务器；出入口原有监控直接接边缘盒子就能计数和识别车牌，录像不出场。",
+      "hero_url": "https://files.seeedstudio.com/Solution/landpage_asset/parking-traffic-vision/parking-entrance-afa800d0.jpg",
+      "features": [
+        "免砸地免配服务器",
+        "本地识别断网照常开闸",
+        "出入口现有摄像头不用换"
+      ],
+      "where": [
+        "车位占用检测",
+        "车辆进出计数",
+        "车牌识别"
+      ],
+      "hardware": [
+        "reCamera 2002",
+        "reComputer J4012 (Orin NX)",
+        "PoE 网络摄像机"
+      ],
+      "arch_img": "/_kiosk/assets/arch/parktrv-zh.png",
+      "hero_img": "/_kiosk/assets/heroes/parktrv.jpg",
+      "where_cards": [
+        {
+          "label": "车位占用检测",
+          "img": "/_kiosk/assets/scenes/parktrv-s1.jpg"
+        },
+        {
+          "label": "车辆进出计数",
+          "img": "/_kiosk/assets/scenes/parktrv-s2.jpg"
+        },
+        {
+          "label": "车牌识别",
+          "img": "/_kiosk/assets/scenes/parktrv-s3.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera 2002w",
+          "img": "/_kiosk/assets/hw/recamera-2002.png"
+        },
+        {
+          "name": "reComputer RK3576",
+          "img": "/_kiosk/assets/hw/recomputer-rk3576.png"
+        },
+        {
+          "name": "reComputer J4012",
+          "img": "/_kiosk/assets/hw/recomputer-j4012.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "people-counting",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/people-counting",
+    "en": {
+      "title": "Local People Counting",
+      "tagline": "Tiny sub-$20 vision module counts people locally with zero video upload",
+      "desc": "No PC or server required: mount at any doorway to count entries, exits, and zone occupancy on-device—sending only numeric counts with zero video or face uploads.",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/people_counting/1-101021112-grove-vision-ai-module-v2-45font-ba2db9e1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "本地人流计数",
+      "tagline": "十几美元小模组，本地精准数人流不传画面",
+      "desc": "不用配电脑或拉服务器：装在门口通电就能数出进出人数与区域停留人数，只传人数统计数字，录像和人脸从不上传云端。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/people_counting/1-101021112-grove-vision-ai-module-v2-45font-ba2db9e1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "reachy-claw-voice-robot",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/reachy-claw-voice-robot",
+    "en": {
+      "title": "Reachy Claw Voice Robot",
+      "tagline": "Reachy Claw Voice Robot",
+      "desc": "A Reachy Mini desktop robot that listens, replies and moves with emotion.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/2/-/2-reachy-mini.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Conversational Desktop Robot",
+      "tagline": "Reachy Claw Voice Robot",
+      "desc": "让桌面机器人成为语音伙伴——听、想、说、表达情绪，响应不到 1 秒。支持 Reachy Mini，三种部署方案：Jetson 一体化、reComputer AI Industrial R21 + Hailo-8 NPU、或 CM4 无线版。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/2/-/2-reachy-mini.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "rebot-agent-arm",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/rebot-agent-arm",
+    "en": {
+      "title": "Smart Robot Arm with Vision Brain",
+      "tagline": "reCamera + reBot B601-DM",
+      "desc": "A reCamera mounted on the reBot B601-DM arm acts as both eyes and brain — drive 7 joints over CAN, control it from a phone browser, or let AI agents take over.",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rebot_agent_arm/rebot-teleop-controller-b19c78f4.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "自带视觉大脑的智能机械臂",
+      "tagline": "reCamera + reBot B601-DM",
+      "desc": "一台 reCamera 装在 reBot B601-DM 机械臂上，同时承担视觉与主控：直驱 7 个关节，手机浏览器即可操控，也可交给 AI 智能体闭环接管。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rebot_agent_arm/rebot-teleop-controller-b19c78f4.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "recamera-ecosystem",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/recamera-ecosystem",
+    "en": {
+      "title": "Recamera Ecosystem",
+      "tagline": "Recamera Ecosystem",
+      "desc": "One AI camera; apps install and switch in the browser.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/7f7f32ef807b8c2c2215b49801c56084/1/-/1-100029708-recamera-2002-hq-poe-8gb_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Plug & Play AI Camera",
+      "tagline": "Recamera Ecosystem",
+      "desc": "一台 AI 摄像头，一整套应用——在摄像头自己的控制台里安装目标检测、文字识别、人脸分析或客流统计，并把结果转发到 Home Assistant",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/7f7f32ef807b8c2c2215b49801c56084/1/-/1-100029708-recamera-2002-hq-poe-8gb_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "recamera-parking-monitor",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/recamera-parking-monitor",
+    "en": {
+      "title": "Recamera Parking Monitor",
+      "tagline": "Recamera Parking Monitor",
+      "desc": "One reCamera watching a row of parking spots.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "AI Parking Slot Monitor",
+      "tagline": "Recamera Parking Monitor",
+      "desc": "实时看到哪些车位有车、哪些空闲——一台 reCamera 即可运行，无需额外服务器",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "recamera-region-motion",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/recamera-region-motion",
+    "en": {
+      "title": "reCamera Region Motion Detection",
+      "tagline": "Detect motion only inside user-drawn camera regions, completely on-device.",
+      "desc": "Detect motion only inside custom polygon regions, ignore background foliage or roads, and capture event snapshots on-device.",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/recamera_region_motion/recamera_doorway_zone-ac8c2c59.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "reCamera 选区运动检测",
+      "tagline": "在自定义画面区域内检测运动，事件与抓拍全程端侧处理。",
+      "desc": "在摄像头画面中自定义多边形检测区域，排除树影和道路干扰，本地完成运动判定与事件抓拍。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/recamera_region_motion/recamera_doorway_zone-ac8c2c59.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "recamera-sheep-counter-lora",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/recamera-sheep-counter-lora",
+    "en": {
+      "title": "Sheep Counter with LoRa / Meshtastic",
+      "tagline": "Count sheep moving through a gate and send live IN / OUT / INSIDE totals over LoRa — all the way to your phone",
+      "desc": "Count sheep moving through a gate and send live IN / OUT / INSIDE totals over LoRa — all the way to your phone and a Home Assistant dashboard, no WiFi needed in the field.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/recamera-sheep-counter-lora/codex-clipboard-a1465eea-6baf-47d1-a979-bbb7296d290e-a5068389.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "基于 LoRa/Meshtastic 的绵羊计数器",
+      "tagline": "计数穿越围栏的绵羊，通过 LoRa 将 进/出/在栏 数据实时发送到您的手机和 Home Assistant 看板——无需现场 WiFi。",
+      "desc": "计数穿越围栏的绵羊，通过 LoRa 将 进/出/在栏 数据实时发送到您的手机和 Home Assistant 看板——无需现场 WiFi。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/recamera-sheep-counter-lora/codex-clipboard-a1465eea-6baf-47d1-a979-bbb7296d290e-a5068389.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "rehab-posture-analysis",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/rehab-posture-analysis",
+    "en": {
+      "title": "AI Edge Rehabilitation Posture Analysis",
+      "tagline": "Edge cameras track rehabilitation posture and detect compensation on site.",
+      "desc": "Real-time clinical biomechanics kinematics, 33-point BlazePose INT8 tracking, phase-state machine, and debounced compensation detection on reCamera edge devices with zero video leakage.",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "边缘 AI 康复姿态与动作分析方案",
+      "tagline": "由本地设备实时识别康复姿态与代偿，即时指导。",
+      "desc": "纯边缘端实时临床生物力学运动学分析：基于 33 点 BlazePose INT8 模型、时相状态机与防抖代偿检测，在 reCamera 上实现动作计数、ROM 活动度度量与病理代偿实时预警，视频裸流不出摄像头。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "respeaker-flex-soarm",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/respeaker-flex-soarm",
+    "en": {
+      "title": "Voice-Controlled SO-ARM Robotic Arm",
+      "tagline": "Talk to a SO-ARM101 robotic arm. Say the wake word and a command; the arm replies through a speaker and perfor",
+      "desc": "Talk to a SO-ARM101 robotic arm. Say the wake word and a command; the arm replies through a speaker and performs the matching gesture. Speech, the language model and arm control all run on one reComputer J40 (Orin NX 16GB), with no cloud API.",
+      "hero_img": "https://files.seeedstudio.com/wiki/reSpeaker_flex/lerobot_flex.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "语音控制 SO-ARM 机械臂",
+      "tagline": "对着 SO-ARM101 机械臂说话。说唤醒词加一句指令，机械臂经音箱回话并做出对应动作。语音、语言模型和臂控都跑在一台 reComputer J40（Orin NX 16GB）上，不调用云端接口。",
+      "desc": "对着 SO-ARM101 机械臂说话。说唤醒词加一句指令，机械臂经音箱回话并做出对应动作。语音、语言模型和臂控都跑在一台 reComputer J40（Orin NX 16GB）上，不调用云端接口。",
+      "hero_img": "https://files.seeedstudio.com/wiki/reSpeaker_flex/lerobot_flex.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "retail-foot-traffic-heatmap",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/retail-foot-traffic-heatmap",
+    "en": {
+      "title": "Retail Foot Traffic Heatmap",
+      "tagline": "Walk paths, dwell time and heatmaps",
+      "desc": "Turns store camera footage into walk paths, dwell time and a Grafana heatmap, computed on site.",
+      "hero_url": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/recamera_heatmap_grafana/grafana-dashboard-e374aff6.png",
+      "features": [],
+      "where": [
+        "Retail Aisles",
+        "Shopping Malls",
+        "Showrooms",
+        "Exhibition Booths"
+      ],
+      "hardware": [
+        "reCamera Pro / 2002",
+        "reComputer J4012",
+        "Grafana Dashboard"
+      ],
+      "arch_img": "/_kiosk/assets/arch/heatmap-en.png",
+      "hero_img": "/_kiosk/assets/heroes/heatmap.png",
+      "where_cards": [
+        {
+          "label": "Footfall Heatmap",
+          "img": "/_kiosk/assets/scenes/heatmap-s1.png"
+        },
+        {
+          "label": "Aisle Dwell Time",
+          "img": "/_kiosk/assets/heroes/heatmap.png"
+        },
+        {
+          "label": "Shelf Engagement",
+          "img": "/_kiosk/assets/scenes/heatmap-s3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera Pro",
+          "img": "/_kiosk/assets/hw/recamera-pro.png"
+        },
+        {
+          "name": "reCamera 2002",
+          "img": "/_kiosk/assets/hw/recamera-2002.png"
+        },
+        {
+          "name": "reComputer J4012",
+          "img": "/_kiosk/assets/hw/recomputer-j4012.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "Retail Foot Traffic Heatmap",
+      "tagline": "Walk paths, dwell time and heatmaps",
+      "desc": "Turns store camera footage into walk paths, dwell time and a Grafana heatmap, computed on site.",
+      "hero_url": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/recamera_heatmap_grafana/grafana-dashboard-e374aff6.png",
+      "features": [],
+      "where": [
+        "商超货架通道",
+        "购物中心",
+        "品牌展厅",
+        "展会展位"
+      ],
+      "hardware": [
+        "reCamera Pro / 2002",
+        "reComputer J4012",
+        "Grafana 看板"
+      ],
+      "arch_img": "/_kiosk/assets/arch/heatmap-zh.png",
+      "hero_img": "/_kiosk/assets/heroes/heatmap.png",
+      "where_cards": [
+        {
+          "label": "热力图统计",
+          "img": "/_kiosk/assets/scenes/heatmap-s1.png"
+        },
+        {
+          "label": "通道停留分析",
+          "img": "/_kiosk/assets/heroes/heatmap.png"
+        },
+        {
+          "label": "货架热度对比",
+          "img": "/_kiosk/assets/scenes/heatmap-s3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera Pro",
+          "img": "/_kiosk/assets/hw/recamera-pro.png"
+        },
+        {
+          "name": "reCamera 2002",
+          "img": "/_kiosk/assets/hw/recamera-2002.png"
+        },
+        {
+          "name": "reComputer J4012",
+          "img": "/_kiosk/assets/hw/recomputer-j4012.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "retail-voice-rd",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/retail-voice-rd",
+    "en": {
+      "title": "Retail Voice",
+      "tagline": "Retail Voice",
+      "desc": "Store conversations become text in your retail backend.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Retail Voice",
+      "tagline": "Retail Voice",
+      "desc": "门店、会议、咨询对话转成文字，进入零售语音后台；可用麦克风阵列接本地转写主机，也可佩戴 reSpeaker Clip 配手机。姓名号码入库前替换，可按请求删除。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "sensecraft-data-mcp",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/sensecraft-data-mcp",
+    "en": {
+      "title": "Sensecraft Data Mcp",
+      "tagline": "Sensecraft Data Mcp",
+      "desc": "Ask out loud and hear how your SenseCAP devices are doing.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-113991334.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "SenseCAP PaaS MCP Bridge",
+      "tagline": "Sensecraft Data Mcp",
+      "desc": "让任意兼容 MCP 的语音助手/LLM 直接把你的 SenseCAP PaaS 设备情况念给你听——问一句\"我的设备怎么样了\"或\"大棚现在读数多少\"就有答案，不用打开 App，不用看仪表盘。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-113991334.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "smart-agriculture-sensing",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-agriculture-sensing",
+    "en": {
+      "title": "Smart Agriculture Environmental Sensing",
+      "tagline": "Cable-free field & greenhouse sensing with long-range alerts",
+      "desc": "No trenching power or network cables across fields and greenhouses: battery sensors run for years in the soil and report climate, moisture, and weather over kilometers to trigger timely alerts or irrigation.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-agriculture-sensing/banner-4-scaled-a12b5747.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Field Microclimate",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-agriculture-sensing/scene0-2-66b826c7.png"
+        },
+        {
+          "label": "Soil & Fertility Sensing",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-agriculture-sensing/scene1-4-d3ed79c6.png"
+        },
+        {
+          "label": "Greenhouse Microclimate",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/success-cases/greenhouse/greenhouse-tomato-sensor-v1.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP S500 5-in-1 Weather Station (temp/humidity, pressure, wind speed & direction; RS485/SDI-12)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/0/-/0-101991021-sensecap-s500-5-in-1-compact-weather-station-45font.jpg"
+        },
+        {
+          "name": "SenseCAP S2103 LoRaWAN CO₂ / Temperature & Humidity Sensor",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-31_1.jpg"
+        },
+        {
+          "name": "SenseCAP S2105 LoRaWAN Soil Sensor (moisture, temperature, EC)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-13_1.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "智慧农业环境感知",
+      "tagline": "田间大棚免拉线，水肥气象远距自动回传",
+      "desc": "农田和大棚不用满地拉电线网线：传感器插地就能用数年，几公里内自动把温度、墒情和气象发到手机，超温缺水及时报警或自动开阀。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-agriculture-sensing/banner-4-scaled-a12b5747.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "农田微气象监测",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-agriculture-sensing/scene0-2-66b826c7.png"
+        },
+        {
+          "label": "土壤墒情与肥力感知",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-agriculture-sensing/scene1-4-d3ed79c6.png"
+        },
+        {
+          "label": "设施大棚微气候环控",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/success-cases/greenhouse/greenhouse-tomato-sensor-v1.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP S500 5-in-1 气象站（温湿度/气压/风速/风向，RS485/SDI-12）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/0/-/0-101991021-sensecap-s500-5-in-1-compact-weather-station-45font.jpg"
+        },
+        {
+          "name": "SenseCAP S2103 LoRaWAN CO₂/温湿度 传感器",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-31_1.jpg"
+        },
+        {
+          "name": "SenseCAP S2105 LoRaWAN 土壤三参数 传感器",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-13_1.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "smart-badge-voice-transcription",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-badge-voice-transcription",
+    "en": {
+      "title": "Smart Badge Voice Transcription",
+      "tagline": "Smart Badge Voice Transcription",
+      "desc": "Sync wearable smart badge audio to your private edge host for speaker-labelled transcripts in Chinese, English or Japanese. Audio never leaves your premises.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "智能工牌私有化语音转写与说话人分离",
+      "tagline": "Smart Badge Voice Transcription",
+      "desc": "将佩戴式录音工牌的音频同步至本地 reComputer（Jetson Orin NX 或 RK3576）边缘主机，在现场完成文字转写与说话人分离，录音与文本全程不上云。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "smart-home-control-panel",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-home-control-panel",
+    "en": {
+      "title": "Smart Home Control Panel for Home Assistant",
+      "tagline": "Glare-free local wall panels for whole-home control",
+      "desc": "Wall-mounted panels built for local Home Assistant control—choose glare-free e-paper or color touchscreen without cloud lock-in.",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/reterminal_e1003_ha/e1003_en_dashboard_straight-ed911f72.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "全屋智能交互屏幕",
+      "tagline": "不刺眼免云端月费，一屏控制全屋灯光与场景",
+      "desc": "装上墙就能直接连进本地 Home Assistant 管家：可选不反光常显墨水屏或触控彩屏，不用依赖外网云服务，全屋灯光窗帘一屏本地快速控制。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/reterminal_e1003_ha/e1003_en_dashboard_straight-ed911f72.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "smart-hvac-control",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-hvac-control",
+    "en": {
+      "title": "Smart Hvac Control",
+      "tagline": "Smart Hvac Control",
+      "desc": "A setpoint advisor for central HVAC that checks its own writes.",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/smart_hvac_control/access-list-en-9837244f.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "HVAC Automation Control",
+      "tagline": "Smart Hvac Control",
+      "desc": "把暖通控制器点位与电能表汇入同一套点位模型，用这栋楼自己的历史数据预测设定值， 写入后必须读回比对一致才算生效；不一致就回滚并告警。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/smart_hvac_control/access-list-en-9837244f.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "smart-livestock-farming",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-livestock-farming",
+    "en": {
+      "title": "Smart Livestock Climate Control",
+      "tagline": "In-Barn Gas Threshold Automated Ventilation",
+      "desc": "A livestock environmental control solution prioritizing rugged on-site sensing and local closed-loop actuation over cloud dependency during outages.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-livestock-farming/banner-3-scaled-4472d3d3.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Environment Monitoring",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-livestock-farming/scene0-4-83acd797.png"
+        },
+        {
+          "label": "Automated Control",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-livestock-farming/scene_1-2-1d86975d.png"
+        },
+        {
+          "label": "AI Health Monitoring",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-livestock-farming/scene2-3-0196595b.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP S2103 LoRaWAN CO₂ / Temperature & Humidity Sensor",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-31_1.jpg"
+        },
+        {
+          "name": "SenseCAP S2105 LoRaWAN Soil Sensor (moisture, temperature, EC)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-13_1.jpg"
+        },
+        {
+          "name": "SenseCAP M2 Indoor LoRaWAN Gateway",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/1/1/114992981_us915_1.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "智慧畜禽养殖环控",
+      "tagline": "舍内有害气体超标就地闭环联动",
+      "desc": "面向畜禽舍高氨高湿环境的环控方案，核心取舍是优先传感器长效耐候与现场闭环控制，断网自保全运转而避免依赖公网云端。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-livestock-farming/banner-3-scaled-4472d3d3.png",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "养殖环境检测",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-livestock-farming/scene0-4-83acd797.png"
+        },
+        {
+          "label": "设备自动控制",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-livestock-farming/scene_1-2-1d86975d.png"
+        },
+        {
+          "label": "AI 牲畜健康检测",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-livestock-farming/scene2-3-0196595b.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "SenseCAP S2103 LoRaWAN CO₂/温湿度 传感器",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-31_1.jpg"
+        },
+        {
+          "name": "SenseCAP S2105 LoRaWAN 土壤三参数 传感器",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/f/i/first_page_all-13_1.jpg"
+        },
+        {
+          "name": "SenseCAP M2 室内 LoRaWAN 网关",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/1/1/114992981_us915_1.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "smart-restaurant",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-restaurant",
+    "en": {
+      "title": "Smart Restaurant",
+      "tagline": "Touchless voice ordering terminals and dynamic e-paper table cards",
+      "desc": "Table-side interaction happens on the table: a mic array takes the order and sends it straight to the kitchen, e-paper cards show seats, bills and QR menus and keep them without power, while gestures and projection remove the touchscreen entirely. Compute stay",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-hero-2b5d514b.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-arch-en-6fb57d9f.png",
+      "where_cards": [
+        {
+          "label": "Voice Ordering at Tables",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-voice-table-0ace1872.jpg"
+        },
+        {
+          "label": "E-Paper Table Cards",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-epaper-seats-31c5164b.jpg"
+        },
+        {
+          "label": "Touch-Free Ordering",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-gesture-menu-28a18890.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reSpeaker XVF3800 Mic Array",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-107990356-respeaker-usb-mic-array-xvf3800.jpg"
+        },
+        {
+          "name": "reComputer RK3576 Edge Host",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/110110200.jpg"
+        },
+        {
+          "name": "reTerminal E10-1 E-Paper Table Sign",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993181.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "智慧餐饮",
+      "tagline": "语音点餐免接触终端，电子纸桌牌动态更新免布线",
+      "desc": "餐桌侧的交互在桌面上完成：麦克风阵列听顾客点单，订单直接到后厨；电子纸桌牌显示座位、账单和二维码菜单，断电不丢画面；手势和投影让顾客完全不碰屏幕。算力放在店里，数据不出店。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-hero-2b5d514b.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-arch-zh-ce6878b3.png",
+      "where_cards": [
+        {
+          "label": "语音点餐桌牌",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-voice-table-0ace1872.jpg"
+        },
+        {
+          "label": "桌面电子纸桌牌",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-epaper-seats-31c5164b.jpg"
+        },
+        {
+          "label": "免接触点单",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-restaurant/scenario-restaurant-gesture-menu-28a18890.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reSpeaker XVF3800 麦克风阵列",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-107990356-respeaker-usb-mic-array-xvf3800.jpg"
+        },
+        {
+          "name": "reComputer RK3576 边缘主机",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/110110200.jpg"
+        },
+        {
+          "name": "reTerminal E10-1 电子纸桌牌",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114993181.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "smart-retail-store",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-retail-store",
+    "en": {
+      "title": "Smart Retail Store",
+      "tagline": "Footfall, shelf checks & offline access in one local box",
+      "desc": "Keep existing store IP cameras and onboard new items with 3–8 photos. Run footfall heatmaps, shelf stock audits, and offline face access locally—video never leaves the store.",
+      "hero_url": "https://files.seeedstudio.com/Solution/landpage_asset/smart-retail-store/banner-hero-51dfb299.jpg",
+      "features": [
+        "Keep Existing Store Cameras",
+        "Video Stays In-Store",
+        "Add New SKUs With Photos"
+      ],
+      "where": [
+        "Footfall & Heatmaps",
+        "Products & Shelves",
+        "Unmanned Store Access"
+      ],
+      "hardware": [
+        "reCamera Pro",
+        "reComputer J3011 / J4012",
+        "SenseCraft AI"
+      ],
+      "arch_img": "/_kiosk/assets/arch/retail-en.png",
+      "hero_img": "/_kiosk/assets/heroes/retail.jpg",
+      "where_cards": [
+        {
+          "label": "Footfall & Heatmaps",
+          "img": "/_kiosk/assets/scenes/retail-s1.png"
+        },
+        {
+          "label": "Products & Shelves",
+          "img": "/_kiosk/assets/scenes/retail-s2.jpg"
+        },
+        {
+          "label": "Unmanned Store Access",
+          "img": "/_kiosk/assets/scenes/retail-s3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera 2002",
+          "img": "/_kiosk/assets/hw/recamera-2002.png"
+        },
+        {
+          "name": "reComputer R1125",
+          "img": "/_kiosk/assets/hw/recomputer-r1125.jpg"
+        },
+        {
+          "name": "reComputer RK3588",
+          "img": "/_kiosk/assets/hw/recomputer-rk3588.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "智慧零售门店",
+      "tagline": "进店客流、货架缺货与无人开门，店里一台搞定",
+      "desc": "门店已有网线监控不用换，新货拍 3–8 张照片即可上架识别：在店内本地完成客流热力、货架缺货盘点与断网刷脸门禁，录像不出店。",
+      "hero_url": "https://files.seeedstudio.com/Solution/landpage_asset/smart-retail-store/banner-hero-51dfb299.jpg",
+      "features": [
+        "店里现有监控不用换",
+        "视频不出店，只传人数",
+        "上新商品拍几张照就能认"
+      ],
+      "where": [
+        "客流统计与热力",
+        "商品识别与货架",
+        "无人店刷脸门禁"
+      ],
+      "hardware": [
+        "reCamera Pro",
+        "reComputer J3011 / J4012",
+        "SenseCraft AI"
+      ],
+      "arch_img": "/_kiosk/assets/arch/retail-zh.png",
+      "hero_img": "/_kiosk/assets/heroes/retail.jpg",
+      "where_cards": [
+        {
+          "label": "客流统计与热力",
+          "img": "/_kiosk/assets/scenes/retail-s1.png"
+        },
+        {
+          "label": "商品识别与货架",
+          "img": "/_kiosk/assets/scenes/retail-s2.jpg"
+        },
+        {
+          "label": "无人店刷脸门禁",
+          "img": "/_kiosk/assets/scenes/retail-s3.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reCamera 2002",
+          "img": "/_kiosk/assets/hw/recamera-2002.png"
+        },
+        {
+          "name": "reComputer R1125",
+          "img": "/_kiosk/assets/hw/recomputer-r1125.jpg"
+        },
+        {
+          "name": "reComputer RK3588",
+          "img": "/_kiosk/assets/hw/recomputer-rk3588.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "smart-space-assistant",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-space-assistant",
+    "en": {
+      "title": "Smart Space Assistant",
+      "tagline": "Smart Space Assistant",
+      "desc": "A Xiaozhi voice assistant that recognises people and shows the conversation on a large screen.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-113991275-sensecap-watcher-w1-b_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Build Your Space AI Agent",
+      "tagline": "Smart Space Assistant",
+      "desc": "让AI助手认识你、记住你、主动服务你——适用于家庭、办公室、展厅的空间智能化",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-113991275-sensecap-watcher-w1-b_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "smart-warehouse-management",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-warehouse-management",
+    "en": {
+      "title": "AI Voice Warehouse Management",
+      "tagline": "Voice-directed stock logging paired with edge vision for shelf inventory",
+      "desc": "The Watcher understands spoken commands and identifies the operator, writing results to the built-in warehouse system or your existing ERP / WMS. Deploy in the cloud, on a local host or fully offline.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/hero-banner-v4.png",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/warehouse-system-arch-en-v1.png",
+      "where_cards": [
+        {
+          "label": "Voice Stock Entry",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/scene1-pickup-v1.png"
+        },
+        {
+          "label": "Face ID & Greeting",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/scene2-feature2-v1.jpg"
+        },
+        {
+          "label": "Runs Fully Offline",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/scene3-secure-v1.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "Watcher",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-113991275-sensecap-watcher-w1-b_1.jpg"
+        },
+        {
+          "name": "reComputer R1100 Series",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-113991334.jpg"
+        },
+        {
+          "name": "reComputer Industrial R21 Series",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/i/m/image_6.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "AI 语音仓库管理",
+      "tagline": "现场语音出入库指令，结合边缘视觉辅助货位盘点",
+      "desc": "Watcher 听懂指令并识别操作人，结果写入内置仓管系统或已有 ERP / WMS；可选云端、本地主机或完全离线部署。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/hero-banner-v4.png",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/warehouse-system-arch-zh-v1.png",
+      "where_cards": [
+        {
+          "label": "语音出入库",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/scene1-pickup-v1.png"
+        },
+        {
+          "label": "人脸识别与问候",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/scene2-feature2-v1.jpg"
+        },
+        {
+          "label": "断网本地运行",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/smart-warehouse-management/scene3-secure-v1.png"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "Watcher",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-113991275-sensecap-watcher-w1-b_1.jpg"
+        },
+        {
+          "name": "reComputer R1100 系列",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-113991334.jpg"
+        },
+        {
+          "name": "reComputer Industrial R21 系列",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/i/m/image_6.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "smart-warehouse-rd",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/smart-warehouse-rd",
+    "en": {
+      "title": "Smart Warehouse",
+      "tagline": "Smart Warehouse",
+      "desc": "Say one sentence to the SenseCAP Watcher and the stock record is written.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Voice-Controlled Warehouse Management",
+      "tagline": "Smart Warehouse",
+      "desc": "边缘硬件上的语音仓库管理——开口即记账，MCP 直接写入库存。五个部署套餐，从云端试用到完全离线的 Jetson 本地部署。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "unmanned-store-access",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/unmanned-store-access",
+    "en": {
+      "title": "Unmanned Store Access",
+      "tagline": "Unmanned Store Access",
+      "desc": "Face access control for a door nobody stands behind.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Unmanned Store Face Access",
+      "tagline": "Unmanned Store Access",
+      "desc": "刷脸开门，防照片和屏幕翻拍，断网照常开门。人脸库云端统一管理，每次开门都有记录。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "voice-rebot-arm",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/voice-rebot-arm",
+    "en": {
+      "title": "Voice Rebot Arm",
+      "tagline": "Voice Rebot Arm",
+      "desc": "Name an object, and the arm brings it back.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Voice-Controlled Grasping Arm (reBot B601-DM)",
+      "tagline": "Voice Rebot Arm",
+      "desc": "说一句 \"Hey Jarvis, grab the water bottle\"，reBot B601-DM 机械臂用腕部深度相机找到物体、抓起并带回，约 11 秒。语音、语言模型、目标检测和抓取规划都跑在一台 reComputer J40（Orin NX 16GB）上，不调用云端接口。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "voice-robot-lekiwi",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/voice-robot-lekiwi",
+    "en": {
+      "title": "Voice Robot Lekiwi",
+      "tagline": "Voice Robot Lekiwi",
+      "desc": "Drive a three-wheeled LeKiwi robot by voice.",
+      "hero_img": "https://files.seeedstudio.com/wiki/reSpeaker_flex/reSpeakerFlexXVF3800Circular-4withXIAOESP32S3.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Voice-Controlled LeKiwi Robot",
+      "tagline": "Voice Robot Lekiwi",
+      "desc": "用语音驾驶三轮 LeKiwi 机器人。说 \"Hey Jarvis\" 加一句英文指令，机器人回话并前进、后退、横移或转向。语音识别、语言模型和语音回复走 Groq 云端接口，机器人需要联网。",
+      "hero_img": "https://files.seeedstudio.com/wiki/reSpeaker_flex/reSpeakerFlexXVF3800Circular-4withXIAOESP32S3.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "voicecollectionanalysis",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/voicecollectionanalysis",
+    "en": {
+      "title": "Counter Audio Capture & Analytics",
+      "tagline": "Fixed mic array pickup with on-prem live ASR",
+      "desc": "Fixed-point talk is turned into structured text on site, with audio kept local. For badges worn by staff on the move, see In-Person Conversation Intelligence.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/banner-hero-3510fc23.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/archi_new-unified.png",
+      "where_cards": [
+        {
+          "label": "Clear Pickup in Noise",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/scene-store.png"
+        },
+        {
+          "label": "Local Live Transcription",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/retail_voice/scenario-voice-store-65632d2f.webp"
+        },
+        {
+          "label": "Speaker Separation",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/retail_voice/scenario-voice-consultation-e8d18a1f.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reSpeaker XVF3800 with Case (cased, plug-and-play on the counter)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-respeaker-xvf3800-4-mic-array-with-case_1.jpg"
+        },
+        {
+          "name": "reRouter CM4 (entry-level local transcription)",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-110110110.png"
+        }
+      ]
+    },
+    "zh": {
+      "title": "柜台工位语音采集与分析",
+      "tagline": "定点阵列拾音并在本地实时转写",
+      "desc": "固定点位对话在端侧直接转成结构化文本，音频不出店。员工随身佩戴录音的场景见「线下客户对话分析」。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/banner-hero-3510fc23.jpg",
+      "arch_img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/archi_new-unified.png",
+      "where_cards": [
+        {
+          "label": "嘈杂环境清晰拾音",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/voicecollectionanalysis/scene-store.png"
+        },
+        {
+          "label": "本地实时转写",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/retail_voice/scenario-voice-store-65632d2f.webp"
+        },
+        {
+          "label": "说话人区分",
+          "img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/retail_voice/scenario-voice-consultation-e8d18a1f.webp"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "reSpeaker XVF3800 with Case（含外壳，台面即插即用）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-respeaker-xvf3800-4-mic-array-with-case_1.jpg"
+        },
+        {
+          "name": "reRouter CM4（入门级本地转录）",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-110110110.png"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "whole-home-smart-living",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/whole-home-smart-living",
+    "en": {
+      "title": "Whole-Home Smart Living",
+      "tagline": "Local cross-brand smart home that works offline",
+      "desc": "No cloud lock-in or monthly fees: connect sensors, lights, HVAC, and locks across brands to one local hub so automations keep running offline and family video stays at home.",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/whole-home-smart-living/banner-hero-bf913982.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "Face-Aware Voice Assistant",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/feature-home-iot-79cfef92.webp"
+        },
+        {
+          "label": "Climate & Energy Sensing",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/indicator-sensor-fecb2dbb.jpg"
+        },
+        {
+          "label": "Security Sensing",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/2/-/2-102991895.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "Home Assistant Green Hub",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/113110024-green.jpg"
+        },
+        {
+          "name": "Home Assistant Connect ZBT-2",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/114993114-1.jpg"
+        },
+        {
+          "name": "Home Assistant Voice Terminal",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/110992044.jpg"
+        }
+      ]
+    },
+    "zh": {
+      "title": "全屋智能",
+      "tagline": "跨品牌全屋本地联动，断网照常控制",
+      "desc": "不绑定单一品牌云平台、不收云端月费：不同品牌的传感器、灯光、空调和门锁接入同一台本地主机，断外网也能自动联动，家庭视频与数据留在家里。",
+      "hero_img": "https://files.seeedstudio.com/Solution/landpage_asset/whole-home-smart-living/banner-hero-bf913982.jpg",
+      "arch_img": "",
+      "where_cards": [
+        {
+          "label": "认人语音助手",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/conversational-voice-ai/feature-home-iot-79cfef92.webp"
+        },
+        {
+          "label": "环境感知联动",
+          "img": "https://files.seeedstudio.com/Solution/landpage_asset/building-energy-retrofit/indicator-sensor-fecb2dbb.jpg"
+        },
+        {
+          "label": "安防感知",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/2/-/2-102991895.jpg"
+        }
+      ],
+      "hw_cards": [
+        {
+          "name": "Home Assistant Green 主机",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/113110024-green.jpg"
+        },
+        {
+          "name": "Home Assistant Connect ZBT-2",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/114993114-1.jpg"
+        },
+        {
+          "name": "Home Assistant Voice 语音终端",
+          "img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/1/110992044.jpg"
+        }
+      ]
+    }
+  },
+  {
+    "slug": "wio-weather-station",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/wio-weather-station",
+    "en": {
+      "title": "Compact Weather Station",
+      "tagline": "Wire-free multi-parameter weather sensing",
+      "desc": "Standard meteorological and environmental monitoring solution anchored on the SenseCAP ONE industrial sensor series (exemplified by the S700 7-in-1 solid-state station with ultrasonic wind, optical rain, and ambient metrics) and SenseCAP PaaS. Utilizing Sensor",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/wio_weather_station/sensecap-portal-dashboard-04e75cf4.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "小型气象站方案",
+      "tagline": "多要素气象监测与免布线回传",
+      "desc": "面向微气象观测与环境监测的标准方案，基于 SenseCAP ONE 工业级多要素气象传感器系列（本方案以集成超声波风速风向、光学雨量的 S700 7合1 传感器为例）与 SenseCAP 气象云平台。通过 Sensor Hub 4G 记录仪实现免布线回传与断网续传，数据汇聚至云端大屏并提供开放 API 与自动化联动接口，适应智慧农业、光伏电站与工业园区等全天候野外场景。",
+      "hero_img": "https://files.seeedstudio.com/ReferenceDesign/landpage_asset/wio_weather_station/sensecap-portal-dashboard-04e75cf4.png",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  },
+  {
+    "slug": "z-image-turbo",
+    "kind": "scenario",
+    "official_url": "https://www.seeedstudio.com/solutions/z-image-turbo",
+    "en": {
+      "title": "Z Image Turbo",
+      "tagline": "Z Image Turbo",
+      "desc": "Image generation on one Jetson.",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    },
+    "zh": {
+      "title": "Z-Image-Turbo on Jetson",
+      "tagline": "Z Image Turbo",
+      "desc": "在 Jetson Orin NX 上本地运行 Z-Image-Turbo（6B）——通过 HTTP API 实现文生图和图生图，完全离线。",
+      "hero_img": "https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-114110311-recomputer-super-j3010_1.jpg",
+      "arch_img": "",
+      "where_cards": [],
+      "hw_cards": []
+    }
+  }
+]

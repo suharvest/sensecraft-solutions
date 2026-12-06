@@ -1,0 +1,9 @@
+version: "1.0"
+id: dashboard
+name: Booth Display Dashboard
+name_i18n:
+  zh: 展台双栏演示看板
+type: web_dashboard
+url: "http://localhost:8088/"
+remote_overrides:
+  url: "http://{{host}}:8088/"

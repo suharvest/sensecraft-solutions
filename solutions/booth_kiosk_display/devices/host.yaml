@@ -1,0 +1,37 @@
+version: "1.0"
+id: host
+name: Generic ARM64 / Linux Docker Host
+name_i18n:
+  zh: 通用 ARM64 / Linux Docker 主机
+type: docker_deploy
+
+docker:
+  compose_file: assets/docker/docker-compose.yml
+  compose_dir: assets/docker
+  options:
+    project_name: booth_kiosk_display
+    remove_orphans: true
+    build: true
+  services:
+    - name: booth-kiosk
+      port: 8088
+      required: true
+
+ssh:
+  port: 22
+  default_user: harvest
+  auth_methods:
+    - password
+  connection_timeout: 30
+  command_timeout: 600
+
+pre_checks:
+  - type: disk_space
+    min_gb: 1
+    description: Lightweight Python web container and local solution asset cache
+
+deploy_timeout: 600
+
+post_deployment:
+  open_browser: true
+  url: "http://localhost:8088/"

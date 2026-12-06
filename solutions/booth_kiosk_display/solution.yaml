@@ -1,0 +1,105 @@
+id: booth_kiosk_display
+name: Exhibition Booth Dual-Pane Kiosk
+name_i18n:
+  zh: 展会双栏演示看板
+version: "1.0.0"
+
+intro:
+  summary: Dual-pane exhibition kiosk combining any live Edge AI device feed with Seeed official solution diagrams, scene cards, hardware selection, and UTM QR codes.
+  summary_i18n:
+    zh: 双栏展会演示系统：左栏透明接入任意边缘 AI 设备实时画面，右栏轮播 Seeed 官方方案架构图、场景实拍、硬件选型与带 UTM 的二维码。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+  cover_image: https://files.seeedstudio.com/Solution/landpage_asset/parking-traffic-vision/card-parking-e364ffaf.webp
+  category: vision_video_ai
+  solution_type: solution
+  tags:
+    - exhibition
+    - kiosk
+    - digital-signage
+    - recamera
+    - sensecraft-ui
+  stats:
+    difficulty: beginner
+    estimated_time: 5min
+
+  output_interfaces:
+    - type: http
+      port: 8088
+      endpoint: /
+      description: Dual-pane SenseCraft UI booth dashboard with built-in reverse proxy and self-service configuration modal.
+      description_i18n:
+        zh: SenseCraft UI 双栏展台看板，内置反向代理与自助配置弹窗。
+      schema_type: html
+
+  input_requirements:
+    - type: http
+      description: Optional local Edge AI device web UI (such as reCamera Pro, Home Assistant, or Grafana) reachable over LAN.
+      description_i18n:
+        zh: 可选：局域网内可达的边缘 AI 设备 Web 界面（如 reCamera Pro、Home Assistant 或 Grafana）。
+      required: false
+
+  device_catalog:
+    generic_arm64_host:
+      name: Generic ARM64 / Linux Host
+      name_i18n:
+        zh: 通用 ARM64 / Linux 主机
+      description: Any ARM64 or x86_64 Linux host with Docker (Raspberry Pi 5, reComputer R10 Series, RK3576/RK3588, or Jetson Orin).
+      description_i18n:
+        zh: 任意安装 Docker 的 ARM64 或 x86_64 Linux 主机（树莓派 5、reComputer R10 系列、RK3576/RK3588 或 Jetson Orin）。
+    recomputer_r10:
+      description: Edge gateway & display host (reComputer R1000 Series).
+      description_i18n:
+        zh: 边缘网关与显示主机（reComputer R1000 系列）。
+    recomputer_r11:
+      description: Edge gateway & display host (reComputer R1100 Series).
+      description_i18n:
+        zh: 边缘网关与显示主机（reComputer R1100 系列）。
+    recomputer_rk3576:
+      description: Rockchip RK3576 edge AI host.
+      description_i18n:
+        zh: 瑞芯微 RK3576 边缘 AI 主机。
+    recomputer_rk3588:
+      description: Rockchip RK3588 edge AI host.
+      description_i18n:
+        zh: 瑞芯微 RK3588 边缘 AI 主机。
+    recomputer_j30:
+      description: NVIDIA Jetson Orin Nano edge AI host.
+      description_i18n:
+        zh: NVIDIA Jetson Orin Nano 边缘 AI 主机。
+    recomputer_j40:
+      description: NVIDIA Jetson Orin NX edge AI host.
+      description_i18n:
+        zh: NVIDIA Jetson Orin NX 边缘 AI 主机。
+
+  presets:
+    - id: standard
+      name: Exhibition Booth Kiosk
+      name_i18n:
+        zh: 展会双栏演示看板
+      description: Deploy the dual-pane booth kiosk on any ARM64 / Linux host (reComputer R10 Series, RK3576/RK3588, Jetson Orin, or Raspberry Pi).
+      description_i18n:
+        zh: 部署展会双栏演示看板到任意 ARM64 / Linux 主机（reComputer R10 系列、RK3576/RK3588、Jetson Orin 或树莓派）。
+      device_groups:
+        - id: display_host
+          name: Display Host
+          name_i18n:
+            zh: 演示主机
+          type: single
+          required: true
+          options:
+            - device_ref: generic_arm64_host
+            - device_ref: recomputer_r10
+            - device_ref: recomputer_r11
+            - device_ref: recomputer_rk3576
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_j30
+            - device_ref: recomputer_j40
+          default: generic_arm64_host
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md
+  selection_mode: sequential

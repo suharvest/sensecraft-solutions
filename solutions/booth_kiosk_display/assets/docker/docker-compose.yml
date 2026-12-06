@@ -1,0 +1,13 @@
+services:
+  booth-kiosk:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: booth-kiosk-display:latest
+    container_name: booth-kiosk-display
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
