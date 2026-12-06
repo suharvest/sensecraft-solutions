@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Seeed Studio × Besomi | GITEX Edge AI Booth</title>
+  <title>Seeed Studio | Edge AI Booth Display</title>
   <link rel="stylesheet" href="/_kiosk/tokens.css" />
   <style>
     /* Layout-only derived values; every color/radius/font/z-index comes from --sc-* tokens. */
@@ -394,7 +394,7 @@
         <span class="brand-mark" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5 14 5v6l-6 3.5L2 11V5z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="8" cy="8" r="2" fill="#fff"/></svg>
         </span>
-        <span class="brand-name">Seeed Studio × Besomi</span>
+        <span class="brand-name">Seeed Studio</span>
         <span class="brand-divider" aria-hidden="true"></span>
         <span class="brand-sub" data-i18n="header.sub"></span>
       </div>
@@ -519,11 +519,11 @@
             <div></div>
             <div class="field">
               <label for="cfg-utm-source" data-i18n="cfg.utmSource"></label>
-              <input id="cfg-utm-source" class="input sc-mono" type="text" value="gitex" autocomplete="off" spellcheck="false" />
+              <input id="cfg-utm-source" class="input sc-mono" type="text" value="booth_kiosk" autocomplete="off" spellcheck="false" />
             </div>
             <div class="field">
               <label for="cfg-utm-campaign" data-i18n="cfg.utmCampaign"></label>
-              <input id="cfg-utm-campaign" class="input sc-mono" type="text" value="besomi_2026" autocomplete="off" spellcheck="false" />
+              <input id="cfg-utm-campaign" class="input sc-mono" type="text" value="exhibition_2026" autocomplete="off" spellcheck="false" />
             </div>
           </div>
           <span class="help" data-i18n="cfg.utmHelp"></span>
@@ -569,7 +569,7 @@
     /* ================= i18n ================= */
     const I18N = {
       en: {
-        "header.sub": "GITEX Real-Time Edge AI Demo",
+        "header.sub": "Live Edge AI & Solutions Showcase",
         "header.keys": '<span class="kbd">←</span><span class="kbd">→</span> Slides &nbsp;<span class="kbd">Space</span> Pause &nbsp;<span class="kbd">C</span> Config',
         "live.title": "Live Demo",
         "live.sub": "reCamera Pro · on-device AI",
@@ -645,7 +645,7 @@
         "cfg.emptyErr": "Enter an IP address or URL",
       },
       zh: {
-        "header.sub": "GITEX 实时边缘 AI 演示",
+        "header.sub": "实时边缘 AI 与行业方案展示",
         "header.keys": '<span class="kbd">←</span><span class="kbd">→</span> 切换 &nbsp;<span class="kbd">空格</span> 暂停 &nbsp;<span class="kbd">C</span> 配置',
         "live.title": "实时演示",
         "live.sub": "reCamera Pro · 端侧 AI",
@@ -754,7 +754,7 @@
       $("next-btn").title = t("btn.next"); $("next-btn").setAttribute("aria-label", t("btn.next"));
       $("status-btn").title = t("status.tip");
       $("config-btn").title = t("btn.config") + " (C)";
-      document.title = (lang === "zh" ? "Seeed Studio × Besomi | GITEX 边缘 AI 展台" : "Seeed Studio × Besomi | GITEX Edge AI Booth");
+      document.title = (lang === "zh" ? "Seeed Studio | 边缘 AI 展台演示" : "Seeed Studio | Edge AI Booth Display");
       renderPauseBtn();
       renderStatus();
       renderSlide(false);
@@ -1105,8 +1105,8 @@
       urlIn.value = config.recamera_url || "";
       pathIn.value = entryPath(config.recamera_path);
       rotIn.value = config.rotate_seconds || 12;
-      utmSrcIn.value = config.utm_source || "gitex";
-      utmCmpIn.value = config.utm_campaign || "besomi_2026";
+      utmSrcIn.value = config.utm_source || "booth_kiosk";
+      utmCmpIn.value = config.utm_campaign || "exhibition_2026";
       addIn.value = "";
       addIn.placeholder = t("cfg.addPlaceholder");
       setProbe(null);
@@ -1158,8 +1158,8 @@
             recamera_url: url,
             recamera_path: entryPath(pathIn.value),
             rotate_seconds: Math.round(rot),
-            utm_source: utmSrcIn.value.trim() || "gitex",
-            utm_campaign: utmCmpIn.value.trim() || "besomi_2026",
+            utm_source: utmSrcIn.value.trim() || "booth_kiosk",
+            utm_campaign: utmCmpIn.value.trim() || "exhibition_2026",
           }),
         });
         const data = await res.json();
@@ -1274,7 +1274,7 @@
       setScnMsg("warning", t("cfg.adding"));
       try {
         // The server builds QR links from the saved UTM values, so persist edited UTM fields first.
-        const src = utmSrcIn.value.trim() || "gitex", cmp = utmCmpIn.value.trim() || "besomi_2026";
+        const src = utmSrcIn.value.trim() || "booth_kiosk", cmp = utmCmpIn.value.trim() || "exhibition_2026";
         if (src !== config.utm_source || cmp !== config.utm_campaign) {
           const r = await fetch("/_kiosk/config", {
             method: "POST", headers: { "Content-Type": "application/json" },

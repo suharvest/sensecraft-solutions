@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight exhibition kiosk server for Seeed x Besomi GITEX booth.
+"""Lightweight exhibition kiosk server for Seeed Studio Edge AI showcase.
 
 Serves the split-screen dashboard (index.html) at / and kiosk assets/APIs
 under /_kiosk/*, while dynamically reverse-proxying /recamera/* and all
@@ -50,8 +50,8 @@ DEFAULT_CONFIG = {
     "recamera_url": "https://192.168.3.74",
     "recamera_path": "/",
     "rotate_seconds": 12,
-    "utm_source": "gitex",
-    "utm_campaign": "besomi_2026",
+    "utm_source": "booth_kiosk",
+    "utm_campaign": "exhibition_2026",
     "catalog_url": "https://files.seeedstudio.com/Solution/landpage_asset/booth-kiosk/catalog.json",
 }
 CONFIG_LOCK = threading.Lock()
@@ -100,8 +100,8 @@ def load_config() -> dict:
                 cfg["recamera_url"] = normalize_url(str(cfg.get("recamera_url", "")))
                 cfg["recamera_path"] = normalize_path(str(cfg.get("recamera_path", "/")))
                 cfg["rotate_seconds"] = max(3, min(120, int(cfg.get("rotate_seconds", 12))))
-                cfg["utm_source"] = str(cfg.get("utm_source", "gitex") or "gitex").strip()
-                cfg["utm_campaign"] = str(cfg.get("utm_campaign", "besomi_2026") or "besomi_2026").strip()
+                cfg["utm_source"] = str(cfg.get("utm_source", "booth_kiosk") or "booth_kiosk").strip()
+                cfg["utm_campaign"] = str(cfg.get("utm_campaign", "exhibition_2026") or "exhibition_2026").strip()
                 cfg["catalog_url"] = str(cfg.get("catalog_url", "") or "").strip()
                 return cfg
             except Exception:
@@ -118,9 +118,9 @@ def save_config(data: dict) -> dict:
     if "rotate_seconds" in data:
         cfg["rotate_seconds"] = max(3, min(120, int(data["rotate_seconds"])))
     if "utm_source" in data:
-        cfg["utm_source"] = str(data["utm_source"] or "gitex").strip()
+        cfg["utm_source"] = str(data["utm_source"] or "booth_kiosk").strip()
     if "utm_campaign" in data:
-        cfg["utm_campaign"] = str(data["utm_campaign"] or "besomi_2026").strip()
+        cfg["utm_campaign"] = str(data["utm_campaign"] or "exhibition_2026").strip()
     if "catalog_url" in data:
         cfg["catalog_url"] = str(data["catalog_url"] or "").strip()
     with CONFIG_LOCK:
@@ -594,7 +594,7 @@ class KioskHandler(SimpleHTTPRequestHandler):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="GITEX Booth Kiosk Server")
+    parser = argparse.ArgumentParser(description="Exhibition Booth Dual-Pane Kiosk Server")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8088)
     args = parser.parse_args()
@@ -603,7 +603,7 @@ def main() -> None:
         save_config(DEFAULT_CONFIG)
 
     server = ThreadingHTTPServer((args.host, args.port), KioskHandler)
-    print(f"Serving GITEX Booth Kiosk on http://{args.host}:{args.port}")
+    print(f"Serving Exhibition Booth Kiosk on http://{args.host}:{args.port}")
     server.serve_forever()
 
 
