@@ -65,7 +65,7 @@
 
 - 运行数据中枢的设备必须能够访问各以太网协议所在网络。BACnet 广播发现可能需要选择正确网卡，并保证设备位于可达网段。
 - OPC UA 浏览、BACnet Who-Is、Modbus TCP 站号扫描和 MQTT 主题观察只生成候选项；用户确认后才会进入正式点位表。
-- 已包含 Modbus RTU 配置和通讯能力，但标准 Docker 配置不会挂载主机串口。需要使用串口设备安装方式；在指定 USB 转 RS-485 适配器与目标控制器通过真实硬件联调前，生产写控制必须保持关闭。
+- 已包含 Modbus RTU 配置和通讯能力，但标准 Docker Compose 配置不会挂载主机串口。可使用 Modbus TCP（或 RS-485 转以太网网关），或在部署后通过 Compose 覆盖文件映射 `devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]` 与宿主机串口数字 GID（`stat -c '%g' /dev/ttyUSB0`）后重建；在指定 USB 转 RS-485 适配器与目标控制器通过真实硬件联调前，生产写控制必须保持关闭。
 - 远程 Linux 部署使用主机网络，以便 BACnet/IP 广播发现进入物理网段；Docker Desktop 的本机桥接部署可能需要手动填写 BACnet 地址。
 - 部署时会先运行一个无网络的一次性卷权限迁移任务，再启动非 root 数据服务。它会保留旧 root 镜像生成的数据，同时让长期运行进程保持无特权身份。
 - 北向数据服务使用原生 **MissionPack v1 MQTT 主题契约**。它借鉴工业设备生命周期消息，但当前版本**不宣称兼容 Sparkplug B**。

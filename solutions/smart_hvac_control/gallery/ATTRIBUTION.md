@@ -25,6 +25,9 @@ composites of unrelated screens.
 | `control-preview-v170-zh.png` | v1.7.0 single-point control modal at step 2 safety preview (`@suharvest/ui-kit@0.2.0`) | **Yes** — `intro.gallery[]` | Screen capture, 2026-11-28, see below |
 | `alarms-center-v170-zh.png` | v1.7.0 Alarm Center (`@suharvest/ui-kit@0.2.0`): active HH/H threshold alarms, history and threshold rules tabs | **Yes** — `intro.gallery[]` | Screen capture, 2026-11-28, see below |
 | `alarm-drawer-v170-zh.png` | v1.7.0 alarm detail drawer (`@suharvest/ui-kit@0.2.0`): active HH/H alarm cards with alarm IDs and acknowledge buttons | **Yes** — `intro.gallery[]` | Screen capture, 2026-11-28, see below |
+| `prediction-v180-zh.png` | v1.8.0 HVAC Control workspace (`hvac-control` profile): prediction workflow promoted to top-level nav with onboarding links | **Yes** — `intro.gallery[]` | Screen capture on RK3576 running `missionpack-knn:v1.8.0`, 2026-12-03 |
+| `system-health-v180-zh.png` | v1.8.0 System Management: human-readable health diagnostics, sorted status summary, collapsible technical details | **Yes** — `intro.gallery[]` | Screen capture on RK3576 running `missionpack-knn:v1.8.0`, 2026-12-03 |
+| `system-backup-v180-zh.png` | v1.8.0 System Management (Backup & Audit tab): config backup export/import, reconciliation ledger, command audit receipts | **Yes** — `intro.gallery[]` | Screen capture on RK3576 running `missionpack-knn:v1.8.0`, 2026-12-03 |
 | `cover.svg` | Schematic cover drawing | No | Drawn for this package, first-party |
 | `dashboard.svg` | Sketch of a dashboard layout | No | Drawn for this package, first-party |
 | `recomputer.svg` | Schematic device outline | No | Drawn for this package, first-party |

@@ -58,6 +58,32 @@ intro:
       caption_i18n:
         zh: 从协议接入到统一数据服务的完整操作流程
     - type: image
+      src: gallery/dataservice-v180-zh.png
+      caption: >-
+        v1.8.0 Northbound Data Service — compact broker and publisher summary cards, collapsible
+        parameter details, and store-and-forward buffer statistics (captured with Prediction
+        Control also enabled; gateway defaults to Data Hub with prediction disabled on first
+        boot). Captured on RK3576 running missionpack-knn:v1.8.0.
+      caption_i18n:
+        zh: >-
+          v1.8.0 北向数据服务——精简的 Broker 与发布配置摘要、可折叠参数详情以及断点续传缓存统计
+          （图中同时开启了预测控制；本网关方案首次启动默认为 Data Hub 模式，预测控制默认关闭）。
+          基于 RK3576 运行 missionpack-knn:v1.8.0 捕获。
+    - type: image
+      src: gallery/system-profile-datahub-v180-zh.png
+      caption: >-
+        v1.8.0 Workspace Mode switcher in System Management — switch between Data Hub (data-hub,
+        prediction disabled by default for this gateway) and HVAC Predictive Control (shown
+        active here) when idle (no active run, mode transition, or unresolved write), sharing
+        the same sources, points, and history. Captured on RK3576 running
+        missionpack-knn:v1.8.0.
+      caption_i18n:
+        zh: >-
+          v1.8.0 系统管理工作模式切换——在空闲状态下（无运行中的预测任务、模式切换或未决写入），可在
+          界面显示的“纯数据采集网关”（`data-hub`，无已保存配置时为默认模式，关闭预测控制）与
+          “HVAC 预测控制”（图中当前处于该模式）之间切换，共享同一份数据源、点位与历史数据。基于 RK3576
+          运行 missionpack-knn:v1.8.0 捕获。
+    - type: image
       src: gallery/architecture.png
       src_i18n:
         zh: gallery/architecture_zh.png
@@ -95,9 +121,9 @@ intro:
 
   output_interfaces:
     - type: http
-      description: Browser-based source, point, command receipt, and plugin management
+      description: Browser-based source, point, command receipt, and plugin management over HTTPS
       description_i18n:
-        zh: 通过浏览器管理数据源、点位、控制回执和插件
+        zh: 通过浏览器（HTTPS）管理数据源、点位、控制回执和插件
       port: 8280
       endpoint: /
     - type: mqtt
@@ -111,11 +137,11 @@ intro:
       description: >-
         Northbound publish to an external/cloud MQTT broker with on-disk store-and-forward:
         batched telemetry (QoS1), retained per-source health and last-will status, and QoS0
-        heartbeat. Requires the pending image tag; see the deployment guide.
+        heartbeat. Included in missionpack-knn:v1.8.1; see the deployment guide.
       description_i18n:
         zh: >-
           向外部/云端 MQTT Broker 的北向上云通道，带落盘断网缓存补传：批量遥测（QoS1）、
-          每个数据源的 retained 健康与遗嘱状态、QoS0 心跳。需要待构建镜像 tag，见部署指南。
+          每个数据源的 retained 健康与遗嘱状态、QoS0 心跳。已包含在 missionpack-knn:v1.8.1 中，见部署指南。
       port: 8883
       topic: missionpack/v1/{gateway}/telemetry
       schema_type: MissionPack v1 batched telemetry envelope

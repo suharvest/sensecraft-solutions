@@ -65,7 +65,7 @@ Open issues carried by these runs:
 
 - The data-hub device must be able to reach each Ethernet protocol network. BACnet broadcasts may require the correct network interface and subnet configuration.
 - OPC UA browsing, BACnet Who-Is, Modbus TCP unit scanning, and MQTT topic observation create candidates. A user must confirm candidates before they become managed points.
-- Modbus RTU configuration and transport are included, but the standard Docker profile does not attach a host serial device. Use the serial-device installer/profile, and keep production writes disabled until the exact USB-to-RS-485 adapter and target controller pass hardware-in-the-loop validation.
+- Modbus RTU configuration and transport are included, but the shipped Docker Compose profiles do not attach a host serial device. Use a Modbus TCP / RS-485-to-Ethernet gateway, or add a Compose override (`devices: ["/dev/ttyUSB0:/dev/ttyUSB0"]` and `group_add` with `stat -c '%g' /dev/ttyUSB0`) after deployment; keep production writes disabled until the exact USB-to-RS-485 adapter and target controller pass hardware-in-the-loop validation.
 - The remote Linux target uses host networking so BACnet/IP broadcast discovery can reach the physical subnet. Docker Desktop's bridged local target may require manual BACnet addressing.
 - Deployment runs a network-isolated, one-shot volume ownership migration before the non-root data service starts. This preserves data created by earlier root-based images while keeping the long-running service unprivileged.
 - The northbound service uses the native **MissionPack v1 MQTT topic contract**. It is inspired by industrial lifecycle messaging but is **not Sparkplug B compatible** in this release.

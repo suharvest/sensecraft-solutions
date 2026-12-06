@@ -8,12 +8,12 @@ name_i18n:
 intro:
   summary: >-
     Bring HVAC controller points and an energy meter into one point model, predict setpoints
-    from historical data, and write them back only after a verified readback, with rollback
-    and alarms when the field disagrees.
+    from historical data, and write them back with optional delayed readback verification and
+    rollback for eligible Modbus outputs when enabled.
   summary_i18n:
     zh: >-
-      把暖通控制器点位与电能表汇入同一套点位模型，用历史数据预测设定值，写入后必须读回核对
-      才算生效；现场不一致时自动回滚并告警。
+      把暖通控制器点位与电能表汇入同一套点位模型，用历史数据预测设定值，并支持在开启预测回滚时
+      对合规 Modbus 输出执行写后延迟读回核对与异常回滚。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -159,10 +159,40 @@ intro:
           包含来源、点位 ID、发生时间、告警编号与确认操作。基于 Solution_HVAC_SmartControl
           提交 5cfac53 的 mock_service.py 捕获。
     - type: image
-      src: gallery/architecture.svg
-      caption: Architecture — an SDM630 meter and an HVAC controller feed the point table, prediction sits alongside it, and writes go back out through a readback check
+      src: gallery/prediction-v180-zh.png
+      caption: >-
+        v1.8.0 HVAC Control workspace (hvac-control profile) — prediction workflow promoted to
+        top-level navigation with empty-points onboarding links to source setup and config backup
+        import. Captured on RK3576 running missionpack-knn:v1.8.0.
       caption_i18n:
-        zh: 架构——SDM630 电表与暖通控制器把点位送进总表，预测在旁边，写入经读回核实后再下发
+        zh: >-
+          v1.8.0 暖通预测控制工作区（hvac-control 模式）——预测控制提升为一级菜单，并在未配置点位时
+          提供直达数据源接入与配置包导入的引导入口。基于 RK3576 运行 missionpack-knn:v1.8.0 捕获。
+    - type: image
+      src: gallery/system-health-v180-zh.png
+      caption: >-
+        v1.8.0 System Management — tabbed layout with human-readable health diagnostics, sorted
+        status summary, and collapsible technical details. Captured on RK3576 running
+        missionpack-knn:v1.8.0.
+      caption_i18n:
+        zh: >-
+          v1.8.0 系统管理——分 Tab 布局，运行状态与健康诊断提供业务化中文名称、状态摘要与可折叠的
+          技术详情。基于 RK3576 运行 missionpack-knn:v1.8.0 捕获。
+    - type: image
+      src: gallery/system-backup-v180-zh.png
+      caption: >-
+        v1.8.0 System Management (Backup & Audit tab) — configuration backup export/import,
+        reconciliation ledger, and command audit receipts. Captured on RK3576 running
+        missionpack-knn:v1.8.0.
+      caption_i18n:
+        zh: >-
+          v1.8.0 系统管理（配置备份与审计页签）——集中提供配置包导出/恢复、控制结果对账与命令审计
+          入口。基于 RK3576 运行 missionpack-knn:v1.8.0 捕获。
+    - type: image
+      src: gallery/architecture.svg
+      caption: Architecture — an SDM630 meter and an HVAC controller feed the point table, prediction sits alongside it, and writes go out with optional post-write readback verification for eligible Modbus outputs
+      caption_i18n:
+        zh: 架构——SDM630 电表与暖通控制器把点位送进总表，预测在旁边，写入下发后可为合规 Modbus 输出可选开启写后读回核实
 
   category: home_building_automation
   solution_type: solution
@@ -178,16 +208,17 @@ intro:
           Modbus TCP 网关可达
     - type: modbus_rtu
       description: >-
-        Alternatively the same meter on RS-485 through a USB adapter. The standard Docker
-        profile does not attach a host serial device; use the serial-device profile
+        Alternatively the same meter on RS-485 through a USB adapter. The packaged Docker
+        Compose does not attach a host serial device; add `devices:` and `group_add` with the
+        host serial device's numeric GID manually or use a Modbus TCP gateway
       description_i18n:
         zh: >-
-          或同一台电能表经 USB 适配器接在 RS-485 总线上。标准 Docker 配置不会挂载主机串口，
-          需要使用串口设备部署配置
+          或同一台电能表经 USB 适配器接在 RS-485 总线上。打包的 Docker Compose 默认不挂载主机串口，
+          需手动添加 `devices:` 与宿主机串口设备的数字 GID（`group_add`），或改用 Modbus TCP 网关
     - type: opc_ua
-      description: An OPC UA HVAC controller endpoint, or the built-in simulator for a dry run
+      description: An OPC UA HVAC controller endpoint, or a separately started simulator for a dry run
       description_i18n:
-        zh: OPC UA 暖通控制器地址；只做演练时可用内置模拟器
+        zh: OPC UA 暖通控制器地址；演练时可另行启动模拟器
     - type: bacnet_ip
       description: >-
         Optionally a BACnet/IP air handler on a reachable subnet. Writes use a priority and
@@ -198,23 +229,24 @@ intro:
           订阅、BBMD 注册和 MS-TP
     - type: dataset
       description: >-
-        At least one week of historical operation data as CSV or Excel, with timestamp,
-        setpoint, measured temperature and power consumption columns
+        At least one week of historical operation data as CSV (export Excel .xlsx files to CSV
+        first), with timestamp, setpoint, measured temperature and power consumption columns
       description_i18n:
         zh: >-
-          至少一周的历史运行数据（CSV 或 Excel），含时间、设定值、实测温度和用电量列
+          至少一周的历史运行数据（CSV 格式；如原为 Excel .xlsx 请先导出为 CSV），含时间、设定值、
+          实测温度和用电量列
 
   output_interfaces:
     - type: http
-      description: Browser console for points, meter registration, prediction, control and alarms
+      description: HTTPS browser console (TLS on port 8280) for points, meter registration, prediction, control and alarms
       description_i18n:
-        zh: 浏览器控制台，管理点位、电表注册、预测、控制和告警
+        zh: HTTPS 浏览器控制台（8280 端口 TLS），管理点位、电表注册、预测、控制和告警
       port: 8280
       endpoint: /
     - type: http
-      description: Runtime metrics, including northbound spool counters when northbound publishing is enabled
+      description: HTTPS runtime metrics endpoint (TLS on port 8280), including northbound spool counters when northbound publishing is enabled
       description_i18n:
-        zh: 运行指标接口；启用北向上云时包含 spool 计数
+        zh: HTTPS 运行指标接口（8280 端口 TLS）；启用北向上云时包含 spool 计数
       port: 8280
       endpoint: /system/runtime-metrics
 

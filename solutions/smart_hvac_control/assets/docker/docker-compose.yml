@@ -1,6 +1,6 @@
 # Image tag policy
 #
-# Pinned to the immutable published tag `missionpack-knn:v1.7.0`. Never use `latest`:
+# Pinned to the immutable published tag `missionpack-knn:v1.8.1`. Never use `latest`:
 # the same tag must always resolve to the same content.
 #
 # Included in v1.7.0: Eastron SDM630 meter template, control rollback coordinator,
@@ -9,19 +9,52 @@
 # prediction mode & archive-to-training, and React console (@suharvest/ui-kit v0.2.0
 # Seeed Studio UI).
 #
-# Modbus RTU: this profile attaches no host serial device, so an RS-485 meter needs the
-# serial-device deployment profile instead of this compose file.
+# Modbus RTU: this compose file attaches no host serial device; use Modbus TCP (or an
+# RS-485-to-Ethernet gateway), or add `devices:` and `group_add` manually.
 #
 # Logs are bounded twice: json-file rotation below (10 MB x 3) for the container's stdout,
 # and LOG_MAX_BYTES/LOG_BACKUP_COUNT for the application log inside the ./log volume.
 
 services:
+  volume-init:
+    image: sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.8.1
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    command:
+      - sh
+      - -c
+      - >-
+        if [ ! -f /var/lib/missionpack/.volume-owner-v1 ] ||
+          [ "$(stat -c '%u:%g:%a' /var/lib/missionpack)" != "10001:10001:700" ] ||
+          [ "$(stat -c '%u:%g:%a' /app/log)" != "10001:10001:750" ]; then
+          chown -R 10001:10001 /var/lib/missionpack /app/log &&
+          chmod 0700 /var/lib/missionpack &&
+          chmod 0750 /app/log &&
+          touch /var/lib/missionpack/.volume-owner-v1 &&
+          chown 10001:10001 /var/lib/missionpack/.volume-owner-v1;
+        fi
+    volumes:
+      - ./data:/var/lib/missionpack
+      - ./log:/app/log
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+
   app:
-    image: sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.7.0
+    image: sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.8.1
     container_name: missionpack_knn
+    stop_grace_period: 30s
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
     ports:
       - "8280:8280"
-      - "4841:4841"
     restart: unless-stopped
     logging:
       driver: json-file
@@ -30,14 +63,17 @@ services:
         max-file: "3"
     environment:
       - TZ=${TZ:-Asia/Shanghai}
-      - OPC_UA_SERVER=${OPC_UA_SERVER:-opc.tcp://localhost:4841}
+      - MISSIONPACK_SOLUTION_PROFILE=${MISSIONPACK_SOLUTION_PROFILE:-hvac-control}
       - LOG_DIR=/app/log
       - LOG_MAX_BYTES=10485760
       - LOG_BACKUP_COUNT=4
       - MISSIONPACK_TLS_GENERATE=${MISSIONPACK_TLS_GENERATE:-1}
       - MISSIONPACK_TLS_HOSTNAMES=${MISSIONPACK_TLS_HOSTNAMES:-localhost}
       - MISSIONPACK_TLS_IP_ADDRESSES=${MISSIONPACK_TLS_IP_ADDRESSES:-127.0.0.1}
+      - MISSIONPACK_TLS_CERT_INPUT=${MISSIONPACK_TLS_CERT_INPUT:-}
+      - MISSIONPACK_TLS_KEY_INPUT=${MISSIONPACK_TLS_KEY_INPUT:-}
     volumes:
+      - ./data:/var/lib/missionpack
       - ./configs:/app/configs
       - ./uploads:/app/uploads
       - ./models:/app/models

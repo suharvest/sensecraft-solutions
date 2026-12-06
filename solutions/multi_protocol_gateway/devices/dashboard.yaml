@@ -12,8 +12,11 @@ user_inputs:
       zh: 管理界面端口
     default: "8280"
     default_template: "{{http_port}}"
+    description: Match the Web Console Port configured in Step 1 if non-default
+    description_i18n:
+      zh: 若步骤 1 修改了管理界面端口，请填写相同端口
 web_dashboard:
-  url: "http://{{deploy.host}}:{{http_port}}"
+  url: "https://{{host}}:{{http_port}}"
   title: Industrial Multi-Protocol Data Hub
   title_i18n:
     zh: 工业多协议数据中枢

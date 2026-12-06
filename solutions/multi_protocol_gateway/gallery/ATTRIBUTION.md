@@ -87,6 +87,11 @@ The cover is now `cover-console-overview-zh.webp`. `cover.png` stays as the
 `demo.mp4` thumbnail; `demo.mp4` itself is unchanged and still shows the older
 UI.
 
+## 2026-12-03 — v1.8.0 RK3576 live console captures
+
+- `dataservice-v180-zh.png` — v1.8.0 Northbound Data Service page (compact broker/publisher summary cards, collapsible parameter details, store-and-forward buffer stats). Captured on RK3576 running `missionpack-knn:v1.8.0` (with Prediction Control also enabled; gateway defaults to `data-hub` on first boot).
+- `system-profile-datahub-v180-zh.png` — v1.8.0 System Management Workspace Mode switcher (`data-hub` vs `hvac-control` shown active). Captured on RK3576 running `missionpack-knn:v1.8.0`.
+
 ## Missing: a photograph of the gateway installed
 
 No picture exists of the reComputer R or reTerminal DM in a cabinet, on a DIN

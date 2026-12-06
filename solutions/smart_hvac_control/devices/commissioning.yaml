@@ -18,14 +18,14 @@ steps:
       zh: 确认运行中的镜像 tag
     description: >-
       Run `docker inspect -f '{{.Config.Image}}' missionpack_knn` on the deployment host and
-      record the tag. Tag `missionpack-knn:v1.7.0` carries the SDM630 meter template, the control
+      record the tag. Tag `missionpack-knn:v1.8.1` carries the SDM630 meter template, the control
       rollback coordinator, alarm envelope, custom derived points engine, SI diagnostics & config
       bundle, gateway HH/H/L/LL threshold alarms & SQLite history, Observe/Auto prediction mode &
       archive-to-training, and the `@suharvest/ui-kit` v0.2.0 Seeed Studio UI.
     description_i18n:
       zh: >-
         在部署主机上执行 `docker inspect -f '{{.Config.Image}}' missionpack_knn` 并记录 tag。
-        已固定的 `missionpack-knn:v1.7.0` 包含 SDM630 电表模板、控制回滚协调器、告警 envelope、
+        已固定的 `missionpack-knn:v1.8.1` 包含 SDM630 电表模板、控制回滚协调器、告警 envelope、
         自定义中间变量引擎、SI 诊断与配置包、网关 HH/H/L/LL 阈值告警与 SQLite 历史、
         Observe/Auto 预测模式与归档训练，以及 `@suharvest/ui-kit` v0.2.0 Seeed Studio UI，
         可完整执行后续所有联调与控制步骤。
@@ -36,8 +36,8 @@ steps:
     name_i18n:
       zh: 导入 SDM630 电表模板并确认点位
     description: >-
-      In the console, add a Modbus source with the transport, host or serial device, and unit
-      id entered at deployment, then import the built-in `eastron_sdm630_v2` template. It
+      In the console, add a Modbus source with the meter's site transport, host or serial device,
+      and unit id, then import the built-in `eastron_sdm630_v2` template. It
       renders the same strict CSV a hand-written template would, so both go through one
       parser and one 256-row limit. Confirm the ten rendered points: three line-to-neutral
       voltages, three currents, total active power in kW (the raw watt register is scaled by
@@ -46,7 +46,7 @@ steps:
       points.
     description_i18n:
       zh: >-
-        在控制台按部署时填写的通讯方式、主机或串口、站号添加 Modbus 数据源，然后导入内置的
+        在控制台按电表现场的通讯方式、主机或串口、站号添加 Modbus 数据源，然后导入内置的
         `eastron_sdm630_v2` 模板。该模板生成的严格 CSV 与人工填写的完全一致，两者走同一个
         解析器、同样的 256 行上限。确认渲染出的十个点位：三个相电压、三个电流、总有功功率
         （kW，原始瓦特寄存器按 0.001 缩放）、总功率因数、频率、进口有功电能（kWh）。十个点位
@@ -61,13 +61,13 @@ steps:
       Compare each point against the meter's own display. Voltage and frequency are the
       quickest tells: a byte- or word-order mismatch produces a plausible-looking number that
       is wrong, not an obvious error. If the values are wrong, switch the float word order in
-      the deployment form and re-read before changing anything else. Confirm imported energy
+      the Modbus source/point settings in the web console and re-read before changing anything else. Confirm imported energy
       only increases, and that it keeps its value across a restart of the source.
     description_i18n:
       zh: >-
         把每个点位与电表本机显示对照。电压和频率最容易看出问题：字节序或字序不匹配时得到的
-        是一个看着合理但错误的数值，而不是一个明显的报错。若数值不对，先在部署表单里切换浮点
-        字序重新读取，再考虑其他改动。确认进口电能只增不减，并在数据源重启后保持累计值。
+        是一个看着合理但错误的数值，而不是一个明显的报错。若数值不对，先在网页控制台的数据源/点位配置中
+        切换浮点字序重新读取，再考虑其他改动。确认进口电能只增不减，并在数据源重启后保持累计值。
     optional: false
 
   - id: observe_mode_cycle
@@ -75,16 +75,20 @@ steps:
     name_i18n:
       zh: 在观察模式下走完一个完整人流周期
     description: >-
-      Import at least one week of historical operation as CSV or Excel, train the model, and
-      leave the control mode at observe. Let predictions run through at least one full
-      occupancy cycle without writing anything, and compare the recommended setpoint against
-      what the plant actually did. Do not proceed until the recommendations look defensible
-      to whoever operates the plant.
+      Keep `write_enabled: false` on all production output points throughout this step, because
+      authenticated manual point commands use `write_enabled` independently of Observe mode.
+      Export at least one week of historical operation to CSV (export Excel `.xlsx` files to CSV
+      first), import the CSV or use archived history, train the model, and run predictions in
+      **Observe** mode (recommends setpoints without writing) through at least one full occupancy
+      cycle, comparing recommended setpoints against what the plant actually did. Do not proceed
+      until the recommendations look defensible to whoever operates the plant.
     description_i18n:
       zh: >-
-        导入至少一周的历史运行数据（CSV 或 Excel），训练模型，控制模式保持在观察。让预测在
-        不写入任何值的状态下走完至少一个完整的人流周期，并把推荐设定值与机组的实际行为对照。
-        在机组操作人员认可这些推荐值之前，不要进入下一步。
+        在本步骤全过程中保持所有生产输出点的 `write_enabled: false`（已认证的手动点位命令不受
+        Observe 模式限制）。将至少一周的历史运行数据导出为 CSV（如原为 Excel `.xlsx` 请先另存
+        为 CSV）并导入，或使用归档历史数据训练模型，在 **Observe**（仅推荐、不写入）模式下走完
+        至少一个完整的人流周期，把推荐设定值与机组实际行为对照。在机组操作人员认可这些推荐值
+        之前，不要进入下一步。
     optional: false
 
   - id: approve_safety_limits
@@ -92,15 +96,15 @@ steps:
     name_i18n:
       zh: 开启写入前先取得安全限值批准
     description: >-
-      The shipped limits — 18-30 °C, 1 °C per 300 s, and the off/fan/cool/heat/auto mode
-      whitelist — are placeholders. Replace them with the plant's own commissioned values,
-      have a named site engineer approve them, and record that name in the deployment form.
-      Until a name is recorded the baseline reports itself as unapproved.
+      Verify that each output point's Output Policy bounds match the plant's commissioned limits,
+      verify any plant-required rate limits or interlocks in the controller/PLC itself, and
+      record site-engineer sign-off in your handover record before setting `write_enabled: true`
+      on any production point (or switching from Observe to Auto).
     description_i18n:
       zh: >-
-        出厂限值——18-30 °C、每 300 s 变化 1 °C、off/fan/cool/heat/auto 模式白名单——都是占位值。
-        请替换为本机组实际调试出来的数值，由具名现场工程师批准，并把该姓名填进部署表单。
-        在填入姓名之前，安全基线一直报告为未批准。
+        核对每个输出点的输出策略上下限是否符合本机组实际调试限值，在控制器/PLC 侧核验现场所需的
+        变幅速率限制与联锁保护，并在为任何生产点位开启 `write_enabled: true`（或从 Observe
+        切换为 Auto）前于调试交接记录中完成现场工程师签字确认。
     optional: false
 
   - id: verify_write_readback
@@ -108,16 +112,23 @@ steps:
     name_i18n:
       zh: 验证一次写入及其现场读回
     description: >-
-      Switch one point to control mode and issue a single write inside the approved limits.
-      Verification passes when the command receipt shows the value that was sent, the delayed
-      readback returns a value within the configured tolerance, and the point's quality is
-      good. A readback whose quality is not good never verifies, whatever value it carries —
-      an acknowledgement alone is not proof the plant moved.
+      Perform write/readback and rollback verification against an isolated Modbus-only test
+      controller or protocol simulator (configure only eligible Modbus output bindings for the
+      test, because the runner dispatches all output bindings while rollback tracks only
+      eligible Modbus outputs; do not rely on a timer interval to bound a live-plant Auto
+      loop). Start from a distinct initial setpoint value so a cached pre-write sample cannot
+      masquerade as readback; confirm command receipts, a fresh post-acknowledgement field
+      observation within tolerance, per-point rollback journal entries, and good point quality
+      for every test output, then stop the run (`POST /system/prediction-run/stop`) or switch
+      back to **Observe** immediately.
     description_i18n:
       zh: >-
-        把一个点位切到控制模式，在批准的限值范围内下发一次写入。验证通过的判据是：命令回执显示
-        的正是下发值、延迟读回的数值落在配置的容差内、该点位质量为 good。读回质量不为 good 时
-        一律不算核实通过，无论数值是多少——ACK 本身不能证明机组动了。
+        请在隔离的仅 Modbus 测试控制器或协议模拟器上执行写入、读回与回滚验证（测试时请仅配置
+        合规的 Modbus 输出绑定，因运行器会下发全部输出绑定而回滚仅跟踪合规的 Modbus 输出；严禁在
+        未隔离的现网机组依赖定时间隔限制 Auto 循环）。测试前先让目标点位处于与写入目标不同的
+        初始值，避免缓存的写入前旧样本被误判为读回；对每个测试输出点逐一核对命令回执、写入确认后的
+        新采样值落在容差内、逐点回滚日志与 good 质量，完成后立即停止运行（`POST /system/prediction-run/stop`）
+        或切回 **Observe**。
     optional: false
 
   - id: inject_faults_and_verify_rollback
@@ -125,23 +136,30 @@ steps:
     name_i18n:
       zh: 注入故障并验证回滚与告警
     description: >-
-      Exercise the failure paths on purpose while the plant is still supervised. Take the
-      source offline (stop the controller connection or unplug the RS-485 adapter) during a
-      write and confirm a source-offline alarm plus a rollback; force a readback mismatch and
-      confirm a readback-mismatch alarm plus a rollback; stall a sample past the stale
-      threshold and confirm the cycle fails closed rather than writing on old data. Check that
-      BACnet points are released with Null at the priority they were written at, that Modbus
-      points are restored in the reverse of the order they were applied, and that a repeated
-      fault re-uses the open alarm instead of opening a second one. A compensation-failed
-      alarm is critical — it means the plant is in an unknown state and needs a person.
+      Exercise deliberate fault injection only against an isolated Modbus-only test controller
+      or simulator (never against a live un-isolated plant) with `rollback_enabled: true`,
+      reconciling receipts and rollback journal entries for every test output. Disconnect the
+      source after batch writes are acknowledged and before delayed readback completes—confirming
+      the verifier observes a `bad` or missing sample rather than a cached `good` sample—to
+      confirm a `source-offline` alarm plus per-point rollback journal entry (and record
+      whether compensation succeeded or required manual recovery); force a readback mismatch
+      and confirm a `readback-mismatch` alarm plus per-point rollback journal entry; stall a
+      sample past the stale threshold and confirm `PREDICTION_SOURCE_SAMPLE_STALE` with no
+      write dispatched. Check that Modbus points restore in reverse order and repeated faults
+      reuse open alarms (at `v1.8.1`, BACnet outputs are not covered by the prediction runner's
+      rollback targets). A critical compensation-failed alarm means manual recovery is required.
+      Stop the run (`POST /system/prediction-run/stop`) or switch back to **Observe** and confirm
+      that disarmed state before exporting evidence.
     description_i18n:
       zh: >-
-        在机组仍处于人工监督下时，有意走一遍失败路径。写入过程中让数据源离线（断开控制器连接或
-        拔掉 RS-485 适配器），确认出现 source-offline 告警并触发回滚；人为制造读回不一致，确认出现
-        readback-mismatch 告警并触发回滚；让样本超过过期阈值，确认预测周期 fail-closed 而不是拿旧
-        数据写入。核对 BACnet 点位是否按原优先级发 Null 释放、Modbus 点位是否按施加顺序逆序恢复，
-        以及同一故障重复出现时是否复用已打开的告警而不是开出第二条。compensation-failed 是
-        critical 告警——它意味着现场状态未知，必须有人介入。
+        仅在隔离的仅 Modbus 测试控制器或模拟器上执行主动故障注入演练（严禁在未隔离的现网机组直接注入故障），
+        确保 `rollback_enabled: true` 并对每个测试输出点逐一核对回执与回滚日志：在批次写入已确认但延迟读回尚未完成前断开数据源（确认核验器收到的是 `bad` 或缺失样本而非缓存的 `good` 样本），确认产生
+        `source-offline` 告警与逐点回滚日志（并记录补偿是否成功或需要人工恢复）；人为制造读回
+        不一致，确认产生 `readback-mismatch` 告警与逐点回滚日志；让样本过期，确认记录
+        `PREDICTION_SOURCE_SAMPLE_STALE` 且未下发写入。核对 Modbus 点位是否逆序恢复、重复故障是否
+        复用告警（注：`v1.8.1` 下预测运行器的回滚目标仅覆盖 Modbus 输出，不包含 BACnet）；若出现
+        critical 级 compensation-failed 告警须立即人工接管恢复。演练完成后务必调用
+        `POST /system/prediction-run/stop` 停止运行或切回 **Observe** 并确认已撤防，再导出交接证据。
     optional: false
 
   - id: export_evidence

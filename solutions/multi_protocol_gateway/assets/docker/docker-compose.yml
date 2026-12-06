@@ -1,6 +1,6 @@
 # Image tag policy
 #
-# Pinned to the immutable published tag `missionpack-knn:v1.6.8`. Never use `latest`:
+# Pinned to the immutable published tag `missionpack-knn:v1.8.1`. Never use `latest`:
 # the same tag must always resolve to the same content.
 #
 # Included in v1.6.8: the northbound outbound MQTT publisher and its SQLite store-and-forward
@@ -18,7 +18,7 @@
 
 services:
   volume-init:
-    image: sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.6.8
+    image: sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.8.1
     user: "0:0"
     network_mode: none
     read_only: true
@@ -48,7 +48,7 @@ services:
       - FOWNER
 
   gateway:
-    image: sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.6.8
+    image: sensecraft-missionpack.seeed.cn/solution/missionpack-knn:v1.8.1
     container_name: missionpack-industrial-gateway
     restart: unless-stopped
     stop_grace_period: 30s
@@ -57,6 +57,10 @@ services:
       - "${MISSIONPACK_MQTT_PORT:-1883}:1883"
     environment:
       TZ: "${TZ:-Asia/Shanghai}"
+      MISSIONPACK_SOLUTION_PROFILE: "${MISSIONPACK_SOLUTION_PROFILE:-data-hub}"
+      MISSIONPACK_TLS_GENERATE: "${MISSIONPACK_TLS_GENERATE:-1}"
+      MISSIONPACK_TLS_HOSTNAMES: "${MISSIONPACK_TLS_HOSTNAMES:-localhost}"
+      MISSIONPACK_TLS_IP_ADDRESSES: "${MISSIONPACK_TLS_IP_ADDRESSES:-127.0.0.1}"
       LOG_DIR: /var/log/missionpack
       LOG_MAX_BYTES: "10485760"
       LOG_BACKUP_COUNT: "4"
@@ -74,8 +78,8 @@ services:
       test:
         - CMD
         - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8280/readyz', timeout=3).read()"
+        - -m
+        - app_server.cli.healthcheck
       interval: 30s
       timeout: 5s
       retries: 3
