@@ -1,9 +1,7 @@
+# Pinned to the immutable published tag `booth-kiosk-display:v1.0.0`.
 services:
   booth-kiosk:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    image: booth-kiosk-display:latest
+    image: sensecraft-missionpack.seeed.cn/solution/booth-kiosk-display:v1.0.0
     container_name: booth-kiosk-display
     restart: unless-stopped
     network_mode: host

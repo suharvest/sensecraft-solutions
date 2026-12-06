@@ -11,7 +11,7 @@ docker:
   options:
     project_name: booth_kiosk_display
     remove_orphans: true
-    build: true
+    build: false
   services:
     - name: booth-kiosk
       port: 8088
