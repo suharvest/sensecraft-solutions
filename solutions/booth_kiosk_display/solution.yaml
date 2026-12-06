@@ -11,7 +11,18 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: https://files.seeedstudio.com/Solution/landpage_asset/parking-traffic-vision/card-parking-e364ffaf.webp
+  cover_image: gallery/dashboard.png
+  gallery:
+    - type: image
+      src: gallery/dashboard.png
+      caption: Dual-pane SenseCraft UI booth kiosk — live Edge AI device feed on the left and official solution diagram, scene cards, hardware selection, and UTM QR code on the right
+      caption_i18n:
+        zh: SenseCraft UI 双栏展台看板——左栏实时边缘 AI 设备画面，右栏展示官方方案架构图、场景实拍、硬件选型与带 UTM 的二维码
+    - type: image
+      src: gallery/config-modal.png
+      caption: Self-service configuration modal for setting device IP/port + entry path, UTM parameters, and adding or reordering rotating solutions from the catalog
+      caption_i18n:
+        zh: 自助配置弹窗——支持修改左栏设备 IP/端口与目录、UTM 参数，以及从方案目录增删和排序轮播方案
   category: vision_video_ai
   solution_type: solution
   tags:
