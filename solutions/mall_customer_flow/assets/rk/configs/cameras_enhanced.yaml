@@ -1,0 +1,206 @@
+# CITIC-MTMC摄像头配置增强版
+cameras:
+  HallWide:
+    # 基础配置
+    url: "../citic-mtmc-dataset/capture1/HallWide.mp4"
+    fps: 10
+    loop: true
+    model_key: "yolov8n"  # 新增：指定使用的YOLO模型
+    
+    # 摄像头物理位置（米）
+    position: [29.93, 12.63, 3.0]  # x, y, z (高度)
+    
+    # 图像属性
+    image:
+      width: 1280
+      height: 720
+      roi: [[0, 0], [1280, 720]]  # 可选的感兴趣区域
+    
+    # 相机标定参数
+    calibration:
+      # 内参矩阵
+      intrinsic_matrix: [
+        [620.32706322, 0.0, 604.43611493],
+        [0.0, 625.35587099, 425.5918313],
+        [0.0, 0.0, 1.0]
+      ]
+      
+      # 旋转向量和平移向量
+      rvec: [-0.98842405, 0.36356754, 0.5436148]
+      tvec: [-16.30411466, -10.40912682, 25.64209522]
+      
+      # 畸变系数（如果有）
+      distortion_coeffs: [0.0, 0.0, 0.0, 0.0, 0.0]
+      
+      # 消失点（用于高度估计）
+      vanishing_point: [676, 2144]
+    
+    # 可见区域多边形（地面投影）
+    visibility_polygon: [
+      [29.93596, 12.632039],
+      [23.999998, 13.389382],
+      [24.080468, 7.535235],
+      [22.382633, 5.4602124],
+      [27.322939, 5.4570824],
+      [27.322944, 0.0682237],
+      [30.315688, 0.10789712],
+      [30.315688, 11.71000712]
+    ]
+    
+    # 相邻摄像头（用于Re-ID优先级）
+    adjacent_cameras: ["HallSeg", "PC"]
+    
+    # 标定质量评分（用于融合权重）
+    calibration_quality: 0.95
+    homography_path: "configs/homography/HallWide_h.json"
+    
+  HallSeg:
+    url: "../citic-mtmc-dataset/capture1/HallSeg.mp4"
+    fps: 25
+    loop: true
+    model_key: "yolov8n"  # 新增：指定使用的YOLO模型
+    position: [29.03, 7.26, 2.8]
+    image:
+      width: 720
+      height: 576
+    calibration:
+      intrinsic_matrix: [
+        [355.74246347, 0.0, 358.74041593],
+        [0.0, 354.94522846, 296.14485474],
+        [0.0, 0.0, 1.0]
+      ]
+      rvec: [-0.77901947, 0.36662659, 0.52194147]
+      tvec: [-18.08031602, -8.90536591, 25.74715125]
+      vanishing_point: [362, 855]
+    visibility_polygon: [
+      [29.031357, 7.2617393],
+      [20.000002, 7.169911],
+      [20.96, 5.4374347],
+      [29.299999, 5.4374347],
+      [29.299999, 4.96],
+      [30.339062, 4.96],
+      [30.339062, 0.0],
+      [29.031355, 0.0]
+    ]
+    adjacent_cameras: ["HallWide", "PC"]
+    calibration_quality: 0.90
+    homography_path: "configs/homography/HallSeg_h.json"
+    
+  PC:
+    url: "../citic-mtmc-dataset/capture1/PC.mp4"
+    fps: 12
+    loop: true
+    model_key: "yolov8s"  # 新增：重点区域使用更精确的模型
+    position: [2.47, 6.81, 2.5]
+    image:
+      width: 1920
+      height: 1080
+    calibration:
+      intrinsic_matrix: [
+        [1315.57685, 0.0, 955.257307],
+        [0.0, 1307.61113, 578.633419],
+        [0.0, 0.0, 1.0]
+      ]
+      rvec: [-0.97442347, -0.77261966, -1.04814026]
+      tvec: [-7.39805732, 1.90599302, 0.65368758]
+      vanishing_point: [671, 4086]
+    visibility_polygon: [
+      [2.0427183, 6.8612443],
+      [3.6, 5.461306],
+      [20.964981, 5.4613195],
+      [20.964981, 5.935412],
+      [30.299, 5.5862951],
+      [30.299, 6.660],
+      [20.964985, 6.7354523],
+      [20.964987, 7.1587543],
+      [3.6, 7.1623567]
+    ]
+    adjacent_cameras: ["HallSeg", "PF", "Showroom"]
+    calibration_quality: 0.92
+    homography_path: "configs/homography/PC_h.json"
+    
+  PF:
+    url: "../citic-mtmc-dataset/capture1/PF.mp4"
+    fps: 12
+    loop: true
+    model_key: "yolov8n"  # 新增：指定使用的YOLO模型
+    position: [1.20, 12.60, 2.5]
+    image:
+      width: 1920
+      height: 1080
+    calibration:
+      intrinsic_matrix: [
+        [868.40505106, 0.0, 876.39176391],
+        [0.0, 705.67378163, 814.38878209],
+        [0.0, 0.0, 1.0]
+      ]
+      rvec: [-0.71287659, 0.12022401, 0.24715509]
+      tvec: [2.36810611, -6.81340911, 9.09218372]
+      vanishing_point: [900, 3600]
+    visibility_polygon: [
+      [1.2000004, 12.770481],
+      [0.10055701, 10.8],
+      [0.00, 0.00],
+      [1.4847613, 0.00],
+      [1.4847613, 5.4000039],
+      [1.7110517, 6.3456965],
+      [1.4847613, 7.2095332],
+      [1.4847613, 12.0]
+    ]
+    adjacent_cameras: ["PC", "Showroom"]
+    calibration_quality: 0.88
+    homography_path: "configs/homography/PF_h.json"
+    
+  Showroom:
+    url: "../citic-mtmc-dataset/capture1/Showroom.mp4"
+    fps: 10
+    loop: true
+    model_key: "yolov8s"  # 新增：重点展示区域使用更精确的模型
+    position: [4.20, 10.52, 2.8]
+    image:
+      width: 1280
+      height: 720
+    calibration:
+      # 已有单应矩阵的情况
+      homography_matrix: [
+        [4.821743369102478, -1.2584489583969116, -260.8252258300781],
+        [-0.0833989679813385, 2.593672037124634, -462.6101379394531],
+        [-0.00010531405132496729, -0.0016021676128730178, 1.0]
+      ]
+      vanishing_point: [609, 4033]
+    visibility_polygon: [
+      [4.1435615, 10.534129],
+      [5.9999999, 7.2095372],
+      [12.347886, 7.2375322],
+      [12.352486, 11.10945],
+      [12.739939, 11.11365],
+      [12.724549, 13.238957],
+      [13.387847, 13.224967],
+      [13.379747, 13.536913],
+      [11.6947, 13.177836],
+      [10.862421, 13.166236],
+      [10.869321, 13.517179],
+      [5.9999839, 13.491449]
+    ]
+    adjacent_cameras: ["PC", "PF"]
+    calibration_quality: 0.85  # 单应矩阵精度可能略低
+    homography_path: "configs/homography/Showroom_h.json"
+
+# 融合配置
+fusion:
+  # 多摄像头融合参数
+  max_position_error: 1.0      # 最大位置误差（米）
+  max_speed: 2.5               # 最大步行速度 m/s
+  max_acceleration: 3.0        # 最大加速度 m/s²
+  reid_threshold: 0.7          # Re-ID匹配阈值
+  spatial_weight: 0.6          # 空间关联权重
+  appearance_weight: 0.4       # 外观关联权重
+  
+  # 时间同步参数
+  observation_buffer_size: 2.0  # 观测缓冲时间（秒）
+  time_alignment_tolerance: 0.1 # 时间对齐容差（秒）
+  
+  # 轨迹管理
+  track_max_age: 10.0          # 轨迹最大生存时间（秒）
+  track_min_length: 3          # 最小轨迹长度
+  merge_distance_threshold: 0.5 # 轨迹合并距离阈值（米）

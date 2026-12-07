@@ -7,8 +7,8 @@ services:
     restart: unless-stopped
     environment:
       - BOARD=jetson_orin
-      - API_HOST=0.0.0.0
-      - API_PORT=${API_PORT:-8000}
+      - API_HOST=${API_HOST:-127.0.0.1}
+      - API_PORT=8000
     volumes:
       - /usr/local/cuda/lib64:/usr/local/cuda/lib64:ro
       - /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra:ro

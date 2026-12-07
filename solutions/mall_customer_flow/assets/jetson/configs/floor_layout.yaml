@@ -1,0 +1,90 @@
+# CITIC建筑楼层布局配置
+floor:
+  # 楼层实际尺寸（米）
+  dimensions:
+    width: 30.6
+    height: 16.2
+  
+  # 地图图像配置
+  map_image:
+    file: "assets/citic_map_765x405_cps.png"  # 从CITIC数据集复制
+    width: 765
+    height: 405
+    pix_per_meter: 25  # 像素/米比例
+    origin: [0, 0]     # 图像原点对应的世界坐标
+    
+  # 房间/区域定义（基于room_map.json）
+  zones:
+    PF_corridor:
+      name: "PF走廊"
+      rect: [[0.00, 0.00], [1.80, 13.20]]
+      type: "corridor"
+      doors: [[1.80, 6.30]]
+      
+    PC_corridor:
+      name: "PC走廊"
+      rect: [[1.80, 5.40], [21.00, 7.20]]
+      type: "corridor"
+      doors: [[1.80, 6.30], [21.00, 6.30], [10.64, 7.20]]
+      
+    showroom:
+      name: "展厅"
+      rect: [[1.80, 7.20], [12.37, 13.60]]
+      type: "room"
+      doors: [[10.64, 7.20]]
+      
+    hall_main:
+      name: "主大厅"
+      rect: [[24.00, 5.40], [30.35, 13.60]]
+      type: "hall"
+      doors: [[24.00, 6.30], [24.00, 12.60]]
+      
+    hall_segment:
+      name: "大厅段"
+      rect: [[1.80, 0.00], [27.33, 5.40]]
+      type: "hall"
+      doors: []
+      
+    hall_extension:
+      name: "大厅延伸"
+      rect: [[27.33, 0.00], [30.35, 5.40]]
+      type: "hall"
+      doors: []
+      
+    hall_connector:
+      name: "大厅连接"
+      rect: [[21.00, 5.40], [24.00, 7.20]]
+      type: "connector"
+      doors: [[21.00, 6.30], [24.00, 6.30]]
+      
+    escalator_area:
+      name: "扶梯区"
+      rect: [[21.00, 7.20], [24.00, 13.60]]
+      type: "escalator"
+      doors: [[24.00, 12.60]]
+      
+    outside:
+      name: "室外"
+      rect: [[0.00, 13.60], [30.60, 16.20]]
+      type: "outside"
+      doors: []
+  
+  # 出入口
+  entrances:
+    main_entrance:
+      position: [24.00, 12.60]
+      type: "bidirectional"  # 既是入口也是出口
+      
+  # 摄像头重叠区域（用于融合）
+  overlap_regions:
+    hall_overlap:
+      cameras: ["HallWide", "HallSeg"]
+      area: [[24.0, 5.4], [27.3, 7.2]]
+      
+    corridor_overlap:
+      cameras: ["PC", "HallSeg"]
+      area: [[20.0, 5.4], [21.0, 7.2]]
+      
+    showroom_entrance:
+      cameras: ["Showroom", "PC"]
+      area: [[10.0, 7.0], [11.0, 8.0]]

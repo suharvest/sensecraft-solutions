@@ -9,6 +9,7 @@ device_class: jetson
 docker:
   compose_file: assets/jetson/docker-compose.yml
   compose_dir: assets/jetson
+  remote_path: /home/{{username}}/mall_customer_flow
   options:
     project_name: mall_customer_flow
     remove_orphans: true
@@ -40,6 +41,7 @@ post_deployment:
   url: "http://localhost:8000/"
 
 remote_overrides:
+  remote_path: /home/{{username}}/mall_customer_flow
   post_deployment:
     open_browser: true
     url: "http://{{host}}:8000/"

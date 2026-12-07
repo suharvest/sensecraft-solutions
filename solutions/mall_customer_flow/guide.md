@@ -12,15 +12,20 @@ Deploy directly on this Jetson Orin host.
 
 ### Target: Deploy to Remote Host {#remote type=remote config=devices/jetson.yaml}
 
-Deploy over SSH to a remote Jetson Orin host.
+Deploy over SSH to `/home/<username>/mall_customer_flow` on a remote Jetson Orin host.
 
 ### Troubleshooting
 
-- Ensure `./models/` contains the `.engine` files (or static-shape `.onnx` files for first-boot `trtexec` conversion) and `./configs/cameras_enhanced.yaml` points to your RTSP streams.
+- Ensure `models/` (including `models/reid/osnet_x0_5_256x128.engine` or static-shape `.onnx` for first-boot `trtexec`) and `configs/cameras_enhanced.yaml` in the deployment directory are populated with your RTSP streams and homography matrices.
+- For LAN browser access after SSH deployment, set `API_HOST=0.0.0.0` in the deployment environment.
 
 ## Step 2: Open MallFlow Console {#verify_jetson type=web_dashboard required=true config=devices/dashboard.yaml}
 
-Open the SenseCraft UI console at `http://localhost:8000/` to inspect multi-camera feeds and floor-plan trajectories.
+Open the SenseCraft UI console (`http://localhost:8000/` locally or `http://<host>:8000/` on remote hosts) to inspect multi-camera feeds and floor-plan trajectories.
+
+### Troubleshooting
+
+- If the console does not load, verify the container is running with `docker ps | grep mallflow-jetson` and check `docker logs mallflow-jetson`.
 
 ---
 
@@ -38,15 +43,19 @@ Deploy directly on this RK3588 host.
 
 ### Target: Deploy to Remote Host {#remote type=remote config=devices/rk3588.yaml}
 
-Deploy over SSH to a remote RK3588 host.
+Deploy over SSH to `/home/<username>/mall_customer_flow_rk3588` on a remote RK3588 host.
 
 ### Troubleshooting
 
-- Ensure `./models/` contains the RK3588 `.rknn` detector and `osnet_x0_5_rk3588.rknn` Re-ID weights.
+- Ensure `models/` contains the RK3588 `.rknn` detector and `models/reid/osnet_x0_5_rk3588.rknn`, and `configs/cameras_enhanced.yaml` points to your RTSP streams.
 
 ## Step 2: Open MallFlow Console {#verify_rk3588 type=web_dashboard required=true config=devices/dashboard.yaml}
 
-Open the SenseCraft UI console at `http://localhost:8000/` to inspect multi-camera feeds and floor-plan trajectories.
+Open the SenseCraft UI console (`http://localhost:8000/` locally or `http://<host>:8000/` on remote hosts) to inspect multi-camera feeds and floor-plan trajectories.
+
+### Troubleshooting
+
+- If the console does not load, verify the container is running with `docker ps | grep mallflow-rk` and check `docker logs mallflow-rk`.
 
 ---
 
@@ -64,12 +73,16 @@ Deploy directly on this RK3576 host.
 
 ### Target: Deploy to Remote Host {#remote type=remote config=devices/rk3576.yaml}
 
-Deploy over SSH to a remote RK3576 host.
+Deploy over SSH to `/home/<username>/mall_customer_flow_rk3576` on a remote RK3576 host.
 
 ### Troubleshooting
 
-- Ensure `./models/` contains the RK3576 `.rknn` detector and `osnet_x0_5_rk3576.rknn` Re-ID weights.
+- Ensure `models/` contains the RK3576 `.rknn` detector and `models/reid/osnet_x0_5_rk3576.rknn`, and `configs/cameras_enhanced.yaml` points to your RTSP streams.
 
 ## Step 2: Open MallFlow Console {#verify_rk3576 type=web_dashboard required=true config=devices/dashboard.yaml}
 
-Open the SenseCraft UI console at `http://localhost:8000/` to inspect multi-camera feeds and floor-plan trajectories.
+Open the SenseCraft UI console (`http://localhost:8000/` locally or `http://<host>:8000/` on remote hosts) to inspect multi-camera feeds and floor-plan trajectories.
+
+### Troubleshooting
+
+- If the console does not load, verify the container is running with `docker ps | grep mallflow-rk` and check `docker logs mallflow-rk`.

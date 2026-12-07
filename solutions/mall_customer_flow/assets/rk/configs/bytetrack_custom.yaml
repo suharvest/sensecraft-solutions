@@ -1,0 +1,17 @@
+# Ultralytics ByteTrack, a fast and accurate object tracker
+# Reference: https://github.com/ifzhang/ByteTrack
+
+tracker_type: bytetrack  # The type of tracker, one of 'botsort' or 'bytetrack'
+track_high_thresh: 0.2  # 降低高置信度阈值以匹配我们的0.15检测阈值
+track_low_thresh: 0.05  # 降低低置信度阈值
+new_track_thresh: 0.1   # 关键修复：大幅降低新轨迹创建阈值
+track_buffer: 5   # 进一步减少缓冲：5帧÷5fps=1秒延迟
+match_thresh: 0.7  # 降低IOU阈值，提高匹配成功率
+# min_box_area: 10 # (optional) minimum bounding box area, SOT-like tas
+# down_scale: 2
+# gmc_method: "orb"  # Method for global motion compensation, 'orb', 'ecc', 'kalman', 'none'
+# reid_model: "osnet_x0_25_msmt17.pt"
+# proximity_thresh: 0.5
+# appearance_thresh: 0.25
+# with_reid: False
+fuse_score: false 
