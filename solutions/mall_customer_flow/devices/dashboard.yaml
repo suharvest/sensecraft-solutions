@@ -1,0 +1,9 @@
+version: "1.0"
+id: dashboard
+name: MallFlow Tracking Console
+name_i18n:
+  zh: 跨摄像头客流融合控制台
+type: web_dashboard
+url: "http://localhost:8000/"
+remote_overrides:
+  url: "http://{{host}}:8000/"

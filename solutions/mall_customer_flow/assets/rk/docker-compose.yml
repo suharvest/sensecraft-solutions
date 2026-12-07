@@ -1,0 +1,17 @@
+services:
+  mallflow:
+    image: sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:rk-v1.0.0
+    container_name: mallflow-rk
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - BOARD=${BOARD:-rk3588}
+      - API_HOST=0.0.0.0
+      - API_PORT=${API_PORT:-8000}
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
+      - ./models:/opt/mall_tracking/models:ro
+      - ./configs:/opt/mall_tracking/configs:ro
+      - ./logs:/opt/mall_tracking/logs

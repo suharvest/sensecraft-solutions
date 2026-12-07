@@ -1,0 +1,45 @@
+version: "1.0"
+id: jetson
+name: NVIDIA Jetson Orin (TensorRT FP16)
+name_i18n:
+  zh: NVIDIA Jetson Orin (TensorRT FP16)
+type: docker_deploy
+device_class: jetson
+
+docker:
+  compose_file: assets/jetson/docker-compose.yml
+  compose_dir: assets/jetson
+  options:
+    project_name: mall_customer_flow
+    remove_orphans: true
+    build: false
+  services:
+    - name: mallflow
+      port: 8000
+      required: true
+
+ssh:
+  port: 22
+  default_user: recomputer
+  auth_methods:
+    - password
+  connection_timeout: 30
+  command_timeout: 1800
+
+pre_checks:
+  - type: disk_space
+    min_gb: 4
+    description: Slim TensorRT runtime container and engine files
+  - type: nvidia_runtime
+    description: Check NVIDIA container runtime is available on JetPack 6
+
+deploy_timeout: 1800
+
+post_deployment:
+  open_browser: true
+  url: "http://localhost:8000/"
+
+remote_overrides:
+  post_deployment:
+    open_browser: true
+    url: "http://{{host}}:8000/"

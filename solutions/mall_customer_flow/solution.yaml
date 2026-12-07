@@ -1,0 +1,146 @@
+version: "1.0"
+id: mall_customer_flow
+name: Multi-Camera Customer Flow Tracking
+name_i18n:
+  zh: 多摄像头跨镜客流融合追踪
+  ja: マルチカメラ来客動線トラッキング
+
+intro:
+  summary: >-
+    On-device multi-camera pedestrian tracking and floor-plan fusion. Combine
+    homography ground projection, Mahalanobis gating, and Re-ID across
+    overlapping and blind-zone cameras on Jetson Orin or Rockchip NPU.
+  summary_i18n:
+    zh: >-
+      端侧多摄像头行人追踪与平面空间融合方案。结合单应地面投影、马氏门控与 Re-ID，在
+      Jetson Orin 或瑞芯微 NPU 上实现跨镜及盲区接力追踪。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+  cover_image: https://files.seeedstudio.com/Solution/landpage_asset/mall-customer-flow-tracking/console_en_top-4d9190d8.png
+  gallery:
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/mall-customer-flow-tracking/console_en_top-4d9190d8.png
+      src_i18n:
+        zh: https://files.seeedstudio.com/Solution/landpage_asset/mall-customer-flow-tracking/console_zh_top-c03c7d12.png
+        ja: https://files.seeedstudio.com/Solution/landpage_asset/mall-customer-flow-tracking/console_en_top-4d9190d8.png
+      caption: Real-time SenseCraft UI console — synchronized 4-camera video wall and live floor-plan global ID trajectories
+      caption_i18n:
+        zh: SenseCraft UI 实时控制台——4 路实景视频墙与平面全局 ID 轨迹同步展示
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/mall-customer-flow-tracking/console_en_full-83d75e0e.png
+      src_i18n:
+        zh: https://files.seeedstudio.com/Solution/landpage_asset/mall-customer-flow-tracking/console_zh_full-98ecc435.png
+        ja: https://files.seeedstudio.com/Solution/landpage_asset/mall-customer-flow-tracking/console_en_full-83d75e0e.png
+      caption: Full console view — per-stage detection, Re-ID, and fusion latency telemetry with bilingual EN/ZH switching
+      caption_i18n:
+        zh: 完整控制台视图——分阶段检测、Re-ID 与融合耗时监控，支持中/英双语切换
+  category: vision_video_ai
+  solution_type: solution
+  tags:
+    - customer-flow
+    - multi-camera
+    - reid
+    - tracking
+    - retail
+    - jetson
+    - rk3588
+    - rk3576
+  stats:
+    difficulty: intermediate
+    estimated_time: 15min
+
+  output_interfaces:
+    - type: http
+      port: 8000
+      endpoint: /
+      description: SenseCraft UI multi-camera tracking console, trajectory REST API, and WebSocket stream.
+      description_i18n:
+        zh: SenseCraft UI 多摄追踪控制台、轨迹 REST API 与 WebSocket 实时流。
+      schema_type: html
+
+  input_requirements:
+    - type: rtsp
+      description: Existing IP cameras (RTSP streams) or local MP4 replay files with ground-plane homography calibration.
+      description_i18n:
+        zh: 现有 IP 摄像头（RTSP 视频流）或本地 MP4 回放文件，需配合地面单应矩阵标定。
+      required: true
+
+  device_catalog:
+    recomputer_j30:
+      description: NVIDIA Jetson Orin Nano edge AI host (TensorRT FP16).
+      description_i18n:
+        zh: NVIDIA Jetson Orin Nano 边缘 AI 主机（TensorRT FP16）。
+    recomputer_j40:
+      description: NVIDIA Jetson Orin NX edge AI host (TensorRT FP16).
+      description_i18n:
+        zh: NVIDIA Jetson Orin NX 边缘 AI 主机（TensorRT FP16）。
+    recomputer_rk3588:
+      description: Rockchip RK3588 edge AI host (RKNNLite NPU).
+      description_i18n:
+        zh: 瑞芯微 RK3588 边缘 AI 主机（RKNNLite NPU）。
+    recomputer_rk3576:
+      description: Rockchip RK3576 edge AI host (RKNNLite NPU).
+      description_i18n:
+        zh: 瑞芯微 RK3576 边缘 AI 主机（RKNNLite NPU）。
+
+  presets:
+    - id: jetson
+      name: NVIDIA Jetson Orin (TensorRT FP16)
+      name_i18n:
+        zh: NVIDIA Jetson Orin (TensorRT FP16)
+      description: Deploy MallFlow with TensorRT FP16 acceleration on reComputer J30 / J40.
+      description_i18n:
+        zh: 在 reComputer J30 / J40 上以 TensorRT FP16 加速部署 MallFlow。
+      device_groups:
+        - id: compute_host
+          name: Edge AI Host
+          name_i18n:
+            zh: 边缘 AI 主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+            - device_ref: recomputer_j30
+          default: recomputer_j40
+
+    - id: rk3588
+      name: reComputer RK3588 (Rockchip NPU)
+      name_i18n:
+        zh: reComputer RK3588 (Rockchip NPU)
+      description: Deploy MallFlow with RKNNLite NPU acceleration on reComputer RK3588.
+      description_i18n:
+        zh: 在 reComputer RK3588 上以 RKNNLite NPU 加速部署 MallFlow。
+      device_groups:
+        - id: compute_host
+          name: Edge AI Host
+          name_i18n:
+            zh: 边缘 AI 主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_rk3588
+          default: recomputer_rk3588
+
+    - id: rk3576
+      name: reComputer RK3576 (Rockchip NPU)
+      name_i18n:
+        zh: reComputer RK3576 (Rockchip NPU)
+      description: Deploy MallFlow with RKNNLite NPU acceleration on reComputer RK3576.
+      description_i18n:
+        zh: 在 reComputer RK3576 上以 RKNNLite NPU 加速部署 MallFlow。
+      device_groups:
+        - id: compute_host
+          name: Edge AI Host
+          name_i18n:
+            zh: 边缘 AI 主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_rk3576
+          default: recomputer_rk3576
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md

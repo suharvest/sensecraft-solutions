@@ -1,0 +1,44 @@
+version: "1.0"
+id: rk3576
+name: reComputer RK3576 (RKNN NPU)
+name_i18n:
+  zh: reComputer RK3576 (RKNN NPU)
+type: docker_deploy
+
+docker:
+  compose_file: assets/rk/docker-compose.yml
+  compose_dir: assets/rk
+  options:
+    project_name: mall_customer_flow_rk3576
+    remove_orphans: true
+    build: false
+  environment:
+    BOARD: rk3576
+  services:
+    - name: mallflow
+      port: 8000
+      required: true
+
+ssh:
+  port: 22
+  default_user: harvest
+  auth_methods:
+    - password
+  connection_timeout: 30
+  command_timeout: 1200
+
+pre_checks:
+  - type: disk_space
+    min_gb: 3
+    description: Slim RKNN runtime container and NPU model files
+
+deploy_timeout: 1200
+
+post_deployment:
+  open_browser: true
+  url: "http://localhost:8000/"
+
+remote_overrides:
+  post_deployment:
+    open_browser: true
+    url: "http://{{host}}:8000/"
