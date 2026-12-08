@@ -1,7 +1,7 @@
 # Host TensorRT + libcudart are mounted by NVIDIA runtime (zero torch/ultralytics in container).
 services:
   mosquitto:
-    image: docker.m.daocloud.io/library/eclipse-mosquitto:2
+    image: eclipse-mosquitto:2.0
     network_mode: host
     restart: unless-stopped
     volumes:
