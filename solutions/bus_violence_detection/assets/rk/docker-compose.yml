@@ -1,8 +1,7 @@
-# NOTE: Target image tag `0.1.0-rc1` is not yet pushed to registry; build locally before E2E verification.
 # Host librknnrt.so is bind-mounted (not baked into the image) to match kernel NPU driver ABI.
 services:
   mosquitto:
-    image: eclipse-mosquitto:2.0
+    image: docker.m.daocloud.io/library/eclipse-mosquitto:2
     network_mode: host
     restart: unless-stopped
     volumes:
@@ -29,4 +28,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    command: ["python3", "tools/run.py", "--board", "/app/config.yaml", "--source", "${RTSP_URL:-rtsp://127.0.0.1:8554/cam1}", "--mqtt", "127.0.0.1"]
+    environment:
+      - RTSP_URL=${RTSP_URL:-}
+    command: ["python3", "ui/server.py", "--board", "/app/config.yaml", "--mqtt", "127.0.0.1"]
