@@ -35,7 +35,7 @@ Deploy over SSH to a remote edge host.
 #### Quick verification
 
 1. Open `http://<host>:8082/?lang=en` to view the live SenseCraft Web Monitor.
-2. Subscribe to `vision/fire-smoke/#` on MQTT port `1883` to verify 1 Hz `fire_smoke.alert/1` payloads.
+2. Subscribe to `vision/fire-smoke/#` on MQTT port `1883` to verify `fire_smoke.alert/1` payloads.
 
 #### Next steps
 

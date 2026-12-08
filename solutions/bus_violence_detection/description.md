@@ -1,11 +1,11 @@
 ## What it does
 
-Detects physical altercations on public buses and outdoor CCTV using a two-stage pipeline: Stage 1 (`YOLO11n`, static 640×640) detects persons and checks close-proximity interaction; Stage 2 (8-frame stacked `MobileNetV3-Small`, static 1×24×224×224) scores fight probability before debounced 1 Hz `violence.alert/1` MQTT publishing.
+Detects physical altercations on public buses and outdoor CCTV using a two-stage pipeline: Stage 1 detects persons and checks close-proximity interaction; Stage 2 scores temporal fight probability before debounced `violence.alert/1` MQTT publishing.
 
 ## What you get
 
 - **Two-stage false-alarm suppression**: Crowded bus boarding with close proximity (`fight_prob = 0.06`) stays `NORMAL` while real aisle fights (`fight_prob = 1.00`) trigger `VIOLENCE ALERT`.
-- **Cross-accelerator parity**: Identical `violence_core` logic across RK3576, RK3588, and Jetson Orin NX.
+- **Drop-in RTSP camera integration**: Connects directly to onboard bus or outdoor CCTV streams without cloud round-trips.
 - **SenseCraft Web Showcase**: Bilingual (`zh`/`en`) live video overlay, 4 KPI cards, and per-person normalized coordinate table.
 
 ## Where it fits
@@ -27,7 +27,7 @@ Detects physical altercations on public buses and outdoor CCTV using a two-stage
 
 | Interface | Endpoint / Topic | Schema |
 |---|---|---|
-| MQTT | `vision/violence/<device_id>/<stream_id>` | `violence.alert/1` (1 Hz batch) |
+| MQTT | `vision/violence/<device_id>/<stream_id>` | `violence.alert/1` (batched JSON) |
 | Web UI | `http://<host>:8081/` | SenseCraft Web Monitor (`zh` / `en`) |
 
 ## Deployment Comparison

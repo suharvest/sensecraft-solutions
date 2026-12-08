@@ -7,11 +7,10 @@ name_i18n:
 intro:
   summary: >-
     Detect physical altercations on buses and outdoor CCTV in real time while
-    filtering crowded-cabin false alarms, with 1 Hz MQTT alerts across RK3576,
-    RK3588, and Jetson Orin NX.
+    filtering crowded-cabin false alarms, with instant MQTT alerts.
   summary_i18n:
     zh: >-
-      在公交车厢与户外摄像头上实时识别肢体冲突、过滤拥挤乘车误报，并输出 1 Hz MQTT 告警，支持 RK3576、RK3588 与 Jetson Orin NX。
+      在公交车厢与户外摄像头上实时识别肢体冲突，过滤拥挤乘车误报并即时推送 MQTT 告警。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -39,7 +38,10 @@ intro:
     - public-transit
     - mqtt
     - rknn
+    - rk3576
+    - rk3588
     - jetson
+    - cross-platform
   stats:
     difficulty: intermediate
     estimated_time: 20min
@@ -47,9 +49,9 @@ intro:
     - type: mqtt
       port: 1883
       topic: "vision/violence/<device_id>/<stream_id>"
-      description: 1 Hz batched violence alert payload with close-interaction gate and normalized coordinates
+      description: Batched violence alert payload with close-interaction gate and normalized coordinates
       description_i18n:
-        zh: 1 Hz 批量告警载荷，含近距离交互门控、8 帧概率与归一化坐标
+        zh: 批量告警载荷，含近距离交互门控与归一化坐标
       schema_type: json
       payload_example: '{"schema":"violence.alert/1","device_id":"cat-remote-rk3576","stream_id":"bus-cam-01","timestamp":1733480001000,"frame_width":960,"frame_height":540,"alarm":{"active":true,"person_count":3,"fight_count":1,"close_interaction":true,"max_confidence":0.98,"consecutive_hits":4},"detections":[{"slot":0,"label":"person","class_id":0,"confidence":0.91,"cx_pct":21.7,"cy_pct":52.8,"bbox":{"x":160,"y":120,"w":95,"h":330}}]}'
   device_catalog:

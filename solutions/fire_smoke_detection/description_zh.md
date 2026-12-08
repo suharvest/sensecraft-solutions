@@ -1,10 +1,10 @@
 ## 这个方案做什么
 
-接入局域网 RTSP 监控摄像头（或本地 MP4 测试流），在边缘主机上通过静态 640×640 YOLO11n 模型实时检测 `smoke`（烟雾）与 `fire`（明火），经滑窗防抖后以 1 Hz 频率通过 MQTT 发布 `fire_smoke.alert/1` 载荷，并提供 SenseCraft 风格 Web 监控面板。
+接入局域网 RTSP 监控摄像头（或本地 MP4 测试流），实时检测烟雾与明火，经多帧防抖后通过 MQTT 发布 `fire_smoke.alert/1` 告警载荷，并提供 SenseCraft 风格 Web 监控面板。
 
 ## 你会得到什么
 
-- **跨加速器一致输出**：RK3576、RK3588 与 Jetson Orin NX 共用同一套 `fire_smoke_core` 防抖与载荷逻辑。
+- **即插即用接入现有监控**：直接复用现有 RTSP 网络摄像头，端侧本地完成推理与告警。
 - **夜间强光误报抑制**：基于 D-Fire 强负样本训练，并结合连续帧命中确认（默认 8 帧窗口命中 5 帧）。
 - **SenseCraft Web 控制台**：内置中英双语画面叠加、4 项核心指标卡与归一化坐标明细表。
 
@@ -27,7 +27,7 @@
 
 | 接口 | 地址 / Topic | 契约 |
 |---|---|---|
-| MQTT | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1`（1 Hz 批量） |
+| MQTT | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1`（批量 JSON） |
 | Web UI | `http://<host>:8082/` | SenseCraft Web 监控面板（中/英） |
 
 ## 套餐选型说明
