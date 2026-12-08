@@ -6,6 +6,22 @@ name_i18n:
 
 intro:
   cover_image: gallery/cover.webp
+  gallery:
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/fall-detection/live-fall-demo-f4ef5180.gif
+      caption: State transition from normal to fallen on reCamera Pro App Center preview
+      caption_i18n:
+        zh: 从正常到跌倒的状态跃迁（reCamera Pro App Center 预览）
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/fall-detection/camera-placement-be3fb598.svg
+      caption: Recommended camera mounting height and angle (2.2-2.5 m side or corner view)
+      caption_i18n:
+        zh: 推荐安装机位与倾角示意（2.2–2.5 m 侧向或斜角安装，避免垂直俯拍）
+    - type: image
+      src: gallery/cover.webp
+      caption: Multimodal edge monitoring — YOLO11n-Pose fall detection fused with offline SenseVoice distress ASR on reCamera Pro
+      caption_i18n:
+        zh: 端侧多模态守护——reCamera Pro 单机融合 YOLO11n-Pose 跌倒检测与 SenseVoice 离线呼救识别
   summary: >-
     All-in-one on-device eldercare safety monitoring on reCamera Pro, combining YOLO11n-Pose vision fall detection and SenseVoice offline speech recognition for immediate voice help call alerts. Pure edge inference ensures 100% privacy without streaming video or audio to the cloud.
   summary_i18n:
@@ -39,6 +55,11 @@ intro:
       description: Live WebSocket inference result feed providing pose keypoints and bounding boxes.
       description_i18n:
         zh: 实时 WebSocket 推理结果流，提供骨骼关键点与目标框。
+  device_catalog:
+    recamera_pro:
+      description: Smart AI camera based on Rockchip RV1126B with 3.0 TOPS NPU, running visual pose tracking and offline ASR on-device.
+      description_i18n:
+        zh: 基于瑞芯微 RV1126B 芯片的智能 AI 摄像头，集成 3.0 TOPS NPU，单机完成骨架检测与离线 ASR 语音推理。
 
 hardware_requirements:
   devices:
