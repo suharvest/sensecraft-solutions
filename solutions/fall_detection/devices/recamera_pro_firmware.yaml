@@ -1,6 +1,8 @@
 version: "1.0"
 id: recamera_pro_firmware
 name: Update reCamera Pro Firmware
+name_i18n:
+  zh: 更新 reCamera Pro 固件
 type: manual
 
 # Manual on purpose: the system update runs from the Devices page of the app
