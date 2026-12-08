@@ -62,10 +62,11 @@ steps:
     name_i18n:
       zh: 确认应用中心已出现
     description: >-
-      After the camera comes back, reload its page. The App Center should now be
-      there. The next step configures and activates Fall Detection.
+      Reload the camera's web console: right away if the app reported "Already
+      up to date", or after the camera has rebooted from the update. Continue
+      once App Center is visible. The next step configures and activates Fall Detection.
     description_i18n:
       zh: >-
-        摄像头重启回来后刷新它的页面，此时应该能看到「应用中心」。
-        下一步会配置并激活 Fall Detection。
+        刷新摄像头的网页控制台：应用提示已是最新时直接刷新，更新过的话等摄像头重启后再刷新。
+        能看到「应用中心」后继续。下一步会配置并激活 Fall Detection。
     optional: false

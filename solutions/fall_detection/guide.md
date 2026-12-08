@@ -197,7 +197,7 @@ Only needed if your camera has no App Center yet. Official firmware V1.3.4 inclu
 
 - If the camera's page already shows **App Center**, skip this step.
 - **Devices → Embedded → reCamera Pro**: enter the camera's address (`192.168.42.1` over USB) and its web console password, then **Check/Update Firmware**.
-- About 1.4 GB is downloaded; you confirm before it installs. The camera then reboots — keep it powered.
+- If an update is available, about 1.4 GB is downloaded and you confirm before it installs; the camera then reboots — keep it powered.
 - Apps and data in `/userdata` are kept. There is no rollback to the previous version.
 
 ### Troubleshooting
