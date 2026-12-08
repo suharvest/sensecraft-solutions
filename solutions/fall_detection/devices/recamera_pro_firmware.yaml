@@ -7,8 +7,8 @@ type: manual
 
 # Manual on purpose: the system update runs from the Devices page of the app
 # (reCamera Pro system OTA: official firmware, confirmed by the user before it
-# installs). Official firmware V1.3.4 and later ship the App Center, so this
-# step only applies to older cameras.
+# installs). Official firmware V1.3.4 ships the App Center; a visible App
+# Center is the criterion for skipping this step.
 
 steps:
   - id: check_needed
@@ -17,19 +17,19 @@ steps:
       zh: 先确认是否需要这一步
     description: >-
       Open your camera's page in a browser and look for the App Center. If it is
-      there, skip to the next step. Firmware V1.3.4 and later include it.
+      there, skip to the next step. Official firmware V1.3.4 includes it.
     description_i18n:
       zh: >-
         在浏览器里打开摄像头的页面，找「应用中心」。如果已经有，直接跳到下一步。
-        V1.3.4 及以后的固件已自带应用中心。
+        官方固件 V1.3.4 自带应用中心。
     optional: false
 
   - id: open_device_manager
-    name: Open Device Management in this app
+    name: Open Devices in this app
     name_i18n:
       zh: 在本应用中打开设备管理
     description: >-
-      In the left-hand navigation open Device Management, switch to the
+      In the left-hand navigation open Devices, switch to the
       Embedded tab, and pick reCamera Pro. Enter the camera's address
       (192.168.42.1 over USB, or its network IP) and the password of the admin
       account on the camera's web console.
@@ -45,15 +45,16 @@ steps:
     name_i18n:
       zh: 执行固件更新
     description: >-
-      Click Check/Update Firmware. The app downloads the official system
-      firmware (about 1.4 GB) and asks you to confirm before installing. The
-      camera reboots when the update finishes; do not power it off. Installed
-      apps and their data are kept; the update cannot be rolled back.
+      Click Check/Update Firmware. If the camera is already up to date, no
+      update is needed. Otherwise the app downloads the official firmware
+      (about 1.4 GB) and asks you to confirm before installing. Keep the camera
+      powered until it reboots. Apps and data in /userdata are kept; the update
+      cannot be rolled back.
     description_i18n:
       zh: >-
-        点「检查/更新固件」。应用会下载官方系统固件（约 1.4 GB），安装前会请你确认。
-        更新完成后摄像头会重启，中途不要断电。已安装的应用和数据会保留；
-        更新后不能回退到之前的版本。
+        点「检查/更新固件」。如果已是最新版本，无需更新；否则应用会下载约 1.4 GB 的
+        官方固件，并在安装前请你确认。请保持供电，直到摄像头重启。
+        /userdata 里的应用和数据会保留；更新后不能回退。
     optional: false
 
   - id: confirm

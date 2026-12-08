@@ -10,7 +10,7 @@
 
 ## 步骤 1: 检查或更新固件 {#firmware_recamera_pro type=manual required=false config=devices/recamera_pro_firmware.yaml}
 
-只在摄像头还没有应用中心时才需要。V1.3.4 及以后的固件已自带应用中心。
+只在摄像头还没有应用中心时才需要。官方固件 V1.3.4 自带应用中心。
 
 ### 检查内容
 
@@ -25,7 +25,7 @@
 |---|---|
 | 登录失败 | 使用摄像头网页控制台 `admin` 账号的密码 |
 | 连不上摄像头 | 检查地址：这台电脑需要能打开摄像头的网页 |
-| 提示已是最新 | 摄像头已经是最新固件，直接进行步骤 2 |
+| 提示已是最新 | 刷新摄像头的网页控制台，确认能看到「应用中心」后再进入步骤 2 |
 | 更新后仍没有应用中心 | 刷新页面，摄像头重启后需要一点时间 |
 
 ## 步骤 2: 部署居家看护应用 {#deploy_recamera_pro_eldercare type=recamera_pro_app required=true config=devices/recamera_pro_eldercare.yaml}

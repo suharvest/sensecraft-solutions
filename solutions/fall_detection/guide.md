@@ -191,12 +191,12 @@ The detector ships in the device's own App Center; this preset **configures the 
 
 ## Step 1: Update the Camera Firmware {#firmware_recamera_pro type=manual required=false config=devices/recamera_pro_firmware.yaml}
 
-Only needed if your camera has no App Center yet. Firmware V1.3.4 and later include it.
+Only needed if your camera has no App Center yet. Official firmware V1.3.4 includes it.
 
 ### What to check
 
 - If the camera's page already shows **App Center**, skip this step.
-- **Device Management → Embedded → reCamera Pro**: enter the camera's address (`192.168.42.1` over USB) and its web console password, then **Check/Update Firmware**.
+- **Devices → Embedded → reCamera Pro**: enter the camera's address (`192.168.42.1` over USB) and its web console password, then **Check/Update Firmware**.
 - About 1.4 GB is downloaded; you confirm before it installs. The camera then reboots — keep it powered.
 - Apps and data in `/userdata` are kept. There is no rollback to the previous version.
 
@@ -206,7 +206,7 @@ Only needed if your camera has no App Center yet. Firmware V1.3.4 and later incl
 |-------|----------|
 | Login fails | Use the password of the `admin` account on the camera's web console |
 | Cannot reach the camera | Check the address: this computer must be able to open the camera's web page |
-| "Already up to date" | The camera already runs the latest firmware — continue with Step 2 |
+| "Already up to date" | Reload the camera's web console; continue to Step 2 once App Center is visible |
 | App Center still missing afterwards | Reload the page; the camera needs a moment after its reboot |
 
 ## Step 2: Configure Fall Detection {#deploy_recamera_pro_fall type=recamera_pro_app required=true config=devices/recamera_pro_fall.yaml}
