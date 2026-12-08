@@ -1,0 +1,54 @@
+version: "1.0"
+id: rk3576_violence
+name: reComputer RK3576
+name_i18n:
+  zh: reComputer RK3576
+type: docker_deploy
+
+docker:
+  compose_file: assets/rk/docker-compose.yml
+  compose_dir: assets/rk
+  options:
+    project_name: violence_rk3576
+    remove_orphans: true
+  services:
+    - name: violence-vision
+      required: true
+    - name: mosquitto
+      port: 1883
+      required: true
+
+ssh:
+  port: 22
+  default_user: cat
+  auth_methods:
+    - password
+  connection_timeout: 30
+  command_timeout: 1800
+
+pre_checks:
+  - type: disk_space
+    min_gb: 4
+    description: Runtime image and 2-stage RKNN models
+
+deploy_timeout: 1800
+
+post_deployment:
+  open_browser: false
+  url: "http://{{host}}:8081/"
+
+files:
+  - url: https://sensecraft-statics.seeed.cc/solution-app/bus_violence_detection/models/violence_yolo11n.rk3576.rknn
+    remote_path: /home/{{username}}/violence-vision/models/violence_yolo11n.rk3576.rknn
+    checksum:
+      sha256: a784a2dda7d262fc97bfaaa7903738361daf5ec12a90bebec5f5a4e5c8ff6738
+  - url: https://sensecraft-statics.seeed.cc/solution-app/bus_violence_detection/models/violence_clip_mbv3.rk3576.rknn
+    remote_path: /home/{{username}}/violence-vision/models/violence_clip_mbv3.rk3576.rknn
+    checksum:
+      sha256: 475bcd89b5120af536ac62d08effb829c09034ecb43b7d421d4e00f39c1b4114
+
+remote_overrides:
+  remote_path: /home/{{username}}/violence-vision
+  compose_dir: assets/rk
+  detection:
+    method: network_scan

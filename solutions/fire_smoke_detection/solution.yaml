@@ -1,0 +1,130 @@
+version: "1.0"
+id: fire_smoke_detection
+name: Fire & Smoke Edge Vision Detection
+name_i18n:
+  zh: 户外与园区明火烟雾边缘检测
+
+intro:
+  summary: >-
+    Detect early-stage fire and smoke on existing RTSP IP cameras with edge
+    temporal debouncing and 1 Hz MQTT alerts across RK3576, RK3588, and NVIDIA
+    Jetson Orin NX.
+  summary_i18n:
+    zh: >-
+      接入现有 RTSP 监控摄像头，实时识别明火与烟雾并通过滑窗防抖输出 1 Hz MQTT 告警，支持 RK3576、RK3588 与 Jetson Orin NX。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+  cover_image: https://files.seeedstudio.com/Solution/landpage_asset/fire-smoke-detection/panel-dashboard-alert-en-41163e5c.png
+  gallery:
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/fire-smoke-detection/panel-dashboard-alert-zh-bb10f737.png
+      caption: Active fire (0.86) and smoke (0.79) detection on night CCTV footage in the SenseCraft Web Monitor (Chinese)
+      caption_i18n:
+        zh: 夜间真实监控画面中同时检出明火（0.86）与烟雾（0.79）——SenseCraft 监控面板中文界面
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/fire-smoke-detection/panel-dashboard-alert-en-41163e5c.png
+      caption: English UI switching without reload — showing fire (0.89), smoke (0.79), and normalized bounding coordinates
+      caption_i18n:
+        zh: 英文界面实时切换——同步展示明火（0.89）、烟雾（0.79）与归一化位置坐标
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/fire-smoke-detection/panel-dashboard-normal-zh-b0497e1c.png
+      caption: Normal night streetlamp glare scene with zero false positives
+      caption_i18n:
+        zh: 夜间强路灯眩光场景保持正常监测（零误报）
+  category: vision_video_ai
+  solution_type: solution
+  tags:
+    - fire-detection
+    - smoke-detection
+    - rtsp
+    - mqtt
+    - yolo11
+    - rknn
+    - jetson
+  stats:
+    difficulty: intermediate
+    estimated_time: 20min
+  output_interfaces:
+    - type: mqtt
+      port: 1883
+      topic: "vision/fire-smoke/<device_id>/<stream_id>"
+      description: 1 Hz batched fire/smoke alert payload with debounced alarm state and normalized coordinates
+      description_i18n:
+        zh: 1 Hz 批量告警载荷，含滑窗防抖状态与归一化百分比坐标
+      schema_type: json
+      payload_example: '{"schema":"fire_smoke.alert/1","device_id":"cat-remote-rk3576","stream_id":"cam-01","timestamp":1733480001000,"frame_width":1280,"frame_height":720,"alarm":{"active":true,"fire_count":1,"smoke_count":1,"max_confidence":0.87,"consecutive_hits":5},"detections":[{"slot":0,"label":"fire","class_id":1,"confidence":0.87,"cx_pct":56.8,"cy_pct":41.7,"bbox":{"x":680,"y":260,"w":90,"h":80}}]}'
+  device_catalog:
+    recomputer_rk3576:
+      description: 6 TOPS Rockchip NPU edge host running RKNN FP16 static 640x640 inference
+      description_i18n:
+        zh: 搭载 6 TOPS 瑞芯微 NPU 的边缘主机，运行 RKNN FP16 静态 640×640 推理
+    recomputer_rk3588:
+      description: Rockchip RK3588 NPU edge host running RKNN FP16 inference
+      description_i18n:
+        zh: 瑞芯微 RK3588 NPU 边缘主机，运行 RKNN FP16 推理
+    recomputer_j40:
+      description: NVIDIA Jetson Orin NX running TensorRT FP16 inference via host libcudart
+      description_i18n:
+        zh: NVIDIA Jetson Orin NX 边缘主机，直连宿主 libcudart 运行 TensorRT FP16 推理
+  presets:
+    - id: rk3576_box
+      name: Rockchip RK3576 Edge Box
+      name_i18n:
+        zh: 瑞芯微 RK3576 边缘盒子
+      description: Deploy fire & smoke detection + SenseCraft Web Monitor on RK3576
+      description_i18n:
+        zh: 在 RK3576 上部署明火烟雾检测与 SenseCraft 监控面板
+      badge: PoC
+      device_groups:
+        - id: compute
+          name: Edge Compute Host
+          name_i18n:
+            zh: 边缘计算主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_rk3576
+          default: recomputer_rk3576
+    - id: rk3588_box
+      name: Rockchip RK3588 Edge Box
+      name_i18n:
+        zh: 瑞芯微 RK3588 边缘盒子
+      description: Deploy fire & smoke detection + SenseCraft Web Monitor on RK3588
+      description_i18n:
+        zh: 在 RK3588 上部署明火烟雾检测与 SenseCraft 监控面板
+      badge: PoC
+      device_groups:
+        - id: compute
+          name: Edge Compute Host
+          name_i18n:
+            zh: 边缘计算主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_rk3588
+          default: recomputer_rk3588
+    - id: jetson_box
+      name: NVIDIA Jetson Orin NX
+      name_i18n:
+        zh: NVIDIA Jetson Orin NX
+      description: Deploy fire & smoke detection + SenseCraft Web Monitor on Jetson Orin NX
+      description_i18n:
+        zh: 在 Jetson Orin NX 上部署明火烟雾检测与 SenseCraft 监控面板
+      badge: PoC
+      device_groups:
+        - id: compute
+          name: Edge Compute Host
+          name_i18n:
+            zh: 边缘计算主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+          default: recomputer_j40
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md
+  selection_mode: sequential

@@ -1,0 +1,32 @@
+# NOTE: Target image tag `0.1.0-rc1` is not yet pushed to registry; build locally before E2E verification.
+# Host TensorRT + libcudart are mounted by NVIDIA runtime (zero torch/ultralytics in container).
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  fire-smoke-vision:
+    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson:0.1.0-rc1
+    runtime: nvidia
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility,video
+    volumes:
+      - ./config/config.yaml:/app/config.yaml:ro
+      - ./models:/app/models:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["python3", "tools/run.py", "--board", "/app/config.yaml", "--source", "${RTSP_URL:-rtsp://127.0.0.1:8554/cam1}", "--mqtt", "127.0.0.1"]
