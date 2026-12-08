@@ -1,8 +1,7 @@
-# NOTE: Target image tag `0.1.0-rc1` is not yet pushed to registry; build locally before E2E verification.
 # Host TensorRT + libcudart are mounted by NVIDIA runtime (zero torch/ultralytics in container).
 services:
   mosquitto:
-    image: eclipse-mosquitto:2.0
+    image: docker.m.daocloud.io/library/eclipse-mosquitto:2
     network_mode: host
     restart: unless-stopped
     volumes:
@@ -21,12 +20,19 @@ services:
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=compute,utility,video
+      - LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/nvidia:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/host-arch-libs
+      - RTSP_URL=${RTSP_URL:-}
     volumes:
+      - /usr/local/cuda/lib64:/usr/local/cuda/lib64:ro
+      - /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra:ro
+      - /usr/lib/aarch64-linux-gnu/nvidia:/usr/lib/aarch64-linux-gnu/nvidia:ro
+      - /usr/lib/aarch64-linux-gnu:/host-arch-libs:ro
+      - /usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt:ro
       - ./config/config.yaml:/app/config.yaml:ro
-      - ./models:/app/models:ro
+      - ./models:/app/models:rw
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
-    command: ["python3", "tools/run.py", "--board", "/app/config.yaml", "--source", "${RTSP_URL:-rtsp://127.0.0.1:8554/cam1}", "--mqtt", "127.0.0.1"]
+    command: ["python3", "ui/server.py", "--board", "/app/config.yaml", "--mqtt", "127.0.0.1"]
