@@ -184,24 +184,22 @@
 
 ## 步骤 1: 更新摄像头固件 {#firmware_recamera_pro type=manual required=false config=devices/recamera_pro_firmware.yaml}
 
-只需做一次，而且只在摄像头还没有应用中心时才需要。
-
-![设备管理 → 嵌入式 → reCamera Pro，展开后可填写地址与 ADB 端口](https://files.seeedstudio.com/Solution/landpage_asset/fall-detection/recamera-pro-firmware-update-a9539b3d.gif)
+只在摄像头还没有应用中心时才需要。V1.3.4 及以后的固件已自带应用中心。
 
 ### 检查内容
 
-- 先打开摄像头页面——如果已经能看到**应用中心**且里面有 Fall Detection，这一步就不用做，直接跳过。
-- 在本应用里：**设备管理 → 嵌入式 → reCamera Pro**，填写摄像头地址，然后点**检查更新设备**。
-- 它通过 **ADB 5555 端口**连接摄像头，不是 SSH，所以摄像头必须在网络上，仅用 USB 连接不够。
-- 更新过程会重启摄像头，需要几分钟，中途不要断电。
-- 它会保留出厂文件备份，同一页的**恢复出厂设置**可以回滚。
+- 摄像头页面已经有**应用中心**的话，跳过这一步。
+- **设备管理 → 嵌入式 → reCamera Pro**：填写摄像头地址（USB 连接用 `192.168.42.1`）和网页控制台密码，然后点**检查/更新固件**。
+- 需要下载约 1.4 GB，安装前会请你确认。之后摄像头会重启，中途不要断电。
+- `/userdata` 里的应用和数据会保留。更新后不能回退到之前的版本。
 
 ### 故障排查
 
 | 现象 | 处理 |
 |------|------|
-| 测试连接失败 | 检查地址，以及这台电脑能否访问摄像头的 5555 端口 |
-| 点了检查更新设备没反应 | 可能已经是最新——去摄像头页面看有没有应用中心 |
+| 登录失败 | 使用摄像头网页控制台 `admin` 账号的密码 |
+| 连不上摄像头 | 检查地址：这台电脑需要能打开摄像头的网页 |
+| 提示已是最新 | 摄像头已经是最新固件，直接进行步骤 2 |
 | 更新后仍没有应用中心 | 刷新页面，摄像头重启后需要一点时间 |
 
 ## 步骤 2: 配置跌倒检测 {#deploy_recamera_pro_fall type=recamera_pro_app required=true config=devices/recamera_pro_fall.yaml}
