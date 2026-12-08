@@ -12,6 +12,36 @@ intro:
   description_file_i18n:
     zh: description_zh.md
   cover_image: gallery/cover.png
+  gallery:
+    - type: image
+      src: gallery/ha_dashboard.png
+      src_i18n:
+        zh: gallery/ha_dashboard_zh.png
+      caption: Home Assistant RS485 Modbus dashboard displaying live temperature, humidity, and telemetry history
+      caption_i18n:
+        zh: Home Assistant RS485 Modbus 看板——实时展示温湿度指标与遥测历史趋势曲线
+    - type: image
+      src: gallery/ha_discovery.png
+      src_i18n:
+        zh: gallery/ha_discovery_zh.png
+      caption: Automatic device discovery in Home Assistant showing Xiao Rs485 Node and its sensor entities
+      caption_i18n:
+        zh: Home Assistant 自动发现设备详情页——展示 Xiao RS485 节点与温湿度、通信状态实体
+    - type: image
+      src: gallery/hardware_assembly.png
+      caption: Seeed Studio XIAO with RS485 expansion board assembled
+      caption_i18n:
+        zh: Seeed Studio XIAO 核心板与 RS485 扩展板组装实物
+    - type: image
+      src: gallery/xy_md02_sensor.png
+      caption: Industrial XY-MD02 RS485 temperature and humidity sensor
+      caption_i18n:
+        zh: 工业级 XY-MD02 RS485 温湿度传感器实物
+    - type: image
+      src: gallery/wiring_diagram.png
+      caption: XY-MD02 DC power and RS485 A+/B- wiring reference
+      caption_i18n:
+        zh: XY-MD02 电源及 RS485 A+/B- 接线参考图
   category: industrial_control_automation
   solution_type: solution
   tags: [esphome, modbus, rs485, home-assistant, xiao, industrial-iot]

@@ -56,6 +56,8 @@ Connect the XIAO gateway board via USB Type-C, select the serial port, and flash
 
 ### Wiring
 
+![XY-MD02 RS485 Wiring](gallery/wiring_diagram.png)
+
 1. Mount the RS485 expansion board onto the XIAO board.
 2. Signal wires: connect expansion board A+ to sensor A+, and B- to sensor B-.
 3. Common ground: connect expansion board GND to sensor GND.
