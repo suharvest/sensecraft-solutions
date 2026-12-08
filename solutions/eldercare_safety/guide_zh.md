@@ -8,24 +8,25 @@
 
 单台 reCamera Pro 独立承担视频采集、YOLO11n-Pose 姿态计算、SenseVoice 离线求助词识别以及 MQTT 告警推送。
 
-## 步骤 1: 检查或刷写固件 {#firmware_recamera_pro type=manual required=false config=devices/recamera_pro_firmware.yaml}
+## 步骤 1: 检查或更新固件 {#firmware_recamera_pro type=manual required=false config=devices/recamera_pro_firmware.yaml}
 
-若您的 reCamera Pro 尚未刷入包含防清空保护（`RECAMERA_USERDATA_GUARD=1`）及应用中心的新固件，需先执行固件刷写。若设备已刷入新固件，可直接跳过此步。
+只在摄像头还没有应用中心时才需要。V1.3.4 及以后的固件已自带应用中心。
 
-### 前置要求与检查
+### 检查内容
 
-- 在浏览器中访问设备 IP：`https://<device-ip>/`。
-- 确认可登录管理页面且存在「应用中心」入口。
-- 如需刷机，从官方发布地址下载固件镜像：[update.img.gz](https://sensecraft-statics.seeed.cc/solution-app/eldercare_safety/update.img.gz)（SHA-256: `baccc7d6fbd03394ebd5a9b58021eb3a6f2a0f2e5489f3033a2276850f1276cd`）。
-- 解压固件：`gzip -dc update.img.gz > update.img`。
-- 执行刷写命令（USB 处于 Loader 模式下）：`sudo ./upgrade_tool uf update.img`。
+- 摄像头页面（`https://<device-ip>/`）已经有**应用中心**的话，跳过这一步。
+- **设备管理 → 嵌入式 → reCamera Pro**：填写摄像头地址（USB 连接用 `192.168.42.1`）和网页控制台密码，然后点**检查/更新固件**。
+- 需要下载约 1.4 GB，安装前会请你确认。之后摄像头会重启，中途不要断电。
+- `/userdata` 里的应用和数据会保留。更新后不能回退到之前的版本。
 
 ### 故障排查
 
-| 现象 | 排查措施 |
+| 现象 | 处理 |
 |---|---|
-| upgrade_tool 找不到设备 | 检查 Type-C 数据线是否正常连接，执行 `lsusb` 查看是否有 Rockchip 烧录设备 ID（如 `2207:110b`） |
-| 无法通过 ADB 进入 Loader | 确认网络可达且 ADB 端口 5555 开放；或按住设备上的 Recovery/BOOT 按键后重新插电进入 Maskrom 模式 |
+| 登录失败 | 使用摄像头网页控制台 `admin` 账号的密码 |
+| 连不上摄像头 | 检查地址：这台电脑需要能打开摄像头的网页 |
+| 提示已是最新 | 摄像头已经是最新固件，直接进行步骤 2 |
+| 更新后仍没有应用中心 | 刷新页面，摄像头重启后需要一点时间 |
 
 ## 步骤 2: 部署居家看护应用 {#deploy_recamera_pro_eldercare type=recamera_pro_app required=true config=devices/recamera_pro_eldercare.yaml}
 
