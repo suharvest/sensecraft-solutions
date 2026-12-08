@@ -1,0 +1,16 @@
+device_id: orin-nx-fire-smoke
+stream_id: cam-01
+backend: tensorrt
+model_path: /app/models/fire_smoke_yolo11n.engine
+input_size: 640
+conf_threshold: 0.35
+nms_threshold: 0.45
+publish_hz: 1.0
+debouncer:
+  window_size: 8
+  min_hits: 5
+  cooldown_s: 5.0
+mqtt:
+  host: 127.0.0.1
+  port: 1883
+  topic_prefix: vision/fire-smoke

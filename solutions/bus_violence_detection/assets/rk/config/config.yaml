@@ -1,0 +1,21 @@
+device_id: rk-violence-poc
+stream_id: bus-cam-01
+backend: rknn
+model_path: /app/models/violence_yolo11n.rk3576.rknn
+clip_model_path: /app/models/violence_clip_mbv3.rk3576.rknn
+input_size: 640
+conf_threshold: 0.35
+nms_threshold: 0.45
+publish_hz: 1.0
+analyzer:
+  window_size: 10
+  min_hits: 6
+  min_fight_confidence: 0.55
+  min_person_confidence: 0.35
+  max_dist_pct: 35.0
+  require_close_interaction: true
+  cooldown_s: 5.0
+mqtt:
+  host: 127.0.0.1
+  port: 1883
+  topic_prefix: vision/violence

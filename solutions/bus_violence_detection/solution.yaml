@@ -1,0 +1,130 @@
+version: "1.0"
+id: bus_violence_detection
+name: "Bus & Public Space Violence Detection (Non-Commercial PoC)"
+name_i18n:
+  zh: "公交车厢与公共场所暴力打斗检测（非商用 PoC）"
+
+intro:
+  summary: >-
+    Non-commercial PoC reference design combining YOLO11n person detection and
+    an 8-frame temporal clip classifier to detect physical altercations on
+    buses and outdoor CCTV across RK3576, RK3588, and Jetson Orin NX.
+  summary_i18n:
+    zh: >-
+      非商用 PoC 参考设计：结合 YOLO11n 人员检测与 8 帧时序分类器，在公交车厢与户外摄像头上实时识别打斗冲突并推送 1 Hz MQTT 告警（支持 RK3576 / RK3588 / Jetson Orin NX）。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+  cover_image: https://files.seeedstudio.com/Solution/landpage_asset/bus-violence-detection/panel-dashboard-alert-en-de24cdce.png
+  gallery:
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/bus-violence-detection/panel-dashboard-alert-zh-a7dffb7f.png
+      caption: Real bus aisle fight footage (VIOLENCE_58.mp4) — 8-frame fight probability 1.00 triggering active alert (Chinese UI)
+      caption_i18n:
+        zh: 真实公交过道打斗录像（VIOLENCE_58.mp4）——8 帧冲突概率 1.00 并触发暴力冲突告警（中文界面）
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/bus-violence-detection/panel-dashboard-alert-en-de24cdce.png
+      caption: English SenseCraft Web Monitor during active bus cabin altercation
+      caption_i18n:
+        zh: 英文界面实时展示公交车厢打斗告警状态
+    - type: image
+      src: https://files.seeedstudio.com/Solution/landpage_asset/bus-violence-detection/panel-dashboard-normal-en-2594f169.png
+      caption: Crowded bus fisheye view (NONVIOLENCE_100.mp4) — 6 passengers with close interaction (YES) yet 8-frame fight probability 0.06, status stays NORMAL
+      caption_i18n:
+        zh: 拥挤公交鱼眼录像（NONVIOLENCE_100.mp4）——6 名乘客近距离交互（是），但 8 帧冲突概率仅 0.06，保持正常乘车状态
+  category: vision_video_ai
+  solution_type: solution
+  tags:
+    - violence-detection
+    - public-transit
+    - poc
+    - non-commercial
+    - mqtt
+    - rknn
+    - jetson
+  stats:
+    difficulty: intermediate
+    estimated_time: 20min
+  output_interfaces:
+    - type: mqtt
+      port: 1883
+      topic: "vision/violence/<device_id>/<stream_id>"
+      description: 1 Hz batched violence alert payload with close-interaction gate and normalized coordinates
+      description_i18n:
+        zh: 1 Hz 批量告警载荷，含近距离交互门控、8 帧概率与归一化坐标
+      schema_type: json
+      payload_example: '{"schema":"violence.alert/1","device_id":"cat-remote-rk3576","stream_id":"bus-cam-01","timestamp":1733480001000,"frame_width":960,"frame_height":540,"alarm":{"active":true,"person_count":3,"fight_count":1,"close_interaction":true,"max_confidence":0.98,"consecutive_hits":4},"detections":[{"slot":0,"label":"person","class_id":0,"confidence":0.91,"cx_pct":21.7,"cy_pct":52.8,"bbox":{"x":160,"y":120,"w":95,"h":330}}]}'
+  device_catalog:
+    recomputer_rk3576:
+      description: 6 TOPS Rockchip NPU edge host running 2-stage RKNN FP16 inference
+      description_i18n:
+        zh: 搭载 6 TOPS 瑞芯微 NPU 的边缘主机，运行两阶段 RKNN FP16 推理
+    recomputer_rk3588:
+      description: Rockchip RK3588 NPU edge host running 2-stage RKNN FP16 inference
+      description_i18n:
+        zh: 瑞芯微 RK3588 NPU 边缘主机，运行两阶段 RKNN FP16 推理
+    recomputer_j40:
+      description: NVIDIA Jetson Orin NX running 2-stage TensorRT FP16 inference
+      description_i18n:
+        zh: NVIDIA Jetson Orin NX 边缘主机，运行两阶段 TensorRT FP16 推理
+  presets:
+    - id: rk3576_box
+      name: Rockchip RK3576 Edge Box (PoC)
+      name_i18n:
+        zh: 瑞芯微 RK3576 边缘盒子（非商用 PoC）
+      description: Deploy 2-stage violence detection PoC on RK3576
+      description_i18n:
+        zh: 在 RK3576 上部署两阶段打斗检测 PoC
+      badge: PoC
+      device_groups:
+        - id: compute
+          name: Edge Compute Host
+          name_i18n:
+            zh: 边缘计算主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_rk3576
+          default: recomputer_rk3576
+    - id: rk3588_box
+      name: Rockchip RK3588 Edge Box (PoC)
+      name_i18n:
+        zh: 瑞芯微 RK3588 边缘盒子（非商用 PoC）
+      description: Deploy 2-stage violence detection PoC on RK3588
+      description_i18n:
+        zh: 在 RK3588 上部署两阶段打斗检测 PoC
+      badge: PoC
+      device_groups:
+        - id: compute
+          name: Edge Compute Host
+          name_i18n:
+            zh: 边缘计算主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_rk3588
+          default: recomputer_rk3588
+    - id: jetson_box
+      name: NVIDIA Jetson Orin NX (PoC)
+      name_i18n:
+        zh: NVIDIA Jetson Orin NX（非商用 PoC）
+      description: Deploy 2-stage violence detection PoC on Jetson Orin NX
+      description_i18n:
+        zh: 在 Jetson Orin NX 上部署两阶段打斗检测 PoC
+      badge: PoC
+      device_groups:
+        - id: compute
+          name: Edge Compute Host
+          name_i18n:
+            zh: 边缘计算主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+          default: recomputer_j40
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md
+  selection_mode: sequential

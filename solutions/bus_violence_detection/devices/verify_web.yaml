@@ -1,0 +1,13 @@
+version: "1.0"
+id: verify_web
+name: SenseCraft Web Monitor
+name_i18n:
+  zh: SenseCraft 监控面板
+type: web_dashboard
+
+web_dashboard:
+  url: "http://{{host}}:8081/"
+  title: Public & Transit Violence Detection Monitor
+  description: Open the SenseCraft Web Monitor to inspect live person detections, 8-frame fight probability, and close-interaction status.
+  description_i18n:
+    zh: 打开 SenseCraft 监控面板，实时查看人员检测框、8 帧冲突概率与近距离交互状态。

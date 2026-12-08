@@ -1,0 +1,50 @@
+version: "1.0"
+id: rk3588_fire_smoke
+name: reComputer RK3588
+name_i18n:
+  zh: reComputer RK3588
+type: docker_deploy
+
+docker:
+  compose_file: assets/rk/docker-compose.yml
+  compose_dir: assets/rk
+  options:
+    project_name: fire_smoke_rk3588
+    remove_orphans: true
+  services:
+    - name: fire-smoke-vision
+      required: true
+    - name: mosquitto
+      port: 1883
+      required: true
+
+ssh:
+  port: 22
+  default_user: radxa
+  auth_methods:
+    - password
+  connection_timeout: 30
+  command_timeout: 1800
+
+pre_checks:
+  - type: disk_space
+    min_gb: 4
+    description: Runtime image and RKNN model
+
+deploy_timeout: 1800
+
+post_deployment:
+  open_browser: false
+  url: "http://{{host}}:8082/"
+
+files:
+  - url: https://sensecraft-statics.seeed.cc/solution-app/fire_smoke_detection/models/fire_smoke_yolo11n.rk3588.rknn
+    remote_path: /home/{{username}}/fire-smoke-vision/models/fire_smoke_yolo11n.rk3588.rknn
+    checksum:
+      sha256: db1db39d56cfeaae75620e90238a7f16292a627746e83806f4d86293eb680f79
+
+remote_overrides:
+  remote_path: /home/{{username}}/fire-smoke-vision
+  compose_dir: assets/rk
+  detection:
+    method: network_scan

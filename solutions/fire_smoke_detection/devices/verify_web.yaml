@@ -1,0 +1,13 @@
+version: "1.0"
+id: verify_web
+name: SenseCraft Web Monitor
+name_i18n:
+  zh: SenseCraft 监控面板
+type: web_dashboard
+
+web_dashboard:
+  url: "http://{{host}}:8082/"
+  title: Fire & Smoke Edge Vision Monitor
+  description: Open the SenseCraft Web Monitor to inspect live fire/smoke detections, debouncer status, and normalized coordinates.
+  description_i18n:
+    zh: 打开 SenseCraft 监控面板，实时查看明火/烟雾检测框、防抖确认状态与归一化坐标明细。

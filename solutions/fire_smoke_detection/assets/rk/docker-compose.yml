@@ -1,0 +1,32 @@
+# NOTE: Target image tag `0.1.0-rc1` is not yet pushed to registry; build locally before E2E verification.
+# Host librknnrt.so is bind-mounted (not baked into the image) to match kernel NPU driver ABI.
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  fire-smoke-vision:
+    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-rc1
+    network_mode: host
+    restart: unless-stopped
+    privileged: true
+    volumes:
+      - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
+      - ./config/config.yaml:/app/config.yaml:ro
+      - ./models:/app/models:ro
+    tmpfs:
+      - /root/.cache:size=64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["python3", "tools/run.py", "--board", "/app/config.yaml", "--source", "${RTSP_URL:-rtsp://127.0.0.1:8554/cam1}", "--mqtt", "127.0.0.1"]

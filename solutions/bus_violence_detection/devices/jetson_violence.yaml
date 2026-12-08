@@ -1,0 +1,58 @@
+version: "1.0"
+id: jetson_violence
+name: NVIDIA Jetson Orin NX
+name_i18n:
+  zh: NVIDIA Jetson Orin NX
+type: docker_deploy
+
+device_class: jetson
+
+docker:
+  compose_file: assets/jetson/docker-compose.yml
+  compose_dir: assets/jetson
+  options:
+    project_name: violence_jetson
+    remove_orphans: true
+  services:
+    - name: violence-vision
+      required: true
+    - name: mosquitto
+      port: 1883
+      required: true
+
+ssh:
+  port: 22
+  default_user: harvest
+  auth_methods:
+    - password
+  connection_timeout: 30
+  command_timeout: 3600
+
+pre_checks:
+  - type: disk_space
+    min_gb: 8
+    description: Runtime image, 2-stage ONNX models, and TensorRT engines
+  - type: nvidia_runtime
+    description: Check NVIDIA container runtime
+
+deploy_timeout: 3600
+
+post_deployment:
+  open_browser: false
+  url: "http://{{host}}:8081/"
+
+files:
+  - url: https://sensecraft-statics.seeed.cc/solution-app/bus_violence_detection/models/violence_yolo11n.onnx
+    remote_path: /home/{{username}}/violence-vision/models/violence_yolo11n.onnx
+    checksum:
+      sha256: 4ad752dd50fee07ce610347e50f561c493cbbe0a625e614690bc7cc351d23d9b
+  - url: https://sensecraft-statics.seeed.cc/solution-app/bus_violence_detection/models/violence_clip_mbv3.onnx
+    remote_path: /home/{{username}}/violence-vision/models/violence_clip_mbv3.onnx
+    checksum:
+      sha256: 05757b21ec9a3f20bdd5eb8a7f8429ffa12d0accda12fe6a96c9395bd946fc88
+
+remote_overrides:
+  remote_path: /home/{{username}}/violence-vision
+  compose_dir: assets/jetson
+  detection:
+    method: network_scan
