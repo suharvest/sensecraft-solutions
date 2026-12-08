@@ -1,51 +1,73 @@
 version: "1.0"
 id: recamera_pro_firmware
-name: Check or Flash reCamera Pro Firmware
+name: Check or Update reCamera Pro Firmware
 name_i18n:
-  zh: 检查或刷写 reCamera Pro 固件
+  zh: 检查或更新 reCamera Pro 固件
 type: manual
 
+# Manual on purpose: the system update runs from the Devices page of the app
+# (reCamera Pro system OTA: official firmware, confirmed by the user before it
+# installs). Official firmware V1.3.4 ships the App Center; a visible App
+# Center is the criterion for skipping this step.
+
 steps:
-  - id: check_firmware_version
-    name: Verify device firmware compatibility
+  - id: check_needed
+    name: Check whether you need this step
     name_i18n:
-      zh: 检查设备固件兼容性
+      zh: 先确认是否需要这一步
     description: >-
-      Open your reCamera Pro Web Console in a browser (https://<device-ip>/). Check whether App Center is available and whether the firmware includes userdata mount guard (RECAMERA_USERDATA_GUARD=1). If your camera was recently flashed with the updated firmware package, you may skip flashing and proceed directly to Step 2.
+      Open your camera's page in a browser and look for the App Center. If it is
+      there, skip to the next step. Official firmware V1.3.4 includes it.
     description_i18n:
       zh: >-
-        在浏览器中打开 reCamera Pro 的 Web 管理页面（https://<device-ip>/）。检查是否存在「应用中心」且已集成存储防清空保护（RECAMERA_USERDATA_GUARD=1）。若设备已刷入最新定制固件，可直接跳到步骤 2。
+        在浏览器里打开摄像头的页面，找「应用中心」。如果已经有，直接跳到下一步。
+        官方固件 V1.3.4 自带应用中心。
     optional: false
 
-  - id: prepare_flash_tools
-    name: Prepare flashing tools and firmware image
+  - id: open_device_manager
+    name: Open Devices in this app
     name_i18n:
-      zh: 准备刷机工具与固件镜像
+      zh: 在本应用中打开设备管理
     description: >-
-      Download the latest firmware image package: https://sensecraft-statics.seeed.cc/solution-app/eldercare_safety/update.img.gz (SHA-256: baccc7d6fbd03394ebd5a9b58021eb3a6f2a0f2e5489f3033a2276850f1276cd). Extract the compressed firmware: gzip -dc update.img.gz > update.img. Use Linux Rockchip upgrade_tool (or Windows RKDevTool) to flash.
+      In the left-hand navigation open Devices, switch to the
+      Embedded tab, and pick reCamera Pro. Enter the camera's address
+      (192.168.42.1 over USB, or its network IP) and the password of the admin
+      account on the camera's web console.
     description_i18n:
       zh: >-
-        下载官方固件包：https://sensecraft-statics.seeed.cc/solution-app/eldercare_safety/update.img.gz（SHA-256: baccc7d6fbd03394ebd5a9b58021eb3a6f2a0f2e5489f3033a2276850f1276cd）。解压固件镜像：gzip -dc update.img.gz > update.img。使用 Linux 下的 upgrade_tool（或 Windows 下的 RKDevTool）执行烧录。
+        在左侧导航进入「设备管理」，切到「嵌入式」标签，选择 reCamera Pro，
+        填入摄像头地址（USB 连接用 192.168.42.1，或它在网络上的 IP）和
+        摄像头网页控制台 admin 账号的密码。
     optional: false
 
-  - id: flash_firmware
-    name: Flash firmware via upgrade_tool
+  - id: run_update
+    name: Run the firmware update
     name_i18n:
-      zh: 执行固件烧录
+      zh: 执行固件更新
     description: >-
-      Connect the camera to your host via USB Type-C in Maskrom / Loader mode (or execute reboot loader via adb: adb reboot loader). Then flash using: sudo ./upgrade_tool uf update.img. The camera will automatically reboot upon completion.
+      Click Check/Update Firmware. If the camera is already up to date, no
+      update is needed. Otherwise the app downloads the official firmware
+      (about 1.4 GB) and asks you to confirm before installing. Keep the camera
+      powered until it reboots. Apps and data in /userdata are kept; the update
+      cannot be rolled back.
     description_i18n:
       zh: >-
-        使用 Type-C 数据线将摄像头连接至电脑，进入 Loader / Maskrom 模式（或通过 adb reboot loader 进入），运行：sudo ./upgrade_tool uf update.img。烧录完成后设备会自动重启。
+        点「检查/更新固件」。如果已是最新版本，无需更新；否则应用会下载约 1.4 GB 的
+        官方固件，并在安装前请你确认。请保持供电，直到摄像头重启。
+        /userdata 里的应用和数据会保留；更新后不能回退。
     optional: false
 
-  - id: confirm_appmgr_ready
-    name: Confirm App Center and network reachability
+  - id: confirm
+    name: Confirm the App Center appeared
     name_i18n:
-      zh: 确认应用中心与网络就绪
+      zh: 确认应用中心已出现
     description: >-
-      After the camera reboots, verify that you can sign into the Web Console (default admin/admin). You are now ready to deploy and activate the Eldercare Monitor application.
+      Reload the camera's web console: right away if the app reported "Already
+      up to date", or after the camera has rebooted from the update. Continue
+      once App Center is visible. The next step installs, configures and
+      activates the Eldercare Monitor app.
     description_i18n:
       zh: >-
-        设备重启完成后，登录 Web 控制台确认正常访问（默认 admin/admin）。此时设备已就绪，可继续进行看护应用的自动安装与配置。
+        刷新摄像头的网页控制台：应用提示已是最新时直接刷新，更新过的话等摄像头重启后再刷新。
+        能看到「应用中心」后继续。下一步会安装、配置并激活居家看护应用。
     optional: false

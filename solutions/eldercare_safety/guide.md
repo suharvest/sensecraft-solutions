@@ -8,24 +8,25 @@ Deploy an all-in-one edge eldercare safety monitoring system on reCamera Pro, in
 
 A single reCamera Pro camera performs video capture, YOLO11n-Pose estimation, SenseVoice offline speech recognition, and event dispatch.
 
-## Step 1: Check or Flash Camera Firmware {#firmware_recamera_pro type=manual required=false config=devices/recamera_pro_firmware.yaml}
+## Step 1: Check or Update Camera Firmware {#firmware_recamera_pro type=manual required=false config=devices/recamera_pro_firmware.yaml}
 
-Required only once if your camera does not yet have the updated firmware containing the userdata mount guard (`RECAMERA_USERDATA_GUARD=1`) and App Center. Skip this step if already updated.
+Only needed if your camera has no App Center yet. Official firmware V1.3.4 includes it.
 
-### Prerequisites & Verification
+### What to check
 
-- Open `https://<device-ip>/` in your browser.
-- Verify web console login and check that App Center is visible.
-- If flashing is needed, download the official release image: [update.img.gz](https://sensecraft-statics.seeed.cc/solution-app/eldercare_safety/update.img.gz) (SHA-256: `baccc7d6fbd03394ebd5a9b58021eb3a6f2a0f2e5489f3033a2276850f1276cd`).
-- Extract the image: `gzip -dc update.img.gz > update.img`.
-- Flash command (USB in Loader mode): `sudo ./upgrade_tool uf update.img`.
+- If the camera's page (`https://<device-ip>/`) already shows **App Center**, skip this step.
+- **Devices → Embedded → reCamera Pro**: enter the camera's address (`192.168.42.1` over USB) and its web console password, then **Check/Update Firmware**.
+- If an update is available, about 1.4 GB is downloaded and you confirm before it installs; the camera then reboots — keep it powered.
+- Apps and data in `/userdata` are kept. There is no rollback to the previous version.
 
 ### Troubleshooting
 
 | Symptom | Action |
 |---|---|
-| upgrade_tool reports device not found | Verify USB Type-C connection and run `lsusb` to check for Rockchip USB IDs (e.g. `2207:110b`) |
-| Cannot enter loader via adb | Ensure network connectivity or hold Recovery/BOOT button while powering on |
+| Login fails | Use the password of the `admin` account on the camera's web console |
+| Cannot reach the camera | Check the address: this computer must be able to open the camera's web page |
+| "Already up to date" | Reload the camera's web console; continue to Step 2 once App Center is visible |
+| App Center still missing afterwards | Reload the page; the camera needs a moment after its reboot |
 
 ## Step 2: Deploy Eldercare Monitor {#deploy_recamera_pro_eldercare type=recamera_pro_app required=true config=devices/recamera_pro_eldercare.yaml}
 
