@@ -1,12 +1,12 @@
-## Preset: Rockchip RK3576 Edge Box (PoC) {#rk3576_box}
+## Preset: Rockchip RK3576 Edge Box {#rk3576_box}
 
-Deploy the 2-stage violence detection PoC on a Rockchip RK3576 host using RKNN FP16 inference.
+Deploy 2-stage violence detection on a Rockchip RK3576 host using RKNN FP16 inference.
 
 | Device | Purpose |
 |---|---|
 | reComputer RK3576 | Runs 2-stage RKNN NPU inference, MQTT publisher, and SenseCraft Web UI |
 
-**Important**: Non-commercial PoC only (trained on `Bus Violence` CC BY-NC 4.0 + `RWF-2000`). Not a life-safety certification.
+**Important**: Not a life-safety certification. All benchmark data and bundled weights are for PoC evaluation only.
 
 ## Step 1: Deploy on RK3576 {#rk3576_deploy type=docker_deploy config=devices/rk3576_violence.yaml}
 
@@ -46,15 +46,15 @@ Confirm live person detections and 8-frame fight probability in the SenseCraft W
 
 ---
 
-## Preset: Rockchip RK3588 Edge Box (PoC) {#rk3588_box}
+## Preset: Rockchip RK3588 Edge Box {#rk3588_box}
 
-Deploy the 2-stage violence detection PoC on a Rockchip RK3588 host using RKNN FP16 inference.
+Deploy 2-stage violence detection on a Rockchip RK3588 host using RKNN FP16 inference.
 
 | Device | Purpose |
 |---|---|
 | reComputer RK3588 | Runs 2-stage RKNN NPU inference, MQTT publisher, and SenseCraft Web UI |
 
-**Important**: Non-commercial PoC only (trained on `Bus Violence` CC BY-NC 4.0 + `RWF-2000`). Not a life-safety certification.
+**Important**: Not a life-safety certification. All benchmark data and bundled weights are for PoC evaluation only.
 
 ## Step 1: Deploy on RK3588 {#rk3588_deploy type=docker_deploy config=devices/rk3588_violence.yaml}
 
@@ -92,15 +92,15 @@ Confirm live person detections and 8-frame fight probability in the SenseCraft W
 
 ---
 
-## Preset: NVIDIA Jetson Orin NX (PoC) {#jetson_box}
+## Preset: NVIDIA Jetson Orin NX {#jetson_box}
 
-Deploy the 2-stage violence detection PoC on NVIDIA Jetson Orin NX using TensorRT FP16 inference.
+Deploy 2-stage violence detection on NVIDIA Jetson Orin NX using TensorRT FP16 inference.
 
 | Device | Purpose |
 |---|---|
 | reComputer J40 (Jetson Orin NX) | Runs 2-stage TensorRT FP16 inference, MQTT publisher, and SenseCraft Web UI |
 
-**Important**: Non-commercial PoC only (trained on `Bus Violence` CC BY-NC 4.0 + `RWF-2000`). Not a life-safety certification.
+**Important**: Not a life-safety certification. All benchmark data and bundled weights are for PoC evaluation only.
 
 ## Step 1: Deploy on Jetson Orin NX {#jetson_deploy type=docker_deploy config=devices/jetson_violence.yaml}
 

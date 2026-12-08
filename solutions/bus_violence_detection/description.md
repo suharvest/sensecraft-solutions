@@ -1,7 +1,5 @@
 ## What it does
 
-> **Non-Commercial PoC Notice**: The bundled model weights are trained on `Bus Violence` (`CC BY-NC 4.0`) and `RWF-2000` (non-commercial research license). This package is provided strictly for **non-commercial PoC / evaluation**. Replace weights with commercially licensed data before commercial deployment.
-
 Detects physical altercations on public buses and outdoor CCTV using a two-stage pipeline: Stage 1 (`YOLO11n`, static 640×640) detects persons and checks close-proximity interaction; Stage 2 (8-frame stacked `MobileNetV3-Small`, static 1×24×224×224) scores fight probability before debounced 1 Hz `violence.alert/1` MQTT publishing.
 
 ## What you get
@@ -12,8 +10,8 @@ Detects physical altercations on public buses and outdoor CCTV using a two-stage
 
 ## Where it fits
 
-- Public transit bus cabins (corner & fisheye cameras) — PoC evaluation
-- Outdoor plazas and transit stations — PoC evaluation
+- Public transit bus cabins (corner & fisheye cameras)
+- Outdoor plazas and transit stations
 
 ## How well it works
 
@@ -43,4 +41,6 @@ Detects physical altercations on public buses and outdoor CCTV using a two-stage
 
 ## Licensing note
 
-- Trained on `Bus Violence` (Zenodo `10.5281/zenodo.7044203`, `CC BY-NC 4.0`) and `RWF-2000` (non-commercial research). **Non-Commercial PoC only.**
+- **License & PoC note**: Trained on `Bus Violence` (Zenodo `10.5281/zenodo.7044203`, `CC BY-NC 4.0`) and `RWF-2000` (non-commercial research).
+
+<sub>Note: All benchmark data and bundled weights in this solution are for PoC evaluation only; replace weights with commercially licensed data before commercial deployment.</sub>

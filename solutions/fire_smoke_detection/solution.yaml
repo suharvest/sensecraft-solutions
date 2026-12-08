@@ -75,7 +75,6 @@ intro:
       description: Deploy fire & smoke detection + SenseCraft Web Monitor on RK3576
       description_i18n:
         zh: 在 RK3576 上部署明火烟雾检测与 SenseCraft 监控面板
-      badge: PoC
       device_groups:
         - id: compute
           name: Edge Compute Host
@@ -93,7 +92,6 @@ intro:
       description: Deploy fire & smoke detection + SenseCraft Web Monitor on RK3588
       description_i18n:
         zh: 在 RK3588 上部署明火烟雾检测与 SenseCraft 监控面板
-      badge: PoC
       device_groups:
         - id: compute
           name: Edge Compute Host
@@ -111,7 +109,6 @@ intro:
       description: Deploy fire & smoke detection + SenseCraft Web Monitor on Jetson Orin NX
       description_i18n:
         zh: 在 Jetson Orin NX 上部署明火烟雾检测与 SenseCraft 监控面板
-      badge: PoC
       device_groups:
         - id: compute
           name: Edge Compute Host
