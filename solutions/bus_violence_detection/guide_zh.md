@@ -1,12 +1,12 @@
-## Preset: 瑞芯微 RK3576 边缘盒子（非商用 PoC） {#rk3576_box}
+## Preset: 瑞芯微 RK3576 边缘盒子 {#rk3576_box}
 
-在瑞芯微 RK3576 主机上部署两阶段暴力打斗检测非商用 PoC。
+在瑞芯微 RK3576 主机上部署两阶段暴力打斗检测。
 
 | 设备 | 用途 |
 |---|---|
 | reComputer RK3576 | 运行两阶段 RKNN NPU 推理、MQTT 发布与 SenseCraft Web 面板 |
 
-**重要提示**：仅供非商用 PoC 验证（基于 `Bus Violence` CC BY-NC 4.0 与 `RWF-2000`），不是人身安全认证产品。
+**重要提示**：本方案不是人身安全认证产品；所有测试数据与内置模型权重均为 PoC 验证用途。
 
 ## Step 1: 在 RK3576 上部署 {#rk3576_deploy type=docker_deploy config=devices/rk3576_violence.yaml}
 
@@ -46,15 +46,15 @@
 
 ---
 
-## Preset: 瑞芯微 RK3588 边缘盒子（非商用 PoC） {#rk3588_box}
+## Preset: 瑞芯微 RK3588 边缘盒子 {#rk3588_box}
 
-在瑞芯微 RK3588 主机上部署两阶段暴力打斗检测非商用 PoC。
+在瑞芯微 RK3588 主机上部署两阶段暴力打斗检测。
 
 | 设备 | 用途 |
 |---|---|
 | reComputer RK3588 | 运行两阶段 RKNN NPU 推理、MQTT 发布与 SenseCraft Web 面板 |
 
-**重要提示**：仅供非商用 PoC 验证（基于 `Bus Violence` CC BY-NC 4.0 与 `RWF-2000`），不是人身安全认证产品。
+**重要提示**：本方案不是人身安全认证产品；所有测试数据与内置模型权重均为 PoC 验证用途。
 
 ## Step 1: 在 RK3588 上部署 {#rk3588_deploy type=docker_deploy config=devices/rk3588_violence.yaml}
 
@@ -92,15 +92,15 @@
 
 ---
 
-## Preset: NVIDIA Jetson Orin NX（非商用 PoC） {#jetson_box}
+## Preset: NVIDIA Jetson Orin NX {#jetson_box}
 
-在 NVIDIA Jetson Orin NX 上部署两阶段暴力打斗检测非商用 PoC。
+在 NVIDIA Jetson Orin NX 上部署两阶段暴力打斗检测。
 
 | 设备 | 用途 |
 |---|---|
 | reComputer J40（Jetson Orin NX） | 运行两阶段 TensorRT FP16 推理、MQTT 发布与 SenseCraft Web 面板 |
 
-**重要提示**：仅供非商用 PoC 验证（基于 `Bus Violence` CC BY-NC 4.0 与 `RWF-2000`），不是人身安全认证产品。
+**重要提示**：本方案不是人身安全认证产品；所有测试数据与内置模型权重均为 PoC 验证用途。
 
 ## Step 1: 在 Jetson Orin NX 上部署 {#jetson_deploy type=docker_deploy config=devices/jetson_violence.yaml}
 
