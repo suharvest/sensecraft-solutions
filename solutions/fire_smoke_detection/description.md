@@ -1,10 +1,10 @@
 ## What it does
 
-Takes an RTSP IP camera stream (or local MP4 feed) on an edge AI host, detects `smoke` (class 0) and `fire` (class 1) with a static 640×640 YOLO11n model, applies sliding-window temporal debouncing, and publishes 1 Hz `fire_smoke.alert/1` JSON messages over MQTT alongside a SenseCraft Web Monitor.
+Takes an RTSP IP camera stream (or local MP4 feed), detects `smoke` and `fire` in real time, applies temporal debouncing, and publishes `fire_smoke.alert/1` JSON messages over MQTT alongside a SenseCraft Web Monitor.
 
 ## What you get
 
-- **Cross-accelerator parity**: Identical `fire_smoke_core` debouncing and payload builder across RK3576, RK3588, and Jetson Orin NX.
+- **Drop-in RTSP camera integration**: Connects directly to existing IP cameras without cloud round-trips.
 - **Night glare suppression**: Trained on D-Fire with hard negatives and gated by consecutive-frame confirmation (`min_hits=5` in `window_size=8`).
 - **SenseCraft Web Showcase**: Bilingual (`zh`/`en`) live video overlay, 4 KPI cards, and per-detection normalized coordinate table.
 
@@ -27,7 +27,7 @@ Takes an RTSP IP camera stream (or local MP4 feed) on an edge AI host, detects `
 
 | Interface | Endpoint / Topic | Schema |
 |---|---|---|
-| MQTT | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1` (1 Hz batch) |
+| MQTT | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1` (batched JSON) |
 | Web UI | `http://<host>:8082/` | SenseCraft Web Monitor (`zh` / `en`) |
 
 ## Deployment Comparison

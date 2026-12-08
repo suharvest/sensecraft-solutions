@@ -6,12 +6,12 @@ name_i18n:
 
 intro:
   summary: >-
-    Detect early-stage fire and smoke on existing RTSP IP cameras with edge
-    temporal debouncing and 1 Hz MQTT alerts across RK3576, RK3588, and NVIDIA
-    Jetson Orin NX.
+    Detect early-stage fire and smoke on existing RTSP cameras in real time,
+    with temporal debouncing to suppress night-glare false alarms and instant
+    MQTT alerts.
   summary_i18n:
     zh: >-
-      接入现有 RTSP 监控摄像头，实时识别明火与烟雾并通过滑窗防抖输出 1 Hz MQTT 告警，支持 RK3576、RK3588 与 Jetson Orin NX。
+      接入现有 RTSP 监控摄像头，实时识别初期明火与烟雾，通过多帧防抖抑制夜间强光误报并即时推送 MQTT 告警。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -41,7 +41,10 @@ intro:
     - mqtt
     - yolo11
     - rknn
+    - rk3576
+    - rk3588
     - jetson
+    - cross-platform
   stats:
     difficulty: intermediate
     estimated_time: 20min
@@ -49,9 +52,9 @@ intro:
     - type: mqtt
       port: 1883
       topic: "vision/fire-smoke/<device_id>/<stream_id>"
-      description: 1 Hz batched fire/smoke alert payload with debounced alarm state and normalized coordinates
+      description: Batched fire/smoke alert payload with debounced alarm state and normalized coordinates
       description_i18n:
-        zh: 1 Hz 批量告警载荷，含滑窗防抖状态与归一化百分比坐标
+        zh: 批量告警载荷，含滑窗防抖状态与归一化百分比坐标
       schema_type: json
       payload_example: '{"schema":"fire_smoke.alert/1","device_id":"cat-remote-rk3576","stream_id":"cam-01","timestamp":1733480001000,"frame_width":1280,"frame_height":720,"alarm":{"active":true,"fire_count":1,"smoke_count":1,"max_confidence":0.87,"consecutive_hits":5},"detections":[{"slot":0,"label":"fire","class_id":1,"confidence":0.87,"cx_pct":56.8,"cy_pct":41.7,"bbox":{"x":680,"y":260,"w":90,"h":80}}]}'
   device_catalog:
