@@ -20,9 +20,9 @@ firmware:
   # Multi-segment flash (no merged image: the face-model partition sits at
   # 0x1E00000 and a merged binary would carry ~20MB of 0xFF padding).
   source:
-    path: https://sensecraft-statics.seeed.cc/solution-app/smart_space_assistant/assets/d1001_firmware/xiaozhi-2af6e529.bin
+    path: https://sensecraft-statics.seeed.cc/solution-app/smart_space_assistant/assets/d1001_firmware/xiaozhi-53e0c59e.bin
     checksum:
-      sha256: 2af6e5294c6782c20390014ced475c67ef065604adc12fdb4725fb9debe0f5a4
+      sha256: 53e0c59e653619afe0b0a6e1451282107a3c5ef8fca154ed4799b256d7c51416
   flash_config:
     chip: esp32p4
     baud_rate: 921600
@@ -44,7 +44,7 @@ firmware:
         file: https://sensecraft-statics.seeed.cc/solution-app/smart_space_assistant/assets/d1001_firmware/ota_data_initial.bin
       - name: app
         offset: "0x200000"
-        file: https://sensecraft-statics.seeed.cc/solution-app/smart_space_assistant/assets/d1001_firmware/xiaozhi-2af6e529.bin
+        file: https://sensecraft-statics.seeed.cc/solution-app/smart_space_assistant/assets/d1001_firmware/xiaozhi-53e0c59e.bin
       - name: assets
         offset: "0x1000000"
         file: https://sensecraft-statics.seeed.cc/solution-app/smart_space_assistant/assets/d1001_firmware/generated_assets.bin
