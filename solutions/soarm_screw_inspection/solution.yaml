@@ -24,6 +24,13 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
+  cover_image: https://files.seeedstudio.com/wiki/reComputer-Jetson/soarm-screw-inspection-20261209/assembly-inspection-cover.gif
+  gallery:
+    - type: image
+      src: https://files.seeedstudio.com/wiki/reComputer-Jetson/soarm-screw-inspection-20261209/assembly-inspection-cover.gif
+      caption: Live inspection shows the SO-ARM, a close-up of a screw hole, and a prompt to tilt the arm for review.
+      caption_i18n:
+        zh: 检测画面显示 SO-ARM、螺丝孔位特写，以及调整机械臂角度后复核的提示。
   category: vision_video_ai
   solution_type: solution
   tags: [jetson, docker, so-arm, screw-inspection, tensorrt, computer-vision]
