@@ -1,14 +1,13 @@
 {
   "schema_version": 1,
-  "status": "internal-candidate",
+  "status": "published-release-candidate",
   "platform": "linux/arm64",
   "source_commit": "c829b2a60c8bc61009fa390d3bcec94c3cd38c67",
   "source_profile": "soarm-release-latest/trial-18848",
-  "local_image": "soarm-screw-inspection:0.1.0-rc1-r36.4.3",
-  "image_id": "sha256:22ea11d2c789b0b45f7f9fff2964d6466cdd0c5a1f5efe18f3d926756d05cbc3",
   "platform_manifest": "sha256:25c090922135226a301bf93e68a0d87c009717b0d2eef99299681c5722cf3da9",
   "public_image": "chenduola6/soarm-screw-inspection:0.1.0-rc1-r36.4.3",
-  "registry_digest": null,
+  "registry_digest": "sha256:22ea11d2c789b0b45f7f9fff2964d6466cdd0c5a1f5efe18f3d926756d05cbc3",
+  "registry_access": "public",
   "base": "nvcr.io/nvidia/l4t-jetpack:r36.4.0@sha256:34ccf0f3b63c6da9eee45f2e79de9bf7fdf3beda9abfd72bbf285ae9d40bb673",
   "tested_l4t": "36.4.3",
   "tested_device": "reComputer Industrial J4012 / Jetson Orin NX 16GB",
@@ -17,11 +16,5 @@
     "classifier.engine": "3591f0a62ffe0ae817a8d95687c093b7ddb1763d9b5890814e19593f8e73488f",
     "model.onnx": "4f942e94f0adb270b36899cf42554fb20ca35de294deaa0c1f2f95f76008620e"
   },
-  "archive": {
-    "file": "soarm-screw-inspection-0.1.0-rc1-r36.4.3-arm64.tar",
-    "bytes": 6152857600,
-    "sha256": "cbc3c111dfab2989573a28a5d8a29a1309525540ab60f69ffb3872c1bc197910",
-    "verified_blobs": 45
-  },
-  "release_clearance": "pending"
+  "release_clearance": "confirmed"
 }

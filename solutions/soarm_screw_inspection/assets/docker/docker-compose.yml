@@ -2,7 +2,7 @@ name: soarm_screw_inspection
 
 services:
   station:
-    image: ${SOARM_IMAGE:-chenduola6/soarm-screw-inspection:0.1.0-rc1-r36.4.3}
+    image: ${SOARM_IMAGE:-chenduola6/soarm-screw-inspection:0.1.0-rc1-r36.4.3@sha256:22ea11d2c789b0b45f7f9fff2964d6466cdd0c5a1f5efe18f3d926756d05cbc3}
     platform: linux/arm64
     runtime: nvidia
     init: true

@@ -4,7 +4,7 @@
 
 检测站运行在 reComputer J40 系列设备上（工业形态、Orin NX 16GB 模组），系统须为 Ubuntu 22.04、L4T 36.4.3 与 5.15.148-tegra 内核。需已安装 Docker Compose v2 与 NVIDIA 容器运行时，运行 Docker 的用户应可免 `sudo` 使用 Docker。镜像与检测数据卷至少预留 22GB 空间。
 
-本版本为内部候选版本：公开镜像名已预留但尚未推送，部署时需要检测站上已有对应镜像。
+SenseCraft 会从 Docker Hub 拉取固定版本的 ARM64 镜像。Jetson 需能访问 Docker Hub 或已配置的镜像源。
 
 本次部署使用独立的 Compose 项目，不会改动设备上任何其他服务栈、容器或端口。
 
@@ -35,7 +35,7 @@
 
 ### 部署完成
 
-引擎会上传 Compose 文件，并以独立项目名启动唯一的 `station` 服务。容器内部仍保持 18848 的检测语义与 18850 的设置页端口，只有宿主机上发布的端口可配置。
+引擎会上传 Compose 文件、拉取 Docker Hub 镜像，并以独立项目名启动 `station` 服务。容器内部仍保持 18848 的检测语义与 18850 的设置页端口，只有宿主机上发布的端口可配置。
 
 容器加载定位与分类两套冻结的 FP32 TensorRT 引擎，并核对分类模型绑定后才报告健康。模型加载失败时，请查看部署日志。
 
@@ -84,16 +84,9 @@
 | 等待空台标定 | 清空工位后，在设置页采集空台快照 |
 | 确认或放行被拒绝 | 检测站处于画面过期、离线或未配置状态，请先处理看板上显示的状态 |
 
-#### 发布状态
+#### Docker Hub 镜像
 
-内部候选版已在 Jetson 用 H.265 回放完成隔离验收。模型及必要参考素材获得公开分发授权后，即可推送 Docker Hub。现阶段可用交付的镜像归档离线安装。
-
-如需测试私有或本地候选镜像，可用 `SOARM_IMAGE` 覆盖镜像名；当镜像已存在于检测站上时，用 `--pull never` 启动：
-
-```bash
-SOARM_IMAGE=soarm-screw-inspection:0.1.0-rc1-r36.4.3 \
-  docker compose -p soarm_screw_inspection -f docker-compose.yml up -d --pull never
-```
+方案固定使用 `chenduola6/soarm-screw-inspection:0.1.0-rc1-r36.4.3` 的已验证摘要。 [Docker Hub](https://hub.docker.com/r/chenduola6/soarm-screw-inspection)
 
 #### 参考文档
 

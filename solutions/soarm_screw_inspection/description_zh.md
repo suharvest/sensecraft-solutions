@@ -21,4 +21,4 @@ Jetson 从原始画面里找到孔位、裁图分类，并等待多帧结果一�
 | 相机 | 一台 PoE 相机，提供 2560 × 1440 的 H.265 RTSP 视频 |
 | 操作屏 | 浏览器可访问检测站，默认端口 18849 |
 
-内部候选版可通过镜像归档离线安装。Docker Hub 公开发布等待授权确认。 [Seeed Studio Wiki](https://wiki.seeedstudio.com/jetson/industrial-screw-inspection/)
+部署时，SenseCraft 会从 Docker Hub 拉取固定版本的 ARM64 镜像。 [Seeed Studio Wiki](https://wiki.seeedstudio.com/jetson/industrial-screw-inspection/)

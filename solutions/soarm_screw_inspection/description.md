@@ -21,4 +21,4 @@ Bench-top inspection for small-batch SO-ARM assembly with a fixed camera positio
 | Camera | One PoE camera with a 2560 × 1440 H.265 RTSP stream |
 | Operator display | Browser access to the station, default port 18849 |
 
-The internal candidate can be installed from the supplied archive. Public Docker Hub availability is pending release approval. [Seeed Studio Wiki](https://wiki.seeedstudio.com/jetson/industrial-screw-inspection/)
+SenseCraft pulls the ARM64 image from Docker Hub during deployment. [Seeed Studio Wiki](https://wiki.seeedstudio.com/jetson/industrial-screw-inspection/)

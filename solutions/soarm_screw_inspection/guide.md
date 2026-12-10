@@ -4,7 +4,7 @@
 
 The station runs on a reComputer J40 series device in the industrial form factor with the Orin NX 16GB module, on Ubuntu 22.04, L4T 36.4.3 and kernel 5.15.148-tegra. Docker Compose v2 and the NVIDIA container runtime must already be installed, and the user running Docker needs Docker access without `sudo`. Keep at least 22GB free for the image and the inspection volume.
 
-This is an internal candidate. The public image reference is reserved but not pushed, so the deployment expects an image that is already present on the station.
+SenseCraft pulls the pinned ARM64 image from Docker Hub. The Jetson needs network access to Docker Hub or a registry mirror.
 
 The deployment uses its own Compose project, so it does not touch any other stack, container or port on the device.
 
@@ -35,7 +35,7 @@ From the Jetson itself, select this target and deploy using its local Docker eng
 
 ### Deployment Complete
 
-The engine uploads the Compose file and starts the single `station` service under its own project name. Inside the container the inspection runtime keeps its internal 18848 semantics and the setup page keeps 18850; only the published host port is configurable.
+The engine uploads the Compose file, pulls the Docker Hub image, and starts the `station` service under its own project name. Inside the container the inspection runtime keeps its internal 18848 semantics and the setup page keeps 18850; only the published host port is configurable.
 
 The container loads both frozen TensorRT engines and verifies the classifier model binding before it reports healthy. If any of them fails to load, the station stays unhealthy and says so — it never falls back to a CPU or PyTorch path and calls itself ready.
 
@@ -84,16 +84,9 @@ Confirming or releasing a verdict is refused while the station is stale, offline
 | Awaiting empty-bench calibration | Take the empty-bench snapshot on the setup page with the bench empty |
 | Confirm or release is refused | The station is stale, offline or unconfigured; resolve the state shown on the dashboard first |
 
-#### Release status
+#### Docker Hub image
 
-The internal candidate has passed an isolated Jetson run with H.265 replay. Docker Hub publication awaits approval for the model and reference assets. Use the supplied image archive for offline installation.
-
-To test a private or local candidate, override the image with `SOARM_IMAGE` and start the stack with `--pull never` when the image is already present on the station:
-
-```bash
-SOARM_IMAGE=soarm-screw-inspection:0.1.0-rc1-r36.4.3 \
-  docker compose -p soarm_screw_inspection -f docker-compose.yml up -d --pull never
-```
+The deployment uses `chenduola6/soarm-screw-inspection:0.1.0-rc1-r36.4.3` and pins its verified digest. [Docker Hub](https://hub.docker.com/r/chenduola6/soarm-screw-inspection)
 
 #### Documentation
 
