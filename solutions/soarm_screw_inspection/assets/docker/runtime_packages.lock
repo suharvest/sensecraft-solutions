@@ -1,0 +1,7 @@
+# Base provides Ubuntu 22.04, Python 3.10, CUDA 12.6.68 and TensorRT 10.3.0.
+base=nvcr.io/nvidia/l4t-jetpack:r36.4.0
+# Runtime prerequisites installed from Ubuntu jammy in the image.
+python3-venv
+libgl1
+libglib2.0-0
+libopenblas0-pthread
