@@ -1,0 +1,116 @@
+version: "1.0"
+id: soarm_screw_inspection
+name: SO-ARM Screw Inspection
+name_i18n:
+  zh: SO-ARM 螺丝检测
+
+# Top-level stats are read by the publish pipeline; intro.stats below is what the
+# engine displays. Keep the two in sync.
+difficulty: intermediate
+estimated_time: 30min
+
+intro:
+  summary: >-
+    One-click deployment of the 52-hole screw inspection station for a SO-ARM cell on a
+    Jetson Orin NX: a pinned ARM64 container runs the inspection runtime on TensorRT,
+    an operator dashboard is published on the station, and a local-only setup page
+    configures the camera and the empty-bench snapshot. This is an internal candidate:
+    the public image reference is reserved and the public push is still pending.
+  summary_i18n:
+    zh: >-
+      在 Jetson Orin NX 上一键部署 SO-ARM 工位的 52 孔螺丝检测站：固定版本的 ARM64
+      容器基于 TensorRT 运行检测程序，操作看板发布在工位上，摄像头与空台标定只在
+      本机设置页中完成。本版本为内部候选版本：公开镜像名已预留，公开推送尚未完成。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+  category: vision_video_ai
+  solution_type: solution
+  tags: [jetson, docker, so-arm, screw-inspection, tensorrt, computer-vision]
+
+  input_requirements:
+    - type: rtsp
+      required: false
+      description: >-
+        RTSP camera pointed at the bench; it is configured on the station's local setup
+        page after deployment, never in the solution form
+      description_i18n:
+        zh: 对准工位的 RTSP 摄像头；部署完成后在工位本机设置页中配置，不在方案表单中填写
+    - type: network
+      required: true
+      description: >-
+        LAN reachability from the deployer to the station over SSH, plus an SSH tunnel
+        for the local setup page
+      description_i18n:
+        zh: 部署工具需经局域网 SSH 直达工位；本机设置页需通过 SSH 隧道访问
+
+  device_catalog:
+    recomputer_j40:
+      description: >-
+        reComputer J40 family with the industrial form factor and the Orin NX 16GB
+        module; the candidate image targets L4T 36.4.3 on aarch64.
+      description_i18n:
+        zh: reComputer J40 系列（工业形态、Orin NX 16GB 模组）；候选镜像面向 aarch64 上的 L4T 36.4.3。
+      purchase:
+        require:
+          form: [industrial]
+          module: [orin_nx_16]
+
+  presets:
+    - id: jetson_edge
+      name: Jetson Edge Deployment
+      name_i18n:
+        zh: Jetson 边缘部署
+      badge: Candidate
+      badge_i18n:
+        zh: 候选版本
+      description: >-
+        Deploy the inspection station to a reComputer J40 over SSH, open the operator
+        dashboard on the station, then configure the camera and the empty-bench
+        snapshot on the station's local setup page. Internal candidate: the deployment
+        expects an image that is already present on the station until the public push
+        is cleared.
+      description_i18n:
+        zh: 通过 SSH 把检测站部署到 reComputer J40，在工位上打开操作看板，再到工位本机设置页配置摄像头与空台标定。内部候选版本：在公开推送完成许可之前，部署需要工位上已有对应镜像。
+      device_groups:
+        - id: edge_device
+          name: Jetson Orin
+          name_i18n:
+            zh: Jetson Orin 设备
+          description: |
+            JetPack 6.2 / L4T 36.4.3, Ubuntu 22.04 and kernel 5.15.148-tegra on aarch64.
+            reComputer J40 family, industrial form factor, Orin NX 16GB module.
+            Docker Compose v2 and the NVIDIA container runtime must already be installed.
+          description_i18n:
+            zh: |
+              aarch64 上的 JetPack 6.2 / L4T 36.4.3、Ubuntu 22.04 与 5.15.148-tegra 内核。
+              reComputer J40 系列，工业形态，Orin NX 16GB 模组。
+              需已安装 Docker Compose v2 与 NVIDIA 容器运行时。
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+          default: recomputer_j40
+
+  output_interfaces:
+    - type: http
+      port: 18849
+      endpoint: /
+      description: Operator dashboard of the inspection station
+      description_i18n:
+        zh: 检测站操作看板
+
+  links:
+    wiki: https://wiki.seeedstudio.com/jetson/industrial-screw-inspection/
+    wiki_i18n:
+      zh: https://wiki.seeedstudio.com/cn/jetson/industrial-screw-inspection/
+
+  stats:
+    difficulty: intermediate
+    estimated_time: 30min
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md
+  selection_mode: sequential

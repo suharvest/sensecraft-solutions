@@ -1,0 +1,152 @@
+version: "1.0"
+id: jetson_station
+name: SO-ARM Screw Inspection Station
+name_i18n:
+  zh: SO-ARM 螺丝检测站
+type: docker_deploy
+
+device_detection:
+  - type: shell
+    command: >-
+      python3 -c 'from pathlib import Path; import platform;
+      release=Path("/etc/nv_tegra_release").read_text();
+      assert "# R36 " in release and "REVISION: 4.3," in release;
+      assert platform.machine()=="aarch64";
+      assert platform.release()=="5.15.148-tegra";
+      assert "VERSION_ID=\"22.04\"" in Path("/etc/os-release").read_text()'
+    description: Verify Ubuntu 22.04, L4T 36.4.3 and the supported ARM64 kernel
+    description_i18n:
+      zh: 校验 Ubuntu 22.04、L4T 36.4.3 与受支持的 ARM64 内核
+    on_failure:
+      message: This release requires Ubuntu 22.04 ARM64, L4T 36.4.3 and kernel 5.15.148-tegra.
+      message_i18n:
+        zh: 此版本需要 Ubuntu 22.04 ARM64、L4T 36.4.3 和 5.15.148-tegra 内核。
+
+docker:
+  compose_file: assets/docker/docker-compose.yml
+  compose_dir: assets/docker
+  environment:
+    SOARM_OPERATOR_PORT: "{{http_port}}"
+    TZ: "{{timezone}}"
+  options:
+    # A dedicated Compose project keeps this station clear of every other stack
+    # on the device, including any legacy inspection or worktime services.
+    project_name: soarm_screw_inspection
+    remove_orphans: false
+  services:
+    - name: station
+      required: true
+
+user_inputs:
+  - id: http_port
+    name: Operator dashboard port
+    name_i18n:
+      zh: 操作看板端口
+    type: number
+    default: "18849"
+    required: true
+    validation:
+      min: "1024"
+      max: "65535"
+    description: >-
+      Host port of the operator dashboard. The container keeps its internal
+      18848 semantics; only the published host port changes.
+    description_i18n:
+      zh: 操作看板在宿主机上发布的端口。容器内部仍保持 18848 语义，仅宿主机端口可变。
+  - id: timezone
+    name: Timezone
+    name_i18n:
+      zh: 时区
+    type: text
+    default: Asia/Shanghai
+    required: true
+
+pre_checks:
+  - type: disk_space
+    min_gb: 22
+    description: Image download, extraction and the inspection volume
+  - type: nvidia_runtime
+    description: Check the NVIDIA container runtime is available
+
+deploy_timeout: 3600
+
+actions:
+  before:
+    - name: Check Docker and the NVIDIA container runtime
+      name_i18n:
+        zh: 检查 Docker 与 NVIDIA 容器运行时
+      env:
+        STATION_PORT: "{{http_port}}"
+      run: |
+        set -eu
+        if [ "$STATION_PORT" = 18850 ]; then
+          echo "Port 18850 is reserved for local camera setup." >&2
+          exit 1
+        fi
+        if ! docker info >/dev/null 2>&1; then
+          echo "User $(id -un) cannot reach the Docker daemon." >&2
+          echo "Add the user to the docker group on the station, log in again, then retry." >&2
+          exit 1
+        fi
+        if ! docker info 2>/dev/null | grep -qE '^[[:space:]]*Runtimes:.*[[:space:]]nvidia([[:space:]]|$)'; then
+          echo "The NVIDIA container runtime is not registered with Docker." >&2
+          echo "Register it on the station, restart Docker, then retry." >&2
+          exit 1
+        fi
+        echo "Docker and the NVIDIA runtime are present"
+
+    - name: Check Docker Compose v2
+      name_i18n:
+        zh: 检查 Docker Compose v2
+      run: |
+        set -eu
+        if ! docker compose version >/dev/null 2>&1; then
+          echo "Docker Compose v2 is required (docker compose version)." >&2
+          echo "Install the Compose v2 plugin on the station, then retry." >&2
+          exit 1
+        fi
+        docker compose version
+
+  after:
+    - name: Wait for the station to report ready
+      name_i18n:
+        zh: 等待检测站报告就绪
+      timeout: 600
+      env:
+        STATION_PORT: "{{http_port}}"
+      run: |
+        set -eu
+        echo "Waiting for the station health endpoint on port $STATION_PORT ..."
+        ready=0
+        for _ in $(seq 1 60); do
+          if python3 -c 'import os,sys,urllib.request; o=urllib.request.build_opener(urllib.request.ProxyHandler({})); sys.exit(0 if o.open("http://127.0.0.1:"+os.environ["STATION_PORT"]+"/healthz",timeout=3).status==200 else 1)' 2>/dev/null; then
+            ready=1
+            break
+          fi
+          sleep 5
+        done
+        if [ "$ready" -ne 1 ]; then
+          echo "The station did not report ready yet." >&2
+          echo "Read its logs with: docker compose -p soarm_screw_inspection logs --tail 80 station" >&2
+          exit 1
+        fi
+        echo "station is ready on port $STATION_PORT"
+
+post_deployment:
+  open_browser: false
+  url: "http://localhost:{{http_port}}/"
+
+remote_overrides:
+  remote_path: .sensecraft/deployments/soarm_screw_inspection
+  compose_dir: assets/docker
+  ssh:
+    port: 22
+    default_user: recomputer
+    auth_methods:
+      - password
+      - key
+    connection_timeout: 30
+    command_timeout: 3600
+  post_deployment:
+    open_browser: false
+    url: "http://{{host}}:{{http_port}}/"
