@@ -45,20 +45,25 @@ intro:
           ChirpStack / TTN MQTT（配合 SenseCAP M2 或 reComputer R12 网关）接入。
     - type: mqtt
       description: >-
-        MQTT broker access (SenseCAP OpenStream or local Mosquitto / ChirpStack) for weather
-        telemetry and optional local meter ingestion.
+        MQTT broker access (SenseCAP OpenStream or local Mosquitto / ChirpStack) for S2120 weather
+        telemetry; v0.1.0 runs on built-in baseline/CSV/config inputs and supports offline/batch
+        historical CSV residual calibration via the planetai-energy CLI (live meter MQTT
+        ingestion is not wired in the v0.1.0 daemon).
       description_i18n:
         zh: >-
-          MQTT 消息代理接入（SenseCAP OpenStream 或本地 Mosquitto / ChirpStack），用于气象遥测
-          与可选的本地电表数据接入。
+          MQTT 消息代理接入（SenseCAP OpenStream 或本地 Mosquitto / ChirpStack），用于 S2120 气象
+          遥测；v0.1.0 容器默认基于内置基线/CSV/配置文件运行，并支持通过 planetai-energy CLI 对离线/批量历史
+          CSV 执行本地残差校准（v0.1.0 守护进程尚未接入实时电表 MQTT 消费）。
     - type: modbus_tcp
       description: >-
-        Optional Modbus TCP (or Home Assistant REST) inverter/PCS endpoint for reading real-time
-        SoC and executing fail-closed power setpoint writes when Auto mode is explicitly enabled.
+        Optional Modbus TCP (or Home Assistant REST/MQTT) inverter/PCS endpoint for power setpoint
+        writes with power clamping and post-write readback verification when Auto mode is explicitly
+        enabled in battery.yaml (v0.1.0 uses configured initial/simulated SoC; production
+        closed-loop operation requires integrating live BMS/inverter SoC telemetry on site).
       description_i18n:
         zh: >-
-          可选：Modbus TCP（或 Home Assistant REST）逆变器/储能变流器接口，用于在显式开启
-          自动模式后读取实时 SoC 并执行带限幅校验的充放电功率下发。
+          可选：Modbus TCP（或 Home Assistant REST/MQTT）逆变器/储能变流器接口，在 battery.yaml 中显式开启
+          自动模式后可执行带功率限幅与写后读回校验的功率设定点写入（v0.1.0 使用配置初始/模拟步进 SoC，生产自动闭环需在现场对接实时 BMS/逆变器 SoC 遥测后开启）。
 
   output_interfaces:
     - type: http
@@ -104,13 +109,13 @@ intro:
       description_i18n:
         zh: 备选纯以太网边缘主机（自带 12V/3A 电源适配器），适合无需直连 RS-485 的 Modbus TCP 现场
     recomputer_r11:
-      description: Alternative industrial DIN-rail edge host with dual RS-485 ports for direct serial meter and inverter integration
+      description: Alternative industrial DIN-rail edge host with dual RS-485 ports (usable with a host Modbus RTU-to-TCP gateway)
       description_i18n:
-        zh: 备选工业导轨边缘主机，板载双路 RS-485 接口，适合直连串口电表与逆变器
+        zh: 备选工业导轨边缘主机，板载双路 RS-485 接口（可配合宿主机 Modbus RTU-to-TCP 网关接入）
     recomputer_r12:
-      description: Alternative all-in-one LoRaWAN gateway and edge host with built-in concentrator, ChirpStack LNS, and RS-485
+      description: Alternative all-in-one LoRaWAN gateway and edge host with built-in concentrator, ChirpStack LNS, and RS-485 (usable with a host Modbus RTU-to-TCP gateway)
       description_i18n:
-        zh: 备选 LoRaWAN 集中器一体机，内置网络服务器与 RS-485，适合完全离线微网现场
+        zh: 备选 LoRaWAN 集中器一体机，内置网络服务器与 RS-485（可配合宿主机 Modbus RTU-to-TCP 网关接入），适合内网微网现场
     sensecap_s2120_weather:
       description: 8-in-1 LoRaWAN weather sensor for local microclimate bias calibration of NWP forecasts
       description_i18n:

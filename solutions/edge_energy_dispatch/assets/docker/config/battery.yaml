@@ -5,19 +5,22 @@ battery:
   max_discharge_kw: 5.0
   soc_min: 0.10
   soc_max: 0.90
+  # Configured initial SoC (v0.1.0 uses configured/simulated state; live BMS SoC register polling is not built in)
   soc_init: 0.50
   charge_eff: 0.95
   discharge_eff: 0.95
   cycle_degradation_cost_per_kwh: 0.02
 
-# Safety & control mode (Observe-First by default; auto requires enable_write: true)
+# Safety & control mode — single source of truth (Observe-First by default; auto requires enable_write: true)
+# After editing this file, recreate the container: docker compose up -d --force-recreate
 control:
   control_mode: observe
   enable_write: false
   readback_tolerance_kw: 0.05
   clamp_out_of_range: false
 
-# Optional inverter actuator driver: none | modbus | home_assistant
+# Optional inverter power-setpoint actuator driver: none | modbus | home_assistant
+# Supports Modbus TCP (via LAN or RTU-to-TCP gateway) and Home Assistant REST/MQTT with post-write readback verification.
 actuator:
   driver: none
   modbus:

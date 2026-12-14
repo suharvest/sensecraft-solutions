@@ -27,8 +27,6 @@ docker:
     SENSECAP_API_KEY: "{{sensecap_api_key}}"
     NODE_LAT: "{{node_lat}}"
     NODE_LON: "{{node_lon}}"
-    CONTROL_MODE: "{{control_mode}}"
-    ENABLE_WRITE: "{{enable_write}}"
   options:
     project_name: edge_energy_dispatch
     remove_orphans: true
@@ -74,9 +72,9 @@ user_inputs:
         label: Local LoRaWAN Broker (ChirpStack / TTN MQTT)
         label_i18n:
           zh: 本地 LoRaWAN MQTT（ChirpStack / TTN）
-    description: Select how SenseCAP S2120 weather telemetry reaches the edge node.
+    description: Select how SenseCAP S2120 weather telemetry is configured for the edge node (v0.1.0 daemon runs on built-in baseline/CSV/config inputs; live meter MQTT ingestion is not wired in v0.1.0).
     description_i18n:
-      zh: 选择 SenseCAP S2120 微气象数据的接入方式。
+      zh: 选择 SenseCAP S2120 微气象数据的配置模式（v0.1.0 容器默认使用内置基线/CSV/配置文件运行，尚无独立实时电表 MQTT 消费进程）。
     required: true
 
   - id: sensecap_device_eui
@@ -85,9 +83,9 @@ user_inputs:
       zh: SenseCAP S2120 设备 EUI
     type: text
     default: ""
-    description: 16-hex DevEUI of your SenseCAP S2120 weather sensor (optional for demo backtest).
+    description: 16-hex DevEUI of your SenseCAP S2120 weather sensor (required when connecting a live S2120; leave blank for baseline/backtest mode).
     description_i18n:
-      zh: SenseCAP S2120 气象传感器的 16 位十六进制 DevEUI（演示回测模式可留空）。
+      zh: SenseCAP S2120 气象传感器的 16 位十六进制 DevEUI（接入实机 S2120 时填写；基线/回测模式可留空）。
     required: false
 
   - id: sensecap_mqtt_host
@@ -95,10 +93,10 @@ user_inputs:
     name_i18n:
       zh: MQTT 服务器地址
     type: text
-    default: openstream.api.sensecap.seeed.cc
-    description: OpenStream MQTT host or local ChirpStack/TTN broker IP.
+    default: ""
+    description: For openstream_mqtt, enter openstream.api.sensecap.seeed.cc; for local_lorawan_mqtt, enter your local ChirpStack/TTN broker IP or hostname.
     description_i18n:
-      zh: OpenStream MQTT 域名或本地 ChirpStack/TTN Broker IP 地址。
+      zh: 选择 openstream_mqtt 时填写 openstream.api.sensecap.seeed.cc；选择 local_lorawan_mqtt 时填写本地 ChirpStack/TTN Broker IP 或主机名。
     required: false
 
   - id: sensecap_org_id
@@ -107,9 +105,9 @@ user_inputs:
       zh: SenseCAP 组织 ID
     type: text
     default: ""
-    description: Required only when using SenseCAP Cloud OpenStream MQTT.
+    description: Required for openstream_mqtt; leave blank when using local_lorawan_mqtt.
     description_i18n:
-      zh: 仅在使用 SenseCAP 云端 OpenStream MQTT 时填写。
+      zh: 使用 openstream_mqtt 时必填；使用 local_lorawan_mqtt 时留空。
     required: false
 
   - id: sensecap_api_key
@@ -118,9 +116,9 @@ user_inputs:
       zh: SenseCAP OpenStream API Key
     type: password
     default: ""
-    description: OpenStream MQTT access key (leave blank for local LoRaWAN MQTT).
+    description: Required for openstream_mqtt; leave blank when using local_lorawan_mqtt.
     description_i18n:
-      zh: OpenStream MQTT 访问密钥（走本地 LoRaWAN MQTT 时留空）。
+      zh: 使用 openstream_mqtt 时必填；使用 local_lorawan_mqtt 时留空。
     required: false
 
   - id: node_lat
@@ -144,46 +142,6 @@ user_inputs:
     description_i18n:
       zh: 站点经度（十进制度），用于拉取 Open-Meteo 未来 24-48 小时气象预报。
     required: false
-
-  - id: control_mode
-    name: Control Mode
-    name_i18n:
-      zh: 控制模式
-    type: select
-    default: observe
-    options:
-      - value: observe
-        label: Observe-First (Read-Only Advisory)
-        label_i18n:
-          zh: 观察模式（仅输出预测与调度建议，不写入逆变器）
-      - value: auto
-        label: Auto (Inverter Write When enable_write=true)
-        label_i18n:
-          zh: 自动模式（需同时开启 enable_write 且配置安全边界后写入逆变器）
-    description: Keep observe until forecast curves and battery/tariff limits in config/battery.yaml and config/tariff.yaml are verified.
-    description_i18n:
-      zh: 建议先保持 observe 观察至少一个完整日周期，核对 config/battery.yaml 与 config/tariff.yaml 限值后再切换。
-    required: true
-
-  - id: enable_write
-    name: Enable Inverter Write
-    name_i18n:
-      zh: 允许写入逆变器
-    type: select
-    default: "false"
-    options:
-      - value: "false"
-        label: Disabled (Fail-Closed)
-        label_i18n:
-          zh: 关闭（默认安全拦截）
-      - value: "true"
-        label: Enabled (Requires control_mode=auto and actuator config)
-        label_i18n:
-          zh: 开启（需配合 control_mode=auto 与有效执行器配置）
-    description: Must remain false until battery.yaml actuator driver, power limits, and readback tolerance are verified on site.
-    description_i18n:
-      zh: 在现场核验 battery.yaml 逆变器驱动、功率限幅与读回容差前请保持 false。
-    required: true
 
 pre_checks:
   - type: docker_version

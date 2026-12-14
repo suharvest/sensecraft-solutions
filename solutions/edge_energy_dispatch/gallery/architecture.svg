@@ -80,8 +80,8 @@
 
   <rect x="790" y="294" width="300" height="166" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
   <text x="940" y="322" font-size="14" font-weight="700" text-anchor="middle" fill="#92400e">Optional Auto Actuation</text>
-  <text x="940" y="342" font-size="11" text-anchor="middle" fill="#b45309">Requires control_mode=auto + enable_write=true</text>
-  <text x="940" y="368" font-size="12" text-anchor="middle" fill="#374151">Modbus TCP / Home Assistant REST</text>
+  <text x="940" y="342" font-size="11" text-anchor="middle" fill="#b45309">battery.yaml: control_mode=auto + enable_write=true</text>
+  <text x="940" y="368" font-size="12" text-anchor="middle" fill="#374151">Modbus TCP (or RTU-to-TCP) / HA REST</text>
   <text x="940" y="390" font-size="11" text-anchor="middle" fill="#4b5563">1. Power Clamping &amp; SoC Bounds</text>
   <text x="940" y="408" font-size="11" text-anchor="middle" fill="#4b5563">2. Post-Write Readback Verification</text>
   <text x="940" y="426" font-size="11" text-anchor="middle" fill="#4b5563">3. Fail-Closed on Mismatch or Timeout</text>
@@ -97,5 +97,5 @@
   <path d="M705 409 H787" stroke="#b45309" stroke-width="2" stroke-dasharray="5,4" fill="none" marker-end="url(#arrow-amber)"/>
 
   <!-- Footer note -->
-  <text x="560" y="516" font-size="11" text-anchor="middle" fill="#64748b">Benchmarked on ARM64 edge targets (11.1-34.3 ms per forecast+MPC cycle, ~220 MiB peak RSS). CityLearn 2022 60-day backtest: 17.03% cost reduction vs. no-battery baseline.</text>
+  <text x="560" y="516" font-size="11" text-anchor="middle" fill="#64748b">Benchmarked on ARM64 edge targets (11.1-34.3 ms per forecast+MPC cycle, ~220 MiB peak RSS). CityLearn 2022 60-day backtest: 17.03% per-site mean savings (15.15% aggregate, $373.28 -&gt; $316.73).</text>
 </svg>

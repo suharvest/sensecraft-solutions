@@ -4,7 +4,7 @@
 
 - **设备：** reComputer Industrial RK3576 系列（或 reComputer RK3576 / R1100 / R12 系列，或任意 ARM64/x86-64 Docker 主机）；SenseCAP S2120 八合一 LoRaWAN 气象传感器；如走本地 LoRaWAN 组网，需配合 SenseCAP M2 网关或 reComputer R12 系列一体机。
 - **软件：** Docker Engine 20.10 及以上，至少 1 GB 可用磁盘空间，宿主机 `8290` 端口空闲。
-- **安全：** 默认部署不向逆变器下发任何写入指令。开启 `auto` 自动模式须显式配置 `control_mode: auto`、`enable_write: true`，并在 `assets/docker/config/battery.yaml` 中填写有效的执行器参数（`modbus` 或 `home_assistant`）。
+- **安全：** 默认部署不向逆变器下发任何写入指令。`assets/docker/config/battery.yaml` 是唯一的控制开关权威来源：开启 `auto` 自动模式须显式配置 `control.control_mode: auto`、`control.enable_write: true`，并在 `actuator.driver` 中填写有效的执行器参数（`modbus` 或 `home_assistant`）。当前 `v0.1.0` 使用 `battery.soc_init` 配置初值/模拟步进 SoC，生产自动闭环需在现场对接实时 BMS SoC 遥测后开启。
 
 ## 步骤 1: 配置气象接入、分时电价与电池参数 {#configure type=manual required=false}
 
@@ -13,7 +13,7 @@
 1. **选择 SenseCAP S2120 气象接入路径**：
    - **SenseCAP 云端 OpenStream MQTT（`openstream_mqtt`）**：在 SenseCAP 控制台获取 `OrgID`、`API Key` 与 S2120 的 16 位 `DeviceEUI`（Broker 地址为 `openstream.api.sensecap.seeed.cc`）。
    - **本地 LoRaWAN MQTT（`local_lorawan_mqtt`）**：将 S2120 入网至本地 ChirpStack v4 或 The Things Stack（运行在 SenseCAP M2 或 reComputer R12 系列上），记录本地 MQTT Broker IP 与 S2120 `DeviceEUI`。
-2. **填写场站经纬度（`NODE_LAT` / `NODE_LON`）**：填入现场十进制度经纬度，用于拉取 Open-Meteo 未来 24–48 小时天气预报并做本地微气象偏差校准。
+2. **填写场站经纬度（`NODE_LAT` / `NODE_LON`）**：填入现场十进制度经纬度，用于拉取 Open-Meteo 未来 24–48 小时天气预报（需出站 HTTPS 访问 `api.open-meteo.com`）；断网或内网隔离时，预测自动回退到本地传感器/历史基线特征，不阻塞调度。
 3. **编辑 `assets/docker/config/tariff.yaml`**：
    - 按当地电网分时电价修改 `tou_schedule` 各时段（`off_peak` 谷段、`mid_peak` 平段、`on_peak` 峰段）与 `price_per_kwh`。
    - 按需调整 `export_price_ratio`（上网电价比例，默认 `0.40`）与 `demand_charge_per_kw`（需量电费，纯峰谷套利设为 `0.0`，大于 `0` 时自动启用需量削峰约束）。
@@ -28,8 +28,8 @@
 ### 前置条件
 
 - 目标主机已运行 Docker Engine 20.10+ 且 `8290` 端口未被占用。
-- 若使用 `openstream_mqtt`，主机需具备访问 `openstream.api.sensecap.seeed.cc`（`1883`/`8883` 端口）及 `api.open-meteo.com`（`443` 端口）的出站网络。
-- 若为完全离线现场，请确认局域网内本地 LoRaWAN MQTT Broker 可达。
+- 若使用 `openstream_mqtt` 或在线 Open-Meteo 天气预报，主机需具备访问 `openstream.api.sensecap.seeed.cc`（`1883`/`8883` 端口）及 `api.open-meteo.com`（`443` 端口）的出站网络。
+- 若为断网或内网隔离现场，请确认局域网内本地 LoRaWAN MQTT Broker 可达；无法访问 Open-Meteo 时将自动降级为本地/基线特征运行。
 
 ### 部署目标 {#local type=local config=devices/deploy.yaml default=true}
 
@@ -44,7 +44,7 @@
 
 | 现象 | 处理方式 |
 |---|---|
-| `8290` 端口被占用 | 停止冲突服务或在 `docker-compose.yml` 中修改宿主机映射端口。 |
+| `8290` 端口被占用 | 建议优先停止冲突服务释放 `8290` 端口。若需在 `docker-compose.yml` 中修改宿主机映射端口（如 `8291:8290`），请同步修改 `devices/deploy.yaml` 中的 `pre_checks.ports`、`services[].port` 与 `post_deployment.url`，并使用新端口访问 `/readyz`、`/metrics` 与状态页（容器内部 `8290` 端口保持不变）。 |
 | `/readyz` 健康检查失败 | 运行 `docker logs edge_energy_dispatch` 检查 `tariff.yaml` / `battery.yaml` 语法及 `./data`、`./log` 权限。 |
 | `/var/lib/planetai` 权限错误 | 确认 `volume-init` 已成功退出（`docker ps -a`），且 `./data`、`./log` 属主为 `10001:10001`。 |
 
@@ -55,7 +55,7 @@
 ### 接线
 
 1. 将边缘主机的以太网口接入现场局域网，记录主机 IP 与 SSH 凭据。
-2. 若使用 `reComputer Industrial RK3576` / `reComputer R1100` / `R12` 系列直连串口电表或逆变器，按端子定义接好板载隔离 RS-485（或通过 Modbus TCP 网关接入）。其中 `reComputer Industrial RK3576` 系列需自备 9–36V DC 电源接入 2-pin 电源端子。
+2. 将边缘主机接入现场局域网。注意 `docker-compose.yml` 未映射 `/dev/tty*` 串口设备，容器通过 **Modbus TCP**（串口 RS-485 电表/逆变器需经宿主机或局域网内的 **Modbus RTU-to-TCP 网关**接入）或 Home Assistant API 通信。其中 `reComputer Industrial RK3576` 系列需自备 9–36V DC 电源接入 2-pin 电源端子。
 3. 若需从运维电脑远程打开状态页，请放行边缘主机防火墙的 TCP `8290` 端口。
 
 ### 故障排查
@@ -75,16 +75,21 @@
    curl -fsS http://<host>:8290/readyz
    curl -fsS http://<host>:8290/metrics
    ```
-   确认返回中 `control_mode` 为 `"observe"`、`enable_write` 为 `false`、`write_successes` 为 `0`，且周期状态正常。
-2. 在浏览器打开 `http://<host>:8290/`，核对 24 小时 P10/P50/P90 负荷预测曲线、推荐充放电功率（`+kW` 充电 / `-kW` 放电）与单周期求解耗时。
-3. 建议在 **Observe** 模式下至少完整运行一个 24 小时日周期，待本地 Ridge 残差校准吸收现场数据后，再核对推荐时段与当地峰谷电价是否吻合。
+   确认返回中 `control_mode` 为 `"observe"`、`enable_write` 为 `false`、`write_successes` 为 `0`，且 `last_cycle_status` 为 `"ok"`。
+2. 在浏览器打开 `http://<host>:8290/`，核对模式徽标（`OBSERVE (Read-Only Advisory)`）、`Last cycle` 时间戳与 `last_cycle_status`、`Recommended Power`（推荐功率）、`Current SoC`（当前 SoC）、`Inference + MPC` 耗时、`Writes / Failures` 计数以及 `24h Forecast & Dispatch Plan` 表格（`Horizon`、`P10 (kWh)`、`P50 (kWh)`、`P90 (kWh)`、`Battery (kW)`）。
+3. 在 **Observe** 模式下对照当地峰谷电价与现场电表数据核验推荐调度计划（注：`v0.1.0` 容器默认以内置基线/CSV/配置文件运行；离线/批量历史电表 CSV 的本地 Ridge 残差校准可通过 `planetai-energy` CLI 执行）。
 
 ### 2. 可选：开启带安全拦截的自动写入
 
-仅在观察模式曲线核对无误、且已确认逆变器/BMS 硬件联锁保护的前提下执行：
+仅在观察模式曲线核对无误、现场已对接实时 BMS SoC 遥测、且已确认逆变器/BMS 硬件联锁保护的前提下执行：
 
-1. 修改 `assets/docker/config/battery.yaml`：
+1. 修改 `assets/docker/config/battery.yaml`（唯一控制开关来源，不读取 `.env` 控制变量）：
    - 将 `control.control_mode` 设为 `auto`，`control.enable_write` 设为 `true`。
    - 设置 `control.readback_tolerance_kw`（如 `0.05`），保持 `control.clamp_out_of_range: false`（除非明确需要限幅裁剪而非拒写）。
-   - 将 `actuator.driver` 设为 `modbus`（填写 `host`、`port`、`unit_id`、`setpoint_register`、`readback_register`、`scale_factor`、`signed`）或 `home_assistant`（填写 `base_url`、`token`、`entity_id`）。
-2. 重建并启动容器（`docker compose up -d`），再次访问 `http://<host>:8290/metrics`，确认 `control_mode` 为 `"auto"`、`enable_write` 为 `true` 且 `write_failures` 为 `0`。若写后读回偏差超过 `readback_tolerance_kw`，执行器将自动拦截并记录 `write_failures`。
+   - 将 `actuator.driver` 设为 `modbus`（填写 `host`、`port`、`unit_id`、`setpoint_register`、`readback_register`、`scale_factor`、`signed`，走 Modbus TCP 或 RTU-to-TCP 网关）或 `home_assistant`（填写 `base_url`、`token`、`entity_id`）。
+2. 重建并启动容器以加载新配置：
+   ```bash
+   docker compose up -d --force-recreate
+   ```
+   再次访问 `http://<host>:8290/metrics`，确认 `control_mode` 为 `"auto"`、`enable_write` 为 `true` 且 `write_failures` 为 `0`。若写后读回偏差超过 `readback_tolerance_kw`，执行器将自动拦截并记录 `write_failures`。
+3. **一键切回 Observe 模式回退步骤**：将 `assets/docker/config/battery.yaml` 中 `control.control_mode` 改回 `observe`、`control.enable_write` 改回 `false`，执行 `docker compose up -d --force-recreate`，并核对 `/metrics` 已恢复 `control_mode: "observe"` 与 `enable_write: false`。

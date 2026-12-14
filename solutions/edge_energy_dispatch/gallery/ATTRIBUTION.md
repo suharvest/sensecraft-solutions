@@ -24,6 +24,6 @@ No third-party images, brand marks, or stock graphics are included.
 
 All edge benchmarks were executed on real ARM64 hardware using identical code (`planetai-energy` v0.1.0, `CityLearn 2022` `Building_15`, `artifacts/global_lgbm.pkl`, `repeats = 50`):
 
-- `cat-remote` (RK3576, 8 GB RAM, Linux 6.1.99-rk3576, loaded): LightGBM 24h `19.897 ms` (P50 `19.626`, P95 `21.198`), HiGHS 24h MPC `14.419 ms` (P50 `14.155`, P95 `15.628`), Ridge 30d retrain `18.573 ms`, cycle total `34.316 ms`, cold-start E2E `5082 ms`, peak RSS `219.71 MiB`.
-- `radxa` (RK3588, 15 GB RAM, Linux 6.1.84-8-rk2410, loaded): LightGBM 24h `9.418 ms` (P50 `9.418`, P95 `10.078`), HiGHS 24h MPC `5.241 ms` (P50 `5.124`, P95 `5.417`), Ridge 30d retrain `5.039 ms`, cycle total `14.659 ms`, cold-start E2E `2934 ms`, peak RSS `219.22 MiB`.
-- `harvest-pi` (RPi 5 / BCM2712, 8 GB RAM, Linux 6.12.75+rpt-rpi-2712, loaded): LightGBM 24h `6.404 ms` (P50 `6.177`, P95 `7.397`), HiGHS 24h MPC `4.659 ms` (P50 `4.470`, P95 `5.544`), Ridge 30d retrain `4.345 ms`, cycle total `11.063 ms`, cold-start E2E `1807 ms`, peak RSS `224.98 MiB`.
+- `RK3576 SBC` (8 GB RAM, Linux 6.1.99-rk3576, loaded): LightGBM 24h `19.897 ms` (P50 `19.626`, P95 `21.198`), HiGHS 24h MPC `14.419 ms` (P50 `14.155`, P95 `15.628`), Ridge 30d retrain `18.573 ms`, cycle total `34.316 ms`, cold-start E2E `5082 ms`, peak RSS `219.71 MiB`.
+- `RK3588 SBC` (15 GB RAM, Linux 6.1.84-8-rk2410, loaded): LightGBM 24h `9.418 ms` (P50 `9.418`, P95 `10.078`), HiGHS 24h MPC `5.241 ms` (P50 `5.124`, P95 `5.417`), Ridge 30d retrain `5.039 ms`, cycle total `14.659 ms`, cold-start E2E `2934 ms`, peak RSS `219.22 MiB`.
+- `Raspberry Pi 5` (BCM2712, 8 GB RAM, Linux 6.12.75+rpt-rpi-2712, loaded): LightGBM 24h `6.404 ms` (P50 `6.177`, P95 `7.397`), HiGHS 24h MPC `4.659 ms` (P50 `4.470`, P95 `5.544`), Ridge 30d retrain `4.345 ms`, cycle total `11.063 ms`, cold-start E2E `1807 ms`, peak RSS `224.98 MiB`.

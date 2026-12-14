@@ -4,7 +4,9 @@
 # Services:
 #   volume-init     - Ensures ./data and ./log are owned by non-root UID/GID 10001:10001.
 #   planetai-energy - Main forecasting + 24h HiGHS MPC dispatch daemon & HTTP status server (:8290).
-#   planetai-node   - Optional SenseCAP S2120 LoRaWAN/OpenStream ingest adapter (profile: local-lora).
+#
+# Control & actuator settings (control_mode, enable_write, actuator.driver) are configured
+# solely in ./config/battery.yaml (single source of truth).
 
 services:
   volume-init:
@@ -62,8 +64,6 @@ services:
       - SENSECAP_API_KEY=${SENSECAP_API_KEY:-}
       - NODE_LAT=${NODE_LAT:-22.5431}
       - NODE_LON=${NODE_LON:-114.0579}
-      - CONTROL_MODE=${CONTROL_MODE:-observe}
-      - ENABLE_WRITE=${ENABLE_WRITE:-false}
     volumes:
       - ./config:/app/config:ro
       - ./data:/var/lib/planetai
@@ -84,32 +84,3 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
-
-  planetai-node:
-    image: sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.1.0
-    container_name: edge_energy_dispatch_node
-    profiles:
-      - local-lora
-    user: "10001:10001"
-    depends_on:
-      volume-init:
-        condition: service_completed_successfully
-    restart: unless-stopped
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    environment:
-      - TZ=${TZ:-Asia/Shanghai}
-      - INGEST_MODE=${INGEST_MODE:-local_lorawan_mqtt}
-      - SENSECAP_DEVICE_EUI=${SENSECAP_DEVICE_EUI:-}
-      - SENSECAP_MQTT_HOST=${SENSECAP_MQTT_HOST:-}
-      - SENSECAP_ORG_ID=${SENSECAP_ORG_ID:-}
-      - SENSECAP_API_KEY=${SENSECAP_API_KEY:-}
-      - NODE_LAT=${NODE_LAT:-22.5431}
-      - NODE_LON=${NODE_LON:-114.0579}
-    volumes:
-      - ./data:/var/lib/planetai
-      - ./log:/app/log
-    command: ["--help"]

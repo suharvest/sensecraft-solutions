@@ -4,7 +4,7 @@ Deploy the load forecasting and 24-hour battery MPC dispatch service in **Observ
 
 - **Devices:** reComputer Industrial RK3576 Series (or reComputer RK3576 / R1100 / R12 Series, or any ARM64/x86-64 Docker host); SenseCAP S2120 8-in-1 LoRaWAN Weather Sensor; SenseCAP M2 gateway (or reComputer R12 Series built-in concentrator) if using local LoRaWAN.
 - **Software:** Docker Engine 20.10+, at least 1 GB free disk space, host port `8290` free.
-- **Safety:** Default deployment performs zero inverter writes. Enabling `auto` mode requires explicitly setting `control_mode: auto`, `enable_write: true`, and configuring `actuator.driver` (`modbus` or `home_assistant`) in `assets/docker/config/battery.yaml`.
+- **Safety:** Default deployment performs zero inverter writes. `assets/docker/config/battery.yaml` is the single authoritative control switch: enabling `auto` mode requires explicitly setting `control.control_mode: auto`, `control.enable_write: true`, and configuring `actuator.driver` (`modbus` or `home_assistant`). In `v0.1.0`, SoC uses `battery.soc_init` / simulated step rather than live BMS SoC polling; production closed-loop actuation requires integrating real-time SoC telemetry on site before enabling `auto`.
 
 ## Step 1: Configure Weather Ingest, TOU Tariff & Battery Specs {#configure type=manual required=false}
 
@@ -13,7 +13,7 @@ Before starting the container, prepare your weather ingest credentials and site 
 1. **Choose SenseCAP S2120 Weather Ingest Path**:
    - **SenseCAP Cloud OpenStream MQTT (`openstream_mqtt`)**: Obtain your `OrgID`, `API Key`, and S2120 `DeviceEUI` from the SenseCAP Portal (`openstream.api.sensecap.seeed.cc`).
    - **Local LoRaWAN MQTT (`local_lorawan_mqtt`)**: Pair your S2120 to a local ChirpStack v4 or The Things Stack broker (running on SenseCAP M2 or reComputer R12 Series) and note the broker IP/hostname and S2120 `DeviceEUI`.
-2. **Configure Site Coordinates (`NODE_LAT` / `NODE_LON`)**: Set your site's decimal latitude and longitude so the container fetches matching Open-Meteo 24–48h NWP forecasts for local microclimate bias calibration.
+2. **Configure Site Coordinates (`NODE_LAT` / `NODE_LON`)**: Set your site's decimal latitude and longitude so the container can fetch Open-Meteo 24–48h NWP forecasts (outbound HTTPS to `api.open-meteo.com`). When internet access is unavailable, forecasting falls back to local sensor / historical / baseline features without blocking dispatch.
 3. **Edit `assets/docker/config/tariff.yaml`**:
    - Set `tou_schedule` hourly blocks (`off_peak`, `mid_peak`, `on_peak`) and `price_per_kwh` to match your utility tariff.
    - Set `export_price_ratio` (default `0.40`) and `demand_charge_per_kw` (`0.0` for pure TOU arbitrage; `> 0` to activate peak-demand shaving in the LP solver).
@@ -28,8 +28,8 @@ Deploy `edge_energy_dispatch:v0.1.0` with the prepared configuration and verify 
 ### Prerequisites
 
 - Docker Engine 20.10+ is running and port `8290` is available.
-- If using `openstream_mqtt`, the host has outbound internet access to `openstream.api.sensecap.seeed.cc` (port `1883`/`8883`) and `api.open-meteo.com` (port `443`).
-- If deploying to an air-gapped site, ensure your local LoRaWAN MQTT broker is reachable on the LAN.
+- If using `openstream_mqtt` or online Open-Meteo NWP forecasts, the host needs outbound internet access to `openstream.api.sensecap.seeed.cc` (`1883`/`8883`) and/or `api.open-meteo.com` (`443`).
+- If deploying to an air-gapped or restricted-internet site, ensure your local LoRaWAN MQTT broker is reachable on the LAN; Open-Meteo NWP will fall back to local/baseline features when offline.
 
 ### Target {#local type=local config=devices/deploy.yaml default=true}
 
@@ -44,7 +44,7 @@ Deploy on the local Docker host running SenseCraft Solution for evaluation or wh
 
 | Symptom | Fix |
 |---|---|
-| Port `8290` already in use | Stop the conflicting service or remap the host port in `docker-compose.yml`. |
+| Port `8290` already in use | Prefer freeing port `8290` on the host. If you remap the host port in `docker-compose.yml` (e.g., `8291:8290`), also update `devices/deploy.yaml` (`pre_checks.ports`, `services[].port`, `post_deployment.url`) and use the new port for `/readyz`, `/metrics`, and the status UI (keep container-internal port `8290` unchanged). |
 | Container fails `/readyz` check | Run `docker logs edge_energy_dispatch` to inspect config YAML syntax or file permissions on `./data` and `./log`. |
 | `PermissionError` on `/var/lib/planetai` | Verify `volume-init` completed successfully (`docker ps -a`) and owns `./data` and `./log` as `10001:10001`. |
 
@@ -55,7 +55,7 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
 ### Wiring
 
 1. Connect the edge host's Ethernet port to the site LAN and note its IP address and SSH credentials.
-2. For `reComputer Industrial RK3576` / `reComputer R1100` / `R12` Series, wire any RS-485 meters/inverters to the onboard isolated RS-485 terminals or connect via Modbus TCP gateway. For `reComputer Industrial RK3576` Series, connect a 9–36V DC power supply to the 2-pin terminal block.
+2. Connect the edge host to the site LAN. Note that `docker-compose.yml` does not pass through `/dev/tty*` serial devices—the container communicates over **Modbus TCP** (connect any RS-485 meters/inverters via a host or LAN **Modbus RTU-to-TCP gateway**) or Home Assistant API. For `reComputer Industrial RK3576` Series, connect a 9–36V DC power supply to the 2-pin terminal block.
 3. Confirm firewall rules allow inbound TCP `8290` from your commissioning workstation if you want to view the status UI remotely.
 
 ### Troubleshooting
@@ -75,16 +75,21 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
    curl -fsS http://<host>:8290/readyz
    curl -fsS http://<host>:8290/metrics
    ```
-   Confirm `control_mode` is `"observe"`, `enable_write` is `false`, `write_successes` is `0`, and `last_cycle_status` is healthy.
-2. Open `http://<host>:8290/` in your browser to inspect the 24-hour P10/P50/P90 load forecast table, planned battery power (`+kW` charge / `-kW` discharge), and cycle solve latency.
-3. Let the service run in **Observe** mode for at least one full 24-hour cycle (so local Ridge residual calibration incorporates site data) and compare recommended schedules against your TOU tariff periods.
+   Confirm `control_mode` is `"observe"`, `enable_write` is `false`, `write_successes` is `0`, and `last_cycle_status` is `"ok"`.
+2. Open `http://<host>:8290/` in your browser to inspect the mode badge (`OBSERVE (Read-Only Advisory)`), `Last cycle` timestamp and `last_cycle_status`, `Recommended Power`, `Current SoC`, `Inference + MPC`, `Writes / Failures`, and the `24h Forecast & Dispatch Plan` table (`Horizon`, `P10 (kWh)`, `P50 (kWh)`, `P90 (kWh)`, `Battery (kW)`).
+3. Let the service run in **Observe** mode and compare the recommended dispatch schedule against your TOU tariff periods and site meter readings. (Note: `v0.1.0` runs on built-in baseline/CSV/config inputs; offline/batch local Ridge residual calibration on historical meter CSVs is available via the `planetai-energy` CLI.)
 
 ### 2. Optional: Enable Fail-Closed Auto Inverter Writes
 
-Only after validating Observe-mode schedules and confirming hardware BMS/inverter interlocks:
+Only after validating Observe-mode schedules, integrating real-time site SoC telemetry, and confirming hardware BMS/inverter interlocks:
 
-1. Edit `assets/docker/config/battery.yaml`:
+1. Edit `assets/docker/config/battery.yaml` (single source of truth; no `.env` control flags are used):
    - Set `control.control_mode: auto` and `control.enable_write: true`.
    - Set `control.readback_tolerance_kw` (e.g., `0.05`) and keep `control.clamp_out_of_range: false` unless clamping is explicitly desired.
-   - Set `actuator.driver` to `modbus` (fill `host`, `port`, `unit_id`, `setpoint_register`, `readback_register`, `scale_factor`, `signed`) or `home_assistant` (fill `base_url`, `token`, `entity_id`).
-2. Recreate the container (`docker compose up -d`) and verify `http://<host>:8290/metrics` shows `control_mode: "auto"`, `enable_write: true`, and `write_failures: 0`. If a post-write readback mismatches beyond `readback_tolerance_kw`, the actuator fails closed and increments `write_failures`.
+   - Set `actuator.driver` to `modbus` (fill `host`, `port`, `unit_id`, `setpoint_register`, `readback_register`, `scale_factor`, `signed` for Modbus TCP or RTU-to-TCP gateway) or `home_assistant` (fill `base_url`, `token`, `entity_id`).
+2. Recreate the container so the updated `battery.yaml` is loaded:
+   ```bash
+   docker compose up -d --force-recreate
+   ```
+   Verify `http://<host>:8290/metrics` shows `control_mode: "auto"`, `enable_write: true`, and `write_failures: 0`. If a post-write readback mismatches beyond `readback_tolerance_kw`, the actuator fails closed and increments `write_failures`.
+3. **One-Step Rollback to Observe Mode**: Set `control.control_mode: observe` and `control.enable_write: false` in `assets/docker/config/battery.yaml`, run `docker compose up -d --force-recreate`, and confirm `/metrics` reports `control_mode: "observe"` and `enable_write: false`.

@@ -24,6 +24,38 @@
         "zh-hans": "Amazing Hand 灵巧手系列"
       }
     },
+    "beagleboard": {
+      "axes": {
+        "model": {
+          "type": "enum",
+          "values": [
+            "bbg",
+            "bbg_eco",
+            "bbg_wireless",
+            "beagley_ai"
+          ]
+        }
+      },
+      "sku_attrs": [
+        {
+          "model": "bbg"
+        },
+        {
+          "model": "bbg_wireless"
+        },
+        {
+          "model": "bbg_eco"
+        },
+        {
+          "model": "beagley_ai"
+        }
+      ],
+      "title": {
+        "en": "BeagleBoard Series (SBC Bare Boards)",
+        "ja": "BeagleBoardシリーズ（SBCベアボード）",
+        "zh-hans": "BeagleBoard 系列（单板裸板）"
+      }
+    },
     "card_tracker_t1000": {
       "axes": {
         "variant": {
@@ -382,6 +414,53 @@
         "en": "Fashionstar Atom Robot Kits",
         "ja": "Fashionstar Atom ロボットキット",
         "zh-hans": "Fashionstar Atom 机器人套件"
+      }
+    },
+    "grove_bmp280": {
+      "axes": {},
+      "sku_attrs": [],
+      "title": {}
+    },
+    "grove_dht11": {
+      "axes": {},
+      "sku_attrs": [],
+      "title": {}
+    },
+    "grove_relay": {
+      "axes": {
+        "contact": {
+          "type": "enum",
+          "values": [
+            "spdt",
+            "spst_no"
+          ]
+        },
+        "control": {
+          "type": "enum",
+          "values": [
+            "latching",
+            "level"
+          ]
+        }
+      },
+      "sku_attrs": [
+        {
+          "contact": "spst_no",
+          "control": "level"
+        },
+        {
+          "contact": "spdt",
+          "control": "latching"
+        },
+        {
+          "contact": "spdt",
+          "control": "level"
+        }
+      ],
+      "title": {
+        "en": "Grove Relay",
+        "ja": "Grove リレー",
+        "zh-hans": "Grove 继电器"
       }
     },
     "grove_vision_ai": {
@@ -1044,6 +1123,30 @@
         "zh-hans": "reCamera Pro"
       }
     },
+    "recomputer_industrial_rk3576": {
+      "axes": {
+        "ram_gb": {
+          "type": "number",
+          "values": [
+            4,
+            8
+          ]
+        }
+      },
+      "sku_attrs": [
+        {
+          "ram_gb": 8
+        },
+        {
+          "ram_gb": 4
+        }
+      ],
+      "title": {
+        "en": "reComputer Industrial RK3576 Series",
+        "ja": "reComputer Industrial RK3576 シリーズ",
+        "zh-hans": "reComputer Industrial RK3576 系列"
+      }
+    },
     "recomputer_j20": {
       "axes": {
         "form": {
@@ -1113,6 +1216,7 @@
             "industrial",
             "mini",
             "robotics",
+            "rugged",
             "super"
           ]
         },
@@ -1126,6 +1230,7 @@
         "power_adapter": {
           "type": "enum",
           "values": [
+            "dc_direct",
             "included_no_cord",
             "not_included"
           ]
@@ -1137,6 +1242,12 @@
           "form": "robotics",
           "module": "orin_nano_8",
           "power_adapter": "not_included"
+        },
+        {
+          "expansion": "none",
+          "form": "rugged",
+          "module": "orin_nano_8",
+          "power_adapter": "dc_direct"
         },
         {
           "expansion": "none",
@@ -1215,6 +1326,7 @@
             "industrial",
             "mini",
             "robotics",
+            "rugged",
             "super"
           ]
         },
@@ -1228,6 +1340,7 @@
         "power_adapter": {
           "type": "enum",
           "values": [
+            "dc_direct",
             "included",
             "included_no_cord",
             "not_included"
@@ -1235,6 +1348,12 @@
         }
       },
       "sku_attrs": [
+        {
+          "expansion": "none",
+          "form": "rugged",
+          "module": "orin_nx_16",
+          "power_adapter": "dc_direct"
+        },
         {
           "expansion": "none",
           "form": "mini",
@@ -1642,41 +1761,21 @@
         "zh-hans": "reComputer Industrial R22 NVR 系列"
       }
     },
-    "recomputer_industrial_rk3576": {
-      "axes": {
-        "ram_gb": {
-          "type": "number",
-          "values": [
-            4,
-            8
-          ]
-        }
-      },
-      "sku_attrs": [
-        {
-          "ram_gb": 8
-        },
-        {
-          "ram_gb": 4
-        }
-      ],
-      "title": {
-        "en": "reComputer Industrial RK3576 Series",
-        "ja": "reComputer Industrial RK3576 シリーズ",
-        "zh-hans": "reComputer Industrial RK3576 系列"
-      }
-    },
     "recomputer_rk3576": {
       "axes": {
         "ram_gb": {
           "type": "number",
           "values": [
             4,
-            8
+            8,
+            16
           ]
         }
       },
       "sku_attrs": [
+        {
+          "ram_gb": 16
+        },
         {
           "ram_gb": 8
         },
@@ -2006,9 +2105,9 @@
         {}
       ],
       "title": {
-        "en": "reTerminal D1001",
-        "ja": "reTerminal D1001",
-        "zh-hans": "reTerminal D1001"
+        "en": "reTerminal D1001 8\" HMI Display",
+        "ja": "reTerminal D1001 8インチHMIディスプレイ",
+        "zh-hans": "reTerminal D1001 8 英寸 HMI 显示终端"
       }
     },
     "reterminal_dm": {
@@ -2862,6 +2961,11 @@
         "zh-hans": "Fashionstar StarAI 机械臂系列"
       }
     },
+    "wio_terminal": {
+      "axes": {},
+      "sku_attrs": [],
+      "title": {}
+    },
     "wio_tracker_l1": {
       "axes": {
         "firmware": {
@@ -3403,6 +3507,47 @@
         "zh-hans": "XIAO nRF54L15"
       }
     },
+    "xiao_nrf54lm20a": {
+      "axes": {
+        "edition": {
+          "type": "enum",
+          "values": [
+            "sense",
+            "standard"
+          ]
+        },
+        "soldering": {
+          "type": "enum",
+          "values": [
+            "plain",
+            "presoldered"
+          ]
+        }
+      },
+      "sku_attrs": [
+        {
+          "edition": "sense",
+          "soldering": "plain"
+        },
+        {
+          "edition": "standard",
+          "soldering": "plain"
+        },
+        {
+          "edition": "sense",
+          "soldering": "presoldered"
+        },
+        {
+          "edition": "standard",
+          "soldering": "presoldered"
+        }
+      ],
+      "title": {
+        "en": "XIAO nRF54LM20A",
+        "ja": "XIAO nRF54LM20A",
+        "zh-hans": "XIAO nRF54LM20A"
+      }
+    },
     "xiao_ra4m1": {
       "axes": {
         "pack": {
@@ -3568,6 +3713,6 @@
       }
     }
   },
-  "family_count": 119,
+  "family_count": 125,
   "schema_version": 1
 }
