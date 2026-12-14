@@ -22,7 +22,7 @@ No third-party images, brand marks, or stock graphics are included.
 
 ## Edge Hardware Benchmark Provenance
 
-All edge benchmarks were executed on real ARM64 hardware using identical code (`planetai-energy` v0.1.0, `CityLearn 2022` `Building_15`, `artifacts/global_lgbm.pkl`, `repeats = 50`):
+Both the CityLearn 2022 backtest and all real ARM64 edge benchmarks were measured on the `planetai-energy` `v0.1.0` baseline (`CityLearn 2022` `Building_15`, `artifacts/global_lgbm.pkl`, `repeats = 50`); `v0.2.0` only adds startup credential validation and live SoC polling/staleness guards without changing the forecasting or MPC solver core:
 
 - `RK3576 SBC` (8 GB RAM, Linux 6.1.99-rk3576, loaded): LightGBM 24h `19.897 ms` (P50 `19.626`, P95 `21.198`), HiGHS 24h MPC `14.419 ms` (P50 `14.155`, P95 `15.628`), Ridge 30d retrain `18.573 ms`, cycle total `34.316 ms`, cold-start E2E `5082 ms`, peak RSS `219.71 MiB`.
 - `RK3588 SBC` (15 GB RAM, Linux 6.1.84-8-rk2410, loaded): LightGBM 24h `9.418 ms` (P50 `9.418`, P95 `10.078`), HiGHS 24h MPC `5.241 ms` (P50 `5.124`, P95 `5.417`), Ridge 30d retrain `5.039 ms`, cycle total `14.659 ms`, cold-start E2E `2934 ms`, peak RSS `219.22 MiB`.

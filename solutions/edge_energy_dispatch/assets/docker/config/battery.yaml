@@ -13,12 +13,14 @@ battery:
 
 # Safety & control mode — single source of truth (Observe-First by default; auto requires enable_write: true)
 # In auto mode, v0.2.0 polls live SoC (Modbus soc_register or HA soc_entity_id) before writing; missing, out-of-range, or stale (> soc_max_age_sec) SoC blocks writes fail-closed (incrementing stale_soc_blocks and write_failures).
+# Note: soc_max_age_sec checks the host's last valid read timestamp; a single Modbus numeric register carries no device timestamp or sequence counter, so host polling alone cannot detect an upstream gateway serving frozen cached values. Confirm on-site that SoC updates live across charge/discharge cycles before enabling auto; otherwise keep control_mode: observe.
 # After editing this file, recreate the container: docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
 # When rolling back to `observe`, verify `GET /readyz` returns `control_mode: "observe"` and `write_attempts == 0`, AND confirm on the inverter/PCS that the prior power setpoint is released or zeroed (restored to device default policy).
 control:
   control_mode: observe
   enable_write: false
   readback_tolerance_kw: 0.05
+  # Default false: reject out-of-range setpoints; set true to enable power clamping
   clamp_out_of_range: false
   soc_max_age_sec: 300
 
@@ -32,6 +34,7 @@ actuator:
     unit_id: 1
     setpoint_register: 40001
     readback_register: 40001
+    # Single numeric register has no device timestamp/counter; confirm live SoC updates across charge/discharge before enabling auto
     soc_register: 40002
     soc_scale: 10.0
     scale_factor: 100.0
