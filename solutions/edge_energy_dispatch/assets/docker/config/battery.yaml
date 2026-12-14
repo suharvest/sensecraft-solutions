@@ -12,7 +12,10 @@ battery:
   cycle_degradation_cost_per_kwh: 0.02
 
 # Safety & control mode — single source of truth (Observe-First by default; auto requires enable_write: true)
-# After editing this file, recreate the container: docker compose up -d --force-recreate
+# v0.1.0 optional `auto` write drills are strictly for isolated test inverters or local Modbus simulators.
+# Before controlling a production ESS, complete live BMS SoC telemetry integration, stale-data write-block verification, and inverter-side safety limit checks.
+# After editing this file, recreate the container: docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
+# When rolling back to `observe`, verify `GET /readyz` returns `control_mode: "observe"` and `write_attempts == 0`, AND confirm on the inverter/PCS that the prior power setpoint is released or zeroed (restored to device default policy).
 control:
   control_mode: observe
   enable_write: false

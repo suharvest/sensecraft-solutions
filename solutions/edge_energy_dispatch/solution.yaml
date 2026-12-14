@@ -113,9 +113,9 @@ intro:
       description_i18n:
         zh: 备选工业导轨边缘主机，板载双路 RS-485 接口（可配合宿主机 Modbus RTU-to-TCP 网关接入）
     recomputer_r12:
-      description: Alternative all-in-one LoRaWAN gateway and edge host with built-in concentrator, ChirpStack LNS, and RS-485 (usable with a host Modbus RTU-to-TCP gateway)
+      description: Alternative all-in-one LoRaWAN gateway and edge host with built-in concentrator, RS-485 (usable with a host Modbus RTU-to-TCP gateway), and support for self-hosted LoRaWAN network servers (ChirpStack or The Things Stack in Docker)
       description_i18n:
-        zh: 备选 LoRaWAN 集中器一体机，内置网络服务器与 RS-485（可配合宿主机 Modbus RTU-to-TCP 网关接入），适合内网微网现场
+        zh: 备选 LoRaWAN 集中器与边缘主机，支持自部署 LoRaWAN 网络服务器（Docker 运行 ChirpStack 或 The Things Stack）及 RS-485（可配合宿主机 Modbus RTU-to-TCP 网关接入），适合内网微网现场
     sensecap_s2120_weather:
       description: 8-in-1 LoRaWAN weather sensor for local microclimate bias calibration of NWP forecasts
       description_i18n:

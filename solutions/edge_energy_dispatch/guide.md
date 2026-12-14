@@ -4,15 +4,16 @@ Deploy the load forecasting and 24-hour battery MPC dispatch service in **Observ
 
 - **Devices:** reComputer Industrial RK3576 Series (or reComputer RK3576 / R1100 / R12 Series, or any ARM64/x86-64 Docker host); SenseCAP S2120 8-in-1 LoRaWAN Weather Sensor; SenseCAP M2 gateway (or reComputer R12 Series built-in concentrator) if using local LoRaWAN.
 - **Software:** Docker Engine 20.10+, at least 1 GB free disk space, host port `8290` free.
-- **Safety:** Default deployment performs zero inverter writes. `assets/docker/config/battery.yaml` is the single authoritative control switch: enabling `auto` mode requires explicitly setting `control.control_mode: auto`, `control.enable_write: true`, and configuring `actuator.driver` (`modbus` or `home_assistant`). In `v0.1.0`, SoC uses `battery.soc_init` / simulated step rather than live BMS SoC polling; production closed-loop actuation requires integrating real-time SoC telemetry on site before enabling `auto`.
+- **Safety:** Default deployment performs zero inverter writes. `assets/docker/config/battery.yaml` is the single authoritative control switch: enabling `auto` mode requires explicitly setting `control.control_mode: auto`, `control.enable_write: true`, and configuring `actuator.driver` (`modbus` or `home_assistant`). In `v0.1.0`, SoC uses `battery.soc_init` / simulated step rather than live BMS SoC polling; optional `auto` write drills in `v0.1.0` are strictly for isolated test inverters or local Modbus simulators. Before controlling a production ESS, complete live BMS SoC telemetry integration, stale-data write-block verification, and inverter-side safety limit checks.
 
 ## Step 1: Configure Weather Ingest, TOU Tariff & Battery Specs {#configure type=manual required=false}
 
 Before starting the container, prepare your weather ingest credentials and site configuration files:
 
-1. **Choose SenseCAP S2120 Weather Ingest Path**:
+1. **Choose Weather Ingest Mode**:
+   - **Baseline / CSV Evaluation (`baseline`, default)**: No SenseCAP credentials or S2120 sensor required; runs built-in baseline/CSV evaluation directly for zero-credential demos and tariff backtesting.
    - **SenseCAP Cloud OpenStream MQTT (`openstream_mqtt`)**: Obtain your `OrgID`, `API Key`, and S2120 `DeviceEUI` from the SenseCAP Portal (`openstream.api.sensecap.seeed.cc`).
-   - **Local LoRaWAN MQTT (`local_lorawan_mqtt`)**: Pair your S2120 to a local ChirpStack v4 or The Things Stack broker (running on SenseCAP M2 or reComputer R12 Series) and note the broker IP/hostname and S2120 `DeviceEUI`.
+   - **Local LoRaWAN MQTT (`local_lorawan_mqtt`)**: Pair your S2120 to a SenseCAP M2 (optional built-in ChirpStack) or a self-hosted LoRaWAN network server (ChirpStack v4 or The Things Stack) on reComputer R12 Series, and note the local MQTT broker IP/hostname and S2120 `DeviceEUI`.
 2. **Configure Site Coordinates (`NODE_LAT` / `NODE_LON`)**: Set your site's decimal latitude and longitude so the container can fetch Open-Meteo 24–48h NWP forecasts (outbound HTTPS to `api.open-meteo.com`). When internet access is unavailable, forecasting falls back to local sensor / historical / baseline features without blocking dispatch.
 3. **Edit `assets/docker/config/tariff.yaml`**:
    - Set `tou_schedule` hourly blocks (`off_peak`, `mid_peak`, `on_peak`) and `price_per_kwh` to match your utility tariff.
@@ -23,7 +24,7 @@ Before starting the container, prepare your weather ingest credentials and site 
 
 ## Step 2: Deploy Edge Energy Dispatch Service {#deploy type=docker_deploy required=true config=devices/deploy.yaml}
 
-Deploy `edge_energy_dispatch:v0.1.0` with the prepared configuration and verify the service health endpoint.
+Deploy the Edge Energy Dispatch service (v0.1.0) with the prepared configuration and verify the service health endpoint.
 
 ### Prerequisites
 
@@ -68,35 +69,45 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
 
 ## Step 3: Verify Observe-First Operation & Optional Auto Actuation {#verify type=manual required=false verify=true}
 
+Verify Observe-First operation on the status console and optionally test fail-closed auto writes in an isolated environment.
+
 ### 1. Observe-First Acceptance Checks
 
 1. Check readiness and runtime metrics:
-   ```bash
-   EDGE_HOST="127.0.0.1"  # replace with your edge host IP or hostname
-   curl -fsS "http://$EDGE_HOST:8290/readyz"
-   curl -fsS "http://$EDGE_HOST:8290/metrics"
-   ```
-   Confirm `control_mode` is `"observe"`, `enable_write` is `false`, `write_attempts` is `0`, `write_successes` is `0`, `write_failures` is `0`, and `last_cycle_status` is `"ok"`.
-2. Open `http://<host>:8290/` in your browser to inspect the mode badge (`OBSERVE (Read-Only Advisory)`), `Last cycle` timestamp and `last_cycle_status`, `Recommended Power`, `Current SoC`, `Inference + MPC`, `Writes / Failures`, and the `24h Forecast & Dispatch Plan` table (`Horizon`, `P10 (kWh)`, `P50 (kWh)`, `P90 (kWh)`, `Battery (kW)`).
-3. Let the service run in **Observe** mode and compare the recommended dispatch schedule against your TOU tariff periods and site meter readings. (Note: `v0.1.0` runs on built-in baseline/CSV/config inputs; offline/batch local Ridge residual calibration on historical meter CSVs is available via the `planetai-energy` CLI.)
+
+```bash
+EDGE_HOST="127.0.0.1"  # replace with your edge host IP or hostname
+curl -fsS "http://$EDGE_HOST:8290/readyz"
+curl -fsS "http://$EDGE_HOST:8290/metrics"
+```
+
+Confirm `control_mode` is `"observe"`, `enable_write` is `false`, `write_attempts` is `0`, `write_successes` is `0`, `write_failures` is `0`, and `last_cycle_status` is `"ok"`.
+
+2. **Baseline / CSV Evaluation Acceptance (`ingest_mode=baseline`, default)**: Open `http://<host>:8290/` in your browser without any SenseCAP credentials and inspect the mode badge (`OBSERVE (Read-Only Advisory)`), `Last cycle` timestamp and `last_cycle_status`, `Recommended Power`, `Current SoC`, `Inference + MPC`, `Writes / Failures`, and the `24h Forecast & Dispatch Plan` table (`Horizon`, `P10 (kWh)`, `P50 (kWh)`, `P90 (kWh)`, `Battery (kW)`). Compare the recommended dispatch schedule against your TOU tariff periods and site meter readings. (Offline/batch local Ridge residual calibration on historical meter CSVs is available via the `planetai-energy` CLI.)
+3. **Live S2120 Weather Ingest Acceptance (`openstream_mqtt` / `local_lorawan_mqtt`)**: In addition to the checks above, confirm your SenseCAP OpenStream or local LoRaWAN MQTT broker connectivity and S2120 `DeviceEUI` (plus `NODE_LAT` / `NODE_LON` Open-Meteo NWP forecast retrieval) in container logs (`docker logs edge_energy_dispatch`) and verify forecast inputs update on the status console.
 
 ### 2. Optional: Enable Fail-Closed Auto Inverter Writes
 
-Only after validating Observe-mode schedules, integrating real-time site SoC telemetry, and confirming hardware BMS/inverter interlocks:
+**Scope & Safety Boundary:** `v0.1.0` optional `auto` write drills are **strictly limited to isolated test inverters or local Modbus simulators**. Before controlling a production energy storage system, you must complete live BMS SoC telemetry integration, stale-data write-block verification, and inverter-side safety limit checks.
 
 1. On the target edge host, first verify the running container (`edge_energy_dispatch`) and its actual `com.docker.compose.project.working_dir` path before editing any files (remote deployments upload `assets/docker/` contents directly into `<remote_path>/<device_id>/`, e.g., `/home/<username>/edge_energy_dispatch/deploy/`, where `docker-compose.yml` and `config/battery.yaml` sit directly; `assets/docker/` is only the local source tree layout):
-   ```bash
-   docker compose -p edge_energy_dispatch ps
-   DEPLOY_DIR=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' edge_energy_dispatch)
-   cd "$DEPLOY_DIR"
-   ```
+
+```bash
+docker compose -p edge_energy_dispatch ps
+DEPLOY_DIR=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' edge_energy_dispatch)
+cd "$DEPLOY_DIR"
+```
+
 2. Inside `"$DEPLOY_DIR"`, edit `config/battery.yaml` (single source of truth for control mode; keep any existing `.env` intact and only update `.env` if changing host/MQTT environment variables):
    - Set `control.control_mode: auto` and `control.enable_write: true`.
    - Set `control.readback_tolerance_kw` (e.g., `0.05`) and keep `control.clamp_out_of_range: false` unless clamping is explicitly desired.
    - Set `actuator.driver` to `modbus` (fill `host`, `port`, `unit_id`, `setpoint_register`, `readback_register`, `scale_factor`, `signed` for Modbus TCP or RTU-to-TCP gateway) or `home_assistant` (fill `base_url`, `token`, `entity_id`).
 3. From `"$DEPLOY_DIR"`, recreate the container using the same `-p edge_energy_dispatch` project name and `-f docker-compose.yml` (preserving original environment variables) so the updated configuration is loaded:
-   ```bash
-   docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
-   ```
-   Verify `http://<host>:8290/metrics` on the same instance shows `control_mode: "auto"`, `enable_write: true`, `write_successes` incrementing within the same dispatch cycle, `write_failures: 0`, and that the inverter target/readback register value matches the dispatched power setpoint within `readback_tolerance_kw`. If a post-write readback mismatches beyond `readback_tolerance_kw`, the actuator fails closed and increments `write_failures`.
-4. **One-Step Rollback to Observe Mode**: In the same verified `"$DEPLOY_DIR"` (`com.docker.compose.project.working_dir`), set `control.control_mode: observe` and `control.enable_write: false` in `config/battery.yaml` (and revert `.env` if modified, preserving original environment variables), run `docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate`, and confirm `GET http://<host>:8290/readyz` returns `control_mode: "observe"` (and `/metrics` confirms `control_mode: "observe"`, `enable_write: false`).
+
+```bash
+docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
+```
+
+Verify `http://<host>:8290/metrics` on the same instance shows `control_mode: "auto"`, `enable_write: true`, `write_successes` incrementing within the same dispatch cycle, `write_failures: 0`, and that the inverter target/readback register value matches the dispatched power setpoint within `readback_tolerance_kw`. If a post-write readback mismatches beyond `readback_tolerance_kw`, the actuator fails closed and increments `write_failures`.
+
+4. **One-Step Rollback to Observe Mode**: In the same verified `"$DEPLOY_DIR"` (`com.docker.compose.project.working_dir`), set `control.control_mode: observe` and `control.enable_write: false` in `config/battery.yaml` (and revert `.env` if modified, preserving original environment variables), run `docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate`, confirm `GET http://<host>:8290/readyz` returns `control_mode: "observe"` and `write_attempts == 0` (and `/metrics` confirms `control_mode: "observe"`, `enable_write: false`, `write_attempts: 0`), **and confirm on the inverter/PCS side that the prior power setpoint has been released or zeroed (restored to the device's default policy)**.

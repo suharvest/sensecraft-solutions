@@ -4,15 +4,16 @@
 
 - **设备：** reComputer Industrial RK3576 系列（或 reComputer RK3576 / R1100 / R12 系列，或任意 ARM64/x86-64 Docker 主机）；SenseCAP S2120 八合一 LoRaWAN 气象传感器；如走本地 LoRaWAN 组网，需配合 SenseCAP M2 网关或 reComputer R12 系列一体机。
 - **软件：** Docker Engine 20.10 及以上，至少 1 GB 可用磁盘空间，宿主机 `8290` 端口空闲。
-- **安全：** 默认部署不向逆变器下发任何写入指令。`assets/docker/config/battery.yaml` 是唯一的控制开关权威来源：开启 `auto` 自动模式须显式配置 `control.control_mode: auto`、`control.enable_write: true`，并在 `actuator.driver` 中填写有效的执行器参数（`modbus` 或 `home_assistant`）。当前 `v0.1.0` 使用 `battery.soc_init` 配置初值/模拟步进 SoC，生产自动闭环需在现场对接实时 BMS SoC 遥测后开启。
+- **安全：** 默认部署不向逆变器下发任何写入指令。`assets/docker/config/battery.yaml` 是唯一的控制开关权威来源：开启 `auto` 自动模式须显式配置 `control.control_mode: auto`、`control.enable_write: true`，并在 `actuator.driver` 中填写有效的执行器参数（`modbus` 或 `home_assistant`）。当前 `v0.1.0` 使用 `battery.soc_init` 配置初值/模拟步进 SoC，可选 `auto` 写入演练**仅限隔离测试逆变器或本地 Modbus 模拟器**；接管生产储能系统前须完成现场实时 BMS SoC 遥测集成、过期停写验证与逆变器侧安全限值核验。
 
 ## 步骤 1: 配置气象接入、分时电价与电池参数 {#configure type=manual required=false}
 
 启动容器前，先准备气象接入凭据与场站配置文件：
 
-1. **选择 SenseCAP S2120 气象接入路径**：
+1. **选择气象接入模式**：
+   - **基线 / CSV 评估模式（`baseline`，默认）**：无需 SenseCAP 凭据与 S2120 传感器，直接运行内置基线/CSV 评估，适合无传感器演示与电价回测。
    - **SenseCAP 云端 OpenStream MQTT（`openstream_mqtt`）**：在 SenseCAP 控制台获取 `OrgID`、`API Key` 与 S2120 的 16 位 `DeviceEUI`（Broker 地址为 `openstream.api.sensecap.seeed.cc`）。
-   - **本地 LoRaWAN MQTT（`local_lorawan_mqtt`）**：将 S2120 入网至本地 ChirpStack v4 或 The Things Stack（运行在 SenseCAP M2 或 reComputer R12 系列上），记录本地 MQTT Broker IP 与 S2120 `DeviceEUI`。
+   - **本地 LoRaWAN MQTT（`local_lorawan_mqtt`）**：将 S2120 入网至 SenseCAP M2（可选内置 ChirpStack）或 reComputer R12 系列自部署 LoRaWAN 网络服务器（ChirpStack v4 或 The Things Stack），记录本地 MQTT Broker IP/主机名与 S2120 的 `DeviceEUI`。
 2. **填写场站经纬度（`NODE_LAT` / `NODE_LON`）**：填入现场十进制度经纬度，用于拉取 Open-Meteo 未来 24–48 小时天气预报（需出站 HTTPS 访问 `api.open-meteo.com`）；断网或内网隔离时，预测自动回退到本地传感器/历史基线特征，不阻塞调度。
 3. **编辑 `assets/docker/config/tariff.yaml`**：
    - 按当地电网分时电价修改 `tou_schedule` 各时段（`off_peak` 谷段、`mid_peak` 平段、`on_peak` 峰段）与 `price_per_kwh`。
@@ -23,7 +24,7 @@
 
 ## 步骤 2: 部署边缘储能调度服务 {#deploy type=docker_deploy required=true config=devices/deploy.yaml}
 
-拉起 `edge_energy_dispatch:v0.1.0` 容器并校验 `/readyz` 就绪探针。
+拉起边缘储能调度服务（v0.1.0）容器并校验 `/readyz` 就绪探针。
 
 ### 前置条件
 
@@ -68,35 +69,45 @@
 
 ## 步骤 3: 观察模式验收与开启可选自动写入 {#verify type=manual required=false verify=true}
 
+在状态页核验先观察模式运行状态，并按需在隔离测试环境中演练带安全拦截的自动写入与一键回退。
+
 ### 1. 先观察模式验收
 
 1. 检查就绪状态与运行指标：
-   ```bash
-   EDGE_HOST="127.0.0.1"  # 替换为边缘主机 IP 或主机名
-   curl -fsS "http://$EDGE_HOST:8290/readyz"
-   curl -fsS "http://$EDGE_HOST:8290/metrics"
-   ```
-   确认返回中 `control_mode` 为 `"observe"`、`enable_write` 为 `false`、`write_attempts` 为 `0`、`write_successes` 为 `0`、`write_failures` 为 `0`，且 `last_cycle_status` 为 `"ok"`。
-2. 在浏览器打开 `http://<host>:8290/`，核对模式徽标（`OBSERVE (Read-Only Advisory)`）、`Last cycle` 时间戳与 `last_cycle_status`、`Recommended Power`（推荐功率）、`Current SoC`（当前 SoC）、`Inference + MPC` 耗时、`Writes / Failures` 计数以及 `24h Forecast & Dispatch Plan` 表格（`Horizon`、`P10 (kWh)`、`P50 (kWh)`、`P90 (kWh)`、`Battery (kW)`）。
-3. 在 **Observe** 模式下对照当地峰谷电价与现场电表数据核验推荐调度计划（注：`v0.1.0` 容器默认以内置基线/CSV/配置文件运行；离线/批量历史电表 CSV 的本地 Ridge 残差校准可通过 `planetai-energy` CLI 执行）。
+
+```bash
+EDGE_HOST="127.0.0.1"  # 替换为边缘主机 IP 或主机名
+curl -fsS "http://$EDGE_HOST:8290/readyz"
+curl -fsS "http://$EDGE_HOST:8290/metrics"
+```
+
+确认返回中 `control_mode` 为 `"observe"`、`enable_write` 为 `false`、`write_attempts` 为 `0`、`write_successes` 为 `0`、`write_failures` 为 `0`，且 `last_cycle_status` 为 `"ok"`。
+
+2. **基线 / CSV 评估验收（`ingest_mode=baseline`，默认）**：无需任何 SenseCAP 凭据，在浏览器打开 `http://<host>:8290/`，核对模式徽标（`OBSERVE (Read-Only Advisory)`）、`Last cycle` 时间戳与 `last_cycle_status`、`Recommended Power`（推荐功率）、`Current SoC`（当前 SoC）、`Inference + MPC` 耗时、`Writes / Failures` 计数以及 `24h Forecast & Dispatch Plan` 表格（`Horizon`、`P10 (kWh)`、`P50 (kWh)`、`P90 (kWh)`、`Battery (kW)`），对照当地峰谷电价与现场电表数据核验推荐调度计划（离线/批量历史电表 CSV 的本地 Ridge 残差校准可通过 `planetai-energy` CLI 执行）。
+3. **实时 S2120 气象接入验收（`openstream_mqtt` / `local_lorawan_mqtt`）**：除完成上述基线核验外，通过容器日志（`docker logs edge_energy_dispatch`）确认 SenseCAP OpenStream 或本地 LoRaWAN MQTT Broker 连通性与 S2120 `DeviceEUI`（及 `NODE_LAT` / `NODE_LON` Open-Meteo 天气预报拉取）正常，并在状态页确认预测输入已更新。
 
 ### 2. 可选：开启带安全拦截的自动写入
 
-仅在观察模式曲线核对无误、现场已对接实时 BMS SoC 遥测、且已确认逆变器/BMS 硬件联锁保护的前提下执行：
+**演练边界与安全前提：** `v0.1.0` 的可选 `auto` 写入演练**仅限隔离测试逆变器或本地 Modbus 模拟器**；接管生产储能系统前，须完成现场实时 BMS SoC 遥测集成、过期停写验证与逆变器侧安全限值核验。
 
 1. 在目标边缘主机上，先通过 `docker compose -p edge_energy_dispatch ps` 与 `docker inspect` 核实正在运行容器（`edge_energy_dispatch`）的实际 `com.docker.compose.project.working_dir` 路径，再进入该实际部署目录（远程部署时引擎会将 `assets/docker/` 上传到 `<remote_path>/<device_id>/`，例如 `/home/<username>/edge_energy_dispatch/deploy/`，其下直接是 `docker-compose.yml` 与 `config/battery.yaml`；`assets/docker/` 仅是本地源码开发目录）：
-   ```bash
-   docker compose -p edge_energy_dispatch ps
-   DEPLOY_DIR=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' edge_energy_dispatch)
-   cd "$DEPLOY_DIR"
-   ```
+
+```bash
+docker compose -p edge_energy_dispatch ps
+DEPLOY_DIR=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' edge_energy_dispatch)
+cd "$DEPLOY_DIR"
+```
+
 2. 在 `"$DEPLOY_DIR"` 下修改 `config/battery.yaml`（控制模式唯一权威配置；保留原有 `.env`，仅在需要变更主机或 MQTT 环境变量时同步修改 `.env`）：
    - 将 `control.control_mode` 设为 `auto`，`control.enable_write` 设为 `true`。
    - 设置 `control.readback_tolerance_kw`（如 `0.05`），保持 `control.clamp_out_of_range: false`（除非明确需要限幅裁剪而非拒写）。
    - 将 `actuator.driver` 设为 `modbus`（填写 `host`、`port`、`unit_id`、`setpoint_register`、`readback_register`、`scale_factor`、`signed`，走 Modbus TCP 或 RTU-to-TCP 网关）或 `home_assistant`（填写 `base_url`、`token`、`entity_id`）。
 3. 在 `"$DEPLOY_DIR"` 下使用相同的 `-p edge_energy_dispatch` 与 `-f docker-compose.yml` 重建并启动容器（保留原环境变量）以加载新配置：
-   ```bash
-   docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
-   ```
-   对同一实例访问 `http://<host>:8290/metrics`，确认 `control_mode` 为 `"auto"`、`enable_write` 为 `true`、同一调度周期内 `write_successes` 递增、`write_failures` 为 `0`，且逆变器目标/读回寄存器读回值与下发功率在 `readback_tolerance_kw` 容差内一致。若写后读回偏差超过 `readback_tolerance_kw`，执行器将自动拦截并记录 `write_failures`。
-4. **一键切回 Observe 模式回退步骤**：在已核实的同一个 `"$DEPLOY_DIR"`（`com.docker.compose.project.working_dir`）中，将 `config/battery.yaml` 的 `control.control_mode` 改回 `observe`、`control.enable_write` 改回 `false`（如改过 `.env` 也一并恢复并保留原环境变量），执行 `docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate`，并对同一实例核验 `GET http://<host>:8290/readyz` 返回 `control_mode: "observe"`（`/metrics` 同步确认 `control_mode: "observe"` 与 `enable_write: false`）。
+
+```bash
+docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
+```
+
+对同一实例访问 `http://<host>:8290/metrics`，确认 `control_mode` 为 `"auto"`、`enable_write` 为 `true`、同一调度周期内 `write_successes` 递增、`write_failures` 为 `0`，且逆变器目标/读回寄存器读回值与下发功率在 `readback_tolerance_kw` 容差内一致。若写后读回偏差超过 `readback_tolerance_kw`，执行器将自动拦截并记录 `write_failures`。
+
+4. **一键切回 Observe 模式回退步骤**：在已核实的同一个 `"$DEPLOY_DIR"`（`com.docker.compose.project.working_dir`）中，将 `config/battery.yaml` 的 `control.control_mode` 改回 `observe`、`control.enable_write` 改回 `false`（如改过 `.env` 也一并恢复并保留原环境变量），执行 `docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate`，核验软件侧 `GET http://<host>:8290/readyz` 返回 `control_mode: "observe"` 与 `write_attempts == 0`（`/metrics` 同步确认 `control_mode: "observe"`、`enable_write: false`、`write_attempts: 0`），**同时须在逆变器/PCS 侧确认先前的功率设定点已释放或归零（回到设备默认策略）**。

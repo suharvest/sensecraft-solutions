@@ -62,8 +62,12 @@ user_inputs:
     name_i18n:
       zh: 气象接入模式
     type: select
-    default: openstream_mqtt
+    default: baseline
     options:
+      - value: baseline
+        label: Baseline / CSV Evaluation (No SenseCAP credentials required)
+        label_i18n:
+          zh: 基线 / CSV 评估（无需 SenseCAP 凭据）
       - value: openstream_mqtt
         label: SenseCAP Cloud OpenStream MQTT
         label_i18n:
@@ -72,9 +76,9 @@ user_inputs:
         label: Local LoRaWAN Broker (ChirpStack / TTN MQTT)
         label_i18n:
           zh: 本地 LoRaWAN MQTT（ChirpStack / TTN）
-    description: Select how SenseCAP S2120 weather telemetry is configured for the edge node (v0.1.0 daemon runs on built-in baseline/CSV/config inputs; live meter MQTT ingestion is not wired in v0.1.0).
+    description: Select baseline for zero-credential demo/CSV evaluation, or openstream_mqtt / local_lorawan_mqtt to configure live SenseCAP S2120 weather telemetry (v0.1.0 daemon runs on built-in baseline/CSV/config inputs; live meter MQTT ingestion is not wired in v0.1.0).
     description_i18n:
-      zh: 选择 SenseCAP S2120 微气象数据的配置模式（v0.1.0 容器默认使用内置基线/CSV/配置文件运行，尚无独立实时电表 MQTT 消费进程）。
+      zh: 选择 baseline 可无需 SenseCAP 凭据直接运行基线/CSV 评估；选择 openstream_mqtt 或 local_lorawan_mqtt 用于配置实机 SenseCAP S2120 气象接入（v0.1.0 容器默认使用内置基线/CSV/配置文件运行，尚无独立实时电表 MQTT 消费进程）。
     required: true
 
   - id: sensecap_device_eui
