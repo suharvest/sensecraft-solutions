@@ -5,15 +5,14 @@ battery:
   max_discharge_kw: 5.0
   soc_min: 0.10
   soc_max: 0.90
-  # Configured initial SoC (v0.1.0 uses configured/simulated state; live BMS SoC register polling is not built in)
+  # Initial/fallback SoC for Observe mode (auto mode polls live BMS SoC telemetry)
   soc_init: 0.50
   charge_eff: 0.95
   discharge_eff: 0.95
   cycle_degradation_cost_per_kwh: 0.02
 
 # Safety & control mode — single source of truth (Observe-First by default; auto requires enable_write: true)
-# v0.1.0 optional `auto` write drills are strictly for isolated test inverters or local Modbus simulators.
-# Before controlling a production ESS, complete live BMS SoC telemetry integration, stale-data write-block verification, and inverter-side safety limit checks.
+# In auto mode, v0.2.0 polls live SoC (Modbus soc_register or HA soc_entity_id) before writing; missing, out-of-range, or stale (> soc_max_age_sec) SoC blocks writes fail-closed (incrementing stale_soc_blocks and write_failures).
 # After editing this file, recreate the container: docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
 # When rolling back to `observe`, verify `GET /readyz` returns `control_mode: "observe"` and `write_attempts == 0`, AND confirm on the inverter/PCS that the prior power setpoint is released or zeroed (restored to device default policy).
 control:
@@ -21,6 +20,7 @@ control:
   enable_write: false
   readback_tolerance_kw: 0.05
   clamp_out_of_range: false
+  soc_max_age_sec: 300
 
 # Optional inverter power-setpoint actuator driver: none | modbus | home_assistant
 # Supports Modbus TCP (via LAN or RTU-to-TCP gateway) and Home Assistant REST/MQTT with post-write readback verification.
@@ -32,6 +32,8 @@ actuator:
     unit_id: 1
     setpoint_register: 40001
     readback_register: 40001
+    soc_register: 40002
+    soc_scale: 10.0
     scale_factor: 100.0
     signed: true
     timeout_s: 2.0
@@ -40,4 +42,5 @@ actuator:
     base_url: http://127.0.0.1:8123
     token: ""
     entity_id: number.inverter_power_setpoint_kw
+    soc_entity_id: sensor.battery_soc
     timeout_s: 5.0

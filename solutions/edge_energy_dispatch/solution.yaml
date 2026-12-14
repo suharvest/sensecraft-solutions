@@ -46,24 +46,30 @@ intro:
     - type: mqtt
       description: >-
         MQTT broker access (SenseCAP OpenStream or local Mosquitto / ChirpStack) for S2120 weather
-        telemetry; v0.1.0 runs on built-in baseline/CSV/config inputs and supports offline/batch
-        historical CSV residual calibration via the planetai-energy CLI (live meter MQTT
-        ingestion is not wired in the v0.1.0 daemon).
+        telemetry; v0.2.0 validates INGEST_MODE credentials fail-closed at startup (baseline starts
+        with zero credentials; openstream_mqtt / local_lorawan_mqtt refuse to start if required
+        credentials are missing) and supports offline/batch historical CSV residual calibration via
+        the planetai-energy CLI (live meter MQTT ingestion is not wired in the v0.2.0 daemon).
       description_i18n:
         zh: >-
           MQTT 消息代理接入（SenseCAP OpenStream 或本地 Mosquitto / ChirpStack），用于 S2120 气象
-          遥测；v0.1.0 容器默认基于内置基线/CSV/配置文件运行，并支持通过 planetai-energy CLI 对离线/批量历史
-          CSV 执行本地残差校准（v0.1.0 守护进程尚未接入实时电表 MQTT 消费）。
+          遥测；v0.2.0 启动时按 INGEST_MODE 强校验凭据（baseline 零凭据启动，openstream_mqtt /
+          local_lorawan_mqtt 缺必填凭据时 fail-closed 拒启），并支持通过 planetai-energy CLI 对离线/批量
+          历史 CSV 执行本地残差校准（v0.2.0 守护进程尚未接入实时电表 MQTT 消费）。
     - type: modbus_tcp
       description: >-
         Optional Modbus TCP (or Home Assistant REST/MQTT) inverter/PCS endpoint for power setpoint
-        writes with power clamping and post-write readback verification when Auto mode is explicitly
-        enabled in battery.yaml (v0.1.0 uses configured initial/simulated SoC; production
-        closed-loop operation requires integrating live BMS/inverter SoC telemetry on site).
+        writes when Auto mode is explicitly enabled in battery.yaml. Before each auto write, v0.2.0
+        polls live SoC (Modbus soc_register or HA soc_entity_id), blocks writes fail-closed when
+        telemetry is missing, out-of-range, or older than soc_max_age_sec (incrementing
+        stale_soc_blocks and write_failures), and enforces power clamping and post-write readback
+        verification.
       description_i18n:
         zh: >-
           可选：Modbus TCP（或 Home Assistant REST/MQTT）逆变器/储能变流器接口，在 battery.yaml 中显式开启
-          自动模式后可执行带功率限幅与写后读回校验的功率设定点写入（v0.1.0 使用配置初始/模拟步进 SoC，生产自动闭环需在现场对接实时 BMS/逆变器 SoC 遥测后开启）。
+          自动模式后执行控制。v0.2.0 在每次 auto 写入前强制采集实时 SoC（Modbus soc_register 或 HA
+          soc_entity_id），遥测缺失、越界或超过 soc_max_age_sec 时自动阻写（递增 stale_soc_blocks 与
+          write_failures），并执行功率限幅与写后读回校验。
 
   output_interfaces:
     - type: http
@@ -79,9 +85,9 @@ intro:
       port: 8290
       endpoint: /readyz
     - type: http
-      description: JSON runtime metrics endpoint exposing last cycle latency, SoC, recommended power, and write/readback counters.
+      description: JSON runtime metrics endpoint exposing last cycle latency, SoC, recommended power, and write/readback/stale_soc_blocks counters.
       description_i18n:
-        zh: JSON 运行指标接口（8290 端口），输出最近周期耗时、当前 SoC、推荐功率与写入/读回计数。
+        zh: JSON 运行指标接口（8290 端口），输出最近周期耗时、当前 SoC、推荐功率与写入/读回/stale_soc_blocks 阻写计数。
       port: 8290
       endpoint: /metrics
 

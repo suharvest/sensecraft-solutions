@@ -1,4 +1,4 @@
-# Image tag policy: pinned to immutable semantic version v0.1.0 (never use :latest).
+# Image tag policy: pinned to immutable semantic version v0.2.0 (never use :latest).
 # Solution: Edge Microgrid Load Forecasting & Battery Dispatch (edge_energy_dispatch)
 #
 # Services:
@@ -10,7 +10,7 @@
 
 services:
   volume-init:
-    image: sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.1.0
+    image: sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.2.0
     user: "0:0"
     network_mode: none
     read_only: true
@@ -40,7 +40,7 @@ services:
       - FOWNER
 
   planetai-energy:
-    image: sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.1.0
+    image: sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.2.0
     container_name: edge_energy_dispatch
     user: "10001:10001"
     stop_grace_period: 30s
@@ -57,7 +57,7 @@ services:
         max-file: "3"
     environment:
       - TZ=${TZ:-Asia/Shanghai}
-      - INGEST_MODE=${INGEST_MODE:-openstream_mqtt}
+      - INGEST_MODE=${INGEST_MODE:-baseline}
       - SENSECAP_DEVICE_EUI=${SENSECAP_DEVICE_EUI:-}
       - SENSECAP_MQTT_HOST=${SENSECAP_MQTT_HOST:-}
       - SENSECAP_ORG_ID=${SENSECAP_ORG_ID:-}

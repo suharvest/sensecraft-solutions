@@ -2,14 +2,14 @@
 
 商业楼宇、产业园区与光储微网的储能系统常常按固定时间表充放电，既无法适应阴晴变化导致的负荷与光伏波动，也难以兼顾峰谷电价与电池循环损耗。本方案结合本地微气象实测与数值天气预报（NWP）滚动预测未来 24 小时净负荷，并按分时电价（TOU）自动求解未来 24 小时的最优储能充放电计划。
 
-系统默认运行在**先观察模式**（`battery.yaml` 中 `control_mode: observe`、`enable_write: false`）：只通过只读 HTTP 状态页（`8290` 端口）和 `/metrics` 接口输出 P10/P50/P90 负荷预测区间与推荐充放电功率，**不会向逆变器下发任何写入指令**。当现场完成安全边界核验后，可在 `battery.yaml` 中显式配置 `control.control_mode: auto` 与 `control.enable_write: true`，通过 Modbus TCP（`ModbusInverterActuator`）或 Home Assistant（`HomeAssistantActuator`）执行带功率限幅、配置 SoC 边界保护与写后读回校验的功率设定点写入（校验异常时安全拦截）。当前 `v0.1.0` 中 SoC 为 `battery.soc_init` 配置初值/模拟步进，尚未内置外部实时 BMS SoC 寄存器采集；生产自动闭环需在现场对接实时 SoC 遥测后开启。
+系统默认运行在**先观察模式**（`battery.yaml` 中 `control_mode: observe`、`enable_write: false`）：只通过只读 HTTP 状态页（`8290` 端口）和 `/metrics` 接口输出 P10/P50/P90 负荷预测区间与推荐充放电功率，**不会向逆变器下发任何写入指令**。当现场完成安全边界核验后，可在 `battery.yaml` 中显式配置 `control.control_mode: auto` 与 `control.enable_write: true`，通过 Modbus TCP（`ModbusInverterActuator`）或 Home Assistant（`HomeAssistantActuator`）执行闭环控制。在 `v0.2.0` 中，`auto` 模式写入前会强制采集实时 SoC（Modbus TCP `soc_register` 或 HA `soc_entity_id`），当遥测缺失、越界或超过 `soc_max_age_sec` 时自动阻写（递增 `stale_soc_blocks` 与 `write_failures`），并执行功率限幅与写后读回校验。
 
 ## 你能得到什么
 
-- **首日冷启动预测 + 离线/批量本地自适应**：内置全局分位数预测模型（LightGBM P10/P50/P90），采用无滞后项的特征设计，第 0 天零历史数据即可输出预测分位数（P10/P50/P90）。在 CityLearn 2022 留出站点回测中，引入 24 小时本地用电数据后，贝叶斯尺度自适应与阻尼 Ridge 残差校准使 MAE 下降 **39.3%**（`0.8101 -> 0.4914 kWh`）。当前 `v0.1.0` 守护进程默认以内置基线/CSV/配置文件运行，离线/批量历史电表 CSV 本地残差校准可通过 `planetai-energy` CLI 执行（v0.1.0 尚未接入实时电表 MQTT 消费进程）。
+- **首日冷启动预测 + 离线/批量本地自适应**：内置全局分位数预测模型（LightGBM P10/P50/P90），采用无滞后项的特征设计，第 0 天零历史数据即可输出预测分位数（P10/P50/P90）。在 CityLearn 2022 留出站点回测中，引入 24 小时本地用电数据后，贝叶斯尺度自适应与阻尼 Ridge 残差校准使 MAE 下降 **39.3%**（`0.8101 -> 0.4914 kWh`）。当前 `v0.2.0` 守护进程默认以内置基线/CSV/配置文件运行，离线/批量历史电表 CSV 本地残差校准可通过 `planetai-energy` CLI 执行（v0.2.0 尚未接入实时电表 MQTT 消费进程）。
 - **24 小时滚动时域 MPC 调度**：每个调度周期调用 HiGHS 线性规划求解器，在 24 小时预测窗口内协同优化峰谷电价套利、可选需量电费（`demand_charge_per_kw`）、上网电价比例（`export_price_ratio`）、充放电效率与电池循环老化成本（`$/kWh`）。
-- **双路径气象接入与断网降级**：支持通过 **SenseCAP 云端 OpenStream MQTT** 或 **本地 LoRaWAN MQTT**（ChirpStack / TTN）接入 SenseCAP S2120 八合一气象站，并拉取 Open-Meteo 24–48 小时 NWP 天气预报（需出站 HTTPS 访问 `api.open-meteo.com`）；断网或内网隔离时自动回退至本地传感器/历史基线特征，不阻塞调度求解。
-- **先观察与闭环安全拦截**：默认不触发逆变器写入。`assets/docker/config/battery.yaml` 为唯一控制开关权威来源，开启自动控制须同时配置 `control.control_mode: auto`、`control.enable_write: true` 以及有效的 `modbus`（Modbus TCP，或经 RTU-to-TCP 网关接入）或 `home_assistant` 执行器；超限功率、越界 SoC 或写后读回不一致时立即拦截报错。
+- **双路径气象接入、启动凭据强校验与断网降级**：支持通过 **SenseCAP 云端 OpenStream MQTT** 或 **本地 LoRaWAN MQTT**（ChirpStack / TTN）接入 SenseCAP S2120 八合一气象站，并拉取 Open-Meteo 24–48 小时 NWP 天气预报（需出站 HTTPS 访问 `api.open-meteo.com`）。`v0.2.0` 启动时按 `INGEST_MODE` 强校验凭据：`baseline` 零凭据启动，`openstream_mqtt` / `local_lorawan_mqtt` 缺必填凭据时 fail-closed 拒启；断网或内网隔离时预测自动回退至本地传感器/历史基线特征，不阻塞调度求解。
+- **先观察与闭环安全拦截**：默认不触发逆变器写入。`assets/docker/config/battery.yaml` 为唯一控制开关权威来源，开启自动控制须同时配置 `control.control_mode: auto`、`control.enable_write: true` 以及有效的 `modbus`（Modbus TCP，或经 RTU-to-TCP 网关接入）或 `home_assistant` 执行器；`v0.2.0` 在 `auto` 模式写入前强制采集实时 SoC（`soc_register` 或 `soc_entity_id`），遥测缺失、越界或超过 `soc_max_age_sec` 时自动阻写（递增 `stale_soc_blocks` 与 `write_failures`），超限功率或写后读回不一致时亦立即拦截报错。
 - **纯 CPU 轻量边缘运行**：非 root 容器（`UID 10001`）运行，峰值内存约 **220 MiB**，ARM64 边缘设备单周期（预测 + MPC 求解）耗时 **11–35 ms**，无需 NPU 或 GPU。
 
 ## 适用场景
@@ -65,6 +65,6 @@
 
 ### 4. 软件与安全须知
 
-- **镜像版本**：已固定为不可变版本 `sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.1.0`（禁用 `:latest`）。
+- **镜像版本**：已固定为不可变版本 `sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.2.0`（禁用 `:latest`）。
 - **环境要求**：Docker Engine 20.10 及以上、至少 1 GB 可用磁盘空间、宿主机 `8290` 端口空闲。
 - **安全边界**：本方案为监督式调度优化器，不能替代安全认证的 BMS 或硬件保护继电器。试运行期间请保持 `control_mode: observe` 与 `enable_write: false`，对照逆变器手册核实 `config/tariff.yaml` 与 `config/battery.yaml` 参数后，再决定是否开启自动写入。
