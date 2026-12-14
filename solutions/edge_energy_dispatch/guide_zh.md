@@ -44,7 +44,7 @@
 
 | 现象 | 处理方式 |
 |---|---|
-| `8290` 端口被占用 | 建议优先停止冲突服务释放 `8290` 端口。若需在 `assets/docker/docker-compose.yml` 中修改宿主机映射端口（如 `8291:8290`），须同步修改 `solution.yaml`（`output_interfaces[].port`、`post_deployment.url`）与 `devices/deploy.yaml`（`pre_checks.ports`、`services[].port`、`post_deployment.url`、`remote_overrides.post_deployment.url`），并使用新端口访问 `/readyz`、`/metrics` 与状态页（容器内部 `8290` 端口保持不变）。 |
+| `8290` 端口被占用 | 建议优先停止冲突服务释放 `8290` 端口。若需在 `assets/docker/docker-compose.yml` 中修改宿主机映射端口（如 `8291:8290`），须同步修改 `solution.yaml`（`output_interfaces[].port`、`deployment.post_deployment.autostart.url`）与 `devices/deploy.yaml`（`pre_checks.ports`、`services[].port`、`post_deployment.url`、`remote_overrides.post_deployment.url`），并使用新端口访问 `/readyz`、`/metrics` 与状态页（容器内部 `8290` 端口保持不变）。 |
 | `/readyz` 健康检查失败 | 运行 `docker logs edge_energy_dispatch` 检查 `tariff.yaml` / `battery.yaml` 语法及 `./data`、`./log` 权限。 |
 | `/var/lib/planetai` 权限错误 | 确认 `volume-init` 已成功退出（`docker ps -a`），且 `./data`、`./log` 属主为 `10001:10001`。 |
 
@@ -72,8 +72,9 @@
 
 1. 检查就绪状态与运行指标：
    ```bash
-   curl -fsS http://<host>:8290/readyz
-   curl -fsS http://<host>:8290/metrics
+   EDGE_HOST="127.0.0.1"  # 替换为边缘主机 IP 或主机名
+   curl -fsS "http://$EDGE_HOST:8290/readyz"
+   curl -fsS "http://$EDGE_HOST:8290/metrics"
    ```
    确认返回中 `control_mode` 为 `"observe"`、`enable_write` 为 `false`、`write_attempts` 为 `0`、`write_successes` 为 `0`、`write_failures` 为 `0`，且 `last_cycle_status` 为 `"ok"`。
 2. 在浏览器打开 `http://<host>:8290/`，核对模式徽标（`OBSERVE (Read-Only Advisory)`）、`Last cycle` 时间戳与 `last_cycle_status`、`Recommended Power`（推荐功率）、`Current SoC`（当前 SoC）、`Inference + MPC` 耗时、`Writes / Failures` 计数以及 `24h Forecast & Dispatch Plan` 表格（`Horizon`、`P10 (kWh)`、`P50 (kWh)`、`P90 (kWh)`、`Battery (kW)`）。
@@ -83,14 +84,19 @@
 
 仅在观察模式曲线核对无误、现场已对接实时 BMS SoC 遥测、且已确认逆变器/BMS 硬件联锁保护的前提下执行：
 
-1. 在目标边缘主机上进入部署目录（远程部署路径见 `devices/deploy.yaml` 中的 `remote_path: /home/<username>/edge_energy_dispatch`）。先执行 `docker compose -p edge_energy_dispatch ps`（或 `docker ps`）确认正在运行的 `edge_energy_dispatch` 实例与项目名（`edge_energy_dispatch`，与 `devices/deploy.yaml` 中 `project_name` 一致）。
-2. 修改 `assets/docker/config/battery.yaml`（控制模式唯一权威配置；如需变更主机或 MQTT 环境变量再同步修改对应 `.env`）：
+1. 在目标边缘主机上，先通过 `docker compose -p edge_energy_dispatch ps` 与 `docker inspect` 核实正在运行容器（`edge_energy_dispatch`）的实际 `com.docker.compose.project.working_dir` 路径，再进入该实际部署目录（远程部署时引擎会将 `assets/docker/` 上传到 `<remote_path>/<device_id>/`，例如 `/home/<username>/edge_energy_dispatch/deploy/`，其下直接是 `docker-compose.yml` 与 `config/battery.yaml`；`assets/docker/` 仅是本地源码开发目录）：
+   ```bash
+   docker compose -p edge_energy_dispatch ps
+   DEPLOY_DIR=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' edge_energy_dispatch)
+   cd "$DEPLOY_DIR"
+   ```
+2. 在 `"$DEPLOY_DIR"` 下修改 `config/battery.yaml`（控制模式唯一权威配置；保留原有 `.env`，仅在需要变更主机或 MQTT 环境变量时同步修改 `.env`）：
    - 将 `control.control_mode` 设为 `auto`，`control.enable_write` 设为 `true`。
    - 设置 `control.readback_tolerance_kw`（如 `0.05`），保持 `control.clamp_out_of_range: false`（除非明确需要限幅裁剪而非拒写）。
    - 将 `actuator.driver` 设为 `modbus`（填写 `host`、`port`、`unit_id`、`setpoint_register`、`readback_register`、`scale_factor`、`signed`，走 Modbus TCP 或 RTU-to-TCP 网关）或 `home_assistant`（填写 `base_url`、`token`、`entity_id`）。
-3. 使用相同的 `-p edge_energy_dispatch` 重建并启动容器以加载新配置：
+3. 在 `"$DEPLOY_DIR"` 下使用相同的 `-p edge_energy_dispatch` 与 `-f docker-compose.yml` 重建并启动容器（保留原环境变量）以加载新配置：
    ```bash
-   docker compose -p edge_energy_dispatch -f assets/docker/docker-compose.yml up -d --force-recreate
+   docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
    ```
    对同一实例访问 `http://<host>:8290/metrics`，确认 `control_mode` 为 `"auto"`、`enable_write` 为 `true`、同一调度周期内 `write_successes` 递增、`write_failures` 为 `0`，且逆变器目标/读回寄存器读回值与下发功率在 `readback_tolerance_kw` 容差内一致。若写后读回偏差超过 `readback_tolerance_kw`，执行器将自动拦截并记录 `write_failures`。
-4. **一键切回 Observe 模式回退步骤**：在部署目录中将 `assets/docker/config/battery.yaml` 的 `control.control_mode` 改回 `observe`、`control.enable_write` 改回 `false`（如改过 `.env` 也一并恢复），使用相同项目名执行 `docker compose -p edge_energy_dispatch -f assets/docker/docker-compose.yml up -d --force-recreate`，并对同一实例核验 `GET http://<host>:8290/readyz` 返回 `control_mode: "observe"`（`/metrics` 同步确认 `control_mode: "observe"` 与 `enable_write: false`）。
+4. **一键切回 Observe 模式回退步骤**：在已核实的同一个 `"$DEPLOY_DIR"`（`com.docker.compose.project.working_dir`）中，将 `config/battery.yaml` 的 `control.control_mode` 改回 `observe`、`control.enable_write` 改回 `false`（如改过 `.env` 也一并恢复并保留原环境变量），执行 `docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate`，并对同一实例核验 `GET http://<host>:8290/readyz` 返回 `control_mode: "observe"`（`/metrics` 同步确认 `control_mode: "observe"` 与 `enable_write: false`）。

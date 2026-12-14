@@ -44,7 +44,7 @@ Deploy on the local Docker host running SenseCraft Solution for evaluation or wh
 
 | Symptom | Fix |
 |---|---|
-| Port `8290` already in use | Prefer freeing port `8290` on the host. If you remap the host port in `assets/docker/docker-compose.yml` (e.g., `8291:8290`), synchronously update `solution.yaml` (`output_interfaces[].port`, `post_deployment.url`) and `devices/deploy.yaml` (`pre_checks.ports`, `services[].port`, `post_deployment.url`, `remote_overrides.post_deployment.url`), then use the new port for `/readyz`, `/metrics`, and the status UI (keep container-internal port `8290` unchanged). |
+| Port `8290` already in use | Prefer freeing port `8290` on the host. If you remap the host port in `assets/docker/docker-compose.yml` (e.g., `8291:8290`), synchronously update `solution.yaml` (`output_interfaces[].port`, `deployment.post_deployment.autostart.url`) and `devices/deploy.yaml` (`pre_checks.ports`, `services[].port`, `post_deployment.url`, `remote_overrides.post_deployment.url`), then use the new port for `/readyz`, `/metrics`, and the status UI (keep container-internal port `8290` unchanged). |
 | Container fails `/readyz` check | Run `docker logs edge_energy_dispatch` to inspect config YAML syntax or file permissions on `./data` and `./log`. |
 | `PermissionError` on `/var/lib/planetai` | Verify `volume-init` completed successfully (`docker ps -a`) and owns `./data` and `./log` as `10001:10001`. |
 
@@ -72,8 +72,9 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
 
 1. Check readiness and runtime metrics:
    ```bash
-   curl -fsS http://<host>:8290/readyz
-   curl -fsS http://<host>:8290/metrics
+   EDGE_HOST="127.0.0.1"  # replace with your edge host IP or hostname
+   curl -fsS "http://$EDGE_HOST:8290/readyz"
+   curl -fsS "http://$EDGE_HOST:8290/metrics"
    ```
    Confirm `control_mode` is `"observe"`, `enable_write` is `false`, `write_attempts` is `0`, `write_successes` is `0`, `write_failures` is `0`, and `last_cycle_status` is `"ok"`.
 2. Open `http://<host>:8290/` in your browser to inspect the mode badge (`OBSERVE (Read-Only Advisory)`), `Last cycle` timestamp and `last_cycle_status`, `Recommended Power`, `Current SoC`, `Inference + MPC`, `Writes / Failures`, and the `24h Forecast & Dispatch Plan` table (`Horizon`, `P10 (kWh)`, `P50 (kWh)`, `P90 (kWh)`, `Battery (kW)`).
@@ -83,14 +84,19 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
 
 Only after validating Observe-mode schedules, integrating real-time site SoC telemetry, and confirming hardware BMS/inverter interlocks:
 
-1. On the target edge host, enter the deployment directory (for remote deployments, `devices/deploy.yaml` sets `remote_path: /home/<username>/edge_energy_dispatch`). First run `docker compose -p edge_energy_dispatch ps` (or `docker ps`) to confirm the running `edge_energy_dispatch` instance and project name (`edge_energy_dispatch`, matching `devices/deploy.yaml` `project_name`).
-2. Edit `assets/docker/config/battery.yaml` (single source of truth for control mode; update `.env` only if changing host/MQTT environment variables):
+1. On the target edge host, first verify the running container (`edge_energy_dispatch`) and its actual `com.docker.compose.project.working_dir` path before editing any files (remote deployments upload `assets/docker/` contents directly into `<remote_path>/<device_id>/`, e.g., `/home/<username>/edge_energy_dispatch/deploy/`, where `docker-compose.yml` and `config/battery.yaml` sit directly; `assets/docker/` is only the local source tree layout):
+   ```bash
+   docker compose -p edge_energy_dispatch ps
+   DEPLOY_DIR=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' edge_energy_dispatch)
+   cd "$DEPLOY_DIR"
+   ```
+2. Inside `"$DEPLOY_DIR"`, edit `config/battery.yaml` (single source of truth for control mode; keep any existing `.env` intact and only update `.env` if changing host/MQTT environment variables):
    - Set `control.control_mode: auto` and `control.enable_write: true`.
    - Set `control.readback_tolerance_kw` (e.g., `0.05`) and keep `control.clamp_out_of_range: false` unless clamping is explicitly desired.
    - Set `actuator.driver` to `modbus` (fill `host`, `port`, `unit_id`, `setpoint_register`, `readback_register`, `scale_factor`, `signed` for Modbus TCP or RTU-to-TCP gateway) or `home_assistant` (fill `base_url`, `token`, `entity_id`).
-3. Recreate the container using the same `-p edge_energy_dispatch` project name so the updated configuration is loaded:
+3. From `"$DEPLOY_DIR"`, recreate the container using the same `-p edge_energy_dispatch` project name and `-f docker-compose.yml` (preserving original environment variables) so the updated configuration is loaded:
    ```bash
-   docker compose -p edge_energy_dispatch -f assets/docker/docker-compose.yml up -d --force-recreate
+   docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
    ```
    Verify `http://<host>:8290/metrics` on the same instance shows `control_mode: "auto"`, `enable_write: true`, `write_successes` incrementing within the same dispatch cycle, `write_failures: 0`, and that the inverter target/readback register value matches the dispatched power setpoint within `readback_tolerance_kw`. If a post-write readback mismatches beyond `readback_tolerance_kw`, the actuator fails closed and increments `write_failures`.
-4. **One-Step Rollback to Observe Mode**: Set `control.control_mode: observe` and `control.enable_write: false` in `assets/docker/config/battery.yaml` (and revert `.env` if modified), run `docker compose -p edge_energy_dispatch -f assets/docker/docker-compose.yml up -d --force-recreate` in the deployment directory, and confirm `GET http://<host>:8290/readyz` returns `control_mode: "observe"` (and `/metrics` confirms `control_mode: "observe"`, `enable_write: false`).
+4. **One-Step Rollback to Observe Mode**: In the same verified `"$DEPLOY_DIR"` (`com.docker.compose.project.working_dir`), set `control.control_mode: observe` and `control.enable_write: false` in `config/battery.yaml` (and revert `.env` if modified, preserving original environment variables), run `docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate`, and confirm `GET http://<host>:8290/readyz` returns `control_mode: "observe"` (and `/metrics` confirms `control_mode: "observe"`, `enable_write: false`).

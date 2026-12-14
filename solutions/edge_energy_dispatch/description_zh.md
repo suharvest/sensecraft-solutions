@@ -61,7 +61,7 @@
 | **本地 LoRaWAN 一体机** | `reComputer R12 系列` | 集成 LoRaWAN 集中器、本地 ChirpStack 网络服务器能力与 RS-485（可配合宿主机 Modbus RTU-to-TCP 网关），适合局域网微网现场。 |
 | **微气象传感器（现场实时校准必选 / 离线基线评估可选）** | `SenseCAP S2120` | 八合一 LoRaWAN 气象传感器：现场实时微气候校准需接入 S2120，离线基线或评估模式可不接设备运行；采购时按所在地区选择对应 LoRaWAN 频段。 |
 | **LoRaWAN 网关（按需选配）** | `SenseCAP M2` | 多平台 LoRaWAN 室内网关；当所选边缘主机未内置 LoRaWAN 集中器时选配。 |
-| **现场电表 / 逆变器** | 第三方 Modbus TCP（或经 TCP 网关接入的 RTU）/ Home Assistant 逆变器 | 现场自备；开启写入前须在 `battery.yaml` 中核对寄存器地址、比例系数与字节序。 |
+| **现场电表 / 逆变器** | 第三方 Modbus TCP（或经 TCP 网关接入的 RTU）/ Home Assistant 逆变器 | 现场自备；开启写入前须在 `battery.yaml` 中核对寄存器地址（`setpoint_register`、`readback_register`）、比例系数（`scale_factor`）与符号配置（`signed`），并按逆变器手册与驱动默认约定核对 Modbus 寄存器字序/字节序。 |
 
 ### 4. 软件与安全须知
 

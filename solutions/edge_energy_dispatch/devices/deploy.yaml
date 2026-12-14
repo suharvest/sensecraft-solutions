@@ -160,6 +160,7 @@ post_deployment:
   url: "http://localhost:8290"
 
 remote_overrides:
+  compose_dir: assets/docker
   remote_path: /home/{{username}}/edge_energy_dispatch
   detection:
     method: network_scan

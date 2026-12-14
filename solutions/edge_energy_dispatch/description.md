@@ -61,7 +61,7 @@ Measured with identical `v0.1.0` code (`Building_15`, `artifacts/global_lgbm.pkl
 | **Local LoRaWAN All-in-One** | `reComputer R12 Series` | Edge host with integrated LoRaWAN concentrator, local ChirpStack LNS capability, and RS-485 (usable with a host Modbus RTU-to-TCP gateway) for LAN-contained deployments. |
 | **Weather Sensor (Required for Live Calibration; Optional for Offline Baseline)** | `SenseCAP S2120` | 8-in-1 LoRaWAN weather sensor required for live on-site microclimate calibration (offline baseline/evaluation can run without the sensor); select the frequency plan matching your region at purchase. |
 | **LoRaWAN Gateway (Optional)** | `SenseCAP M2` | Multi-platform LoRaWAN indoor gateway; needed when using an edge host without an integrated LoRaWAN concentrator. |
-| **Site Meter / Inverter** | Third-party Modbus TCP (or RTU via TCP gateway) / Home Assistant inverter | Site-supplied; verify register map, scaling, and endianness in `battery.yaml` before enabling writes. |
+| **Site Meter / Inverter** | Third-party Modbus TCP (or RTU via TCP gateway) / Home Assistant inverter | Site-supplied; verify register addresses (`setpoint_register`, `readback_register`), `scale_factor`, and `signed` in `battery.yaml`, and check Modbus register word/byte order against your inverter manual and driver defaults before enabling writes. |
 
 ### 4. Software & Safety Notes
 
