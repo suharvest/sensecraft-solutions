@@ -1642,6 +1642,30 @@
         "zh-hans": "reComputer Industrial R22 NVR 系列"
       }
     },
+    "recomputer_industrial_rk3576": {
+      "axes": {
+        "ram_gb": {
+          "type": "number",
+          "values": [
+            4,
+            8
+          ]
+        }
+      },
+      "sku_attrs": [
+        {
+          "ram_gb": 8
+        },
+        {
+          "ram_gb": 4
+        }
+      ],
+      "title": {
+        "en": "reComputer Industrial RK3576 Series",
+        "ja": "reComputer Industrial RK3576 シリーズ",
+        "zh-hans": "reComputer Industrial RK3576 系列"
+      }
+    },
     "recomputer_rk3576": {
       "axes": {
         "ram_gb": {
@@ -3544,6 +3568,6 @@
       }
     }
   },
-  "family_count": 118,
+  "family_count": 119,
   "schema_version": 1
 }

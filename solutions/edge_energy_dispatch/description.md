@@ -55,11 +55,12 @@ Measured with identical `v0.1.0` code (`Building_15`, `artifacts/global_lgbm.pkl
 
 | Role | Product & Verified SKU | Power & Accessories | Notes |
 |---|---|---|---|
-| **Primary Edge Host** | `reComputer RK3576-30` (`100052518`, 8 GB) or `reComputer RK3576-20` (`100062096`, 4 GB) | 12V/3A power adapter & 32 GB microSD included | Current primary RK3576 SKU (dedicated industrial RK3576 SKU slot reserved pending catalog listing). Use USB-to-RS485 or Modbus TCP gateway for serial meters. |
+| **Primary Edge Host (Industrial RS-485)** | `reComputer Industrial RK3576-30` (`100094701`, 8 GB / 64 GB eMMC) or `reComputer Industrial RK3576-20` (`100050947`, 4 GB / 32 GB eMMC) | **Power supply not included** — 9–36V DC 2-pin terminal block (DIN-rail clip & mounting bracket included) | Fanless industrial box with onboard isolated RS-485, isolated CAN FD, DI/DO, and DIN-rail mounting for direct Modbus RTU meter/inverter wiring. |
+| **Ethernet-Only Alternative** | `reComputer RK3576-30` (`100052518`, 8 GB) or `reComputer RK3576-20` (`100062096`, 4 GB) | 12V/3A power adapter & 32 GB microSD included | For all-Ethernet Modbus TCP sites without direct RS-485 wiring (or add USB-to-RS485 / Modbus TCP gateway). |
 | **Industrial RS-485 Alternative** | `reComputer R1125-10` (`113991334`, 4 GB / 32 GB eMMC) | Requires `110061505` (12V/2A DC adapter, sold separately) | Dual onboard RS-485 & dual GbE for direct meter/inverter wiring. |
 | **Offline LoRaWAN All-in-One** | `reComputer R1225` (`100079154`, EU868) | Requires `110061505` (12V/2A DC) or 802.3af PoE | Built-in LoRaWAN concentrator, ChirpStack LNS, and 3x RS-485 for air-gapped microgrids. |
 | **Weather Sensor (Required)** | `SenseCAP S2120` (`101990961`) | Built-in battery + solar assist | Select regional LoRaWAN band (EU868 / US915 / AS923) at purchase. |
-| **LoRaWAN Gateway (Optional)** | `SenseCAP M2` (`114992981` EU868 / `114992982` US915 / `114992983` AS923 / `114993088` AS923-JP / `114993135` AU915) | 12V/2A DC or 802.3af PoE | Needed when using reComputer RK3576 Series or R1100 Series without an existing LoRaWAN gateway. |
+| **LoRaWAN Gateway (Optional)** | `SenseCAP M2` (`114992981` EU868 / `114992982` US915 / `114992983` AS923 / `114993088` AS923-JP / `114993135` AU915) | 12V/2A DC or 802.3af PoE | Needed when using reComputer Industrial RK3576 Series, reComputer RK3576 Series, or R1100 Series without an existing LoRaWAN gateway. |
 | **Site Meter / Inverter** | Third-party Modbus TCP/RTU meter or SunSpec/HA inverter | Site-supplied | No Seeed SKU; verify register map and endianness before enabling writes. |
 
 ### 4. Software & Safety Notes

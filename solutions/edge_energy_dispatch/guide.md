@@ -2,7 +2,7 @@
 
 Deploy the load forecasting and 24-hour battery MPC dispatch service in **Observe-First** mode (`control_mode: observe`, `enable_write: false`). Verify weather telemetry, TOU tariff mapping, and recommended battery schedules on the status console before enabling optional inverter writes.
 
-- **Devices:** reComputer RK3576 Series (or reComputer R1100 / R12 Series, or any ARM64/x86-64 Docker host); SenseCAP S2120 8-in-1 LoRaWAN Weather Sensor; SenseCAP M2 gateway (or reComputer R12 Series built-in concentrator) if using local LoRaWAN.
+- **Devices:** reComputer Industrial RK3576 Series (or reComputer RK3576 / R1100 / R12 Series, or any ARM64/x86-64 Docker host); SenseCAP S2120 8-in-1 LoRaWAN Weather Sensor; SenseCAP M2 gateway (or reComputer R12 Series built-in concentrator) if using local LoRaWAN.
 - **Software:** Docker Engine 20.10+, at least 1 GB free disk space, host port `8290` free.
 - **Safety:** Default deployment performs zero inverter writes. Enabling `auto` mode requires explicitly setting `control_mode: auto`, `enable_write: true`, and configuring `actuator.driver` (`modbus` or `home_assistant`) in `assets/docker/config/battery.yaml`.
 
@@ -50,12 +50,12 @@ Deploy on the local Docker host running SenseCraft Solution for evaluation or wh
 
 ### Target {#remote type=remote config=devices/deploy.yaml}
 
-Deploy over SSH to a remote reComputer RK3576 Series, reComputer R1100 Series, or reComputer R12 Series edge host on the site network.
+Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK3576 Series, reComputer R1100 Series, or reComputer R12 Series edge host on the site network.
 
 ### Wiring
 
 1. Connect the edge host's Ethernet port to the site LAN and note its IP address and SSH credentials.
-2. For `reComputer R1100` / `R12` Series, wire any RS-485 meters/inverters to the onboard RS-485 terminals or connect via Modbus TCP gateway.
+2. For `reComputer Industrial RK3576` / `reComputer R1100` / `R12` Series, wire any RS-485 meters/inverters to the onboard isolated RS-485 terminals or connect via Modbus TCP gateway. For `reComputer Industrial RK3576` Series, connect a 9–36V DC power supply to the 2-pin terminal block.
 3. Confirm firewall rules allow inbound TCP `8290` from your commissioning workstation if you want to view the status UI remotely.
 
 ### Troubleshooting

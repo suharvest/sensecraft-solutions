@@ -95,18 +95,22 @@ intro:
     - recomputer
 
   device_catalog:
+    recomputer_industrial_rk3576:
+      description: Primary industrial edge host with onboard isolated RS-485, isolated CAN FD, DI/DO, 9-36V DC input, and DIN-rail mounting for quantile load forecasting and 24h LP MPC dispatch
+      description_i18n:
+        zh: 主推工业边缘主机，板载隔离 RS-485、隔离 CAN FD、DI/DO 与 9-36V DC 端子供电（支持导轨安装），运行分位数负荷预测与 24 小时滚动调度求解
     recomputer_rk3576:
-      description: Primary edge host for quantile load forecasting, 24h LP MPC dispatch, and HTTP status service
+      description: Alternative Ethernet-only edge host (12V/3A power adapter included) for Modbus TCP sites without direct RS-485 wiring
       description_i18n:
-        zh: 主推边缘主机，运行分位数负荷预测、24 小时滚动调度求解与 HTTP 状态服务
+        zh: 备选纯以太网边缘主机（自带 12V/3A 电源适配器），适合无需直连 RS-485 的 Modbus TCP 现场
     recomputer_r11:
-      description: Industrial DIN-rail edge host with dual RS-485 ports for direct serial meter and inverter integration
+      description: Alternative industrial DIN-rail edge host with dual RS-485 ports for direct serial meter and inverter integration
       description_i18n:
-        zh: 工业导轨边缘主机，板载双路 RS-485 接口，适合直连串口电表与逆变器
+        zh: 备选工业导轨边缘主机，板载双路 RS-485 接口，适合直连串口电表与逆变器
     recomputer_r12:
-      description: All-in-one LoRaWAN gateway and edge host with built-in concentrator, ChirpStack LNS, and RS-485
+      description: Alternative all-in-one LoRaWAN gateway and edge host with built-in concentrator, ChirpStack LNS, and RS-485
       description_i18n:
-        zh: LoRaWAN 集中器一体机，内置网络服务器与 RS-485，适合完全离线微网现场
+        zh: 备选 LoRaWAN 集中器一体机，内置网络服务器与 RS-485，适合完全离线微网现场
     sensecap_s2120_weather:
       description: 8-in-1 LoRaWAN weather sensor for local microclimate bias calibration of NWP forecasts
       description_i18n:
@@ -127,9 +131,9 @@ intro:
       name: Standard Deployment (Observe-First)
       name_i18n:
         zh: 标准部署（先观察模式）
-      description: Deploys load forecasting and 24-hour battery MPC dispatch in Observe-First mode on reComputer RK3576 Series (or R1100 / R12 Series) with SenseCAP S2120 weather telemetry.
+      description: Deploys load forecasting and 24-hour battery MPC dispatch in Observe-First mode on reComputer Industrial RK3576 Series (or reComputer RK3576 / R1100 / R12 Series) with SenseCAP S2120 weather telemetry.
       description_i18n:
-        zh: 在 reComputer RK3576 系列（或 R1100 / R12 系列）上以先观察模式部署负荷预测与 24 小时储能调度服务，接入 SenseCAP S2120 气象数据。
+        zh: 在 reComputer Industrial RK3576 系列（或 reComputer RK3576 / R1100 / R12 系列）上以先观察模式部署负荷预测与 24 小时储能调度服务，接入 SenseCAP S2120 气象数据。
       device_groups:
         - id: edge_device
           name: Edge Compute Host
@@ -141,10 +145,11 @@ intro:
           description_i18n:
             zh: 运行负荷预测与储能调度容器的边缘主机
           options:
+            - device_ref: recomputer_industrial_rk3576
             - device_ref: recomputer_rk3576
             - device_ref: recomputer_r11
             - device_ref: recomputer_r12
-          default: recomputer_rk3576
+          default: recomputer_industrial_rk3576
         - id: weather_sensor
           name: Local Weather Sensor
           name_i18n:

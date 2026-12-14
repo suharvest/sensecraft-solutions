@@ -2,7 +2,7 @@
 
 以**先观察模式**（`control_mode: observe`、`enable_write: false`）部署负荷预测与 24 小时储能调度服务。在只读状态页核对气象接入、分时电价映射与推荐充放电计划无误后，再按需开启可选的逆变器闭环写入。
 
-- **设备：** reComputer RK3576 系列（或 reComputer R1100 / R12 系列，或任意 ARM64/x86-64 Docker 主机）；SenseCAP S2120 八合一 LoRaWAN 气象传感器；如走本地 LoRaWAN 组网，需配合 SenseCAP M2 网关或 reComputer R12 系列一体机。
+- **设备：** reComputer Industrial RK3576 系列（或 reComputer RK3576 / R1100 / R12 系列，或任意 ARM64/x86-64 Docker 主机）；SenseCAP S2120 八合一 LoRaWAN 气象传感器；如走本地 LoRaWAN 组网，需配合 SenseCAP M2 网关或 reComputer R12 系列一体机。
 - **软件：** Docker Engine 20.10 及以上，至少 1 GB 可用磁盘空间，宿主机 `8290` 端口空闲。
 - **安全：** 默认部署不向逆变器下发任何写入指令。开启 `auto` 自动模式须显式配置 `control_mode: auto`、`enable_write: true`，并在 `assets/docker/config/battery.yaml` 中填写有效的执行器参数（`modbus` 或 `home_assistant`）。
 
@@ -50,12 +50,12 @@
 
 ### 部署目标 {#remote type=remote config=devices/deploy.yaml}
 
-通过 SSH 部署到现场的 reComputer RK3576 系列、reComputer R1100 系列或 reComputer R12 系列边缘主机。
+通过 SSH 部署到现场的 reComputer Industrial RK3576 系列、reComputer RK3576 系列、reComputer R1100 系列或 reComputer R12 系列边缘主机。
 
 ### 接线
 
 1. 将边缘主机的以太网口接入现场局域网，记录主机 IP 与 SSH 凭据。
-2. 若使用 `reComputer R1100` / `R12` 系列直连串口电表或逆变器，按端子定义接好 RS-485（或通过 Modbus TCP 网关接入）。
+2. 若使用 `reComputer Industrial RK3576` / `reComputer R1100` / `R12` 系列直连串口电表或逆变器，按端子定义接好板载隔离 RS-485（或通过 Modbus TCP 网关接入）。其中 `reComputer Industrial RK3576` 系列需自备 9–36V DC 电源接入 2-pin 电源端子。
 3. 若需从运维电脑远程打开状态页，请放行边缘主机防火墙的 TCP `8290` 端口。
 
 ### 故障排查
