@@ -98,11 +98,12 @@ DEPLOY_DIR=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.proje
 cd "$DEPLOY_DIR"
 ```
 
-2. 在 `"$DEPLOY_DIR"` 下修改 `config/battery.yaml`（控制模式唯一权威配置；保留原有 `.env`，仅在需要变更主机或 MQTT 环境变量时同步修改 `.env`）：
+2. **切换前 Observe 模式环境一致性预检**：在仍处于 `observe` 模式时，先在 `"$DEPLOY_DIR"` 下使用相同 `.env` 与 `-p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate` 重建容器，脱敏核对容器实际生效的环境变量（如 `INGEST_MODE`、时区 `TZ`、坐标 `NODE_LAT`/`NODE_LON` 等）是否与原运行实例完全一致；若有任何不符，**禁止切换至 `auto`**。
+3. 在 `"$DEPLOY_DIR"` 下修改 `config/battery.yaml`（控制模式唯一权威配置；保留原有 `.env`，仅在需要变更主机或 MQTT 环境变量时同步修改 `.env`）：
    - 将 `control.control_mode` 设为 `auto`，`control.enable_write` 设为 `true`。
    - 设置 `control.readback_tolerance_kw`（如 `0.05`）与 `control.soc_max_age_sec`（如 `300`），保持 `control.clamp_out_of_range: false`（默认超限拒绝写入，仅在明确需要功率钳位时设为 `true`）。
    - 将 `actuator.driver` 设为 `modbus`（填写 `host`、`port`、`unit_id`、`setpoint_register`、`readback_register`、`soc_register`、`soc_scale`、`scale_factor`、`signed`，走 Modbus TCP 或 RTU-to-TCP 网关）或 `home_assistant`（填写 `base_url`、`token`、`entity_id`、`soc_entity_id`）。
-3. 在 `"$DEPLOY_DIR"` 下使用相同的 `-p edge_energy_dispatch` 与 `-f docker-compose.yml` 重建并启动容器（保留原环境变量）以加载新配置：
+4. 在 `"$DEPLOY_DIR"` 下使用相同的 `-p edge_energy_dispatch` 与 `-f docker-compose.yml` 重建并启动容器（保留原环境变量）以加载新配置：
 
 ```bash
 docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate
@@ -110,4 +111,4 @@ docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recre
 
 对同一实例访问 `http://<host>:8290/metrics`，确认 `control_mode` 为 `"auto"`、`enable_write` 为 `true`、同一调度周期内 `write_successes` 递增、`write_failures` 为 `0`、`stale_soc_blocks` 为 `0`，且逆变器目标/读回寄存器读回值与下发功率在 `readback_tolerance_kw` 容差内一致。若实时 SoC 遥测缺失、越界或超过 `soc_max_age_sec`（按主机侧最近一次有效读取时间计；单一 Modbus 寄存器无设备时间戳或递增序号，须现场确认实时更新），系统将在下发前自动阻写并递增 `stale_soc_blocks` 与 `write_failures`。写后读回校验发生在写入发出之后：若写后读回偏差超过 `readback_tolerance_kw`，系统会立即记录 `write_failures` 告警并停止后续自动试写；由于写入已发出、设备可能已执行，须按现场流程核实并在逆变器/PCS 侧解除设定点。
 
-4. **手动回退至 Observe 模式步骤**：在已核实的同一个 `"$DEPLOY_DIR"`（`com.docker.compose.project.working_dir`）中，将 `config/battery.yaml` 的 `control.control_mode` 改回 `observe`、`control.enable_write` 改回 `false`（如改过 `.env` 也一并恢复并保留原环境变量），执行 `docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate`，核验软件侧 `GET http://<host>:8290/readyz` 返回 `control_mode: "observe"` 与 `write_attempts == 0`（`/metrics` 同步确认 `control_mode: "observe"`、`enable_write: false`、`write_attempts: 0`），**同时须在逆变器/PCS 侧确认先前的功率设定点已释放或归零（回到设备默认策略）**。
+5. **手动回退至 Observe 模式步骤**：在已核实的同一个 `"$DEPLOY_DIR"`（`com.docker.compose.project.working_dir`）中，将 `config/battery.yaml` 的 `control.control_mode` 改回 `observe`、`control.enable_write` 改回 `false`（如改过 `.env` 也一并恢复并保留原环境变量），执行 `docker compose -p edge_energy_dispatch -f docker-compose.yml up -d --force-recreate`，核验软件侧 `GET http://<host>:8290/readyz` 返回 `control_mode: "observe"` 与 `write_attempts == 0`（`/metrics` 同步确认 `control_mode: "observe"`、`enable_write: false`、`write_attempts: 0`），**同时须在逆变器/PCS 侧确认先前的功率设定点已释放或归零（回到设备默认策略）**。

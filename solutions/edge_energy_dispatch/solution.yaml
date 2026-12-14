@@ -61,14 +61,17 @@ intro:
         Optional Modbus TCP (or Home Assistant REST/MQTT) inverter/PCS endpoint for power setpoint
         writes when Auto mode is explicitly enabled in battery.yaml. Before each auto write, v0.2.0
         polls live SoC (Modbus soc_register or HA soc_entity_id), blocks writes fail-closed when
-        telemetry is missing, out-of-range, or older than soc_max_age_sec (incrementing
-        stale_soc_blocks and write_failures), rejects out-of-range setpoints by default (with optional
-        power clamping), and performs post-write readback verification.
+        telemetry is missing, out-of-range, or older than soc_max_age_sec (measured from the
+        host-side read timestamp; keep observe if live source refresh cannot be confirmed when a
+        single Modbus register lacks a device-side timestamp), incrementing stale_soc_blocks and
+        write_failures, rejects out-of-range setpoints by default (with optional power clamping),
+        and performs post-write readback verification.
       description_i18n:
         zh: >-
           可选：Modbus TCP（或 Home Assistant REST/MQTT）逆变器/储能变流器接口，在 battery.yaml 中显式开启
           自动模式后执行控制。v0.2.0 在每次 auto 写入前强制采集实时 SoC（Modbus soc_register 或 HA
-          soc_entity_id），遥测缺失、越界或超过 soc_max_age_sec 时自动阻写（递增 stale_soc_blocks 与
+          soc_entity_id），遥测缺失、越界或超过 soc_max_age_sec 时自动阻写（按主机侧读取时间校验；单一
+          Modbus 寄存器无设备端时间戳、无法确认源值实时刷新时保持 observe；递增 stale_soc_blocks 与
           write_failures），默认超限拒绝写入（可选启用功率钳位），并执行写后读回校验。
 
   output_interfaces:
