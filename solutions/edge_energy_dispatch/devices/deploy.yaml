@@ -1,0 +1,218 @@
+version: "1.0"
+id: deploy
+name: Edge Energy Dispatch Service
+name_i18n:
+  zh: 边缘储能调度服务
+type: docker_deploy
+
+# Single source-of-truth device YAML. Backend derives docker_local and
+# docker_remote views via derive_docker_views().
+# Image tag: assets/docker/docker-compose.yml pins `edge_energy_dispatch:v0.1.0`.
+
+detection:
+  method: local
+  requirements:
+    - docker_installed
+    - docker_running
+
+docker:
+  compose_file: assets/docker/docker-compose.yml
+
+  environment:
+    TZ: "{{timezone}}"
+    INGEST_MODE: "{{ingest_mode}}"
+    SENSECAP_DEVICE_EUI: "{{sensecap_device_eui}}"
+    SENSECAP_MQTT_HOST: "{{sensecap_mqtt_host}}"
+    SENSECAP_ORG_ID: "{{sensecap_org_id}}"
+    SENSECAP_API_KEY: "{{sensecap_api_key}}"
+    NODE_LAT: "{{node_lat}}"
+    NODE_LON: "{{node_lon}}"
+    CONTROL_MODE: "{{control_mode}}"
+    ENABLE_WRITE: "{{enable_write}}"
+  options:
+    project_name: edge_energy_dispatch
+    remove_orphans: true
+    build: false
+
+  services:
+    - name: planetai-energy
+      port: 8290
+      health_check_endpoint: /readyz
+      health_check_timeout: 60
+      startup:
+        idle_timeout: 30
+        max_wait: 90
+      required: true
+
+ssh:
+  default_user: recomputer
+
+user_inputs:
+  - id: timezone
+    name: Time Zone
+    name_i18n:
+      zh: 时区
+    type: text
+    default: Asia/Shanghai
+    description: Container timezone (IANA name, e.g. Asia/Shanghai or UTC)
+    description_i18n:
+      zh: 容器时区（IANA 名称，如 Asia/Shanghai 或 UTC）
+    required: false
+
+  - id: ingest_mode
+    name: Weather Ingest Mode
+    name_i18n:
+      zh: 气象接入模式
+    type: select
+    default: openstream_mqtt
+    options:
+      - value: openstream_mqtt
+        label: SenseCAP Cloud OpenStream MQTT
+        label_i18n:
+          zh: SenseCAP 云端 OpenStream MQTT
+      - value: local_lorawan_mqtt
+        label: Local LoRaWAN Broker (ChirpStack / TTN MQTT)
+        label_i18n:
+          zh: 本地 LoRaWAN MQTT（ChirpStack / TTN）
+    description: Select how SenseCAP S2120 weather telemetry reaches the edge node.
+    description_i18n:
+      zh: 选择 SenseCAP S2120 微气象数据的接入方式。
+    required: true
+
+  - id: sensecap_device_eui
+    name: SenseCAP S2120 DevEUI
+    name_i18n:
+      zh: SenseCAP S2120 设备 EUI
+    type: text
+    default: ""
+    description: 16-hex DevEUI of your SenseCAP S2120 weather sensor (optional for demo backtest).
+    description_i18n:
+      zh: SenseCAP S2120 气象传感器的 16 位十六进制 DevEUI（演示回测模式可留空）。
+    required: false
+
+  - id: sensecap_mqtt_host
+    name: MQTT Broker Host
+    name_i18n:
+      zh: MQTT 服务器地址
+    type: text
+    default: openstream.api.sensecap.seeed.cc
+    description: OpenStream MQTT host or local ChirpStack/TTN broker IP.
+    description_i18n:
+      zh: OpenStream MQTT 域名或本地 ChirpStack/TTN Broker IP 地址。
+    required: false
+
+  - id: sensecap_org_id
+    name: SenseCAP Organization ID
+    name_i18n:
+      zh: SenseCAP 组织 ID
+    type: text
+    default: ""
+    description: Required only when using SenseCAP Cloud OpenStream MQTT.
+    description_i18n:
+      zh: 仅在使用 SenseCAP 云端 OpenStream MQTT 时填写。
+    required: false
+
+  - id: sensecap_api_key
+    name: SenseCAP OpenStream API Key
+    name_i18n:
+      zh: SenseCAP OpenStream API Key
+    type: password
+    default: ""
+    description: OpenStream MQTT access key (leave blank for local LoRaWAN MQTT).
+    description_i18n:
+      zh: OpenStream MQTT 访问密钥（走本地 LoRaWAN MQTT 时留空）。
+    required: false
+
+  - id: node_lat
+    name: Site Latitude
+    name_i18n:
+      zh: 站点纬度
+    type: text
+    default: "22.5431"
+    description: Site latitude in decimal degrees for Open-Meteo NWP forecast retrieval.
+    description_i18n:
+      zh: 站点纬度（十进制度），用于拉取 Open-Meteo 未来 24-48 小时气象预报。
+    required: false
+
+  - id: node_lon
+    name: Site Longitude
+    name_i18n:
+      zh: 站点经度
+    type: text
+    default: "114.0579"
+    description: Site longitude in decimal degrees for Open-Meteo NWP forecast retrieval.
+    description_i18n:
+      zh: 站点经度（十进制度），用于拉取 Open-Meteo 未来 24-48 小时气象预报。
+    required: false
+
+  - id: control_mode
+    name: Control Mode
+    name_i18n:
+      zh: 控制模式
+    type: select
+    default: observe
+    options:
+      - value: observe
+        label: Observe-First (Read-Only Advisory)
+        label_i18n:
+          zh: 观察模式（仅输出预测与调度建议，不写入逆变器）
+      - value: auto
+        label: Auto (Inverter Write When enable_write=true)
+        label_i18n:
+          zh: 自动模式（需同时开启 enable_write 且配置安全边界后写入逆变器）
+    description: Keep observe until forecast curves and battery/tariff limits in config/battery.yaml and config/tariff.yaml are verified.
+    description_i18n:
+      zh: 建议先保持 observe 观察至少一个完整日周期，核对 config/battery.yaml 与 config/tariff.yaml 限值后再切换。
+    required: true
+
+  - id: enable_write
+    name: Enable Inverter Write
+    name_i18n:
+      zh: 允许写入逆变器
+    type: select
+    default: "false"
+    options:
+      - value: "false"
+        label: Disabled (Fail-Closed)
+        label_i18n:
+          zh: 关闭（默认安全拦截）
+      - value: "true"
+        label: Enabled (Requires control_mode=auto and actuator config)
+        label_i18n:
+          zh: 开启（需配合 control_mode=auto 与有效执行器配置）
+    description: Must remain false until battery.yaml actuator driver, power limits, and readback tolerance are verified on site.
+    description_i18n:
+      zh: 在现场核验 battery.yaml 逆变器驱动、功率限幅与读回容差前请保持 false。
+    required: true
+
+pre_checks:
+  - type: docker_version
+    min_version: "20.0"
+    description: Check Docker version
+  - type: port_available
+    ports:
+      - 8290
+    description: Check if port 8290 is available
+  - type: disk_space
+    min_gb: 1
+    description: Check available disk space
+
+post_deployment:
+  open_browser: true
+  url: "http://localhost:8290"
+
+remote_overrides:
+  remote_path: /home/{{username}}/edge_energy_dispatch
+  detection:
+    method: network_scan
+    manual_entry: true
+    requirements:
+      - docker_installed
+      - docker_running
+  pre_checks:
+    - type: disk_space
+      min_gb: 1
+      description: At least 1GB for edge energy dispatch Docker image
+  post_deployment:
+    open_browser: true
+    url: "http://{{host}}:8290"

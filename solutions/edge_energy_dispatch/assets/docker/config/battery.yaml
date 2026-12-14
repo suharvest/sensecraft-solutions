@@ -1,0 +1,37 @@
+# Battery physical parameters and fail-closed inverter actuator configuration
+battery:
+  capacity_kwh: 6.4
+  max_charge_kw: 5.0
+  max_discharge_kw: 5.0
+  soc_min: 0.10
+  soc_max: 0.90
+  soc_init: 0.50
+  charge_eff: 0.95
+  discharge_eff: 0.95
+  cycle_degradation_cost_per_kwh: 0.02
+
+# Safety & control mode (Observe-First by default; auto requires enable_write: true)
+control:
+  control_mode: observe
+  enable_write: false
+  readback_tolerance_kw: 0.05
+  clamp_out_of_range: false
+
+# Optional inverter actuator driver: none | modbus | home_assistant
+actuator:
+  driver: none
+  modbus:
+    host: 127.0.0.1
+    port: 502
+    unit_id: 1
+    setpoint_register: 40001
+    readback_register: 40001
+    scale_factor: 100.0
+    signed: true
+    timeout_s: 2.0
+  home_assistant:
+    transport: rest
+    base_url: http://127.0.0.1:8123
+    token: ""
+    entity_id: number.inverter_power_setpoint_kw
+    timeout_s: 5.0

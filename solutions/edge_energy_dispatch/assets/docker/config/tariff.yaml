@@ -1,0 +1,15 @@
+# Time-of-Use (TOU) electricity tariff configuration for edge_energy_dispatch
+export_price_ratio: 0.40
+demand_charge_per_kw: 0.0
+
+# 24-hour TOU schedule ($/kWh by hour of day 0..23)
+tou_schedule:
+  - hours: [0, 1, 2, 3, 4, 5, 6, 22, 23]
+    label: off_peak
+    price_per_kwh: 0.14
+  - hours: [7, 8, 9, 10, 11, 12, 13, 14, 15, 20, 21]
+    label: mid_peak
+    price_per_kwh: 0.24
+  - hours: [16, 17, 18, 19]
+    label: on_peak
+    price_per_kwh: 0.45

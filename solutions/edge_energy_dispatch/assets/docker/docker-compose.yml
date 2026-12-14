@@ -1,0 +1,115 @@
+# Image tag policy: pinned to immutable semantic version v0.1.0 (never use :latest).
+# Solution: Edge Microgrid Load Forecasting & Battery Dispatch (edge_energy_dispatch)
+#
+# Services:
+#   volume-init     - Ensures ./data and ./log are owned by non-root UID/GID 10001:10001.
+#   planetai-energy - Main forecasting + 24h HiGHS MPC dispatch daemon & HTTP status server (:8290).
+#   planetai-node   - Optional SenseCAP S2120 LoRaWAN/OpenStream ingest adapter (profile: local-lora).
+
+services:
+  volume-init:
+    image: sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.1.0
+    user: "0:0"
+    network_mode: none
+    read_only: true
+    command:
+      - sh
+      - -c
+      - >-
+        if [ ! -f /var/lib/planetai/.volume-owner-v1 ] ||
+          [ "$(stat -c '%u:%g:%a' /var/lib/planetai)" != "10001:10001:700" ] ||
+          [ "$(stat -c '%u:%g:%a' /app/log)" != "10001:10001:750" ]; then
+          chown -R 10001:10001 /var/lib/planetai /app/log &&
+          chmod 0700 /var/lib/planetai &&
+          chmod 0750 /app/log &&
+          touch /var/lib/planetai/.volume-owner-v1 &&
+          chown 10001:10001 /var/lib/planetai/.volume-owner-v1;
+        fi
+    volumes:
+      - ./data:/var/lib/planetai
+      - ./log:/app/log
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+
+  planetai-energy:
+    image: sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.1.0
+    container_name: edge_energy_dispatch
+    user: "10001:10001"
+    stop_grace_period: 30s
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    ports:
+      - "8290:8290"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - INGEST_MODE=${INGEST_MODE:-openstream_mqtt}
+      - SENSECAP_DEVICE_EUI=${SENSECAP_DEVICE_EUI:-}
+      - SENSECAP_MQTT_HOST=${SENSECAP_MQTT_HOST:-}
+      - SENSECAP_ORG_ID=${SENSECAP_ORG_ID:-}
+      - SENSECAP_API_KEY=${SENSECAP_API_KEY:-}
+      - NODE_LAT=${NODE_LAT:-22.5431}
+      - NODE_LON=${NODE_LON:-114.0579}
+      - CONTROL_MODE=${CONTROL_MODE:-observe}
+      - ENABLE_WRITE=${ENABLE_WRITE:-false}
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/var/lib/planetai
+      - ./log:/app/log
+    command:
+      - serve
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8290"
+      - --tariff-config
+      - /app/config/tariff.yaml
+      - --battery-config
+      - /app/config/battery.yaml
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8290/readyz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  planetai-node:
+    image: sensecraft-missionpack.seeed.cn/solution/edge_energy_dispatch:v0.1.0
+    container_name: edge_energy_dispatch_node
+    profiles:
+      - local-lora
+    user: "10001:10001"
+    depends_on:
+      volume-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - INGEST_MODE=${INGEST_MODE:-local_lorawan_mqtt}
+      - SENSECAP_DEVICE_EUI=${SENSECAP_DEVICE_EUI:-}
+      - SENSECAP_MQTT_HOST=${SENSECAP_MQTT_HOST:-}
+      - SENSECAP_ORG_ID=${SENSECAP_ORG_ID:-}
+      - SENSECAP_API_KEY=${SENSECAP_API_KEY:-}
+      - NODE_LAT=${NODE_LAT:-22.5431}
+      - NODE_LON=${NODE_LON:-114.0579}
+    volumes:
+      - ./data:/var/lib/planetai
+      - ./log:/app/log
+    command: ["--help"]

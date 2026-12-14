@@ -1,0 +1,181 @@
+version: '1.0'
+id: edge_energy_dispatch
+name: Edge Microgrid Load Forecasting & Battery Dispatch
+name_i18n:
+  zh: 边缘微网负荷预测与储能调度
+
+intro:
+  summary: >-
+    Forecast site load from local microclimate telemetry and meter history, then optimize
+    24-hour battery charge and discharge against Time-of-Use (TOU) tariffs in Observe-First
+    mode with optional fail-closed inverter control.
+  summary_i18n:
+    zh: >-
+      结合本地微气象遥测与历史用电数据预测负荷，按峰谷分时电价自动优化 24 小时储能充放电计划；
+      默认以先观察模式输出调度建议，支持在核验安全边界后开启可选的逆变器闭环写入。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+
+  cover_image: gallery/architecture.svg
+  gallery:
+    - type: image
+      src: gallery/architecture.svg
+      caption: >-
+        End-to-end architecture — SenseCAP S2120 weather telemetry and Open-Meteo NWP feed
+        quantile load forecasting and 24-hour rolling LP battery dispatch on the edge host,
+        serving a read-only status console on port 8290 with optional fail-closed inverter writes.
+      caption_i18n:
+        zh: >-
+          端到端架构——SenseCAP S2120 本地微气象与 Open-Meteo 天气预报输入边缘节点，完成分位数
+          负荷预测与 24 小时滚动储能调度求解，通过 8290 端口提供只读状态页，并支持可选的闭环写入。
+
+  category: home_building_automation
+  solution_type: solution
+
+  input_requirements:
+    - type: lorawan
+      description: >-
+        A SenseCAP S2120 8-in-1 LoRaWAN Weather Sensor connected via SenseCAP Cloud OpenStream
+        MQTT or a local ChirpStack / The Things Network MQTT broker (with SenseCAP M2 or
+        reComputer R12 gateway).
+      description_i18n:
+        zh: >-
+          一台 SenseCAP S2120 八合一气象传感器，经 SenseCAP 云端 OpenStream MQTT 或本地
+          ChirpStack / TTN MQTT（配合 SenseCAP M2 或 reComputer R12 网关）接入。
+    - type: mqtt
+      description: >-
+        MQTT broker access (SenseCAP OpenStream or local Mosquitto / ChirpStack) for weather
+        telemetry and optional local meter ingestion.
+      description_i18n:
+        zh: >-
+          MQTT 消息代理接入（SenseCAP OpenStream 或本地 Mosquitto / ChirpStack），用于气象遥测
+          与可选的本地电表数据接入。
+    - type: modbus_tcp
+      description: >-
+        Optional Modbus TCP (or Home Assistant REST) inverter/PCS endpoint for reading real-time
+        SoC and executing fail-closed power setpoint writes when Auto mode is explicitly enabled.
+      description_i18n:
+        zh: >-
+          可选：Modbus TCP（或 Home Assistant REST）逆变器/储能变流器接口，用于在显式开启
+          自动模式后读取实时 SoC 并执行带限幅校验的充放电功率下发。
+
+  output_interfaces:
+    - type: http
+      description: Read-only HTTP status console on port 8290 showing Observe/Auto mode, 24h P10/P50/P90 load forecast, planned battery schedule, and cycle latency.
+      description_i18n:
+        zh: 只读 HTTP 状态页（8290 端口），展示观察/自动模式、24 小时 P10/P50/P90 负荷预测、充放电计划与求解耗时。
+      port: 8290
+      endpoint: /
+    - type: http
+      description: Readiness probe endpoint for Docker healthcheck and deployment verification.
+      description_i18n:
+        zh: 就绪探针接口（8290 端口），用于 Docker 健康检查与部署验收。
+      port: 8290
+      endpoint: /readyz
+    - type: http
+      description: JSON runtime metrics endpoint exposing last cycle latency, SoC, recommended power, and write/readback counters.
+      description_i18n:
+        zh: JSON 运行指标接口（8290 端口），输出最近周期耗时、当前 SoC、推荐功率与写入/读回计数。
+      port: 8290
+      endpoint: /metrics
+
+  tags:
+    - energy
+    - microgrid
+    - battery-dispatch
+    - load-forecasting
+    - mpc
+    - tou-tariff
+    - lorawan
+    - sensecap
+    - s2120
+    - modbus
+    - home-assistant
+    - recomputer
+
+  device_catalog:
+    recomputer_rk3576:
+      description: Primary edge host for quantile load forecasting, 24h LP MPC dispatch, and HTTP status service
+      description_i18n:
+        zh: 主推边缘主机，运行分位数负荷预测、24 小时滚动调度求解与 HTTP 状态服务
+    recomputer_r11:
+      description: Industrial DIN-rail edge host with dual RS-485 ports for direct serial meter and inverter integration
+      description_i18n:
+        zh: 工业导轨边缘主机，板载双路 RS-485 接口，适合直连串口电表与逆变器
+    recomputer_r12:
+      description: All-in-one LoRaWAN gateway and edge host with built-in concentrator, ChirpStack LNS, and RS-485
+      description_i18n:
+        zh: LoRaWAN 集中器一体机，内置网络服务器与 RS-485，适合完全离线微网现场
+    sensecap_s2120_weather:
+      description: 8-in-1 LoRaWAN weather sensor for local microclimate bias calibration of NWP forecasts
+      description_i18n:
+        zh: 八合一 LoRaWAN 气象传感器，用于对数值天气预报进行本地微气象偏差校准
+    sensecap_m2_gateway:
+      description: Multi-platform LoRaWAN indoor gateway for connecting S2120 via SenseCAP Cloud or local ChirpStack
+      description_i18n:
+        zh: 多平台 LoRaWAN 室内网关，用于将 S2120 接入 SenseCAP 云端或本地 ChirpStack
+
+  stats:
+    deployed_count: 0
+    likes_count: 0
+    difficulty: intermediate
+    estimated_time: 45min
+
+  presets:
+    - id: default
+      name: Standard Deployment (Observe-First)
+      name_i18n:
+        zh: 标准部署（先观察模式）
+      description: Deploys load forecasting and 24-hour battery MPC dispatch in Observe-First mode on reComputer RK3576 Series (or R1100 / R12 Series) with SenseCAP S2120 weather telemetry.
+      description_i18n:
+        zh: 在 reComputer RK3576 系列（或 R1100 / R12 系列）上以先观察模式部署负荷预测与 24 小时储能调度服务，接入 SenseCAP S2120 气象数据。
+      device_groups:
+        - id: edge_device
+          name: Edge Compute Host
+          name_i18n:
+            zh: 边缘计算主机
+          type: single
+          required: false
+          description: Edge host running the forecasting and MPC dispatch container
+          description_i18n:
+            zh: 运行负荷预测与储能调度容器的边缘主机
+          options:
+            - device_ref: recomputer_rk3576
+            - device_ref: recomputer_r11
+            - device_ref: recomputer_r12
+          default: recomputer_rk3576
+        - id: weather_sensor
+          name: Local Weather Sensor
+          name_i18n:
+            zh: 本地微气象传感器
+          type: single
+          required: false
+          description: SenseCAP S2120 8-in-1 LoRaWAN Weather Sensor
+          description_i18n:
+            zh: SenseCAP S2120 八合一 LoRaWAN 气象传感器
+          options:
+            - device_ref: sensecap_s2120_weather
+          default: sensecap_s2120_weather
+        - id: lorawan_gateway
+          name: LoRaWAN Gateway (Optional)
+          name_i18n:
+            zh: LoRaWAN 网关（按需选配）
+          type: single
+          required: false
+          description: Needed when not using reComputer R12 integrated concentrator
+          description_i18n:
+            zh: 未使用集成网关主机时选配，用于接收 S2120 气象数据
+          options:
+            - device_ref: sensecap_m2_gateway
+          default: sensecap_m2_gateway
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md
+  post_deployment:
+    autostart:
+      enabled: true
+      mode: fullscreen
+      url: http://localhost:8290
