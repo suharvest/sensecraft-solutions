@@ -59,7 +59,7 @@ Measured with identical `v0.1.0` code (`Building_15`, `artifacts/global_lgbm.pkl
 | **Ethernet-Only Alternative** | `reComputer RK3576 Series` | ARM64 Linux host (4 GB / 8 GB+ RAM) for all-Ethernet Modbus TCP / Home Assistant sites (or pair with an external Modbus RTU-to-TCP gateway). |
 | **Industrial Compact Alternative** | `reComputer R1100 Series` | Compact industrial DIN-rail host with dual GbE and dual RS-485 (usable with a host Modbus RTU-to-TCP gateway). |
 | **Local LoRaWAN All-in-One** | `reComputer R12 Series` | Edge host with integrated LoRaWAN concentrator, local ChirpStack LNS capability, and RS-485 (usable with a host Modbus RTU-to-TCP gateway) for LAN-contained deployments. |
-| **Weather Sensor (Required)** | `SenseCAP S2120` | 8-in-1 LoRaWAN weather sensor; select the frequency plan matching your region at purchase. |
+| **Weather Sensor (Required for Live Calibration; Optional for Offline Baseline)** | `SenseCAP S2120` | 8-in-1 LoRaWAN weather sensor required for live on-site microclimate calibration (offline baseline/evaluation can run without the sensor); select the frequency plan matching your region at purchase. |
 | **LoRaWAN Gateway (Optional)** | `SenseCAP M2` | Multi-platform LoRaWAN indoor gateway; needed when using an edge host without an integrated LoRaWAN concentrator. |
 | **Site Meter / Inverter** | Third-party Modbus TCP (or RTU via TCP gateway) / Home Assistant inverter | Site-supplied; verify register map, scaling, and endianness in `battery.yaml` before enabling writes. |
 

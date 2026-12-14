@@ -44,7 +44,7 @@ Deploy on the local Docker host running SenseCraft Solution for evaluation or wh
 
 | Symptom | Fix |
 |---|---|
-| Port `8290` already in use | Prefer freeing port `8290` on the host. If you remap the host port in `docker-compose.yml` (e.g., `8291:8290`), also update `devices/deploy.yaml` (`pre_checks.ports`, `services[].port`, `post_deployment.url`) and use the new port for `/readyz`, `/metrics`, and the status UI (keep container-internal port `8290` unchanged). |
+| Port `8290` already in use | Prefer freeing port `8290` on the host. If you remap the host port in `assets/docker/docker-compose.yml` (e.g., `8291:8290`), synchronously update `solution.yaml` (`output_interfaces[].port`, `post_deployment.url`) and `devices/deploy.yaml` (`pre_checks.ports`, `services[].port`, `post_deployment.url`, `remote_overrides.post_deployment.url`), then use the new port for `/readyz`, `/metrics`, and the status UI (keep container-internal port `8290` unchanged). |
 | Container fails `/readyz` check | Run `docker logs edge_energy_dispatch` to inspect config YAML syntax or file permissions on `./data` and `./log`. |
 | `PermissionError` on `/var/lib/planetai` | Verify `volume-init` completed successfully (`docker ps -a`) and owns `./data` and `./log` as `10001:10001`. |
 
@@ -55,7 +55,7 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
 ### Wiring
 
 1. Connect the edge host's Ethernet port to the site LAN and note its IP address and SSH credentials.
-2. Connect the edge host to the site LAN. Note that `docker-compose.yml` does not pass through `/dev/tty*` serial devices—the container communicates over **Modbus TCP** (connect any RS-485 meters/inverters via a host or LAN **Modbus RTU-to-TCP gateway**) or Home Assistant API. For `reComputer Industrial RK3576` Series, connect a 9–36V DC power supply to the 2-pin terminal block.
+2. Connect the edge host to the site LAN. Note that `docker-compose.yml` does not pass through `/dev/tty*` serial devices—the container communicates over **Modbus TCP** (connect any RS-485 meters/inverters via a host or LAN **Modbus RTU-to-TCP gateway**) or Home Assistant API. For `reComputer Industrial RK3576` Series (9–36V DC via the 2-pin terminal block) and `reComputer R1100` Series, prepare and connect an appropriate site DC power supply.
 3. Confirm firewall rules allow inbound TCP `8290` from your commissioning workstation if you want to view the status UI remotely.
 
 ### Troubleshooting
@@ -75,7 +75,7 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
    curl -fsS http://<host>:8290/readyz
    curl -fsS http://<host>:8290/metrics
    ```
-   Confirm `control_mode` is `"observe"`, `enable_write` is `false`, `write_successes` is `0`, and `last_cycle_status` is `"ok"`.
+   Confirm `control_mode` is `"observe"`, `enable_write` is `false`, `write_attempts` is `0`, `write_successes` is `0`, `write_failures` is `0`, and `last_cycle_status` is `"ok"`.
 2. Open `http://<host>:8290/` in your browser to inspect the mode badge (`OBSERVE (Read-Only Advisory)`), `Last cycle` timestamp and `last_cycle_status`, `Recommended Power`, `Current SoC`, `Inference + MPC`, `Writes / Failures`, and the `24h Forecast & Dispatch Plan` table (`Horizon`, `P10 (kWh)`, `P50 (kWh)`, `P90 (kWh)`, `Battery (kW)`).
 3. Let the service run in **Observe** mode and compare the recommended dispatch schedule against your TOU tariff periods and site meter readings. (Note: `v0.1.0` runs on built-in baseline/CSV/config inputs; offline/batch local Ridge residual calibration on historical meter CSVs is available via the `planetai-energy` CLI.)
 
@@ -83,13 +83,14 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
 
 Only after validating Observe-mode schedules, integrating real-time site SoC telemetry, and confirming hardware BMS/inverter interlocks:
 
-1. Edit `assets/docker/config/battery.yaml` (single source of truth; no `.env` control flags are used):
+1. On the target edge host, enter the deployment directory (for remote deployments, `devices/deploy.yaml` sets `remote_path: /home/<username>/edge_energy_dispatch`). First run `docker compose -p edge_energy_dispatch ps` (or `docker ps`) to confirm the running `edge_energy_dispatch` instance and project name (`edge_energy_dispatch`, matching `devices/deploy.yaml` `project_name`).
+2. Edit `assets/docker/config/battery.yaml` (single source of truth for control mode; update `.env` only if changing host/MQTT environment variables):
    - Set `control.control_mode: auto` and `control.enable_write: true`.
    - Set `control.readback_tolerance_kw` (e.g., `0.05`) and keep `control.clamp_out_of_range: false` unless clamping is explicitly desired.
    - Set `actuator.driver` to `modbus` (fill `host`, `port`, `unit_id`, `setpoint_register`, `readback_register`, `scale_factor`, `signed` for Modbus TCP or RTU-to-TCP gateway) or `home_assistant` (fill `base_url`, `token`, `entity_id`).
-2. Recreate the container so the updated `battery.yaml` is loaded:
+3. Recreate the container using the same `-p edge_energy_dispatch` project name so the updated configuration is loaded:
    ```bash
-   docker compose up -d --force-recreate
+   docker compose -p edge_energy_dispatch -f assets/docker/docker-compose.yml up -d --force-recreate
    ```
-   Verify `http://<host>:8290/metrics` shows `control_mode: "auto"`, `enable_write: true`, and `write_failures: 0`. If a post-write readback mismatches beyond `readback_tolerance_kw`, the actuator fails closed and increments `write_failures`.
-3. **One-Step Rollback to Observe Mode**: Set `control.control_mode: observe` and `control.enable_write: false` in `assets/docker/config/battery.yaml`, run `docker compose up -d --force-recreate`, and confirm `/metrics` reports `control_mode: "observe"` and `enable_write: false`.
+   Verify `http://<host>:8290/metrics` on the same instance shows `control_mode: "auto"`, `enable_write: true`, `write_successes` incrementing within the same dispatch cycle, `write_failures: 0`, and that the inverter target/readback register value matches the dispatched power setpoint within `readback_tolerance_kw`. If a post-write readback mismatches beyond `readback_tolerance_kw`, the actuator fails closed and increments `write_failures`.
+4. **One-Step Rollback to Observe Mode**: Set `control.control_mode: observe` and `control.enable_write: false` in `assets/docker/config/battery.yaml` (and revert `.env` if modified), run `docker compose -p edge_energy_dispatch -f assets/docker/docker-compose.yml up -d --force-recreate` in the deployment directory, and confirm `GET http://<host>:8290/readyz` returns `control_mode: "observe"` (and `/metrics` confirms `control_mode: "observe"`, `enable_write: false`).

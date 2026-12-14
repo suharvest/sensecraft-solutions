@@ -145,7 +145,7 @@ user_inputs:
 
 pre_checks:
   - type: docker_version
-    min_version: "20.0"
+    min_version: "20.10"
     description: Check Docker version
   - type: port_available
     ports:

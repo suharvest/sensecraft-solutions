@@ -6,7 +6,7 @@
 
 ## 你能得到什么
 
-- **首日冷启动预测 + 离线/批量本地自适应**：内置全局分位数预测模型（LightGBM P10/P50/P90），采用无滞后项的特征设计，第 0 天零历史数据即可输出校准后的置信区间。在 CityLearn 2022 留出站点回测中，引入 24 小时本地用电数据后，贝叶斯尺度自适应与阻尼 Ridge 残差校准使 MAE 下降 **39.3%**（`0.8101 -> 0.4914 kWh`）。当前 `v0.1.0` 守护进程默认以内置基线/CSV/配置文件运行，离线/批量历史电表 CSV 本地残差校准可通过 `planetai-energy` CLI 执行（v0.1.0 尚未接入实时电表 MQTT 消费进程）。
+- **首日冷启动预测 + 离线/批量本地自适应**：内置全局分位数预测模型（LightGBM P10/P50/P90），采用无滞后项的特征设计，第 0 天零历史数据即可输出预测分位数（P10/P50/P90）。在 CityLearn 2022 留出站点回测中，引入 24 小时本地用电数据后，贝叶斯尺度自适应与阻尼 Ridge 残差校准使 MAE 下降 **39.3%**（`0.8101 -> 0.4914 kWh`）。当前 `v0.1.0` 守护进程默认以内置基线/CSV/配置文件运行，离线/批量历史电表 CSV 本地残差校准可通过 `planetai-energy` CLI 执行（v0.1.0 尚未接入实时电表 MQTT 消费进程）。
 - **24 小时滚动时域 MPC 调度**：每个调度周期调用 HiGHS 线性规划求解器，在 24 小时预测窗口内协同优化峰谷电价套利、可选需量电费（`demand_charge_per_kw`）、上网电价比例（`export_price_ratio`）、充放电效率与电池循环老化成本（`$/kWh`）。
 - **双路径气象接入与断网降级**：支持通过 **SenseCAP 云端 OpenStream MQTT** 或 **本地 LoRaWAN MQTT**（ChirpStack / TTN）接入 SenseCAP S2120 八合一气象站，并拉取 Open-Meteo 24–48 小时 NWP 天气预报（需出站 HTTPS 访问 `api.open-meteo.com`）；断网或内网隔离时自动回退至本地传感器/历史基线特征，不阻塞调度求解。
 - **先观察与闭环安全拦截**：默认不触发逆变器写入。`assets/docker/config/battery.yaml` 为唯一控制开关权威来源，开启自动控制须同时配置 `control.control_mode: auto`、`control.enable_write: true` 以及有效的 `modbus`（Modbus TCP，或经 RTU-to-TCP 网关接入）或 `home_assistant` 执行器；超限功率、越界 SoC 或写后读回不一致时立即拦截报错。
@@ -59,7 +59,7 @@
 | **纯以太网备选主机** | `reComputer RK3576 系列` | ARM64 Linux 主机（4 GB / 8 GB+ 内存），适合全以太网 Modbus TCP / Home Assistant 现场（或外接 Modbus RTU-to-TCP 网关）。 |
 | **工业紧凑备选主机** | `reComputer R1100 系列` | 紧凑型导轨工业主机，双千兆网口与双路 RS-485（可配合宿主机 Modbus RTU-to-TCP 网关接入）。 |
 | **本地 LoRaWAN 一体机** | `reComputer R12 系列` | 集成 LoRaWAN 集中器、本地 ChirpStack 网络服务器能力与 RS-485（可配合宿主机 Modbus RTU-to-TCP 网关），适合局域网微网现场。 |
-| **微气象传感器（必选）** | `SenseCAP S2120` | 八合一 LoRaWAN 气象传感器；采购时按所在地区选择对应 LoRaWAN 频段。 |
+| **微气象传感器（现场实时校准必选 / 离线基线评估可选）** | `SenseCAP S2120` | 八合一 LoRaWAN 气象传感器：现场实时微气候校准需接入 S2120，离线基线或评估模式可不接设备运行；采购时按所在地区选择对应 LoRaWAN 频段。 |
 | **LoRaWAN 网关（按需选配）** | `SenseCAP M2` | 多平台 LoRaWAN 室内网关；当所选边缘主机未内置 LoRaWAN 集中器时选配。 |
 | **现场电表 / 逆变器** | 第三方 Modbus TCP（或经 TCP 网关接入的 RTU）/ Home Assistant 逆变器 | 现场自备；开启写入前须在 `battery.yaml` 中核对寄存器地址、比例系数与字节序。 |
 
