@@ -15,7 +15,7 @@ Start the robot arm console container on your target Linux host, serving the web
 ### Prerequisites
 
 - Docker installed on the target Linux host with at least 2 GB of free disk space.
-- Internet access on first deployment to pull base layers and build the service.
+- Internet access on first deployment to pull the prebuilt container image.
 
 ### Wiring
 

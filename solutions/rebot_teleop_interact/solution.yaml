@@ -185,7 +185,7 @@ intro:
 
   stats:
     difficulty: beginner
-    estimated_time: 10min
+    estimated_time: 5min
 
   links:
     github: https://github.com/Love4yzp/rebot-teleop-interact
