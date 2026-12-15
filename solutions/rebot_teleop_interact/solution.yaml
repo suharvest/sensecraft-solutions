@@ -1,13 +1,13 @@
 version: "1.0"
 id: rebot_teleop_interact
-name: "reBot B601-DM Physical Teleop & Motion Workbench"
+name: "reBot B601-DM Physical Teleop & Motion Demo"
 name_i18n:
-  zh: "reBot B601-DM 物理主从遥操与动作工作台"
+  zh: "reBot B601-DM 机械臂遥操与动作演示"
 
 intro:
-  summary: Standby-first joint-space teleoperation, motion recording, looped queue playback, and safe external-mode serial handoff for a reBot B601-DM 7-axis robotic arm — zero camera or calibration required, with a browser console plus REST and WebSocket control interfaces.
+  summary: Guide a reBot B601-DM robotic arm by hand to record motions, then replay single actions, chained playlists, or boot-up exhibition loops from any browser on a Linux host.
   summary_i18n:
-    zh: 面向 reBot B601-DM 七轴机械臂的待机优先纯关节空间遥操、动作录放、展台循环串联与外挂模式串口交接工作台——无需摄像头与标定，插上 USB 即可在浏览器控制，并提供 REST 与 WebSocket 接口供外部系统集成。
+    zh: 用手带着主臂示范并录制动作，在手机或电脑浏览器里一键回放、串联循环或开机自动巡展，让 reBot B601-DM 机械臂插电接 USB 就能跑起来。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -133,12 +133,12 @@ intro:
 
   presets:
     - id: default
-      name: "Physical Teleop & Motion Workbench"
+      name: "Physical Teleop & Motion Demo"
       name_i18n:
-        zh: "物理主从遥操与动作工作台"
-      description: Deploy the standby-first teleop, recording, looped playlist playback, and external-mode handoff service on a Linux host connected to a reBot Arm B601 (Damiao actuator).
+        zh: "机械臂遥操与动作演示"
+      description: Deploy the browser teleop, motion recording, and looped playback workbench on a Linux host for reBot Arm B601.
       description_i18n:
-        zh: 在连接 reBot Arm B601（达妙电机版）的 Linux 主机上部署待机优先遥操、动作录放、循环串联与外挂模式交接服务。
+        zh: 在 Linux 主机上部署机械臂遥操、动作录制与展台循环回放工具，适配 reBot Arm B601。
       device_groups:
         - id: arm
           name: Follower Robotic Arm
