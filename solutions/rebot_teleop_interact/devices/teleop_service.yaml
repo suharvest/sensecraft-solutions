@@ -1,0 +1,159 @@
+version: "1.0"
+id: teleop_service
+name: Teleop Workbench Service
+name_i18n:
+  zh: 遥操工作台服务
+type: docker_deploy
+
+detection:
+  method: local
+  requirements:
+    - docker_installed
+    - docker_running
+    - docker_compose_installed
+
+docker:
+  compose_file: assets/docker/docker-compose.yml
+  remote_path: /home/{{username}}/rebot-teleop-interact
+  environment:
+    REBOT_PORT: "{{rebot_port}}"
+    SLAVE_PORT: "{{slave_port}}"
+    MASTER_PORT: "{{master_port}}"
+    REBOT_GRIPPER_FORCE: "{{gripper_force}}"
+    REBOT_AUTO_PLAY_DELAY: "{{auto_play_delay}}"
+    REBOT_MOCK: "{{mock_mode}}"
+  options:
+    project_name: rebot-teleop-interact
+    remove_orphans: true
+  services:
+    - name: rebot-teleop-interact
+      port: 5000
+      health_check_endpoint: "/api/health"
+      required: true
+
+ssh:
+  port: 22
+  default_user: seeed
+  auth_methods:
+    - password
+
+user_inputs:
+  - id: rebot_port
+    name: Web Console Port
+    name_i18n:
+      zh: Web 控制台端口
+    type: text
+    required: false
+    reconfigurable: true
+    default: "5000"
+    description: Host TCP port serving the web workbench, REST API, and WebSocket stream (default 5000).
+    description_i18n:
+      zh: 宿主机对外开放的 TCP 端口，用于访问网页控制台、REST API 与 WebSocket 流（默认 5000）。
+  - id: slave_port
+    name: Follower Arm Serial Port (Optional)
+    name_i18n:
+      zh: 从臂串口路径（可选）
+    type: text
+    required: false
+    reconfigurable: true
+    default: ""
+    placeholder: "/dev/ttyACM0"
+    description: Leave blank to auto-detect the HDSC CDC / CH343 USB-CAN adapter. Set an explicit path (such as /dev/rebot-slave) to pin a specific USB port.
+    description_i18n:
+      zh: 留空自动扫描 HDSC CDC / CH343 USB-CAN 串口；如需固定物理口可填具体路径（如 /dev/rebot-slave）。
+  - id: master_port
+    name: Leader Arm Serial Port (Optional)
+    name_i18n:
+      zh: 主臂串口路径（可选）
+    type: text
+    required: false
+    reconfigurable: true
+    default: ""
+    placeholder: "/dev/ttyUSB0"
+    description: Leave blank to auto-probe CH340 ports safely (read-only handshake at 1 Mbps / 115200 bps). Only needed when attaching a physical leader arm.
+    description_i18n:
+      zh: 留空则对 CH340 端口执行只读握手自动识别（依次探测 1 Mbps / 115200 bps）；仅在接物理主臂时需要。
+  - id: gripper_force
+    name: Gripper Force Limit
+    name_i18n:
+      zh: 夹爪力控上限
+    type: text
+    required: false
+    reconfigurable: true
+    default: "350"
+    description: Torque-position current cap for the 7th-axis parallel gripper (range 50–5000, default 350).
+    description_i18n:
+      zh: 第七轴平行夹爪的力位控制电流上限（范围 50–5000，默认 350）。
+  - id: auto_play_delay
+    name: Boot Auto-Play Countdown (s)
+    name_i18n:
+      zh: 开机自播倒计时（秒）
+    type: text
+    required: false
+    reconfigurable: true
+    default: "3.0"
+    description: Countdown seconds before starting configured boot auto-play loop on first cold boot online.
+    description_i18n:
+      zh: 启用开机自动巡展时，冷启动首次从臂上线后开始循环前的倒计时秒数。
+  - id: mock_mode
+    name: Hardware Mode
+    name_i18n:
+      zh: 硬件运行模式
+    type: select
+    required: false
+    reconfigurable: true
+    default: "0"
+    options:
+      - value: "0"
+        label: Real Hardware (USB-CAN / Serial)
+        label_i18n:
+          zh: 真机模式（USB-CAN / 串口）
+      - value: "1"
+        label: Software Mock (No Physical Arm)
+        label_i18n:
+          zh: 纯软件模拟（无实体机械臂联调）
+    description: Keep Real Hardware for normal deployment; switch to Software Mock to preview the workbench without plugging in a physical arm.
+    description_i18n:
+      zh: 正常使用保持真机模式；无实体机械臂时可切到纯软件模拟体验完整界面与接口。
+
+pre_checks:
+  - type: docker_version
+    min_version: "20.0"
+    description: Check Docker version
+  - type: docker_compose_version
+    min_version: "2.0"
+    description: Check Docker Compose version
+  - type: disk_space
+    min_gb: 2
+    description: Space required to build and run the Node + Python container image
+
+deploy_timeout: 900
+
+post_deployment:
+  message: "rebot-teleop-interact is running on port {{rebot_port}}. Open the workbench in Step 2."
+  message_i18n:
+    zh: "rebot-teleop-interact 已在端口 {{rebot_port}} 启动，请在步骤 2 打开网页控制台。"
+
+remote_overrides:
+  remote_path: /home/{{username}}/rebot-teleop-interact
+  compose_dir: ""
+  detection:
+    method: network_scan
+    manual_entry: true
+    requirements:
+      - docker_installed
+      - docker_running
+  pre_checks:
+    - type: docker_version
+      min_version: "20.0"
+      description: Check Docker version
+    - type: docker_compose_version
+      min_version: "2.0"
+      description: Check Docker Compose version
+    - type: disk_space
+      min_gb: 2
+      description: Space required to build and run the Node + Python container image
+  post_deployment:
+    message: "rebot-teleop-interact is running on {{host}}:{{rebot_port}}. Open the workbench in Step 2."
+    message_i18n:
+      zh: "rebot-teleop-interact 已在 {{host}}:{{rebot_port}} 启动，请在步骤 2 打开网页控制台。"

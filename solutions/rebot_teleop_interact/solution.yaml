@@ -1,0 +1,187 @@
+version: "1.0"
+id: rebot_teleop_interact
+name: "reBot B601-DM Physical Teleop & Motion Workbench"
+name_i18n:
+  zh: "reBot B601-DM 物理主从遥操与动作工作台"
+
+intro:
+  summary: Standby-first joint-space teleoperation, motion recording, looped queue playback, and safe external-mode serial handoff for a reBot B601-DM 7-axis robotic arm — zero camera or calibration required, with a browser console plus REST and WebSocket control interfaces.
+  summary_i18n:
+    zh: 面向 reBot B601-DM 七轴机械臂的待机优先纯关节空间遥操、动作录放、展台循环串联与外挂模式串口交接工作台——无需摄像头与标定，插上 USB 即可在浏览器控制，并提供 REST 与 WebSocket 接口供外部系统集成。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+  cover_image: gallery/cover.png
+  repo_url: https://github.com/Love4yzp/rebot-teleop-interact
+  category: industrial_control_automation
+  solution_type: technical
+  tags:
+    - rebot
+    - robot-arm
+    - teleoperation
+    - motion-playback
+    - lerobot
+    - usb-can
+    - docker
+    - exhibition
+
+  gallery:
+    - type: image
+      src: gallery/cover.png
+      caption: Standby workbench with 7-axis degree/radian telemetry, leader-follower delta preview, visual queue chips, and solid E-Stop control
+      caption_i18n:
+        zh: 待机工作台：7 轴角度/弧度遥测、主从偏差预览、可视化串联队列芯片与醒目急停控制
+    - type: image
+      src: gallery/playback.png
+      caption: Looped sequence playback stage with live queue stepper, server-backed loop counter, and one-click exhibition action switching
+      caption_i18n:
+        zh: 循环串联播放态：实时队列步骤条、服务端真实圈数进度与展台一键切换动作
+    - type: image
+      src: gallery/device-drawer.png
+      caption: Slide-over device maintenance and settings drawer consolidating home-disable, motor recovery, serial release, boot auto-play ordering, and guarded safety controls
+      caption_i18n:
+        zh: 设备控制与设置抽屉：集中管理回零卸力、电机复位、串口让权、开机自播排序倒计时与安全保护策略
+
+  output_interfaces:
+    - type: http
+      port: 5000
+      endpoint: /
+      method: GET
+      description: Responsive web workbench for 7-axis teleop, recording, looped playlist playback, E-Stop recovery, and external-mode switching
+      schema_type: html
+      description_i18n:
+        zh: 响应式网页控制台，提供七轴遥操、动作录制、循环队列播放、急停复位与外挂模式切换
+    - type: http
+      port: 5000
+      endpoint: /api/state
+      method: GET
+      description: Real-time controller state snapshot (mode, slave/master connection, torque, safety gate, playback progress and loop count, 7-axis joint angles)
+      schema_type: json
+      payload_example: '{"mode":"standby","slave_connected":true,"master_connected":true,"slave_torque_enabled":true,"safety_enabled":true,"joint_states":{"joint1":0.0,"joint2":-0.6,"joint3":-1.2,"joint4":0.3,"joint5":0.0,"joint6":0.0,"gripper":-0.5}}'
+      description_i18n:
+        zh: 控制器实时状态快照（当前模式、主从臂连接状态、力矩与安全门禁、回放进度与圈数、七轴关节角）
+    - type: websocket
+      port: 5000
+      endpoint: /ws
+      description: 10 Hz real-time JSON state stream for multi-browser synchronization, telemetry dashboards, and supervisor automation
+      schema_type: json
+      description_i18n:
+        zh: 10 Hz 实时状态 JSON 推送流，供多端浏览器同步、遥测看板或上层编排程序消费
+    - type: http
+      port: 5000
+      endpoint: /api/actions
+      method: GET
+      description: Recorded motion library metadata; supports triggering single/queued playback (/api/actions/{id}/play, /api/actions/play) and atomic hardware serial handoff (/api/hardware/release, /api/external-modes)
+      schema_type: json
+      description_i18n:
+        zh: 已录制动作库元数据接口，配套支持触发单动作/串联回放及原子级串口让权交接
+
+  input_requirements:
+    - type: usb
+      required: true
+      description: reBot B601-DM 7-axis follower arm powered by 24 V DC and connected via USB-CAN bridge (typically /dev/ttyACM0 or /dev/ttyCH343USB0)
+      description_i18n:
+        zh: reBot B601-DM 七轴从动机械臂（24 V 直流供电），通过 USB-CAN 适配器连接主机（通常为 /dev/ttyACM0 或 /dev/ttyCH343USB0）
+    - type: usb
+      required: false
+      description: Optional physical leader arm (reBot Arm 102 / PiPER Mate) connected via CH340 USB serial (/dev/ttyUSB*) to unlock live master-slave teleoperation and recording
+      description_i18n:
+        zh: 可选：物理主臂（reBot Arm 102 / PiPER Mate）通过 CH340 USB 串口（/dev/ttyUSB*）接入，热插拔解锁实时主从遥操与动作录制
+
+  device_catalog:
+    rebot_arm_b601:
+      description: 7-axis follower robotic arm (6 arm joints + parallel gripper, Damiao motors over USB-CAN)
+      description_i18n:
+        zh: 七轴从动机械臂（6 个臂关节 + 平行夹爪，达妙电机经 USB-CAN 通信）
+      purchase:
+        require:
+          actuator: [dm]
+    external_rebot_arm_102:
+      name: reBot Arm 102 / PiPER Mate Leader Arm (Optional)
+      name_i18n:
+        zh: reBot Arm 102 / PiPER Mate 物理主臂（可选）
+      description: Optional UART leader arm over CH340 USB serial for physical master-slave teleoperation and action recording; not required for standalone action playback
+      description_i18n:
+        zh: 可选的 CH340 UART 物理主臂，用于物理主从遥操与示教录制；仅播放已有动作时无需连接
+    recomputer_j40:
+      description: NVIDIA Jetson Orin NX edge host running the teleop workbench container
+      description_i18n:
+        zh: NVIDIA Jetson Orin NX 边缘主机，运行遥操工作台容器
+    recomputer_j30:
+      description: NVIDIA Jetson Orin Nano edge host running the teleop workbench container
+      description_i18n:
+        zh: NVIDIA Jetson Orin Nano 边缘主机，运行遥操工作台容器
+    recomputer_rk3588:
+      description: Rockchip RK3588 Linux edge host running the teleop workbench container
+      description_i18n:
+        zh: 瑞芯微 RK3588 边缘主机，运行遥操工作台容器
+    recomputer_rk3576:
+      description: Rockchip RK3576 Linux edge host running the teleop workbench container
+      description_i18n:
+        zh: 瑞芯微 RK3576 边缘主机，运行遥操工作台容器
+    recomputer_r11:
+      description: Compact ARM64 Linux edge gateway running the lightweight teleop container
+      description_i18n:
+        zh: 紧凑型 ARM64 Linux 边缘网关，可轻量运行遥操工作台容器
+    generic_linux_host:
+      name: Generic x86_64 / ARM64 Linux Host
+      name_i18n:
+        zh: 通用 x86_64 / ARM64 Linux 主机
+      description: Any x86_64 or ARM64 Linux machine with Docker and USB ports for the arm serial bridges
+      description_i18n:
+        zh: 任意安装 Docker 并带 USB 接口的 x86_64 或 ARM64 Linux 主机
+
+  presets:
+    - id: default
+      name: "Physical Teleop & Motion Workbench"
+      name_i18n:
+        zh: "物理主从遥操与动作工作台"
+      description: Deploy the standby-first teleop, recording, looped playlist playback, and external-mode handoff service on a Linux host connected to a reBot Arm B601 (Damiao actuator).
+      description_i18n:
+        zh: 在连接 reBot Arm B601（达妙电机版）的 Linux 主机上部署待机优先遥操、动作录放、循环串联与外挂模式交接服务。
+      device_groups:
+        - id: arm
+          name: Follower Robotic Arm
+          name_i18n:
+            zh: 从动机械臂
+          type: single
+          required: true
+          options:
+            - device_ref: rebot_arm_b601
+          default: rebot_arm_b601
+        - id: leader_arm
+          name: Leader Arm (Optional)
+          name_i18n:
+            zh: 物理主臂（可选）
+          type: single
+          required: false
+          options:
+            - device_ref: external_rebot_arm_102
+          default: external_rebot_arm_102
+        - id: compute
+          name: Linux Host
+          name_i18n:
+            zh: 控制主机
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+            - device_ref: recomputer_j30
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_rk3576
+            - device_ref: recomputer_r11
+            - device_ref: generic_linux_host
+          default: recomputer_j40
+
+  stats:
+    difficulty: beginner
+    estimated_time: 10min
+
+  links:
+    github: https://github.com/Love4yzp/rebot-teleop-interact
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md
+  selection_mode: sequential
