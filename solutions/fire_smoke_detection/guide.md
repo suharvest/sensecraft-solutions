@@ -45,6 +45,13 @@ Deploy over SSH to a remote edge host.
 
 Confirm live video detections and debounced alerts in the SenseCraft Web Monitor.
 
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| Web Monitor page does not open | Verify the container is running (`docker ps`) and port `8082` is allowed by the host firewall. |
+| No video detections displayed | Check container logs (`docker logs`) to confirm the RTSP stream and RKNN model initialized cleanly. |
+
 ---
 
 ## Preset: Rockchip RK3588 Edge Box {#rk3588_box}
@@ -92,6 +99,13 @@ Deploy over SSH to a remote edge host.
 
 Confirm live video detections and debounced alerts in the SenseCraft Web Monitor.
 
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| Web Monitor page does not open | Verify the container is running (`docker ps`) and port `8082` is allowed by the host firewall. |
+| No video detections displayed | Check container logs (`docker logs`) to confirm the RTSP stream and RKNN model initialized cleanly. |
+
 ---
 
 ## Preset: NVIDIA Jetson Orin NX {#jetson_box}
@@ -137,3 +151,10 @@ Deploy over SSH to a remote edge host.
 ## Step 2: Verify on SenseCraft Web Monitor {#verify_jetson type=web_dashboard config=devices/verify_web.yaml}
 
 Confirm live video detections and debounced alerts in the SenseCraft Web Monitor.
+
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| Web Monitor page does not open | Verify the container is running (`docker ps`) and port `8082` is allowed by the host firewall. |
+| No video detections displayed | Check container logs (`docker logs`) to confirm the RTSP stream and TensorRT engine initialized cleanly. |

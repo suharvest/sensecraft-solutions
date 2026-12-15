@@ -8,7 +8,9 @@
 
 ## 步骤 1: 配置气象接入、分时电价与电池参数 {#configure type=manual required=false}
 
-启动容器前，先准备气象接入凭据与场站配置文件：
+启动容器前，先选定气象接入模式（`baseline`、`openstream_mqtt` 或 `local_lorawan_mqtt`）、配置场站经纬度（`NODE_LAT` / `NODE_LON`），并按现场核对 `assets/docker/config/tariff.yaml` 与 `assets/docker/config/battery.yaml`（试运行阶段保持 `control_mode: observe`）。
+
+### 前置条件
 
 1. **选择气象接入模式**（`v0.2.0` 启动时按 `INGEST_MODE` 强校验必填凭据）：
    - **基线服务模式（`baseline`，默认）**：零凭据启动，无需 SenseCAP 凭据与 S2120 传感器；容器默认启动 `serve` 展示内置基线预测与只读状态页（离线 CSV 回测与本地残差校准需通过 `planetai-energy` 离线 CLI 单独执行）。
@@ -21,6 +23,13 @@
 4. **编辑 `assets/docker/config/battery.yaml`**：
    - 填写储能物理参数：`battery.capacity_kwh`、`max_charge_kw`、`max_discharge_kw`、`soc_min` / `soc_max`（默认 `0.10`–`0.90`）、`charge_eff` / `discharge_eff` 与 `cycle_degradation_cost_per_kwh`。
    - 试运行阶段保持 `control.control_mode: observe`、`control.enable_write: false` 与 `actuator.driver: none`。
+
+### 故障排查
+
+| 现象 | 处理方式 |
+|---|---|
+| `openstream_mqtt` / `local_lorawan_mqtt` 模式下容器拒启 | 核对当前 `INGEST_MODE` 所需必填环境变量（`SENSECAP_DEVICE_EUI`、`SENSECAP_MQTT_HOST`，云端模式还需 `SENSECAP_ORG_ID` / `SENSECAP_API_KEY`），或先切换回 `baseline` 零凭据试运行。 |
+| 电价或电池配置文件加载报错 | 检查 `assets/docker/config/tariff.yaml` 与 `assets/docker/config/battery.yaml` 的 YAML 缩进和数值字段格式。 |
 
 ## 步骤 2: 部署边缘储能调度服务 {#deploy type=docker_deploy required=true config=devices/deploy.yaml}
 
@@ -56,7 +65,7 @@
 ### 接线
 
 1. 将边缘主机的以太网口接入现场局域网，记录主机 IP 与 SSH 凭据。
-2. 将边缘主机接入现场局域网。注意 `docker-compose.yml` 未映射 `/dev/tty*` 串口设备，容器通过 **Modbus TCP**（串口 RS-485 电表/逆变器需经宿主机或局域网内的 **Modbus RTU-to-TCP 网关**接入）或 Home Assistant API 通信。`reComputer Industrial RK3576` 系列（2-pin 电源端子接入 9–36V DC）与 `reComputer R1100` 系列均需按现场条件自备/选配适配电源。
+2. 将边缘主机接入现场局域网。注意容器默认未映射 `/dev/tty*` 串口设备，服务通过 **Modbus TCP**（串口 RS-485 电表/逆变器需经宿主机或局域网内的 **Modbus RTU-to-TCP 网关**接入）或 Home Assistant API 通信。`reComputer Industrial RK3576` 系列（2-pin 电源端子接入 9–36V DC）与 `reComputer R1100` 系列均需按现场条件自备/选配适配电源。
 3. 若需从运维电脑远程打开状态页，请放行边缘主机防火墙的 TCP `8290` 端口。
 
 ### 故障排查
@@ -69,9 +78,18 @@
 
 ## 步骤 3: 观察模式验收与开启可选自动写入 {#verify type=manual required=false verify=true}
 
-在状态页核验先观察模式运行状态，并按需在隔离测试环境中演练带安全拦截的自动写入与手动回退。
+在状态页（`http://<host>:8290/`、`/readyz`、`/metrics`）核验先观察模式运行状态，并按需在隔离测试环境中演练带安全拦截的自动写入与手动回退。
 
-### 1. 先观察模式验收
+### 故障排查
+
+| 现象 | 处理方式 |
+|---|---|
+| `auto` 模式下 `stale_soc_blocks` 或 `write_failures` 递增 | 核查实时 SoC 遥测（`soc_register` 或 `soc_entity_id`）是否可达、在量程内且更新时间未超过 `soc_max_age_sec`；无法确认实时更新时请回退到 `observe` 模式。 |
+| 写后读回校验不匹配告警 | 立即在逆变器/PCS 侧核实并按现场流程解除设定点，核对 `scale_factor`、`signed` 与 `readback_tolerance_kw` 后再重试。 |
+
+### 部署完成
+
+#### 1. 先观察模式验收
 
 1. 检查就绪状态与运行指标：
 
@@ -86,7 +104,7 @@ curl -fsS "http://$EDGE_HOST:8290/metrics"
 2. **基线容器服务验收（`ingest_mode=baseline`，默认）**：无需任何 SenseCAP 凭据，在浏览器打开 `http://<host>:8290/`，核对模式徽标（`OBSERVE (Read-Only Advisory)`）、`Last cycle` 时间戳与 `last_cycle_status`、`Recommended Power`（推荐功率）、`Current SoC`（当前 SoC）、`Inference + MPC` 耗时、`Writes / Failures` 计数以及 `24h Forecast & Dispatch Plan` 表格（`Horizon`、`P10 (kWh)`、`P50 (kWh)`、`P90 (kWh)`、`Battery (kW)`），对照当地峰谷电价与现场电表数据核验推荐调度计划（该容器服务默认运行 `serve` 展示内置基线预测与状态页；离线 CSV 回测及历史电表 CSV 的批量 Ridge 残差校准需通过 `planetai-energy` 离线 CLI 单独执行）。
 3. **实时 S2120 气象接入验收（`openstream_mqtt` / `local_lorawan_mqtt`）**：除完成上述基线核验外，通过容器日志（`docker logs edge_energy_dispatch`）确认 SenseCAP OpenStream 或本地 LoRaWAN MQTT Broker 连通性与 S2120 `DeviceEUI`（及 `NODE_LAT` / `NODE_LON` Open-Meteo 天气预报拉取）正常，并在状态页确认预测输入已更新。
 
-### 2. 可选：开启带安全拦截的自动写入
+#### 2. 可选：开启带安全拦截的自动写入
 
 **演练边界与安全前提：** 在接管生产储能系统前，请先在隔离或受控试运行窗口核验实时 SoC 遥测映射（`soc_register` / `soc_scale` 或 `soc_entity_id`）、`soc_max_age_sec` 过期停写保护与逆变器侧安全限值。注意：`soc_max_age_sec` 校验的是**主机侧最近一次有效读取时间**；单一 Modbus 数值寄存器不含设备端时间戳或递增序号，若网关持续返回冻结缓存值，主机轮询本身无法识别上游冻结——开启 `auto` 前须现场确认 SoC 随充放电实时更新，无法确认时请保持 `observe`。
 
