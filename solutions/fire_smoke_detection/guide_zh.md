@@ -1,4 +1,4 @@
-## Preset: 瑞芯微 RK3576 边缘盒子 {#rk3576_box}
+## 套餐: 瑞芯微 RK3576 边缘盒子 {#rk3576_box}
 
 在瑞芯微 RK3576 主机上部署基于 RKNN FP16 推理的明火与烟雾检测方案。
 
@@ -8,7 +8,7 @@
 
 **重要提示**：本参考设计不是认证消防报警或人身安全设备。
 
-## Step 1: 在 RK3576 上部署 {#rk3576_deploy type=docker_deploy config=devices/rk3576_fire_smoke.yaml}
+## 步骤 1: 在 RK3576 上部署 {#rk3576_deploy type=docker_deploy config=devices/rk3576_fire_smoke.yaml}
 
 
 ### Target: 本机部署 {#local type=local config=devices/rk3576_fire_smoke.yaml}
@@ -23,7 +23,7 @@
 - RK3576 主机已安装 Docker 与 `docker compose`。
 - 宿主 `/usr/lib/librknnrt.so` 可正常只读挂载。
 
-### 常见问题
+### 故障排查
 
 | 问题 | 解决方法 |
 |---|---|
@@ -41,13 +41,20 @@
 
 - 按实际摄像头机位微调 `config.yaml` 中的 `conf_threshold` 与 `min_hits`。
 
-## Step 2: 在 SenseCraft 监控面板验证 {#verify_rk3576 type=web_dashboard config=devices/verify_web.yaml}
+## 步骤 2: 在 SenseCraft 监控面板验证 {#verify_rk3576 type=web_dashboard config=devices/verify_web.yaml}
 
 打开 SenseCraft 监控面板确认实时视频检测框与告警状态。
 
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 监控面板无法打开 | 运行 `docker ps` 确认容器处于运行状态，并检查宿主机防火墙已放行 `8082` 端口。 |
+| 画面无检测框或无告警 | 查看容器日志确认 RTSP 视频流地址可达且 RKNN 模型加载成功。 |
+
 ---
 
-## Preset: 瑞芯微 RK3588 边缘盒子 {#rk3588_box}
+## 套餐: 瑞芯微 RK3588 边缘盒子 {#rk3588_box}
 
 在瑞芯微 RK3588 主机上部署基于 RKNN FP16 推理的明火与烟雾检测方案。
 
@@ -57,7 +64,7 @@
 
 **重要提示**：本参考设计不是认证消防报警或人身安全设备。
 
-## Step 1: 在 RK3588 上部署 {#rk3588_deploy type=docker_deploy config=devices/rk3588_fire_smoke.yaml}
+## 步骤 1: 在 RK3588 上部署 {#rk3588_deploy type=docker_deploy config=devices/rk3588_fire_smoke.yaml}
 
 
 ### Target: 本机部署 {#local type=local config=devices/rk3588_fire_smoke.yaml}
@@ -72,7 +79,7 @@
 - RK3588 主机已安装 Docker 与 `docker compose`。
 - 宿主 `/usr/lib/librknnrt.so` 可正常只读挂载。
 
-### 常见问题
+### 故障排查
 
 | 问题 | 解决方法 |
 |---|---|
@@ -88,13 +95,20 @@
 
 - 在 `config.yaml` 中填入实际摄像头 RTSP 地址。
 
-## Step 2: 在 SenseCraft 监控面板验证 {#verify_rk3588 type=web_dashboard config=devices/verify_web.yaml}
+## 步骤 2: 在 SenseCraft 监控面板验证 {#verify_rk3588 type=web_dashboard config=devices/verify_web.yaml}
 
 打开 SenseCraft 监控面板确认实时视频检测框与告警状态。
 
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 监控面板无法打开 | 运行 `docker ps` 确认容器处于运行状态，并检查宿主机防火墙已放行 `8082` 端口。 |
+| 画面无检测框或无告警 | 查看容器日志确认 RTSP 视频流地址可达且 RKNN 模型加载成功。 |
+
 ---
 
-## Preset: NVIDIA Jetson Orin NX {#jetson_box}
+## 套餐: NVIDIA Jetson Orin NX {#jetson_box}
 
 在 NVIDIA Jetson Orin NX 上部署基于 TensorRT FP16 推理的明火与烟雾检测方案。
 
@@ -104,7 +118,7 @@
 
 **重要提示**：本参考设计不是认证消防报警或人身安全设备。
 
-## Step 1: 在 Jetson Orin NX 上部署 {#jetson_deploy type=docker_deploy config=devices/jetson_fire_smoke.yaml}
+## 步骤 1: 在 Jetson Orin NX 上部署 {#jetson_deploy type=docker_deploy config=devices/jetson_fire_smoke.yaml}
 
 
 ### Target: 本机部署 {#local type=local config=devices/jetson_fire_smoke.yaml}
@@ -118,7 +132,7 @@
 
 - 主机已安装 JetPack 6.x、NVIDIA 容器运行时与 `trtexec`。
 
-### 常见问题
+### 故障排查
 
 | 问题 | 解决方法 |
 |---|---|
@@ -134,6 +148,13 @@
 
 - 在 `config.yaml` 中填入实际摄像头 RTSP 地址。
 
-## Step 2: 在 SenseCraft 监控面板验证 {#verify_jetson type=web_dashboard config=devices/verify_web.yaml}
+## 步骤 2: 在 SenseCraft 监控面板验证 {#verify_jetson type=web_dashboard config=devices/verify_web.yaml}
 
 打开 SenseCraft 监控面板确认实时视频检测框与告警状态。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 监控面板无法打开 | 运行 `docker ps` 确认容器处于运行状态，并检查宿主机防火墙已放行 `8082` 端口。 |
+| 画面无检测框或无告警 | 查看容器日志确认 RTSP 视频流地址可达且 TensorRT 引擎加载成功。 |

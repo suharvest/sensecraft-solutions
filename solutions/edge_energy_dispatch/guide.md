@@ -8,7 +8,9 @@ Deploy the load forecasting and 24-hour battery MPC dispatch service in **Observ
 
 ## Step 1: Configure Weather Ingest, TOU Tariff & Battery Specs {#configure type=manual required=false}
 
-Before starting the container, prepare your weather ingest credentials and site configuration files:
+Before starting the container, choose your weather ingest mode (`baseline`, `openstream_mqtt`, or `local_lorawan_mqtt`), set site coordinates (`NODE_LAT`/`NODE_LON`), and review `assets/docker/config/tariff.yaml` and `assets/docker/config/battery.yaml` (keep `control_mode: observe` for initial commissioning).
+
+### Prerequisites
 
 1. **Choose Weather Ingest Mode** (`v0.2.0` validates credentials fail-closed at startup by `INGEST_MODE`):
    - **Baseline Service Mode (`baseline`, default)**: Zero-credential startup; no SenseCAP credentials or S2120 sensor required. The container starts `serve` with built-in baseline forecasts and the read-only status console for demos (offline CSV backtesting and local residual calibration are executed separately via the `planetai-energy` CLI).
@@ -21,6 +23,13 @@ Before starting the container, prepare your weather ingest credentials and site 
 4. **Edit `assets/docker/config/battery.yaml`**:
    - Set `battery.capacity_kwh`, `max_charge_kw`, `max_discharge_kw`, `soc_min` / `soc_max` (default `0.10`–`0.90`), `charge_eff` / `discharge_eff`, and `cycle_degradation_cost_per_kwh`.
    - Leave `control.control_mode: observe`, `control.enable_write: false`, and `actuator.driver: none` for initial commissioning.
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Container refuses to start on `openstream_mqtt` / `local_lorawan_mqtt` | Confirm all required env vars for your chosen `INGEST_MODE` (`SENSECAP_DEVICE_EUI`, `SENSECAP_MQTT_HOST`, and for cloud `SENSECAP_ORG_ID` / `SENSECAP_API_KEY`) are populated, or use `baseline` for zero-credential evaluation. |
+| Invalid YAML syntax in tariff or battery config | Validate indentation and numeric fields in `assets/docker/config/tariff.yaml` and `assets/docker/config/battery.yaml` before deploying. |
 
 ## Step 2: Deploy Edge Energy Dispatch Service {#deploy type=docker_deploy required=true config=devices/deploy.yaml}
 
@@ -56,7 +65,7 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
 ### Wiring
 
 1. Connect the edge host's Ethernet port to the site LAN and note its IP address and SSH credentials.
-2. Connect the edge host to the site LAN. Note that `docker-compose.yml` does not pass through `/dev/tty*` serial devices—the container communicates over **Modbus TCP** (connect any RS-485 meters/inverters via a host or LAN **Modbus RTU-to-TCP gateway**) or Home Assistant API. For `reComputer Industrial RK3576` Series (9–36V DC via the 2-pin terminal block) and `reComputer R1100` Series, prepare and connect an appropriate site DC power supply.
+2. Connect the edge host to the site LAN. Note that the container does not pass through `/dev/tty*` serial devices—it communicates over **Modbus TCP** (connect any RS-485 meters/inverters via a host or LAN **Modbus RTU-to-TCP gateway**) or Home Assistant API. For `reComputer Industrial RK3576` Series (9–36V DC via the 2-pin terminal block) and `reComputer R1100` Series, prepare and connect an appropriate site DC power supply.
 3. Confirm firewall rules allow inbound TCP `8290` from your commissioning workstation if you want to view the status UI remotely.
 
 ### Troubleshooting
@@ -69,9 +78,18 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
 
 ## Step 3: Verify Observe-First Operation & Optional Auto Actuation {#verify type=manual required=false verify=true}
 
-Verify Observe-First operation on the status console and optionally test fail-closed auto writes in an isolated environment.
+Verify Observe-First operation on the status console (`http://<host>:8290/`, `/readyz`, `/metrics`) and optionally test fail-closed auto writes in an isolated environment.
 
-### 1. Observe-First Acceptance Checks
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `stale_soc_blocks` or `write_failures` increments in `auto` mode | Confirm live SoC telemetry (`soc_register` or `soc_entity_id`) is reachable, within range, and updating newer than `soc_max_age_sec`; roll back to `observe` if SoC updates cannot be verified on-site. |
+| Post-write readback mismatch alert | Inspect the inverter/PCS setpoint directly, release or zero the setpoint per site procedure, and verify `scale_factor` / `signed` / `readback_tolerance_kw` before retrying. |
+
+### Deployment Complete
+
+#### 1. Observe-First Acceptance Checks
 
 1. Check readiness and runtime metrics:
 
@@ -86,7 +104,7 @@ Confirm `control_mode` is `"observe"`, `enable_write` is `false`, `write_attempt
 2. **Baseline Container Service Acceptance (`ingest_mode=baseline`, default)**: Open `http://<host>:8290/` in your browser without any SenseCAP credentials and inspect the mode badge (`OBSERVE (Read-Only Advisory)`), `Last cycle` timestamp and `last_cycle_status`, `Recommended Power`, `Current SoC`, `Inference + MPC`, `Writes / Failures`, and the `24h Forecast & Dispatch Plan` table (`Horizon`, `P10 (kWh)`, `P50 (kWh)`, `P90 (kWh)`, `Battery (kW)`). Compare the recommended dispatch schedule against your TOU tariff periods and site meter readings. (This container service runs `serve` with built-in baseline forecasts; offline CSV backtesting and batch Ridge residual calibration on historical meter CSVs are executed separately via the `planetai-energy` CLI.)
 3. **Live S2120 Weather Ingest Acceptance (`openstream_mqtt` / `local_lorawan_mqtt`)**: In addition to the checks above, confirm your SenseCAP OpenStream or local LoRaWAN MQTT broker connectivity and S2120 `DeviceEUI` (plus `NODE_LAT` / `NODE_LON` Open-Meteo NWP forecast retrieval) in container logs (`docker logs edge_energy_dispatch`) and verify forecast inputs update on the status console.
 
-### 2. Optional: Enable Fail-Closed Auto Inverter Writes
+#### 2. Optional: Enable Fail-Closed Auto Inverter Writes
 
 **Scope & Safety Boundary:** Before enabling `auto` mode on a production energy storage system, verify your live SoC telemetry mapping (`soc_register` / `soc_scale` or `soc_entity_id`), `soc_max_age_sec` stale-SoC write blocking, and inverter-side safety limits in an isolated or supervised commissioning window first. Note that `soc_max_age_sec` checks the age since the **host's last valid read**: a single Modbus numeric register carries no device-side timestamp or sequence counter, so host polling alone cannot detect an upstream gateway repeatedly returning frozen cached values—confirm on-site that SoC updates live across charge/discharge cycles before enabling `auto`, and keep `observe` if you cannot verify live updates.
 
