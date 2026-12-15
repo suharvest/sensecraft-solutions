@@ -1,12 +1,8 @@
-# rebot-teleop-interact — built directly from the public GitHub repository
-# (main branch, multi-stage Node 20 + Python 3.12 Dockerfile) so both x86_64
-# and ARM64 Linux hosts can deploy in one command without registry credentials.
+# rebot-teleop-interact — prebuilt multi-arch (linux/amd64 + linux/arm64) image
+# published on Seeed Registry so x86_64 and ARM64 Linux hosts start in seconds.
 services:
   rebot-teleop-interact:
-    build:
-      context: https://github.com/Love4yzp/rebot-teleop-interact.git#main
-      dockerfile: deploy/Dockerfile
-    image: rebot-teleop-interact:latest
+    image: sensecraft-missionpack.seeed.cn/solution/rebot-teleop-interact:v0.5.0
     container_name: rebot-teleop-interact
     restart: unless-stopped
     stop_grace_period: 30s

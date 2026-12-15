@@ -125,9 +125,9 @@ pre_checks:
     description: Check Docker Compose version
   - type: disk_space
     min_gb: 2
-    description: Space required to build and run the Node + Python container image
+    description: Space required to pull and run the prebuilt container image
 
-deploy_timeout: 900
+deploy_timeout: 300
 
 post_deployment:
   message: "rebot-teleop-interact is running on port {{rebot_port}}. Open the workbench in Step 2."
@@ -152,7 +152,7 @@ remote_overrides:
       description: Check Docker Compose version
     - type: disk_space
       min_gb: 2
-      description: Space required to build and run the Node + Python container image
+      description: Space required to pull and run the prebuilt container image
   post_deployment:
     message: "rebot-teleop-interact is running on {{host}}:{{rebot_port}}. Open the workbench in Step 2."
     message_i18n:
