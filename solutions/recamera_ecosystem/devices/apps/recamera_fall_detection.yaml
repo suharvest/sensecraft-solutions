@@ -22,7 +22,7 @@ binary:
     name: fall-detection
     includes_init_script: true
     checksum:
-      sha256: a7e3347a706f8045767f4e10768db88a316cbecb1cc879480c9edcedfb872e8d
+      sha256: ddfd946830c7c1bb71fa3aaedb2357dc898edd978b8e196d2cd874a1fc086498
 
   models:
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/models/yolo11n_pose_cv181x_int8.cvimodel
