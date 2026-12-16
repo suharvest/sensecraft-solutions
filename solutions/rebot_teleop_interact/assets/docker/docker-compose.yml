@@ -1,0 +1,52 @@
+# rebot-teleop-interact — prebuilt multi-arch (linux/amd64 + linux/arm64) image
+# published on Seeed Registry so x86_64 and ARM64 Linux hosts start in seconds.
+services:
+  rebot-teleop-interact:
+    image: sensecraft-missionpack.seeed.cn/solution/rebot-teleop-interact:v0.5.0
+    container_name: rebot-teleop-interact
+    restart: unless-stopped
+    stop_grace_period: 30s
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${REBOT_PORT:-5000}:8000"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      MASTER_PORT: "${MASTER_PORT:-}"
+      MASTER_BAUDRATE: "${MASTER_BAUDRATE:-}"
+      SLAVE_PORT: "${SLAVE_PORT:-}"
+      REBOT_GRIPPER_FORCE: "${REBOT_GRIPPER_FORCE:-350}"
+      REBOT_RETURN_TIME: "${REBOT_RETURN_TIME:-2.0}"
+      REBOT_TRANSITION_TIME: "${REBOT_TRANSITION_TIME:-0.6}"
+      REBOT_FOLLOW_TRANSITION_TIME: "${REBOT_FOLLOW_TRANSITION_TIME:-1.5}"
+      REBOT_TRANSITION_MAX_VEL: "${REBOT_TRANSITION_MAX_VEL:-0.9}"
+      REBOT_SAFETY_DEFAULT: "${REBOT_SAFETY_DEFAULT:-1}"
+      REBOT_AUTO_PLAY_ACTION: "${REBOT_AUTO_PLAY_ACTION:-}"
+      REBOT_AUTO_PLAY_DELAY: "${REBOT_AUTO_PLAY_DELAY:-3.0}"
+      REBOT_MODE_LOCK_PATH: "${REBOT_MODE_LOCK_PATH:-}"
+      REBOT_EXTERNAL_MODES_FILE: "${REBOT_EXTERNAL_MODES_FILE:-}"
+      REBOT_MOCK: "${REBOT_MOCK:-0}"
+    volumes:
+      - /dev:/dev
+      - rebot-recordings:/app/recordings
+    device_cgroup_rules:
+      # CH340 USB-serial (leader arm) — char major 188
+      - "c 188:* rmw"
+      # USB CDC ACM (HDSC B601-DM follower arm) — char major 166
+      - "c 166:* rmw"
+      # CH343 USB-serial — char major 170
+      - "c 170:* rmw"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  rebot-recordings:
+    name: rebot-teleop-recordings

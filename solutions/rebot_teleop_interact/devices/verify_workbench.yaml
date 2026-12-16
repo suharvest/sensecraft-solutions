@@ -1,0 +1,16 @@
+version: "1.0"
+id: verify_workbench
+name: Open Teleop Workbench
+name_i18n:
+  zh: 打开遥操工作台
+type: web_dashboard
+inherit_host_from: teleop_service
+
+web_dashboard:
+  url: "http://{{deploy.host}}:5000/"
+  title: reBot B601-DM Teleop Workbench
+  title_i18n:
+    zh: reBot B601-DM 遥操工作台
+  description: Verify that the web console loads, the follower arm transitions from offline to standby with live 7-axis readings, and E-Stop / action playback respond cleanly.
+  description_i18n:
+    zh: 确认网页控制台正常加载、从臂自动从离线切到待机并显示七轴实时读数，且急停与动作播放响应正常。

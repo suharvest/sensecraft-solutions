@@ -24,7 +24,7 @@ binary:
     name: fitness-trainer
     includes_init_script: true
     checksum:
-      sha256: 470c5fb5bd98722e2fe2f9e0043ad1d1c6499e0813439c0bcd2c3625c32ddb5f
+      sha256: 61ec314fb015ac6804fd19e1869699675a3faf78b15ef5a2b599c6bf5fb84144
 
   # 姿态模型：应用优先用 reCamera 控制台自带的那一份
   # (/usr/share/supervisor/models/)，那是官方 Ultralytics 构建。这里再下发一份

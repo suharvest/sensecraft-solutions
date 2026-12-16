@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="560" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="560" y="34" font-size="18" font-weight="700" text-anchor="middle" fill="#0f172a">Edge Microgrid Load Forecasting &amp; Battery Dispatch</text>
+  <text x="560" y="54" font-size="12" text-anchor="middle" fill="#64748b">Sensing &amp; Calibration  →  Edge Forecast &amp; 24h LP MPC  →  Observe-First / Fail-Closed Actuation</text>
+
+  <!-- Layer Headers -->
+  <g font-size="12" font-weight="700" fill="#475569" text-anchor="middle">
+    <text x="165" y="88">1. FIELD &amp; WEATHER TELEMETRY</text>
+    <text x="545" y="88">2. EDGE COMPUTE (reComputer)</text>
+    <text x="945" y="88">3. OBSERVE &amp; ACTUATION</text>
+  </g>
+
+  <!-- Column 1: Telemetry -->
+  <rect x="30" y="108" width="270" height="106" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="165" y="134" font-size="14" font-weight="700" text-anchor="middle" fill="#0f172a">SenseCAP S2120 (8-in-1)</text>
+  <text x="165" y="156" font-size="12" text-anchor="middle" fill="#475569">Temp, Humidity, Solar, Wind, Rain, UV</text>
+  <text x="165" y="176" font-size="11" text-anchor="middle" fill="#64748b">OpenStream MQTT or Local LoRaWAN</text>
+  <text x="165" y="194" font-size="11" text-anchor="middle" fill="#64748b">(SenseCAP M2 / reComputer R12)</text>
+
+  <rect x="30" y="236" width="270" height="96" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="165" y="264" font-size="14" font-weight="700" text-anchor="middle" fill="#0f172a">Open-Meteo NWP (24-48h)</text>
+  <text x="165" y="286" font-size="12" text-anchor="middle" fill="#475569">Site Coordinates (Lat / Lon)</text>
+  <text x="165" y="306" font-size="11" text-anchor="middle" fill="#64748b">Shrunk Local Microclimate Bias Calibration</text>
+
+  <rect x="30" y="354" width="270" height="106" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="165" y="382" font-size="14" font-weight="700" text-anchor="middle" fill="#0f172a">Site Meter &amp; Tariff Config</text>
+  <text x="165" y="404" font-size="12" text-anchor="middle" fill="#475569">Net Load History + TOU Schedule</text>
+  <text x="165" y="424" font-size="11" text-anchor="middle" fill="#64748b">tariff.yaml (Peak / Mid / Off-Peak)</text>
+  <text x="165" y="442" font-size="11" text-anchor="middle" fill="#64748b">battery.yaml (Capacity, SoC, Degradation)</text>
+
+  <!-- Column 2: Edge Compute Container -->
+  <rect x="360" y="108" width="370" height="352" rx="12" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.8"/>
+  <text x="545" y="134" font-size="14" font-weight="700" text-anchor="middle" fill="#115e59">edge_energy_dispatch:v0.2.0 (Docker)</text>
+  <text x="545" y="152" font-size="11" text-anchor="middle" fill="#0f766e">Non-root UID 10001 | CPU Only | v0.2.0 Ingest &amp; SoC Guards</text>
+
+  <!-- Inside Edge Box 1 -->
+  <rect x="385" y="172" width="320" height="82" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.5"/>
+  <text x="545" y="196" font-size="13" font-weight="700" text-anchor="middle" fill="#0f172a">Weather &amp; Feature Pipeline</text>
+  <text x="545" y="216" font-size="11" text-anchor="middle" fill="#475569">NWP + S2120 Bias Correction + Cyclical Time</text>
+  <text x="545" y="234" font-size="11" text-anchor="middle" fill="#64748b">Lag-Free Cold Start Ready at Day 0</text>
+
+  <!-- Inside Edge Box 2 -->
+  <rect x="385" y="272" width="320" height="84" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.5"/>
+  <text x="545" y="296" font-size="13" font-weight="700" text-anchor="middle" fill="#0f172a">Quantile Forecaster + Ridge Calibrator</text>
+  <text x="545" y="316" font-size="11" text-anchor="middle" fill="#475569">Global LightGBM P10 / P50 / P90 (24h Horizon)</text>
+  <text x="545" y="334" font-size="11" text-anchor="middle" fill="#64748b">Bayesian Scale + Damped Ridge Residual Adaptation</text>
+
+  <!-- Inside Edge Box 3 -->
+  <rect x="385" y="374" width="320" height="70" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.5"/>
+  <text x="545" y="398" font-size="13" font-weight="700" text-anchor="middle" fill="#0f172a">24h Rolling-Horizon MPC (HiGHS LP)</text>
+  <text x="545" y="418" font-size="11" text-anchor="middle" fill="#475569">Minimizes TOU Cost + Demand Charge + Cycle Wear</text>
+  <text x="545" y="434" font-size="11" text-anchor="middle" fill="#64748b">Enforces SoC [min, max] &amp; Power Limits</text>
+
+  <!-- Internal vertical arrows -->
+  <path d="M545 254 V270" stroke="#0f766e" stroke-width="1.8" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M545 356 V372" stroke="#0f766e" stroke-width="1.8" fill="none" marker-end="url(#arrow-green)"/>
+
+  <!-- Column 3: Outputs -->
+  <rect x="790" y="108" width="300" height="150" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+  <text x="940" y="136" font-size="14" font-weight="700" text-anchor="middle" fill="#065f46">Observe-First (Default)</text>
+  <text x="940" y="158" font-size="12" text-anchor="middle" fill="#047857">HTTP Console &amp; API (:8290)</text>
+  <text x="940" y="182" font-size="11" text-anchor="middle" fill="#374151">/  Read-Only Forecast &amp; Schedule UI</text>
+  <text x="940" y="200" font-size="11" text-anchor="middle" fill="#374151">/readyz  Healthcheck Probe</text>
+  <text x="940" y="218" font-size="11" text-anchor="middle" fill="#374151">/metrics  JSON Latency, SoC &amp; Counters</text>
+  <text x="940" y="240" font-size="11" font-weight="700" text-anchor="middle" fill="#065f46">Zero Inverter Writes in Observe Mode</text>
+
+  <rect x="790" y="294" width="300" height="174" rx="10" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+  <text x="940" y="320" font-size="14" font-weight="700" text-anchor="middle" fill="#92400e">Optional Auto Actuation</text>
+  <text x="940" y="339" font-size="11" text-anchor="middle" fill="#b45309">battery.yaml: control_mode=auto</text>
+  <text x="940" y="354" font-size="11" text-anchor="middle" fill="#b45309">+ enable_write=true</text>
+  <text x="940" y="376" font-size="12" text-anchor="middle" fill="#374151">Modbus TCP / HA REST</text>
+  <text x="940" y="396" font-size="11" text-anchor="middle" fill="#4b5563">1. Live SoC Poll &amp; Staleness Gate</text>
+  <text x="940" y="414" font-size="11" text-anchor="middle" fill="#4b5563">2. Limit Reject (Opt. Clamp) &amp; Readback</text>
+  <text x="940" y="432" font-size="11" text-anchor="middle" fill="#4b5563">3. Fail-Closed on Stale SoC / Error</text>
+  <text x="940" y="452" font-size="11" text-anchor="middle" fill="#92400e">Target: Site Battery Inverter / PCS</text>
+
+  <!-- Connecting arrows Col 1 -> Col 2 -->
+  <path d="M300 161 H382" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <path d="M300 284 H357" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+  <path d="M300 407 H382" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Connecting arrows Col 2 -> Col 3 -->
+  <path d="M730 220 H787" stroke="#0f766e" stroke-width="2" fill="none" marker-end="url(#arrow-green)"/>
+  <path d="M705 409 H787" stroke="#b45309" stroke-width="2" stroke-dasharray="5,4" fill="none" marker-end="url(#arrow-amber)"/>
+
+  <!-- Footer note -->
+  <text x="560" y="510" font-size="11" text-anchor="middle" fill="#64748b">v0.1.0 forecast/MPC core benchmarks on ARM64 (11.1-34.3 ms/cycle, ~220 MiB RSS; v0.2.0 adds startup/SoC guards only).</text>
+  <text x="560" y="528" font-size="11" text-anchor="middle" fill="#64748b">v0.1.0 CityLearn 2022 60-day backtest: 17.03% per-site mean savings (15.15% aggregate, $373.28 -&gt; $316.73).</text>
+</svg>
