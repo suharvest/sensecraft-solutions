@@ -190,9 +190,10 @@ docker 拉层进度和 httpx 轮询噪声被过滤掉。需要全量看用 `--ve
 CLI **一把梭覆盖**：方案发现（`solution list`）、部署信息（`deploy-info`）、部署（`deploy`）、
 离线校验（`validate`）、引擎元数据（`meta`）、离线预备（`stage`）。
 
-**设备管理那一大块**——启停 / 更新 / OTA / 恢复出厂 / docker 操作（详见 `AGENTS.md` **Part E**）——
-目前 CLI **只有 `manage list-apps`**，其余全部走 **`serve --headless` + REST 端点**。
+**设备管理那一大块**——启停 / 更新 / OTA / 恢复出厂 / docker 操作（详见 `AGENTS.md` **Part D** 与 `skills/solution-cli/references/device-management.md`）——
+目前 CLI **只有 `manage list-apps`**，其余全部走 `sensecraft-engine` 或 **`serve --headless` + REST 端点**。
 `solutionctl manage` 内部就是起这个 headless server，所以任何 REST 端点都够得着；
-完整端点表见 `AGENTS.md` **Part D / Part E**。
+完整端点与操作手册见 `skills/solution-cli/references/device-management.md` 与 `skills/solution-cli/references/app-only.md`。
+提交 PR 前请统一运行 `uv run python scripts/check.py --scope full`（与 CI 门禁一致）。
 
-> 简言之：**部署 / 校验 / 发现 / meta 用 CLI；细粒度设备运维走 REST。**
+> 简言之：**部署 / 校验 / 发现 / meta 用 CLI；细粒度设备运维走 `sensecraft-engine` 或 REST。**

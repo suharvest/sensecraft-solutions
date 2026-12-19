@@ -14,9 +14,16 @@ Thanks for contributing SenseCraft solutions and tooling improvements!
 ## Authoring / validating a solution
 
 ```bash
-uv sync
-uv run --package sensecraft-solutionctl solutionctl validate solutions/<your_solution>
-uv run python scripts/ci/validate_product_families.py
+uv sync --all-packages
+# Single CI validation entrypoint (linters, product families, unit tests, solutionctl validate):
+uv run python scripts/check.py --scope full
+# Quick pre-commit lint/contract pass:
+uv run python scripts/check.py --scope fast
+# Dead URL check across solutions (or validate a single solution while iterating):
+uv run python scripts/check.py --check solutionctl-network
+uv run --package sensecraft-solutionctl solutionctl validate solutions/<your_solution> --spec-dir spec --check-urls
+# Open/closed boundary & single-source skills symlink guard:
+sh scripts/public-repo-guard.sh
 ```
 
 The `Publish Content to CDN` workflow also runs
@@ -39,20 +46,20 @@ product-backed entry, `purchase` may contain only `require`.
 ## Pull requests
 
 1. Keep one solution (or one focused change) per PR.
-2. `solutionctl validate` must pass; `uv run pytest tests/test_solution_format.py` green.
+2. `uv run python scripts/check.py --scope full` and `sh scripts/public-repo-guard.sh` must pass (plus `uv run pytest tests/test_solution_format.py` when editing solution structure).
 3. Use public container images. Demo credentials in compose files are **demo
    defaults** — never put real secrets in a solution.
 
 ## How your PR is checked and merged
 
-CI runs automatically on every PR. **`guard` and `validate` must be green to
-merge** (enforced by branch protection); `docker-smoke` runs on solution changes
+CI runs automatically on every PR. **`guard` and `validate` (`.github/workflows/guard.yml`) must be green to
+merge** (enforced by branch protection); `docker-smoke` (`.github/workflows/smoke.yml`) runs on solution changes
 and should be green too:
 
 | Check | What it gates |
 |-------|---------------|
-| `guard` | Open/closed boundary (no engine internals leak into this repo). |
-| `validate` | `solutionctl validate --check-urls` on every solution plus offline product-family validation — schema, referenced files exist, i18n completeness, duplicate ids, device-ref integrity, dead-link (4xx) detection, compose/flow parseability, ≥1 verify step per preset, EN/ZH structure parity, `verified:` claim consistency, known family ids, matching `purchase.require`, and no duplicated SKU/name/image/URL or unsupported `purchase` metadata. |
+| `guard` | `sh scripts/public-repo-guard.sh` — open/closed boundary (no engine internals leak into this repo) and single-source `skills/` symlink integrity. |
+| `validate` | `uv run python scripts/check.py --scope full` + `uv run python scripts/check.py --check solutionctl-network` (+ `tests/test_publish_solutions.py`) — all content/wording/product-name/asset/GIF/compose-naming linters, product-family constraints, unit tests, and `solutionctl validate --check-urls` on every solution. |
 | `docker-smoke` | For presets that opt in with `docker.ci_smoke: true`, brings the compose stack up on a CI runner and checks each declared service's health endpoint — proves the solution **can deploy**. |
 
 **What CI does NOT check** (and the maintainer reviews by hand):

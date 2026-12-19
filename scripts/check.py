@@ -111,6 +111,24 @@ def check_public_repo_guard() -> tuple[int, str]:
     return run_command(["sh", "scripts/public-repo-guard.sh"])
 
 
+def check_skills_single_source() -> tuple[int, str]:
+    errors: list[str] = []
+    skills_dir = REPO_ROOT / "skills"
+    if not skills_dir.is_dir() or skills_dir.is_symlink():
+        errors.append("skills/ must be a real directory")
+    for rel in (".claude/skills", ".agents/skills"):
+        link = REPO_ROOT / rel
+        if not link.is_symlink():
+            errors.append(f"{rel} must be a symlink to ../skills (do not duplicate skills/)")
+            continue
+        target = os.readlink(link)
+        if target != "../skills":
+            errors.append(f"{rel} points to '{target}', expected '../skills'")
+    if errors:
+        return 1, "\n".join(errors)
+    return 0, "✓ .claude/skills and .agents/skills both symlink to ../skills"
+
+
 def check_mirror_backend() -> tuple[int, str]:
     return run_command(["bash", "scripts/sync_retail_vision_backend.sh"])
 
@@ -163,6 +181,7 @@ def check_solutionctl_network(only_solutions: Optional[list[str]] = None) -> tup
 
 CHECKS = [
     # (id, description, func, is_fast, is_full, is_network, is_all)
+    ("skills-single-source", "Ensure .claude/skills and .agents/skills symlink to ../skills", check_skills_single_source, True, True, False, True),
     ("compose-naming", "Compose filename mirror rewrite coverage", check_compose_naming, True, True, False, True),
     ("product-families", "Product family catalog constraints and purchase profile alignment", check_validate_product_families, True, True, False, True),
     ("product-names-lint", "Lint customer-facing product family names", check_product_names_lint, True, True, False, True),

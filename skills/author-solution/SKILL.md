@@ -559,13 +559,19 @@ user_inputs:
 
 ## Phase 4: 校验
 
-**Step 12**：用离线工具 `solutionctl` 校验方案符合公开契约。
+**Step 12**：用统一校验入口 `scripts/check.py` 与离线工具 `solutionctl` 校验方案符合公开契约。
 
-在本仓库内（推荐，自动使用 workspace 里的 spec/ 和解析器）：
+在本仓库内（推荐，与 CI `guard.yml` 的 `validate` 门禁完全一致）：
 
 ```bash
-uv run --package sensecraft-solutionctl solutionctl validate solutions/<solution_id> --spec-dir spec
-uv run python scripts/ci/validate_product_families.py
+# 快速离线 lint & 契约检查（含 compose 命名、产品族、产品名、未实测措辞、四段式/禁用词、资源、GIF）
+uv run python scripts/check.py --scope fast
+
+# 完整离线 CI 门禁（全部 lint + 单测 + 全量 solutionctl validate）
+uv run python scripts/check.py --scope full
+
+# 单方案迭代校验（含死链检测）
+uv run --package sensecraft-solutionctl solutionctl validate solutions/<solution_id> --spec-dir spec --check-urls
 ```
 
 校验工具从本仓库内运行（clone-first，不依赖 PyPI 发布）。如果要在仓库外的位置校验某个 solution，指向本仓库的 `spec/` 即可：
@@ -574,19 +580,10 @@ uv run python scripts/ci/validate_product_families.py
 uv run --package sensecraft-solutionctl solutionctl validate <solution_path> --spec-dir <repo>/spec
 ```
 
-`solutionctl validate` **完全离线**（零引擎依赖），检查：
-- **solution.yaml / device YAML** 是否符合 `spec/*.json` schema；
-- **guide.md / guide_zh.md** Step/Target 语法与 `type=` 是否为合法 deployer 类型（来自 `spec/capabilities.json`）；
-- **每个 preset 至少 1 个 verify step**（`web_dashboard` / `image_predict` / `text_chat` / `voice_chat` / `http_debug` 等，或 `verify=true` 标记的步骤）；
-- **孤儿 H2**：每个 `##` 必须是 `## Preset:` / `## 套餐:` 或 `## Step N:` / `## 步骤 N:`，其它顶层 H2 报错；
-- **target 命名**：`### Target` 名不得是方向词（Local / Remote / 本地 / 远程 / 本机 / 远端）；
-- **Target 与 Mode 正交互斥**：`docker_deploy` 禁写 mode，同一 step 禁同时写 target 和 mode；
-- **Mode 规范**：每个 step 内 mode id 唯一、至多 1 个 default=true、禁止保留词，config 文件必须真实存在；
-- **中英文结构一致**：guide.md 与 guide_zh.md 的 preset / step / target / mode ID 必须一一对应。
-
-`validate_product_families.py` 同样完全离线，使用
-`spec/product-family-manifest.json` 检查产品族 key、`device_ref` / default、
-`purchase.require` 以及是否误写具体 SKU/产品名/图片/购买链接。
+`scripts/check.py --scope full` 统一覆盖：
+- `solutionctl validate`（离线）：**solution.yaml / device YAML** schema、**guide.md / guide_zh.md** Step/Target/Mode 语法与合法 `type=`、每 preset ≥1 verify step、孤儿 H2、Target 禁用方向词、Target/Mode 正交互斥、中英文结构一致；
+- `scripts/ci/validate_product_families.py`：产品族 key、`device_ref`/default、`purchase.require` 以及禁止重复具体 SKU/产品名/图片/购买链接；
+- 全部内容与资源 lint（`lint_solution_content.py`、`lint_untested_wording.py`、`lint_product_names.py`、`lint_solution_assets.py`、`lint_no_local_gifs.py`、`check_compose_naming.py`）及相关单测。
 
 **必须全绿**才算合格。
 
@@ -613,12 +610,12 @@ uv run --package sensecraft-solutionctl solutionctl validate <solution_path> --s
 
 ## Phase 7: 交付前自检
 
-**Step 16**：跑校验 —— 失败必须修复后再交付。
+**Step 16**：跑统一校验门禁 —— 失败必须修复后再交付。
 
 ```bash
-uv run --package sensecraft-solutionctl solutionctl validate solutions/<solution_id> --spec-dir spec
-uv run python scripts/ci/validate_product_families.py
-uv run python scripts/check_compose_naming.py
+uv run python scripts/check.py --scope full
+uv run --package sensecraft-solutionctl solutionctl validate solutions/<solution_id> --spec-dir spec --check-urls
+sh scripts/public-repo-guard.sh
 ```
 
 **人眼自检清单**（工具查不到的）：
@@ -650,8 +647,8 @@ uv run python scripts/check_compose_naming.py
 - [ ] `gallery/` — 封面图、步骤截图、Demo（cover 有真实数据）
 - [ ] `assets/` — 部署产物
 - [ ] 手动部署通过（Phase 2）
-- [ ] `solutionctl validate solutions/<id> --spec-dir spec` 全绿（Phase 4 / Phase 7）
-- [ ] `uv run python scripts/ci/validate_product_families.py` 全绿（Phase 4 / Phase 7）
+- [ ] `uv run python scripts/check.py --scope full` 与 `sh scripts/public-repo-guard.sh` 全绿（Phase 4 / Phase 7）
+- [ ] `solutionctl validate solutions/<id> --spec-dir spec --check-urls` 无死链（Phase 4 / Phase 7）
 - [ ] 文案优化完成（Phase 6）
 
 ---

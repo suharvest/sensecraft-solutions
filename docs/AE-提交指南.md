@@ -103,14 +103,18 @@ solutions/你的方案/
 
 ### 2.1 本地校验（检查写得对不对）
 
+提交前统一通过 CI 入口 `scripts/check.py` 校验（与 PR 的 `validate` 门禁完全一致）：
+
 ```bash
-uv run --package sensecraft-solutionctl solutionctl validate solutions/你的方案 --check-urls
-uv run python scripts/ci/validate_product_families.py
+# 统一 CI 离线全量门禁（含文案/术语/产品名/资源/GIF/compose 命名 lint、产品族校验、单测与全量 solutionctl validate）
+uv run python scripts/check.py --scope full
+# 死链检测（也可以只对当前方案做单方案快速迭代）
+uv run --package sensecraft-solutionctl solutionctl validate solutions/你的方案 --spec-dir spec --check-urls
+# 公开仓边界与 skills 单源校验
+sh scripts/public-repo-guard.sh
 ```
 
-第一条检查字段、引用文件、中英文、**失效链接**和部署结构；
-第二条检查产品族是否存在、能力要求是否真有匹配型号，以及是否误写了
-具体 SKU/产品名/图片/购买链接。**有红色报错就让 AI 帮你修，改到全绿**。
+想在改文案时做秒级快检，可先跑 `uv run python scripts/check.py --scope fast`。**有红色报错就让 AI 帮你修，改到全绿**。
 
 其中几条容易踩的规则，报错时会解释原因，这里提前说明白：
 
@@ -180,7 +184,7 @@ git push   # 然后在 GitHub 上开 Pull Request
 | 阶段 | 怎么确认成功 |
 |---|---|
 | 转化 | `solutions/你的方案/` 目录生成,有 solution.yaml + 中英文 guide/description |
-| 本地校验 | `solutionctl validate ... --check-urls` + 产品族校验 **全绿无报错** |
+| 本地校验 | `uv run python scripts/check.py --scope full` + `solutionctl validate ... --check-urls` + `sh scripts/public-repo-guard.sh` **全绿无报错** |
 | App 预览 | App 里能看到方案，图片/文案/中英文都正常，部署页步骤清晰 |
 | 真机部署 | 按步骤在真设备上**部署成功 + 效果对** |
 | 提交 | PR 的 CI **guard / validate / docker-smoke 全绿** |
