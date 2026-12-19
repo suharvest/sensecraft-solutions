@@ -84,6 +84,7 @@ provisioning engine and open-source consumers. Authoritative artifacts:
 | `web_dashboard` | WebDashboardConfig \| null | no | None |  |
 | `robot_inspect` | RobotInspectConfig \| null | no | None |  |
 | `vibration_calibrator` | VibrationCalibratorConfig \| null | no | None |  |
+| `waveform_calibrator` | WaveformCalibratorConfig \| null | no | None |  |
 | `actions` | ActionsConfig \| null | no | None |  |
 | `files` | array<FileUploadConfig> | no | [] |  |
 | `influxdb` | object \| null | no | None |  |
@@ -127,6 +128,7 @@ provisioning engine and open-source consumers. Authoritative artifacts:
 | `text_chat` | _(none)_ |
 | `verify` | _(none)_ |
 | `vibration_calibrator` | `vibration_calibrator` |
+| `waveform_calibrator` | `waveform_calibrator` |
 | `video_stream` | _(none)_ |
 | `voice_chat` | _(none)_ |
 | `voice_demo` | _(none)_ |

@@ -39,7 +39,19 @@ fi
 # 5. No non-whitelisted (internal) skills.
 for s in solution-validation solution-assets solution \
          test-tauri-windows debug-frontend release-notes; do
-  if [ -d "skills/$s" ]; then fail "internal skill '$s' present"; fi
+  if [ -d "skills/$s" ] || [ -d ".agents/skills/$s" ]; then fail "internal skill '$s' present"; fi
+done
+
+# 6. Single authoritative skills/ directory — .claude/skills and .agents/skills
+#    must both be symlinks pointing to ../skills (prevent dual-track copy drift).
+for link in .claude/skills .agents/skills; do
+  if [ ! -L "$link" ]; then
+    fail "$link must be a symlink to ../skills (do not duplicate skills/)"
+  fi
+  target=$(readlink "$link")
+  if [ "$target" != "../skills" ]; then
+    fail "$link points to '$target', expected '../skills'"
+  fi
 done
 
 echo "GUARD PASS"

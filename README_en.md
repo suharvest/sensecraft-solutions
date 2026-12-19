@@ -68,10 +68,14 @@ Each solution is a self-contained directory: a `solution.yaml` (hardware catalog
 
 ```bash
 # Install dependencies
-uv sync
+uv sync --all-packages
 
-# Validate a solution offline (no engine / app needed):
-uv run --package sensecraft-solutionctl solutionctl validate solutions/jetson_voice_assistant
+# Unified CI validation entrypoint (all offline linters, product families, unit tests, and solution schemas):
+uv run python scripts/check.py --scope full
+# Fast pre-commit check (lightweight linters & contracts):
+uv run python scripts/check.py --scope fast
+# Validate a single solution offline (no engine / app needed):
+uv run --package sensecraft-solutionctl solutionctl validate solutions/jetson_voice_assistant --spec-dir spec
 
 # Package a solution into an import-ready zip (to preview in the desktop app):
 uv run --package sensecraft-solutionctl solutionctl export jetson_voice_assistant
@@ -93,7 +97,7 @@ uv run --package sensecraft-solutionctl solutionctl deploy jetson_voice_assistan
 | `packages/sensecraft-solution-spec/` | `guide.md` parser primitives — run from the clone via `uv run` |
 | `packages/solutionctl/` | Offline validator + thin client to the engine binary — run from the clone via `uv run` |
 | `skills/` | Authoring playbooks (copywriting, docker/firmware prep) |
-| `scripts/` | CI boundary guard (`public-repo-guard.sh`) |
+| `scripts/` | Unified validation entrypoint (`check.py`), CI boundary guard (`public-repo-guard.sh`), and publishing scripts |
 
 ---
 
@@ -101,7 +105,7 @@ uv run --package sensecraft-solutionctl solutionctl deploy jetson_voice_assistan
 
 The fastest path is to let an AI agent drive it: open this repo in an agent (Claude Code auto-loads the skills) and ask it to use the **`author-solution`** skill — it reproduces the project, scaffolds the solution, validates, and helps you preview & submit. Non-developers / AEs have a step-by-step companion: **[the AE submission guide](docs/AE-提交指南.md)**. When the built-in verify/deploy types don't fit, use the generic fallbacks (`http_debug` for any HTTP API, `web_dashboard` for any URL) or a custom `actions` check in the device config — see `skills/author-solution`. Need a **brand-new interaction type**? Prototype it as a plugin, or file a capability request — see the [plugin development guide](docs/plugin-development.md).
 
-Reference docs: [`spec/CONTRACT.md`](spec/CONTRACT.md) for field/syntax rules, `docker_deploy` view derivation, and `guide.md` Step/Target syntax; [`CONTRIBUTING.md`](CONTRIBUTING.md) for the authoring & PR workflow; AI agents: [`AGENTS.md`](AGENTS.md) (**Part F** is the author-and-submit flow).
+Reference docs: [`spec/CONTRACT.md`](spec/CONTRACT.md) for field/syntax rules, `docker_deploy` view derivation, and `guide.md` Step/Target syntax; [`CONTRIBUTING.md`](CONTRIBUTING.md) for the authoring & PR workflow; AI agents: [`AGENTS.md`](AGENTS.md) (**Part E** is the author-and-submit flow).
 
 ## Notes
 
