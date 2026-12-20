@@ -208,9 +208,9 @@ intro:
 
   presets:
     - id: orin
-      name: Camera + reComputer J30 / J40 (Orin)
+      name: reComputer J30 / J40 (Orin)
       name_i18n:
-        zh: 摄像头 + reComputer J30 / J40（Orin）
+        zh: reComputer J30 / J40（Orin）
       description: TensorRT FP16 on Jetson Orin, built on-device at deploy; open-vocab on this preset only.
       description_i18n:
         zh: Jetson Orin 跑 TensorRT FP16，部署时构建；开放词汇仅此套餐支持。
@@ -236,9 +236,9 @@ intro:
           default: generic_usb_camera
 
     - id: recomputer_r20
-      name: Camera + reComputer R2000 (Hailo-8)
+      name: reComputer R2000 (Hailo-8)
       name_i18n:
-        zh: 摄像头 + reComputer R2000（Hailo-8）
+        zh: reComputer R2000（Hailo-8）
       description: EfficientNet-Lite0 on Hailo-8 NPU; uint8 HEF takes raw frames, no host normalization.
       description_i18n:
         zh: EfficientNet-Lite0 跑 Hailo-8，uint8 直吃原始帧。
@@ -299,9 +299,9 @@ intro:
           default: recamera_pro
 
     - id: recomputer_rk3588
-      name: Camera + reComputer RK3588
+      name: reComputer RK3588
       name_i18n:
-        zh: 摄像头 + reComputer RK3588
+        zh: reComputer RK3588
       description: EfficientNet-Lite0 INT8 on RK3588 NPU via Docker; full 7417-image validation set verified.
       description_i18n:
         zh: EfficientNet-Lite0 INT8 跑在 RK3588 NPU 上，Docker 一键部署，已覆盖全量 7417 张验证集。
@@ -326,9 +326,9 @@ intro:
           default: generic_usb_camera
 
     - id: recomputer_rk3576
-      name: Camera + reComputer RK3576
+      name: reComputer RK3576
       name_i18n:
-        zh: 摄像头 + reComputer RK3576
+        zh: reComputer RK3576
       description: EfficientNet-Lite0 INT8 on RK3576 NPU via Docker; includes web panel, HTTP trigger, and MQTT output.
       description_i18n:
         zh: EfficientNet-Lite0 INT8 跑在 RK3576 NPU 上，Docker 一键部署，自带网页、HTTP 触发与 MQTT 输出。

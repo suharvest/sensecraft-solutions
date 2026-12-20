@@ -1,4 +1,4 @@
-## Preset: reCamera + reBot B601-DM: Teleop & AI Control {#default}
+## Preset: reCamera + reBot B601-DM {#default}
 
 Install `rebot-teleop` on reCamera, drive and calibrate the arm from the web cockpit, and optionally install `rebot-mcp` on this computer for AI agent control.
 
@@ -69,7 +69,7 @@ Optional: install `rebot-mcp` on this computer (automatically inherits the Step 
 
 ---
 
-## Preset: Virtual Sandbox & Policy Training (Zero Hardware) {#virtual_training}
+## Preset: Virtual Sandbox (Zero Hardware) {#virtual_training}
 
 Test tasks in the browser 3D MuJoCo sandbox with zero hardware, then prepare and validate a local ONNX policy package ready for Preset 3.
 
@@ -108,7 +108,7 @@ Test tasks in the browser 3D MuJoCo sandbox with zero hardware, then prepare and
 
 ---
 
-## Preset: Load & Run Learned Policy in reBot armd {#armd_policy}
+## Preset: Run Policy in reBot armd {#armd_policy}
 
 Upload a validated ONNX policy package (`policy.json` + `model.onnx`) to `armd`, preview it in browser WASM or local simulation, or run it on the physical arm under supervision.
 

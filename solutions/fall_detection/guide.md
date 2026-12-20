@@ -361,7 +361,7 @@ A distress word beats a safe word in the same sentence.
 | Alarms close by themselves | `on_ok` is set to `dismiss`. Put it back to `needs_review` unless a person really is reviewing the dismissals. |
 | The service starts but never speaks | Confirm the alarm host's audio device is passed into the container, and check `docker compose logs eldercare-alarm` for TTS or playback errors. |
 
-## Preset: IP Camera + reComputer J30 / J40 {#jetson}
+## Preset: reComputer J30 / J40 {#jetson}
 
 A reComputer J30 / J40 pulls the RTSP streams of your existing IP cameras and tracks several people per stream independently.
 
@@ -510,7 +510,7 @@ A distress word beats a safe word in the same sentence.
 | Alarms close by themselves | `on_ok` is set to `dismiss`. Put it back to `needs_review` unless a person really is reviewing the dismissals. |
 | The service starts but never speaks | Confirm the alarm host's audio device is passed into the container, and check `docker compose logs eldercare-alarm` for TTS or playback errors. |
 
-## Preset: IP Camera + reComputer RK3576 / RK3588 {#rk}
+## Preset: reComputer RK3576 / RK3588 {#rk}
 
 The detector runs on the NPU of a reComputer RK3576 / RK3588, with the same MQTT output as the other presets.
 
@@ -651,7 +651,7 @@ A distress word beats a safe word in the same sentence.
 | Alarms close by themselves | `on_ok` is set to `dismiss`. Put it back to `needs_review` unless a person really is reviewing the dismissals. |
 | The service starts but never speaks | Confirm the alarm host's audio device is passed into the container, and check `docker compose logs eldercare-alarm` for TTS or playback errors. |
 
-## Preset: IP Camera + reComputer R2000 (Hailo) {#hailo}
+## Preset: reComputer R2000 (Hailo) {#hailo}
 
 The detector runs on a reComputer R2000 with a Hailo-8 accelerator, with the same MQTT output as the other presets.
 

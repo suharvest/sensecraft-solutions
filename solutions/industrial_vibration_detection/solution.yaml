@@ -102,7 +102,7 @@ intro:
           default: sensecap_t1000e
 
     - id: industrial_lorawan_vibration
-      name: LoRaWAN Industrial Vibration Inspection
+      name: LoRaWAN Vibration Inspection
       name_i18n:
         zh: LoRaWAN 工业振动巡检
       badge: LoRaWAN Field
@@ -132,7 +132,7 @@ intro:
           default: external_sensecap_portal
 
     - id: mesh_ha_bridge
-      name: Mesh to Home Assistant Central Map
+      name: Mesh to HA Central Map
       name_i18n:
         zh: Mesh 集中监控与地图看板
       badge: Central Ops

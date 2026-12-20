@@ -251,7 +251,7 @@ Deploy directly on the board you are using. The board needs Docker and the NPU d
 
 ---
 
-## Preset: IP Camera + reComputer Industrial R20 (Hailo) {#hailo}
+## Preset: IP Camera + R2000 (Hailo) {#hailo}
 
 Keep your existing IP cameras; a reComputer Industrial R20 with a Hailo-8 accelerator runs people-flow detection locally.
 

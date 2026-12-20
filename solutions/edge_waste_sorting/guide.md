@@ -1,4 +1,4 @@
-## Preset: Camera + reComputer J30 / J40 (Orin) {#orin}
+## Preset: reComputer J30 / J40 (Orin) {#orin}
 
 The Jetson Orin runs the classifier on TensorRT and serves the web page, the trigger endpoint and MQTT output. The first deployment builds the TensorRT engine on the device. Open-vocabulary classification (Step 4) is optional; switch to it after the baseline works.
 
@@ -164,7 +164,7 @@ Switches to the SigLIP 2 open-vocabulary classifier: it can reject out-of-vocabu
 | Four-way accuracy dropped after switching to a Chinese four-way bank | Use the hierarchical path: classify eight classes, then map to four. |
 | Unknown objects still get a confident material label | Rejection is weak on the `residual` class; known limitation. |
 
-## Preset: Camera + reComputer R2000 (Hailo-8) {#recomputer_r20}
+## Preset: reComputer R2000 (Hailo-8) {#recomputer_r20}
 
 The reComputer R2000 series (Hailo-8) runs the EfficientNet-Lite0 classifier on the NPU and serves the web page, the trigger endpoint and MQTT output.
 
@@ -375,7 +375,7 @@ Use the broker's port and credentials if it needs them. One item produces one JS
 | The broker rejects the connection | Use the username and password entered in Step 1 |
 | No result anywhere, including the camera | Confirm in the App Center that `waste-sorting` is still the active app |
 
-## Preset: Camera + reComputer RK3588 {#recomputer_rk3588}
+## Preset: reComputer RK3588 {#recomputer_rk3588}
 
 The classifier runs in INT8 on the reComputer RK3588 NPU via Docker, serving the web panel, trigger endpoint, and MQTT output for one or more bins.
 
@@ -461,7 +461,7 @@ The classifier is running on the reComputer RK3588 NPU and has completed an end-
 | Two messages per button press | Raise `trigger.debounce_ms` to at least about 300 ms. |
 | Want open-vocabulary classification | Not supported on this preset; use the Orin preset. |
 
-## Preset: Camera + reComputer RK3576 {#recomputer_rk3576}
+## Preset: reComputer RK3576 {#recomputer_rk3576}
 
 The classifier runs in INT8 on the reComputer RK3576 NPU via Docker, sharing the same RKNN runtime image as RK3588, with the web panel, trigger endpoint, and MQTT output.
 

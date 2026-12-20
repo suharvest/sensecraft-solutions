@@ -158,9 +158,9 @@ intro:
 
   presets:
     - id: orin
-      name: IP Camera + reComputer J30 / J40 (Orin)
+      name: reComputer J30 / J40 (Orin)
       name_i18n:
-        zh: IP 摄像头 + reComputer J30 / J40（Orin）
+        zh: reComputer J30 / J40（Orin）
       badge: Recommended
       badge_i18n:
         zh: 推荐
@@ -192,9 +192,9 @@ intro:
           default: generic_ip_camera
 
     - id: pi_hailo
-      name: IP Camera + reComputer R2000 (Hailo-8)
+      name: reComputer R2000 (Hailo-8)
       name_i18n:
-        zh: IP 摄像头 + reComputer R2000（Hailo-8）
+        zh: reComputer R2000（Hailo-8）
       badge: Beta
       badge_i18n:
         zh: 测试版

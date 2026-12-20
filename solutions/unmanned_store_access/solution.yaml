@@ -436,7 +436,7 @@ intro:
           default: generic_relay_module
 
     - id: a_recamera_std
-      name: C. Standard reCamera (2002 / 2002w)
+      name: C. reCamera 2002 / 2002w
       name_i18n:
         zh: C. 2002 / 2002w
       badge: Beta
@@ -517,7 +517,7 @@ intro:
           default: xiao_esp32s3
 
     - id: b_ai_host
-      name: D. AI Host with Your Existing Cameras
+      name: D. AI Host + Existing Cameras
       name_i18n:
         zh: D. AI 主机 + 现有摄像头
       badge: Beta

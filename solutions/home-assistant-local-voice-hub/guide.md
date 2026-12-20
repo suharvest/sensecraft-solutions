@@ -1,4 +1,4 @@
-## Preset: ARM64 Linux Host + Voice Host (J40, RK3588 + RK1828 or J30) {#rpi_jetson}
+## Preset: Linux Host + Voice Host (Jetson / RK3588) {#rpi_jetson}
 
 An ARM64 Linux host runs Home Assistant, and a voice host understands speech and generates the spoken replies; questions other than device control are answered by an LLM. The two devices work together on the same local network.
 
@@ -172,7 +172,7 @@ Home Assistant and the local voice services are ready.
 
 ---
 
-## Preset: ARM64 Linux Host + RK3588 / RK3576 Voice Host (cloud LLM) {#rpi_rk_cloud}
+## Preset: Linux Host + RK3588 / RK3576 (Cloud LLM) {#rpi_rk_cloud}
 
 An ARM64 Linux host runs Home Assistant, and a voice host understands speech and generates the spoken replies; questions other than device control are answered by an LLM. The two devices work together on the same local network.
 

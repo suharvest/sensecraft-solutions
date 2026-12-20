@@ -267,9 +267,9 @@ intro:
 
   presets:
     - id: p1_rockchip
-      name: Rockchip NPU — RK3588 / RK3576
+      name: Rockchip NPU (RK3588 / RK3576)
       name_i18n:
-        zh: Rockchip NPU —— RK3588 / RK3576
+        zh: Rockchip NPU（RK3588 / RK3576）
       badge: Beta
       badge_i18n:
         zh: 测试版
@@ -346,9 +346,9 @@ intro:
           default: generic_rtsp_camera
 
     - id: p3_jetson_orin
-      name: Jetson Orin — TensorRT
+      name: Jetson Orin (TensorRT)
       name_i18n:
-        zh: Jetson Orin —— TensorRT
+        zh: Jetson Orin（TensorRT）
       badge: Beta
       badge_i18n:
         zh: 测试版

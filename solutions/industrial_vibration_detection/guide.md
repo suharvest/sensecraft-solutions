@@ -158,7 +158,7 @@ You have completed the full loop from foundational off-grid mesh communications 
 
 ---
 
-## Preset: LoRaWAN Industrial Vibration Inspection {#industrial_lorawan_vibration}
+## Preset: LoRaWAN Vibration Inspection {#industrial_lorawan_vibration}
 
 Designed for wide-area industrial plants and facility equipment inspection, transmitting equipment health telemetry over long-range, ultra-low-power LoRaWAN. T1000-E is mounted firmly onto machinery surfaces, learning a healthy operating baseline via the native calibrator widget. When mechanical wear or bearing eccentricity triggers vibration anomalies, the device autonomously transmits alert packets through a LoRaWAN gateway to the SenseCAP Portal for centralized monitoring.
 
@@ -258,7 +258,7 @@ The LoRaWAN industrial vibration inspection solution is now deployed. T1000-E op
 
 ---
 
-## Preset: Mesh to Home Assistant Central Map {#mesh_ha_bridge}
+## Preset: Mesh to HA Central Map {#mesh_ha_bridge}
 
 Bridge Meshtastic off-grid mesh communications to Home Assistant via a USB-connected receiver node. Field T1000-E vibration tracker nodes report GPS positions and vibration anomaly alerts over the mesh network without cellular or Wi-Fi infrastructure, aggregated and visualized on a central Home Assistant map.
 

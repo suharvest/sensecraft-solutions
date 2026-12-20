@@ -1,4 +1,4 @@
-## Preset: Camera + reComputer J30 / J40 (Orin) {#jetson}
+## Preset: reComputer J30 / J40 (Orin) {#jetson}
 
 Detection, assembly comparison, dimension measurement, Modbus TCP and MQTT all run on one Jetson Orin. The camera can be any RTSP or ONVIF camera, a USB camera or a recorded file.
 
@@ -140,7 +140,7 @@ Optional. Runs the upstream semi-automatic annotation tool (`tools/annotation/`)
 | The runtime on the device rejects the generated template | Copy the `assembly.expected[]` template and ROI profile from this step over together and reload |
 | SAM2 proposes no useful boxes | Add your parts to the category list, label a few classes by hand, then re-run |
 
-## Preset: Camera + reComputer R2000 (Hailo-8) {#hailo}
+## Preset: reComputer R2000 (Hailo-8) {#hailo}
 
 Detection runs on the Hailo-8 accelerator; assembly comparison, dimension measurement, Modbus TCP and MQTT run on the reComputer R2000. The camera can be any RTSP or ONVIF camera, a USB camera or a recorded file. The model is precompiled, so there is no build step on the board.
 
