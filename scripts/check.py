@@ -80,7 +80,8 @@ def check_solution_content_lint() -> tuple[int, str]:
 
 
 def check_content_consistency_test() -> tuple[int, str]:
-    return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_content_consistency_lint.py", "-q"])
+    return run_command(["uv", "run", "--with", "pytest", "pytest",
+                        "tests/test_content_consistency_lint.py", "tests/test_markdown_links_lint.py", "-q"])
 
 
 def check_content_consistency_lint() -> tuple[int, str]:
@@ -202,7 +203,7 @@ CHECKS = [
     ("untested-wording-test", "Unit tests for untested wording rules", check_untested_wording_test, False, True, False, True),
     ("solution-content-test", "Unit tests for solution content rules", check_solution_content_test, False, True, False, True),
     ("solution-assets-test", "Unit tests for solution asset linting rules", check_solution_assets_test, False, True, False, True),
-    ("content-consistency-test", "Unit tests for content consistency rules", check_content_consistency_test, False, True, False, True),
+    ("content-consistency-test", "Unit tests for content consistency and markdown link rules", check_content_consistency_test, False, True, False, True),
     ("spec-checks-test", "Unit tests for sensecraft-solution-spec static checks", check_spec_checks_test, False, True, False, True),
     ("solutionctl-validate-test", "Unit tests for solutionctl offline validate rules", check_solutionctl_validate_test, False, True, False, True),
     ("target-mode-test", "Unit tests for target deployment mode exclusivity", check_target_mode_test, False, True, False, True),
