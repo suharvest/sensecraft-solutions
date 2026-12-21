@@ -94,9 +94,9 @@ intro:
           model: [2002_hq_poe]
   presets:
     - id: recamera_pro
-      name: reCamera Pro (1/1.8" Sensor · High-Res Wide Tank & Multi-Target)
+      name: reCamera Pro (High-Res)
       name_i18n:
-        zh: reCamera Pro（1/1.8" 大底高清）
+        zh: reCamera Pro（高清）
       description: 1/1.8" large-sensor 4K/1080p capture with 3 TOPS NPU. Covers wide breeding tanks with clear details, running full 4-stage funnel with 8-frame mosaic temporal confirmation and sex voting.
       description_i18n:
         zh: 搭载 1/1.8" 大底高清传感器与 3 TOPS NPU。大视野水槽画面更清晰、低照度噪点更低，端侧跑通多目标 8 帧时序拼图与公母鉴别全流水线，适合宽水槽与高精度科研。
@@ -111,9 +111,9 @@ intro:
             - device_ref: recamera_pro
           default: recamera_pro
     - id: recamera_2002
-      name: reCamera 2002 (1/2.8" Sensor · Standard Tank Cost-Optimized)
+      name: reCamera 2002 (Standard)
       name_i18n:
-        zh: reCamera 2002（1/2.8" 标准经济款）
+        zh: reCamera 2002（标准）
       description: 1/2.8" compact PoE camera with 1 TOPS TPU. Ideal for high-density standard tanks requiring lightweight object detection and proximity aggression triage.
       description_i18n:
         zh: 搭载 1/2.8" 紧凑型传感器与 1 TOPS TPU。适用于标准水槽高密度铺设，PoE 供电，原生 C++ 运行 640² 目标检测与靠近打斗初筛报警，功耗低且极具性价比。

@@ -162,7 +162,7 @@ Automatically add the Indicator to Home Assistant as an ESPHome device.
 
 ---
 
-## Preset: Flagship Color Touch Panel (reTerminal D1001) {#d1001_panel}
+## Preset: reTerminal D1001 Touch Panel {#d1001_panel}
 
 Connect the reTerminal D1001 flagship touch terminal via USB. The installer automatically downloads and flashes the factory PocketJS firmware, providing portrait and landscape flexibility and seamless Home Assistant control.
 

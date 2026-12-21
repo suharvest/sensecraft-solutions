@@ -89,7 +89,7 @@ intro:
       description_i18n: {zh: 可选，采集房间温湿度等状态。}
   presets:
     - id: rpi_jetson
-      name: ARM64 Linux Host + Voice Host (J40, RK3588 + RK1828 or J30)
+      name: Linux Host + Voice Host (Jetson / RK3588)
       name_i18n: {zh: ARM64 Linux 主机 + 语音主机（J40、RK3588 + RK1828 或 J30）}
       badge: Local voice
       badge_i18n: {zh: 本地语音}
@@ -143,7 +143,7 @@ intro:
         - {id: radio, name: Zigbee coordinator, name_i18n: {zh: Zigbee 协调器}, type: single, required: true, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
         - {id: satellite, name: Voice terminal, name_i18n: {zh: 语音终端}, type: single, required: true, options: [{device_ref: home_assistant_voice}], default: home_assistant_voice}
     - id: rpi_rk_cloud
-      name: ARM64 Linux Host + RK3588 / RK3576 Voice Host (cloud LLM)
+      name: Linux Host + RK3588 / RK3576 (Cloud LLM)
       name_i18n: {zh: ARM64 Linux 主机 + RK3588 / RK3576 语音主机（云端大模型）}
       badge: Local voice
       badge_i18n: {zh: 本地语音}

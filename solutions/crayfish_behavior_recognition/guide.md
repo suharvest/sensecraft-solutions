@@ -4,7 +4,7 @@ Deploy real-time edge AI crayfish fight/harassment detection, sex classification
 
 ---
 
-## Preset: reCamera Pro {#recamera_pro}
+## Preset: reCamera Pro (High-Res) {#recamera_pro}
 
 Autonomous 4-stage funnel vision pipeline running entirely on reCamera Pro (RV1126B 3 TOPS NPU), with 8-frame temporal verification mosaic and multi-frame sex voting.
 
@@ -43,7 +43,7 @@ Verify live video streaming and real-time crayfish behavior recognition overlay.
 
 ---
 
-## Preset: reCamera 2002 {#recamera_2002}
+## Preset: reCamera 2002 (Standard) {#recamera_2002}
 
 Ultra-compact RISC-V edge camera running native SG2002 TPU BF16 models for crayfish detection and cascaded behavior alerts.
 

@@ -169,7 +169,7 @@ Open `http://localhost:8042` and say something to the robot; it replies.
 | Dashboard not loading | Wait 30 seconds, then open `http://localhost:8042/health` |
 | No camera feed | The vision service builds its engines on first boot (~5 min); run `docker logs vision-trt` |
 
-## Preset: AI Industrial R21 + Hailo-8 {#r2000_hailo}
+## Preset: reComputer AI Industrial R21 + Hailo-8 {#r2000_hailo}
 
 Robot control, conversation and Hailo-8 vision run on the AI Industrial R21; speech and the LLM come from a remote Jetson.
 

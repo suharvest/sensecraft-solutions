@@ -336,7 +336,7 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 | Audit verification fails | Keep the log file and check whether two processes write to it. |
 | No events in the console | Check the camera can reach the server on port 1883. |
 
-## Preset: C. Standard reCamera (2002 / 2002w) {#a_recamera_std}
+## Preset: C. reCamera 2002 / 2002w {#a_recamera_std}
 
 A reCamera 2002 or 2002w recognises faces and decides whether to unlock. The camera has no usable header, so the unlock goes over MQTT to a relay node.
 
@@ -491,7 +491,7 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 | Audit verification fails | Keep the log file and check whether two processes write to it. |
 | No events in the console | Check the camera can reach the server on port 1883. |
 
-## Preset: D. AI Host with Your Existing Cameras {#b_ai_host}
+## Preset: D. AI Host + Existing Cameras {#b_ai_host}
 
 The AI host pulls the stream from the existing RTSP camera at the door, recognises faces and decides whether to unlock.
 

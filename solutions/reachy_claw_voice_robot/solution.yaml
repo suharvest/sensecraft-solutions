@@ -67,7 +67,7 @@ intro:
         zh: 语音、视觉和机器人控制全部跑在同一台 Jetson 上——最简部署
     - id: r2000_hailo
       verify_exempt: true
-      name: reComputer AI Industrial R21 + Hailo-8 (Vision on NPU)
+      name: reComputer AI Industrial R21 + Hailo-8
       description: Runs on one R21 (Hailo-8) with vision on the NPU; speech and LLM run on a remote Jetson.
       device_groups:
         - id: hailo_device

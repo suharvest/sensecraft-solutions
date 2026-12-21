@@ -1,4 +1,4 @@
-## Preset: IP Camera + reComputer J30 / J40 (Orin) {#orin}
+## Preset: reComputer J30 / J40 (Orin) {#orin}
 
 A Jetson Orin pulls the camera's RTSP stream, detects defects, and outputs the verdict on Modbus TCP and MQTT; a PLC is optional.
 
@@ -142,7 +142,7 @@ Optional. Runs EfficientAD-S (trained only on defect-free images) alongside the 
 | `anomaly_score` stays near one value for every sample | Recalibrate `anomaly.threshold` on your own camera's OK set |
 | Judging a frame abnormal from a single `anomaly_score` gives inconsistent results | The single-frame score is near random; use the pixel/region signal (`heatmap_ref` plus the score) |
 
-## Preset: IP Camera + reComputer R2000 (Hailo-8) {#pi_hailo}
+## Preset: reComputer R2000 (Hailo-8) {#pi_hailo}
 
 A reComputer R2000 pulls the camera's RTSP stream, detects defects on the Hailo-8, and outputs the verdict on Modbus TCP and MQTT; a PLC is optional. The model is precompiled, so nothing is built on the device.
 

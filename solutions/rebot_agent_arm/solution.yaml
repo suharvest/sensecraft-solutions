@@ -97,9 +97,9 @@ intro:
 
   presets:
     - id: default
-      name: "reCamera + reBot B601-DM: Teleop & AI Control"
+      name: reCamera + reBot B601-DM
       name_i18n:
-        zh: "reCamera + reBot B601-DM：真机遥操与 AI 控制"
+        zh: reCamera + reBot B601-DM
       description: Install rebot-teleop on reCamera, drive the arm and calibrate in the web cockpit, and optionally connect MCP tools for AI agent control.
       description_i18n:
         zh: 在 reCamera 上安装 rebot-teleop，通过网页控制台遥控机械臂与手眼标定，并按需接入 MCP 工具实现 AI 智能体控制。
@@ -129,9 +129,9 @@ intro:
         github: https://github.com/Seeed-Solution/rebot-armd
 
     - id: virtual_training
-      name: "Virtual Sandbox & Policy Training (Zero Hardware)"
+      name: Virtual Sandbox (Zero Hardware)
       name_i18n:
-        zh: "虚拟沙盒编排与策略训练（免硬件）"
+        zh: 虚拟沙盒训练（免硬件）
       description: Test tasks in the browser 3D MuJoCo sandbox with zero hardware and prepare a validated ONNX policy package for deployment.
       description_i18n:
         zh: 免硬件在浏览器 3D MuJoCo 沙盒中测试任务，并准备通过校验的本地 ONNX 策略包用于后续部署。
@@ -139,9 +139,9 @@ intro:
         github: https://github.com/Seeed-Solution/rebot-companion
 
     - id: armd_policy
-      name: "Load & Run Learned Policy in reBot armd"
+      name: Run Policy in reBot armd
       name_i18n:
-        zh: "在 reBot armd 中加载与运行策略"
+        zh: reBot armd 策略运行
       description: Upload a validated ONNX policy to armd, preview it in browser simulation, or run it on the physical arm under supervision.
       description_i18n:
         zh: 将校验通过的 ONNX 策略上传到 armd，在浏览器仿真中预检或在专人监护下驱动真机执行。

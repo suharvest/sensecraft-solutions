@@ -88,7 +88,7 @@ The helper was verified inside the image at `/opt/kev/libkev_runtime.so`, SHA-25
 | Voice requests fail | This validation covers text decisions only; leave `VOICE_SERVICE_URL` empty or provide an existing compatible `/asr/stream` service. |
 
 For the optional existing voice integration, the browser recorder requires HTTPS or localhost and microphone permission. Plain remote HTTP pages cannot use browser recording; text decisions do not depend on voice. `VOICE_SERVICE_URL` connects an existing compatible `/asr/stream` service and does not install or validate ASR. The deployed field supplies the server default; the current UI also requires the voice drawer URL when configuring that optional path.
-## Preset: Historical RK3576 Laya/RKNN (0.1.0) {#rk3576_remote}
+## Preset: RK3576 Laya/RKNN (0.1.0) {#rk3576_remote}
 
 Deploy the local command workbench to one RK3576 Linux device over SSH. This preset is for RK3576 only; Jetson and RK3588 are not included in this package.
 ## Step 1: Deploy the Workbench {#deploy type=docker_deploy required=true config=devices/rk3576_remote.yaml}

@@ -1,4 +1,4 @@
-## Preset: Rockchip NPU — RK3588 / RK3576 {#p1_rockchip}
+## Preset: Rockchip NPU (RK3588 / RK3576) {#p1_rockchip}
 
 A reComputer RK3588 or RK3576 runs product detection and embedding on the NPU; a Linux server runs the registration service, management UI, MQTT broker and gallery.
 
@@ -148,7 +148,7 @@ Verify console registration and download, and check the converted model against 
 | The software loop passes but nothing works on the board | The loop verifies protocol behaviour only; troubleshoot the board as in Step 4. |
 | Gallery download verifies on the server but not on the device | Compare the sha256 on both sides and transfer the file again. |
 
-## Preset: reComputer R2000 (Hailo-8) — Detector on the NPU, Embedder on the CPU {#p2_pi5_hailo}
+## Preset: reComputer R2000 (Hailo-8) {#p2_pi5_hailo}
 
 A reComputer R2000 (Hailo-8) runs product detection on the NPU and embedding on the CPU; a Linux server runs the registration service, management UI, MQTT broker and gallery.
 
@@ -294,7 +294,7 @@ Verify console registration and check the HEF against the CPU results.
 | Die temperature or power draw missing | Not readable on this platform; record as unavailable. |
 | Retrieval is clearly low | Test on your own shelf and fine-tune the models from there. |
 
-## Preset: Jetson Orin — TensorRT {#p3_jetson_orin}
+## Preset: Jetson Orin (TensorRT) {#p3_jetson_orin}
 
 A reComputer J40 (Orin NX 16GB) or J30 (Orin Nano 8GB) runs product detection and embedding on the GPU with TensorRT fp16; a Linux server runs the registration service, management UI, MQTT broker and gallery.
 
