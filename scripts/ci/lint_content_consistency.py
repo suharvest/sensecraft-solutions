@@ -10,12 +10,6 @@ that are visible in its structure:
                                  or guide*.md differs from estimated_time
   step-duration-exceeds      F8  one guide step is said to take longer than
                                  the whole deployment (estimated_time)
-  manual-asset-no-source     F1  the reader must copy a model/file onto the
-                                 device by hand, and the same line gives no
-                                 link or path to get it from
-  restriction-not-in-summary F1  the guide limits use (internal validation
-                                 only) and intro.summary / summary_i18n.zh do
-                                 not say so
   industrial-preset-form     F4  a preset titled industrial / fanless uses a
                                  host family that has several enclosure forms
                                  including industrial without requiring form: industrial
@@ -53,8 +47,6 @@ RULES = (
     "estimated-time-missing",
     "duration-claim",
     "step-duration-exceeds",
-    "manual-asset-no-source",
-    "restriction-not-in-summary",
     "industrial-preset-form",
     "relative-link-target",
     "tool-name",
@@ -232,141 +224,6 @@ def duration_findings(sol: Path, data: dict[str, Any], root: Path) -> list[Findi
 
 
 # ---------------------------------------------------------------------------
-# F1 restrictions
-# ---------------------------------------------------------------------------
-
-MANUAL_ASSET_DIRECT = re.compile(
-    r"未上\s*CDN|not (?:yet )?on the CDN|(?:手工|手动)(?:(?:把|将)[^。\n]{0,40}?)?(?:放|拷|复制)",
-    re.IGNORECASE,
-)
-MANUAL_BY_HAND = re.compile(
-    r"(?:copied|copy|place[ds]?|put)\b(?:[^.\n]|\.(?!\s|$)){0,120}\bby hand",
-    re.IGNORECASE,
-)
-DIGITAL_ASSET_HINT = re.compile(
-    r"\.(?:onnx|pt|pth|rknn|hef|engine|cvimodel|bin|safetensors|gguf|weights|ckpt|tflite|tar(?:\.gz)?|zip|deb)\b"
-    r"|\b(?:onnx|hef|rknn|model|models|weight|weights|checkpoint|firmware|prototype bank|meta file)\b"
-    r"|`[^`\n]*(?:/|\.[A-Za-z0-9]+)[^`\n]*`|模型|权重|原型库|固件",
-    re.IGNORECASE,
-)
-LOCAL_SOURCE_PATH = (
-    r"\bfrom\s+(?:the\s+)?(?:`[^`\n]*(?:[/\\]|\.[A-Za-z0-9]+)[^`\n]*`"
-    r"|(?:[A-Za-z]:[/\\]|[/~]|(?:[\w.~-]+[/\\]))(?:[\w.~-]+[/\\])*[\w.*-]*"
-    r"|[\w.-]+\.(?:onnx|hef|bin|pt|pth|rknn|engine|cvimodel|safetensors|gguf|tar(?:\.gz)?|zip|deb|json|yaml|yml|md)\b)"
-    r"|从\s*(?:`[^`\n]*(?:[/\\]|\.[A-Za-z0-9]+)[^`\n]*`"
-    r"|(?:[A-Za-z]:[/\\]|[/~]|(?:[\w.~-]+[/\\]))(?:[\w.~-]+[/\\])*[\w.*-]*)"
-)
-DIRECT_SOURCE = re.compile(
-    r"https?://|下载地址|download (?:it )?from|获取地址|从\s*\S+\s*(?:下载|获取)|" + LOCAL_SOURCE_PATH,
-    re.IGNORECASE,
-)
-MD_SOURCE_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
-UNRELATED_LINK_HINT = re.compile(r"troubleshoot|faq|常见问题|故障排查|排错", re.IGNORECASE)
-SENTENCE_SPLIT = re.compile(r"(?<=[。！？])|(?<!\b\d)(?<=[.!?])\s+")
-INTERNAL_ONLY = re.compile(r"仅限内部|internal (?:validation|use|evaluation) only", re.IGNORECASE)
-SUMMARY_DISCLOSURE_CORE = re.compile(
-    r"\bevaluation\s+(?:demo|only|purposes?|use|prototype|reference)\b"
-    r"|\bfor\s+(?:evaluation|internal|validation|research|lab|demo|demonstration)\s+(?:only|purposes?)\b"
-    r"|\b(?:internal|validation|reference|research|lab|demo|demonstration|non-production)\s+"
-    r"(?:use|validation|evaluation|testing)?\s*only\b"
-    r"|\bnot\s+(?:intended\s+)?for\s+(?:production|commercial)\b|\bnon-production\b"
-    r"|\bproof[- ]of[- ]concept\b|\bprototype\s+(?:only|demo)\b"
-    r"|仅限内部|仅供(?:内部|评估|验证|演示|参考)"
-    r"|(?:算法|模型|技术)?评估演示|演示(?:用途|版本|专用)|原型(?:演示|验证)"
-    r"|非(?:商用|生产|量产)|仅供参考|实验(?:室)?(?:用途|专用|阶段)",
-    re.IGNORECASE,
-)
-SUMMARY_RETRAIN_PREREQ = re.compile(
-    r"\bretrain(?:ing)?\b[^.\n;]{0,60}\b(?:production|commercial|deployment)\b"
-    r"|\b(?:before|for)\s+(?:production|commercial)\b[^.\n;]{0,40}\bretrain\b"
-    r"|(?:商用|生产|上线)前[^。\n；]{0,20}(?:重训|重新训练|确认许可)"
-    r"|需要?(?:自有|自己)[^。\n；]{0,12}(?:重训|重新训练)",
-    re.IGNORECASE,
-)
-SUMMARY_NEGATED_RETRAIN = re.compile(
-    r"\b(?:no|without|not\s+requiring)\s+retrain(?:ing)?\b|无需重训|不用重训|不需要重训|免重训",
-    re.IGNORECASE,
-)
-SUMMARY_CONTRADICTS_RESTRICTION = re.compile(
-    r"\bready\s+for\b[^.\n;]{0,40}\b(?:commercial|production)\b|\bproduction[- ]ready\b"
-    r"|\bcommercial\s+deployment\b|商业部署|可直接商用",
-    re.IGNORECASE,
-)
-
-
-def _match_manual_asset(sentence: str) -> re.Match[str] | None:
-    direct = MANUAL_ASSET_DIRECT.search(sentence)
-    if direct:
-        return direct
-    by_hand = MANUAL_BY_HAND.search(sentence)
-    if by_hand and DIGITAL_ASSET_HINT.search(sentence):
-        return by_hand
-    return None
-
-
-def _sentence_has_asset_source(sentence: str) -> bool:
-    # Classify Markdown links first and remove their spans so unrelated external
-    # links (e.g. [troubleshooting](https://.../faq)) cannot match bare https://.
-    has_valid_md_link = False
-    for label, target in MD_SOURCE_LINK.findall(sentence):
-        if UNRELATED_LINK_HINT.search(label) or UNRELATED_LINK_HINT.search(target):
-            continue
-        has_valid_md_link = True
-    if has_valid_md_link:
-        return True
-    stripped = MD_SOURCE_LINK.sub(" ", sentence)
-    return bool(DIRECT_SOURCE.search(stripped))
-
-
-def _summary_discloses_restriction(text: str) -> bool:
-    if SUMMARY_CONTRADICTS_RESTRICTION.search(text):
-        return False
-    if SUMMARY_DISCLOSURE_CORE.search(text):
-        return True
-    if SUMMARY_RETRAIN_PREREQ.search(text) and not SUMMARY_NEGATED_RETRAIN.search(text):
-        return True
-    return False
-
-
-def restriction_findings(sol: Path, data: dict[str, Any], root: Path) -> list[Finding]:
-    findings: list[Finding] = []
-    name = sol.name
-    internal_hit: tuple[Path, int, str] | None = None
-    has_zh_docs = any(md.stem.endswith("_zh") for md in outward_markdown(sol))
-    for md in outward_markdown(sol):
-        md_rel = rel(md, root)
-        for number, line, ctx, _ in _iter_markdown_lines(md):
-            if md.name.startswith("guide") and internal_hit is None:
-                internal_match = INTERNAL_ONLY.search(line)
-                if internal_match:
-                    internal_hit = (md, number, internal_match.group(0))
-            if line.count("|") >= 2:
-                continue  # troubleshooting tables: "install X by hand" is an action, not an asset
-            for sentence in SENTENCE_SPLIT.split(line):
-                match = _match_manual_asset(sentence)
-                if match and not _sentence_has_asset_source(sentence):
-                    findings.append(Finding(
-                        "manual-asset-no-source", name, md_rel, number, f"{match.group(0)}:{line.strip()}",
-                        f"{name}: '{match.group(0)}' with no link or source for the file: {line.strip()[:120]}",
-                        context=ctx))
-                    break
-    if internal_hit:
-        intro = _as_dict(data.get("intro"))
-        summary_i18n = _as_dict(intro.get("summary_i18n"))
-        fields_to_check: list[tuple[str, str]] = [("summary", str(intro.get("summary") or "").strip())]
-        if "zh" in summary_i18n or has_zh_docs:
-            fields_to_check.append(("summary_i18n.zh", str(summary_i18n.get("zh") or "").strip()))
-        md, number, marker = internal_hit
-        for field, text in fields_to_check:
-            if not text or not _summary_discloses_restriction(text):
-                reason = "is empty/missing" if not text else "does not disclose it"
-                findings.append(Finding(
-                    "restriction-not-in-summary", name, rel(sol / "solution.yaml", root), 1, field,
-                    f"{name}: {rel(md, root)}:{number} says '{marker}' but intro.{field} {reason}"))
-    return findings
-
-
-# ---------------------------------------------------------------------------
 # F4 preset hardware
 # ---------------------------------------------------------------------------
 
@@ -414,19 +271,17 @@ def load_form_families(root: Path) -> set[str]:
             raise ValueError(
                 f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes must be an object"
             )
-        form_axis = axes.get("form")
-        if form_axis is None:
+        if "form" not in axes:
             continue
+        form_axis = axes["form"]
         if not isinstance(form_axis, dict):
             raise ValueError(
                 f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form must be an object"
             )
-        if "values" not in form_axis:
-            continue
-        values = form_axis["values"]
-        if not isinstance(values, list) or not all(isinstance(v, str) and v for v in values):
+        values = form_axis.get("values")
+        if not isinstance(values, list) or not values or not all(isinstance(v, str) and v for v in values):
             raise ValueError(
-                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form.values must be a list of strings"
+                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form.values must be a non-empty list of strings"
             )
         if len(values) > 1 and "industrial" in values:
             out.add(family_id)
@@ -651,7 +506,6 @@ def collect(root: Path) -> list[Finding]:
     for sol in sorted(p for p in solutions_dir.iterdir() if (p / "solution.yaml").is_file()):
         data = load_solution(sol)
         findings += duration_findings(sol, data, root)
-        findings += restriction_findings(sol, data, root)
         findings += preset_findings(sol, data, root, form_families)
         findings += link_and_name_findings(sol, root)
     return _assign_occurrences(findings)

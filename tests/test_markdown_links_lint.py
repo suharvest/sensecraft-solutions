@@ -47,9 +47,11 @@ def test_collects_reader_links_and_skips_placeholders(tmp_path: pathlib.Path) ->
         "See [docs](https://wiki.seeedstudio.com/x/) and [wiki](https://en.wikipedia.org/wiki/Edge_(computing)).\n"
         "Also HTTPS://docs.zip/x, https://example.seeedstudio.com/docs, https://wiki.seeedstudio.com/releases/$latest,\n"
         "http://[2001:4860:4860:0000:0000:0000:0000:8888]/a, and https://wiki.seeedstudio.com/?x=1&copy=2&copycat;v=3&amp;y=4.\n"
+        "Escaped/nested: [esc](https://wiki.seeedstudio.com/edge\\(a\\)) and [![img](a.png)](https://wiki.seeedstudio.com/path_).\n"
         "Malformed entity: https://wiki.seeedstudio.com/?n=&#" + ("9" * 4305) + ";\n"
+        "Surrogates: [s1](https://wiki.seeedstudio.com/&#55296;) [s2](https://wiki.seeedstudio.com/&#xD800;) [ok](https://wiki.seeedstudio.com/after)\n"
         "Open http://localhost:8080, http://<host-ip>:8123, http://&lt;host-ip&gt;:8123**, http://server-ip:2125,\n"
-        "http://Jetson-IP:8000/v1, http://camera.local:8080/a.jpg, http://$EDGE_HOST:8290,\n"
+        "http://Jetson-IP:8000/v1, http://camera.local:8080/a.jpg, http://$EDGE_HOST:8290, http://[fec0::1]/admin,\n"
         "http://服务器IP:2125, http://192.168.x.x:8123, http://127.0.0.1:8080, http://169.254.169.254/latest,\n"
         "https://wiki.seeedstudio.com:0/a, https://example.org/a and curl http://\\\n",
         encoding="utf-8",
@@ -62,8 +64,14 @@ def test_collects_reader_links_and_skips_placeholders(tmp_path: pathlib.Path) ->
         "https://wiki.seeedstudio.com/releases/$latest": ["solutions/demo/guide.md:2"],
         "http://[2001:4860:4860::8888]/a": ["solutions/demo/guide.md:3"],
         "https://wiki.seeedstudio.com/?x=1&copy=2&copycat;v=3&y=4": ["solutions/demo/guide.md:3"],
-        "https://wiki.seeedstudio.com/?n=&": ["solutions/demo/guide.md:4"],
+        "https://wiki.seeedstudio.com/edge(a)": ["solutions/demo/guide.md:4"],
+        "https://wiki.seeedstudio.com/path_": ["solutions/demo/guide.md:4"],
+        "https://wiki.seeedstudio.com/?n=&": ["solutions/demo/guide.md:5"],
+        "https://wiki.seeedstudio.com/&": ["solutions/demo/guide.md:6"],
+        "https://wiki.seeedstudio.com/after": ["solutions/demo/guide.md:6"],
     }
+    assert MODULE.normalize_url("https://wiki.seeedstudio.com/\ud800") is None
+    assert MODULE.normalize_url("http://[fec0::1]/admin") is None
 
 
 def test_markdown_link_adjacent_to_chinese_prose(tmp_path: pathlib.Path) -> None:
@@ -133,6 +141,7 @@ def test_dead_policy_matches_check_urls_reachable() -> None:
         ["224.0.0.1"],
         ["::1"],
         ["fe80::1"],
+        ["fec0::1"],
         ["::ffff:127.0.0.1"],
         ["2002:7f00:0001::1"],
         ["2001:0000:4136:e378:8000:63bf:3fff:fdd2"],
@@ -163,6 +172,7 @@ def test_blocks_non_public_dns_resolution_before_connecting(
     "redirect_location",
     [
         "http://169.254.169.254/latest/meta-data",
+        "http://[fec0::1]/admin",
         "https://rebind.seeedstudio.com/secret",
         "file:///etc/passwd",
         "//127.0.0.1/admin",

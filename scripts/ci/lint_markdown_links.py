@@ -30,8 +30,8 @@ import urllib.parse
 from pathlib import Path
 from typing import Iterator
 
-MD_LINK_START = re.compile(r"!?\[[^\]]*\]\(\s*")
 BARE_SCHEME = re.compile(r"https?://", re.IGNORECASE)
+MD_ESCAPED_PUNCT = re.compile(r"""\\([!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])""")
 HTML_ENTITY = re.compile(r"&(?:#(\d{1,7})|#x([0-9A-Fa-f]{1,6})|([A-Za-z][A-Za-z0-9]{1,31}));")
 BARE_STOP_CHARS = set(" \t\r\n\"'<>{}`|，。（）【】；、\\")
 PLACEHOLDER_IPV4 = re.compile(r"^(?:\d{1,3}|[xX*]{1,3})(?:\.(?:\d{1,3}|[xX*]{1,3})){3}$")
@@ -78,6 +78,8 @@ def _is_public_ip(addr: str) -> bool:
     except ValueError:
         return False
     if isinstance(ip, ipaddress.IPv6Address):
+        if ip.is_site_local:
+            return False
         if ip.ipv4_mapped is not None:
             return _is_public_ip(str(ip.ipv4_mapped))
         if ip.sixtofour is not None and not _is_public_ip(str(ip.sixtofour)):
@@ -107,15 +109,19 @@ def _is_placeholder_host(host: str) -> bool:
 
 
 def _unescape_entities(text: str) -> str:
-    """Decode only valid, bounded semicolon-terminated HTML entities."""
+    """Decode only valid, bounded, non-surrogate semicolon-terminated HTML entities."""
     def _replace(match: re.Match[str]) -> str:
         dec, hx, named = match.group(1), match.group(2), match.group(3)
         if dec is not None:
             code = int(dec)
-            return chr(code) if 0 <= code <= 0x10FFFF else match.group(0)
+            if 0 <= code <= 0x10FFFF and not (0xD800 <= code <= 0xDFFF):
+                return chr(code)
+            return match.group(0)
         if hx is not None:
             code = int(hx, 16)
-            return chr(code) if 0 <= code <= 0x10FFFF else match.group(0)
+            if 0 <= code <= 0x10FFFF and not (0xD800 <= code <= 0xDFFF):
+                return chr(code)
+            return match.group(0)
         assert named is not None
         return html.entities.html5.get(f"{named};", match.group(0))
 
@@ -123,60 +129,89 @@ def _unescape_entities(text: str) -> str:
 
 
 def _iter_urls_on_line(line: str) -> Iterator[str]:
-    """Extract Markdown link/image HTTP(S) destinations and bare HTTP(S) URLs."""
+    """Extract Markdown link/image HTTP(S) destinations (including nested linked images) and bare HTTP(S) URLs."""
     consumed: list[tuple[int, int]] = []
     pos = 0
     length = len(line)
     while pos < length:
-        match = MD_LINK_START.search(line, pos)
-        if not match:
-            break
-        idx = match.end()
-        if idx >= length:
-            break
-        if line[idx] == "<":
-            end = line.find(">", idx + 1)
-            if end == -1:
-                pos = idx + 1
+        if line[pos] == "\\" and pos + 1 < length:
+            pos += 2
+            continue
+        link_start = pos
+        bracket = pos
+        if line[pos] == "!" and pos + 1 < length and line[pos + 1] == "[":
+            bracket = pos + 1
+        elif line[pos] != "[":
+            pos += 1
+            continue
+        # Match balanced nested brackets [...]
+        bdepth = 1
+        idx = bracket + 1
+        while idx < length and bdepth > 0:
+            ch = line[idx]
+            if ch == "\\" and idx + 1 < length:
+                idx += 2
                 continue
-            dest = line[idx + 1:end].strip()
-            close_paren = line.find(")", end + 1)
-            span_end = close_paren + 1 if close_paren != -1 else end + 1
-            consumed.append((match.start(), span_end))
-            pos = span_end
-        else:
-            depth = 0
-            start = idx
-            while idx < length:
-                ch = line[idx]
-                if ch == "\\" and idx + 1 < length:
-                    idx += 2
-                    continue
-                if ch == "(":
-                    depth += 1
-                elif ch == ")":
-                    if depth == 0:
+            if ch == "[":
+                bdepth += 1
+            elif ch == "]":
+                bdepth -= 1
+            idx += 1
+        if bdepth == 0 and idx < length and line[idx] == "(":
+            dest_idx = idx + 1
+            while dest_idx < length and line[dest_idx].isspace():
+                dest_idx += 1
+            dest = ""
+            span_end = dest_idx
+            if dest_idx < length and line[dest_idx] == "<":
+                end = line.find(">", dest_idx + 1)
+                if end != -1:
+                    dest = line[dest_idx + 1:end].strip()
+                    close_paren = line.find(")", end + 1)
+                    span_end = close_paren + 1 if close_paren != -1 else end + 1
+            else:
+                pdepth = 0
+                start = dest_idx
+                while dest_idx < length:
+                    ch = line[dest_idx]
+                    if ch == "\\" and dest_idx + 1 < length:
+                        dest_idx += 2
+                        continue
+                    if ch == "(":
+                        pdepth += 1
+                    elif ch == ")":
+                        if pdepth == 0:
+                            break
+                        pdepth -= 1
+                    elif ch.isspace() and pdepth == 0:
                         break
-                    depth -= 1
-                elif ch.isspace() and depth == 0:
-                    break
-                idx += 1
-            dest = line[start:idx]
-            close_idx = idx
-            if close_idx < length and line[close_idx] != ")":
-                # Skip optional title inside (...)
+                    dest_idx += 1
+                dest = line[start:dest_idx]
+                close_idx = dest_idx
                 while close_idx < length and line[close_idx] != ")":
+                    if line[close_idx] == "\\" and close_idx + 1 < length:
+                        close_idx += 2
+                        continue
                     close_idx += 1
-            span_end = close_idx + 1 if close_idx < length and line[close_idx] == ")" else close_idx
-            consumed.append((match.start(), span_end))
-            pos = max(span_end, start + 1)
-        if BARE_SCHEME.match(dest):
-            yield _unescape_entities(dest.strip())
+                span_end = close_idx + 1 if close_idx < length and line[close_idx] == ")" else close_idx
+            consumed.append((link_start, span_end))
+            if BARE_SCHEME.match(dest):
+                unescaped = MD_ESCAPED_PUNCT.sub(r"\1", dest.strip())
+                yield _unescape_entities(unescaped)
+        # Advance past the opening '[' so inner images inside [![img](url1)](url2) are also visited
+        pos = bracket + 1
 
-    # Scan bare URLs in segments not already consumed by Markdown links
+    # Merge overlapping consumed spans and scan bare URLs outside Markdown links
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(consumed):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+
     segments: list[str] = []
     cursor = 0
-    for start, end in consumed:
+    for start, end in merged:
         if start > cursor:
             segments.append(line[cursor:start])
         cursor = max(cursor, end)
@@ -222,10 +257,10 @@ def normalize_url(raw: str) -> str | None:
 
     Strips fragments, IDNA-encodes hostnames, percent-encodes non-ASCII
     path/query components, and rejects non-HTTP(S), malformed, placeholder,
-    port-0, or non-public-IP URLs.
+    port-0, surrogate, or non-public-IP URLs.
     """
     text = raw.strip()
-    if not text or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text):
+    if not text or any(ord(ch) < 0x20 or ord(ch) == 0x7F or 0xD800 <= ord(ch) <= 0xDFFF for ch in text):
         return None
     if any(ch in text for ch in "<>"):
         return None

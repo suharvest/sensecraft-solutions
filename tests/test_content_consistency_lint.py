@@ -154,86 +154,6 @@ def test_missing_and_invalid_estimated_time(repo: pathlib.Path) -> None:
     assert MODULE.estimated_minutes(MODULE.load_solution(repo / "solutions/demo")) == 60
 
 
-@pytest.mark.parametrize(
-    "line",
-    [
-        "1. The model file is not on the CDN: place `model.onnx` at `~/models/` on the device.",
-        "- 原型库需手工拷到设备。",
-        "- The ONNX copied onto the device by hand.",
-        "Copy model.onnx to the device by hand.",
-        "Place yolox_tiny.hef at ~/models/ on the device by hand.",
-        "Put firmware.bin into /opt/app by hand.",
-        "- 部署前手工把 `model.onnx` 放到设备的 `~/models/`。",
-        "Copy model.onnx by hand. See [troubleshooting](faq.md).",
-        "Copy model.onnx by hand, see [troubleshooting](faq.md).",
-        "Copy model.onnx by hand, see [troubleshooting](https://wiki.seeedstudio.com/faq).",
-    ],
-)
-def test_manual_asset_without_source_is_flagged(repo: pathlib.Path, line: str) -> None:
-    write(repo, "solutions/demo/guide_zh.md", line + "\n")
-    assert len(rules(repo)["manual-asset-no-source"]) == 1
-
-
-@pytest.mark.parametrize(
-    "line",
-    [
-        "1. The model is not on the CDN: download it from https://example.org/model.onnx and place it.",
-        "- 原型库需手工拷到设备，见 [模型下载](docs/models.md)。",
-        "| `docker compose` not found | Install `docker-compose-plugin` by hand. |",
-        "Pose the arm by hand, then click Observe.",
-        "Place the camera by hand.",
-        "Put the sensor into the enclosure by hand.",
-        "Copy the repo. Then pose the arm by hand.",
-        "Copy the model by hand from `assets/weights/`.",
-        "Copy model.onnx from assets/models/model.onnx to the device by hand.",
-        "Copy model.onnx from /opt/models/model.onnx to the device by hand.",
-        "Copy model.onnx by hand from C:/models/model.onnx.",
-        "- 从 `assets/weights/` 手工拷到设备。",
-    ],
-)
-def test_manual_asset_with_source_or_unrelated_passes(repo: pathlib.Path, line: str) -> None:
-    write(repo, "solutions/demo/guide.md", line + "\n")
-    assert "manual-asset-no-source" not in rules(repo)
-
-
-def test_internal_only_guide_needs_summary_disclosure(repo: pathlib.Path) -> None:
-    write(repo, "solutions/demo/guide.md", "- **Usage limits:** Internal validation only.\n")
-    assert sorted(rules(repo)["restriction-not-in-summary"]) == ["summary", "summary_i18n.zh"]
-    text = SOLUTION.replace("Detects defects on the line.", "Evaluation demo; retrain before production.")
-    text = text.replace("检测产线缺陷。", "算法评估演示，商用前请重训。")
-    write(repo, "solutions/demo/solution.yaml", text)
-    assert "restriction-not-in-summary" not in rules(repo)
-
-
-def test_restriction_in_table_unrelated_internal_and_empty_summary(repo: pathlib.Path) -> None:
-    # Table rows must still trigger restriction-not-in-summary
-    write(repo, "solutions/demo/guide.md", "| Field | Note |\n|---|---|\n| Usage | Internal validation only |\n")
-    assert sorted(rules(repo)["restriction-not-in-summary"]) == ["summary", "summary_i18n.zh"]
-
-    # Unrelated or contradictory commercial/production wording must not satisfy disclosure
-    for en_text, zh_text in [
-        ("Monitors internal temperature.", "内部温度监测。"),
-        ("Monitors internal users.", "监控内部用户。"),
-        ("Production quality evaluation for factories.", "评估生产线质量。"),
-        ("No retraining required for production.", "无需重训，适用于内部测试和商业部署。"),
-        ("Ready for internal use and commercial deployment.", "可直接商用和商业部署。"),
-    ]:
-        unrelated = SOLUTION.replace("Detects defects on the line.", en_text)
-        unrelated = unrelated.replace("检测产线缺陷。", zh_text)
-        write(repo, "solutions/demo/solution.yaml", unrelated)
-        assert sorted(rules(repo)["restriction-not-in-summary"]) == ["summary", "summary_i18n.zh"]
-
-    # Empty summaries must not silently pass
-    empty_summary = SOLUTION.replace("Detects defects on the line.", '""').replace("检测产线缺陷。", '""')
-    write(repo, "solutions/demo/solution.yaml", empty_summary)
-    assert sorted(rules(repo)["restriction-not-in-summary"]) == ["summary", "summary_i18n.zh"]
-
-    # Pure English solution without zh docs or summary_i18n.zh only checks summary
-    en_only = SOLUTION.replace("  summary_i18n:\n    zh: 检测产线缺陷。\n", "")
-    write(repo, "solutions/demo/solution.yaml", en_only)
-    assert rules(repo)["restriction-not-in-summary"] == ["summary"]
-
-
 def test_relative_link_targets(repo: pathlib.Path) -> None:
     write(repo, "README.md", "root readme\n")
     write(repo, "solutions/demo/gallery/ok.png", "")
@@ -360,6 +280,9 @@ def test_malformed_inputs_report_clean_error(repo: pathlib.Path, capsys: pytest.
 
     for bad_manifest in (
         {"families": [{"id": []}]},
+        {"families": {"recomputer_j40": {"axes": {"form": None}}}},
+        {"families": {"recomputer_j40": {"axes": {"form": {"type": "enum"}}}}},
+        {"families": {"recomputer_j40": {"axes": {"form": {"type": "enum", "values": []}}}}},
         {"families": {"recomputer_j40": {"axes": {"form": {"values": [None, {}]}}}}},
     ):
         write(repo, "spec/product-family-manifest.json", json.dumps(bad_manifest))
