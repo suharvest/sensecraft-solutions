@@ -79,10 +79,10 @@ intro:
       name_i18n:
         zh: 语音对话与智能体接入
         ja: 音声対話とエージェント連携
-      badge: Start Here
+      badge: Recommended
       badge_i18n:
-        zh: 新手入门
-        ja: 入門推奨
+        zh: 推荐
+        ja: おすすめ
       description: Get started with low-latency streaming voice conversation. Connect to SenseCraft AI platform via a 6-digit pairing code, configure agent roles and prompts, and explore voice interaction.
       description_i18n:
         zh: 开箱即用的流式语音对话：通过 6 位验证码连接 SenseCraft AI 云平台，配置智能体角色模板与 Prompt，体验低延迟自然语言对话。

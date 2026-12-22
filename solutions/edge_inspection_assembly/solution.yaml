@@ -130,9 +130,6 @@ intro:
       name: reComputer J30 / J40 (Orin)
       name_i18n:
         zh: reComputer J30 / J40（Orin）
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: TensorRT engine built on-device on first deploy, running on the Orin's GPU.
       description_i18n:
         zh: TensorRT engine 首次部署时在设备上构建，跑在 Orin 的 GPU 上。
@@ -161,9 +158,6 @@ intro:
       name: reComputer R2000 (Hailo-8)
       name_i18n:
         zh: reComputer R2000（Hailo-8）
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Lower-power path. INT8 HEF compiled off-device, downloaded at deploy time.
       description_i18n:
         zh: 功耗更低的路径。INT8 HEF 在设备外编译，部署时下载。
@@ -191,9 +185,6 @@ intro:
       name: reCamera Pro
       name_i18n:
         zh: reCamera Pro
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Camera + inspection node in one unit (INT8 on-camera). No comparison/dimension checks.
       description_i18n:
         zh: 相机与质检节点一体，INT8 跑在自身 NPU 上。本套餐不含比对和尺寸测量。

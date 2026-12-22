@@ -270,9 +270,6 @@ intro:
       name: Rockchip NPU (RK3588 / RK3576)
       name_i18n:
         zh: Rockchip NPU（RK3588 / RK3576）
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Detector runs as .rknn on Rockchip NPU; embedding falls back to CPU. Conversion only.
       description_i18n:
         zh: 检测器以 .rknn 跑 Rockchip NPU，嵌入退到 CPU，仅做模型转换。
@@ -349,9 +346,6 @@ intro:
       name: Jetson Orin (TensorRT)
       name_i18n:
         zh: Jetson Orin（TensorRT）
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Both stages run as TensorRT fp16 on the Orin GPU; full pipeline runs on-device.
       description_i18n:
         zh: 两段都以 TensorRT fp16 跑在 Orin GPU 上，完整链路跑通。

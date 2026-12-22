@@ -67,9 +67,9 @@ intro:
       name: Acoustic Tuning Workbench
       name_i18n:
         zh: 声学前端实时调测工作台
-      badge: Start Here
+      badge: Recommended
       badge_i18n:
-        zh: 快速体验
+        zh: 推荐
       description: Connect your reSpeaker USB microphone array and launch the browser-based acoustic workbench. Verify background noise level, test barge-in echo cancellation, and adjust DSP parameters.
       description_i18n:
         zh: 连接 reSpeaker USB 麦克风阵列，通过浏览器直接打开声学调测台。实时监测环境底噪、测试打断唤醒（AEC 回声消除）、观察声源方位并调试硬件 DSP 参数。

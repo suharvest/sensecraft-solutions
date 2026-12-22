@@ -195,9 +195,6 @@ intro:
       name: reComputer R2000 (Hailo-8)
       name_i18n:
         zh: reComputer R2000（Hailo-8）
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: >-
         Lower-cost Hailo-8 board, mAP50 0.7091. Deploy step verifies device
         compatibility.

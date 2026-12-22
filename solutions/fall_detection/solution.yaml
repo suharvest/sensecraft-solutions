@@ -218,9 +218,6 @@ intro:
       name: reCamera 2002
       name_i18n:
         zh: reCamera 2002
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: One device does everything — camera, fall logic and MQTT alerts, for a single room.
       description_i18n:
         zh: 一台设备把事情做完——摄像头、跌倒判定和 MQTT 告警，适合单个房间。
@@ -252,9 +249,6 @@ intro:
       name: reCamera Pro
       name_i18n:
         zh: reCamera Pro
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Newer hardware. Detector ships via the App Center; configures and activates it.
       description_i18n:
         zh: 一台设备搞定，硬件更新。检测器随设备应用中心分发，本套餐负责配置并将其设为运行中的应用。
@@ -285,9 +279,6 @@ intro:
       name: reComputer J30 / J40
       name_i18n:
         zh: reComputer J30 / J40
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Keeps IP cameras; Jetson Orin runs pose model, covers most streams. Alarm panel included.
       description_i18n:
         zh: 保留现有摄像头，Jetson Orin 跑姿态模型，可支撑路数最多，含告警面板。
@@ -321,9 +312,6 @@ intro:
       name: reComputer RK3576 / RK3588
       name_i18n:
         zh: reComputer RK3576 / RK3588
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Detector runs on a Rockchip NPU board with its own model. Includes the alarm panel.
       description_i18n:
         zh: 检测器跑在瑞芯微 NPU 板卡上，用板卡专属时序模型，含告警面板。
@@ -359,9 +347,6 @@ intro:
       name: reComputer R2000 (Hailo)
       name_i18n:
         zh: reComputer R2000（Hailo）
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Detector runs on Hailo-8 via a C++ hot path, with its own model. Includes the alarm panel.
       description_i18n:
         zh: 检测器跑在 Hailo-8 加速器上，原生 C++ 热路径，用专属时序模型，含告警面板。

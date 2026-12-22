@@ -67,9 +67,6 @@ intro:
       name: Jetson Edge Deployment
       name_i18n:
         zh: Jetson 边缘部署
-      badge: RC
-      badge_i18n:
-        zh: 候选发布
       description: >-
         Deploy the inspection station to a reComputer J40 over SSH, open the operator
         dashboard on the station, then configure the camera and the empty-bench

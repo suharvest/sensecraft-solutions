@@ -122,6 +122,8 @@ intro:
     - id: sensecraft_cloud
       name: Tier 1 · Basic
       badge: Recommended
+      badge_i18n:
+        zh: 推荐
       description: Connect to SenseCraft cloud, quick setup and low cost, no high-accuracy face recognition
       architecture_image: gallery/architecture-cloud.png
       device_groups:
