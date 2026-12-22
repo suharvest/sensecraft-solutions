@@ -126,55 +126,31 @@ intro:
         zh: 任意对准工位的 RTSP/ONVIF 或 USB 摄像头
 
   presets:
-    - id: jetson
-      name: reComputer J30 / J40 (Orin)
+    - id: ip_camera_box
+      name: IP Camera + Edge AI Box
       name_i18n:
-        zh: reComputer J30 / J40（Orin）
-      description: TensorRT engine built on-device on first deploy, running on the Orin's GPU.
+        zh: 摄像头 + 边缘 AI 主机
+      description: Deploy assembly comparison, dimension measurement, Modbus TCP and MQTT on a Jetson Orin (reComputer J30 / J40) or reComputer R2000 (Hailo-8).
       description_i18n:
-        zh: TensorRT engine 首次部署时在设备上构建，跑在 Orin 的 GPU 上。
+        zh: 在 Jetson Orin（reComputer J30 / J40）或 reComputer R2000（Hailo-8）上部署缺件比对、尺寸测量、Modbus TCP 与 MQTT。
       device_groups:
         - id: compute
           name: Inspection Host
           name_i18n:
             zh: 质检主机
+          role: primary_host
           type: single
           required: true
           options:
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
+            - device_ref: recomputer_r20_industrial
           default: recomputer_j30
         - id: camera
           name: Camera
           name_i18n:
             zh: 摄像头
-          type: single
-          required: true
-          options:
-            - device_ref: generic_ip_camera
-          default: generic_ip_camera
-
-    - id: hailo
-      name: reComputer R2000 (Hailo-8)
-      name_i18n:
-        zh: reComputer R2000（Hailo-8）
-      description: Lower-power path. INT8 HEF compiled off-device, downloaded at deploy time.
-      description_i18n:
-        zh: 功耗更低的路径。INT8 HEF 在设备外编译，部署时下载。
-      device_groups:
-        - id: compute
-          name: Inspection Host
-          name_i18n:
-            zh: 质检主机
-          type: single
-          required: true
-          options:
-            - device_ref: recomputer_r20_industrial
-          default: recomputer_r20_industrial
-        - id: camera
-          name: Camera
-          name_i18n:
-            zh: 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
@@ -193,6 +169,7 @@ intro:
           name: Camera and Inspection Node
           name_i18n:
             zh: 相机与质检节点
+          role: edge_camera
           type: single
           required: true
           options:

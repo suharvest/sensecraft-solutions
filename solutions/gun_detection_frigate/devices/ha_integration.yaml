@@ -1,5 +1,5 @@
 version: "1.0"
-id: ha_integration_rk3576
+id: ha_integration
 name: Connect Frigate to Home Assistant
 name_i18n:
   zh: 接入 Home Assistant
@@ -63,7 +63,7 @@ user_inputs:
       zh: Home Assistant 地址
     type: text
     default: "127.0.0.1"
-    default_template: "{{deploy_ha_rk3576.host}}"
+    default_template: "{{deploy_ha.host}}"
     required: true
     validation:
       pattern: "^([A-Za-z0-9-]+\\.)*[A-Za-z0-9-]+$"
@@ -132,7 +132,7 @@ user_inputs:
       zh: Frigate 服务地址
     type: text
     default: "http://127.0.0.1:5000"
-    default_template: "http://{{deploy_frigate_rk3576.host}}:5000"
+    default_template: "http://{{deploy_frigate.host}}:5000"
     required: true
     validation:
       pattern: "^https?://.+$"
@@ -146,7 +146,7 @@ user_inputs:
       zh: MQTT Broker 地址
     type: text
     default: "127.0.0.1"
-    default_template: "{{deploy_frigate_rk3576.host}}"
+    default_template: "{{deploy_frigate.host}}"
     required: true
     validation:
       pattern: "^([A-Za-z0-9-]+\\.)*[A-Za-z0-9-]+$"

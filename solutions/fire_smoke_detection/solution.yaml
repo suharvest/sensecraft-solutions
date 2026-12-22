@@ -73,58 +73,44 @@ intro:
       purchase:
         require:
           module: [orin_nx_16, orin_nx_8]
-  presets:
-    - id: rk3576_box
-      name: Rockchip RK3576 Edge Box
+    generic_ip_camera:
+      name: IP Camera
       name_i18n:
-        zh: 瑞芯微 RK3576 边缘盒子
-      description: Deploy fire & smoke detection + SenseCraft Web Monitor on RK3576
+        zh: IP 摄像头
+      description: Existing RTSP outdoor or campus surveillance camera feeding video into fire & smoke detection
       description_i18n:
-        zh: 在 RK3576 上部署明火烟雾检测与 SenseCraft 监控面板
+        zh: 现有 RTSP 户外或园区监控摄像头，为明火烟雾检测提供视频流
+  presets:
+    - id: ip_camera_box
+      name: IP Camera + Edge AI Box
+      name_i18n:
+        zh: IP 摄像头 + 边缘 AI 主机
+      description: Deploy fire & smoke detection with SenseCraft Web Monitor on an edge AI host connected to your RTSP cameras
+      description_i18n:
+        zh: 在连接 RTSP 摄像头的边缘 AI 主机上部署明火烟雾检测与 SenseCraft 监控面板
       device_groups:
         - id: compute
           name: Edge Compute Host
           name_i18n:
             zh: 边缘计算主机
+          role: primary_host
           type: single
           required: true
           options:
             - device_ref: recomputer_rk3576
-          default: recomputer_rk3576
-    - id: rk3588_box
-      name: Rockchip RK3588 Edge Box
-      name_i18n:
-        zh: 瑞芯微 RK3588 边缘盒子
-      description: Deploy fire & smoke detection + SenseCraft Web Monitor on RK3588
-      description_i18n:
-        zh: 在 RK3588 上部署明火烟雾检测与 SenseCraft 监控面板
-      device_groups:
-        - id: compute
-          name: Edge Compute Host
-          name_i18n:
-            zh: 边缘计算主机
-          type: single
-          required: true
-          options:
             - device_ref: recomputer_rk3588
-          default: recomputer_rk3588
-    - id: jetson_box
-      name: NVIDIA Jetson Orin NX
-      name_i18n:
-        zh: NVIDIA Jetson Orin NX
-      description: Deploy fire & smoke detection + SenseCraft Web Monitor on Jetson Orin NX
-      description_i18n:
-        zh: 在 Jetson Orin NX 上部署明火烟雾检测与 SenseCraft 监控面板
-      device_groups:
-        - id: compute
-          name: Edge Compute Host
+            - device_ref: recomputer_j40
+          default: recomputer_rk3576
+        - id: camera
+          name: IP Camera
           name_i18n:
-            zh: 边缘计算主机
+            zh: IP 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
-            - device_ref: recomputer_j40
-          default: recomputer_j40
+            - device_ref: generic_ip_camera
+          default: generic_ip_camera
 
 deployment:
   guide_file: guide.md

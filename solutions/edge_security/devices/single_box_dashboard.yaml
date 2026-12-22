@@ -1,0 +1,32 @@
+version: "1.0"
+id: single_box_dashboard
+name: Open the Alert Workbench
+name_i18n:
+  zh: 打开告警工作台
+type: web_dashboard
+
+# The workbench is served by the hub that the deploy step just installed, so
+# the host comes from that step rather than from a second question.
+inherit_host_from: deploy_edge_security_single_box
+
+web_dashboard:
+  url: "http://{{deploy.host}}:8090"
+  open_in: browser
+  title: Edge Security Workbench
+  title_i18n:
+    zh: 边缘安防工作台
+  description: >-
+    The hub generates a random password on first start. The deploy step above
+    prints it, but some CLI output modes truncate action output — if you did not
+    see it, read it off the device with
+    `docker exec <hub-container> cat /data/initial-password.txt`
+    (`edge_security-hub-1`, `edge_security_rk3588-hub-1`, or
+    `edge_security_hailo-hub-1`; line 1 username, line 2 password). The hub
+    forces a change on first login. On Jetson and RK3588 the Devices page should
+    list your detector as online with decode "hw"; on Hailo-8 (no hardware H.264
+    decoder) decode "sw" with `fallback_active` false is expected. Draw a zone
+    or a line on the Rules page and walk into it to see the first alert.
+  description_i18n:
+    zh: >-
+      hub 首次启动会生成随机密码，写入 hub 容器内的 /data/initial-password.txt（第一行
+      用户名，第二行密码）。上面的部署步骤会打印出来，但部分 CLI 输出模式会截断动作输出——没看到的话在设备上执行 `docker exec <hub容器> cat /data/initial-password.txt`（容器名为 `edge_security-hub-1`、`edge_security_rk3588-hub-1` 或 `edge_security_hailo-hub-1`）取回。首次登录后 hub 会强制改密。Jetson 与 RK3588 在设备页应显示检测器在线且解码方式为 hw；Hailo-8 没有 H.264 硬解，显示 sw 且 `fallback_active` 为 false 属正常。在规则页画一个区域或一条线，走进去就能看到第一条告警。
