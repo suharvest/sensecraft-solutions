@@ -8,7 +8,6 @@ intro:
   summary: Speak natural language commands to control a SO-ARM101 6-DoF robotic arm. Fully on-device voice stack — Paraformer/Matcha ASR/TTS + Qwen3-4B-AWQ on TensorRT-Edge-LLM — running on Jetson Orin NX. Exposes a HTTP observation endpoint so other solutions can read live joint state.
   description_file: description.md
   cover_image: https://files.seeedstudio.com/wiki/reSpeaker_flex/lerobot_flex.png
-  repo_url: https://github.com/Seeed-Projects/Seeed_RoboController
   category: acoustic_audio_ai
   solution_type: technical
   tags: [voice, robot, so-arm, lerobot, jetson, respeaker, local-llm, qwen3, edge-llm, asr, tts, offline]
@@ -56,10 +55,17 @@ intro:
       description: 6-DoF Feetech-servo robotic arm (LeRobot SOFollower compatible)
       description_i18n:
         zh: 六自由度 Feetech 舵机臂，兼容 SOFollower
+      purchase:
+        require:
+          variant: [so_arm101_kit, so_arm101_kit_pro, so_arm101_assembled_pro]
     respeaker_flex:
       description: 4-mic circular array with XMOS XVF3800, far-field capture
       description_i18n:
         zh: 4 麦克风圆形阵列，XMOS XVF3800 远场语音采集
+      purchase:
+        require:
+          geometry: [circular]
+          mcu: [none]
     recomputer_j40:
       description: NVIDIA Jetson Orin NX 16GB edge AI computer
       description_i18n:
@@ -74,6 +80,7 @@ intro:
       device_groups:
         - id: arm
           name: Robotic Arm
+          role: accessory
           type: single
           required: true
           options:
@@ -83,6 +90,7 @@ intro:
             zh: 机械臂
         - id: microphone
           name: Microphone
+          role: sensor
           type: single
           required: true
           options:
@@ -92,6 +100,7 @@ intro:
             zh: 麦克风
         - id: compute
           name: Compute Unit
+          role: primary_host
           type: single
           required: true
           options:
@@ -99,15 +108,6 @@ intro:
           default: recomputer_j40
           name_i18n:
             zh: 计算单元
-        - id: voice_arm
-          name: Voice Brain
-          type: single
-          required: true
-          options:
-            - device_ref: recomputer_j40
-          default: recomputer_j40
-          name_i18n:
-            zh: 软件大脑
       name_i18n:
         zh: 语音控制你的 SO-ARM
       description_i18n:
@@ -119,6 +119,7 @@ intro:
     likes_count: 0
 
   links:
+    github: https://github.com/Seeed-Projects/Seeed_RoboController
     wiki: https://wiki.seeedstudio.com/respeaker_flex_soarm/
     wiki_i18n:
       zh: https://wiki.seeedstudio.com/cn/respeaker_flex_soarm/

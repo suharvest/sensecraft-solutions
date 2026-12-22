@@ -49,23 +49,39 @@ Each camera starts with one example bay, P-01 (a box in the lower middle of the 
 | Downloading the detection model fails | Make sure the edge box can reach the internet, then deploy again |
 | Deploy stops at "Wait for the parking service to start" | On the box, run `docker logs edge-parking-occupancy-jetson` (RK3588: `edge-parking-occupancy-rk3588`, RK3576: `edge-parking-occupancy-rk3576`). The usual cause is port 8080 or 8099 in use: choose another slot editor port or status port |
 
-### Target {#occupancy_remote type=remote device=jetson device_name="reComputer J30 / J40" config=devices/jetson_occupancy.yaml default=true}
+### Target {#occupancy_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_occupancy.yaml default=true}
 
-Deploy to a reComputer J30 / J40 (Jetson Orin Nano / Orin NX, JetPack 6.2) over the network (SSH) from this computer.
+Deploy to a reComputer J30 (Jetson Orin Nano, JetPack 6.2) over the network (SSH) from this computer.
 
 ### Deployment Complete
 
 The last deploy step waits until bay detection is ready, so a successful deploy means the service is running. Open `http://<host-ip>:8080/slots/editor` in a browser (or the slot editor port you entered) and you should see the camera picture. Next, draw the bays in Step 2.
 
-### Target {#occupancy_local type=local device=jetson device_name="reComputer J30 / J40 (this machine)" config=devices/jetson_occupancy.yaml}
+### Target {#occupancy_local type=local device=recomputer_j30 device_name="reComputer J30 (this machine)" config=devices/jetson_occupancy.yaml}
 
-Install on this machine when this app runs on the reComputer J30 / J40 itself.
+Install on this machine when this app runs on the reComputer J30 itself.
 
 ### Deployment Complete
 
 The last deploy step waits until bay detection is ready, so a successful deploy means the service is running. Open `http://127.0.0.1:8080/slots/editor` in a browser (or the slot editor port you entered) and you should see the camera picture. Next, draw the bays in Step 2.
 
-### Target {#rk3588_occupancy_remote type=remote device=rk3588 device_name="reComputer RK3588" config=devices/rk3588_occupancy.yaml}
+### Target {#j40_occupancy_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_occupancy.yaml}
+
+Deploy to a reComputer J40 (Jetson Orin NX, JetPack 6.2) over the network (SSH) from this computer.
+
+### Deployment Complete
+
+The last deploy step waits until bay detection is ready, so a successful deploy means the service is running. Open `http://<host-ip>:8080/slots/editor` in a browser (or the slot editor port you entered) and you should see the camera picture. Next, draw the bays in Step 2.
+
+### Target {#j40_occupancy_local type=local device=recomputer_j40 device_name="reComputer J40 (this machine)" config=devices/jetson_occupancy.yaml}
+
+Install on this machine when this app runs on the reComputer J40 itself.
+
+### Deployment Complete
+
+The last deploy step waits until bay detection is ready, so a successful deploy means the service is running. Open `http://127.0.0.1:8080/slots/editor` in a browser (or the slot editor port you entered) and you should see the camera picture. Next, draw the bays in Step 2.
+
+### Target {#rk3588_occupancy_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_occupancy.yaml}
 
 Deploy to a reComputer RK3588 over the network (SSH) from this computer.
 
@@ -73,7 +89,7 @@ Deploy to a reComputer RK3588 over the network (SSH) from this computer.
 
 The last deploy step waits until bay detection is ready, so a successful deploy means the service is running. Open `http://<host-ip>:8080/slots/editor` in a browser (or the slot editor port you entered) and you should see the camera picture. Next, draw the bays in Step 2.
 
-### Target {#rk3588_occupancy_local type=local device=rk3588 device_name="reComputer RK3588 (this machine)" config=devices/rk3588_occupancy.yaml}
+### Target {#rk3588_occupancy_local type=local device=recomputer_rk3588 device_name="reComputer RK3588 (this machine)" config=devices/rk3588_occupancy.yaml}
 
 Install on this machine when this app runs on the reComputer RK3588 itself.
 
@@ -81,7 +97,7 @@ Install on this machine when this app runs on the reComputer RK3588 itself.
 
 The last deploy step waits until bay detection is ready, so a successful deploy means the service is running. Open `http://127.0.0.1:8080/slots/editor` in a browser (or the slot editor port you entered) and you should see the camera picture. Next, draw the bays in Step 2.
 
-### Target {#rk3576_occupancy_remote type=remote device=rk3576 device_name="reComputer RK3576" config=devices/rk3576_occupancy.yaml}
+### Target {#rk3576_occupancy_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_occupancy.yaml}
 
 Deploy to a reComputer RK3576 over the network (SSH) from this computer.
 
@@ -89,7 +105,7 @@ Deploy to a reComputer RK3576 over the network (SSH) from this computer.
 
 The last deploy step waits until bay detection is ready, so a successful deploy means the service is running. Open `http://<host-ip>:8080/slots/editor` in a browser (or the slot editor port you entered) and you should see the camera picture. Next, draw the bays in Step 2.
 
-### Target {#rk3576_occupancy_local type=local device=rk3576 device_name="reComputer RK3576 (this machine)" config=devices/rk3576_occupancy.yaml}
+### Target {#rk3576_occupancy_local type=local device=recomputer_rk3576 device_name="reComputer RK3576 (this machine)" config=devices/rk3576_occupancy.yaml}
 
 Install on this machine when this app runs on the reComputer RK3576 itself.
 

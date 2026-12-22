@@ -39,33 +39,61 @@ Choose your device model and connect the microphone. Enter its login details, da
 | Microphone not detected during deploy | Move the reSpeaker microphone array to a USB-A host port and run the deploy again |
 | No transcription reaches the dashboard | Check the dashboard address and access key match what Step 1 issued |
 
-### Target {#local_rk3576_remote type=remote device=rk3576 device_name="reComputer RK3576" config=devices/local_rk3576.yaml default=true}
+### Target {#local_rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/local_rk3576.yaml default=true}
 
 Choose the model that matches your device.
 
-### Target {#local_rk3588_remote type=remote device=rk3588 device_name="reComputer RK3588" config=devices/local_rk3588.yaml}
+### Target {#local_rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/local_rk3576.yaml}
+
+Deploy to this reComputer RK3576.
+
+### Target {#local_rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/local_rk3588.yaml}
 
 Choose the model that matches your device.
 
-### Target {#local_j30_remote type=remote device=j30 device_name="reComputer J3011" config=devices/local_j30.yaml}
+### Target {#local_rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/local_rk3588.yaml}
+
+Deploy to this reComputer RK3588.
+
+### Target {#local_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/local_j30.yaml}
 
 Choose the model that matches your device.
 
-### Target {#local_j40_remote type=remote device=j40 device_name="reComputer J4012" config=devices/local_j40.yaml}
+### Target {#local_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/local_j30.yaml}
+
+Deploy to this reComputer J30.
+
+### Target {#local_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/local_j40.yaml}
 
 Choose the model that matches your device.
 
-### Target {#local_r2000_remote type=remote device=r2000 device_name="reComputer R2000" config=devices/local_r2000.yaml}
+### Target {#local_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/local_j40.yaml}
+
+Deploy to this reComputer J40.
+
+### Target {#local_r2000_remote type=remote device=recomputer_r20_industrial device_name="reComputer Industrial R20 (CPU)" config=devices/local_r2000.yaml}
+
+Choose this target for a reComputer Industrial R20 without Hailo-8 (if equipped with Hailo-8, choose the Hailo-8 target below).
+
+### Target {#local_r2000_local type=local device=recomputer_r20_industrial device_name="reComputer Industrial R20 (CPU)" config=devices/local_r2000.yaml}
+
+Deploy to this reComputer Industrial R20 (CPU; if equipped with Hailo-8, choose the Hailo-8 target below).
+
+### Target {#local_r2000_hailo_remote type=remote device=recomputer_r21_industrial_ai device_name="reComputer R2000 Series (Hailo-8)" config=devices/local_r2000_hailo.yaml}
+
+Choose this target for a reComputer R2000 Series (R20 / R21) equipped with Hailo-8.
+
+### Target {#local_r2000_hailo_local type=local device=recomputer_r21_industrial_ai device_name="reComputer R2000 Series (Hailo-8)" config=devices/local_r2000_hailo.yaml}
+
+Deploy to this reComputer R2000 Series (R20 / R21) equipped with Hailo-8.
+
+### Target {#local_cm4_remote type=remote device=rerouter_cm4 device_name="reRouter CM4" config=devices/local_rerouter.yaml}
 
 Choose the model that matches your device.
 
-### Target {#local_r2000_hailo_remote type=remote device=r2000_hailo device_name="reComputer R2000 + Hailo-8" config=devices/local_r2000_hailo.yaml}
+### Target {#local_cm4_local type=local device=rerouter_cm4 device_name="reRouter CM4" config=devices/local_rerouter.yaml}
 
-Choose the model that matches your device.
-
-### Target {#local_cm4_remote type=remote device=rerouter device_name="reRouter CM4" config=devices/local_rerouter.yaml}
-
-Choose the model that matches your device.
+Deploy to this reRouter CM4.
 
 ## Step 3: Check a recording {#verify_local type=manual verify=true required=true config=devices/verify_asr.yaml}
 
@@ -96,29 +124,53 @@ Choose your server model, enter its address and login details, then deploy. The 
 | Deploy stops while waiting for the service to turn healthy | Sign in to the server and run `docker compose logs voice-service`; MySQL or MinIO may still be starting |
 | The phone app cannot reach the transcription endpoint later | Confirm the `capture-gateway` container is running and port 18621 is reachable |
 
-### Target {#stack_rk3588_remote type=remote device=rk3588 device_name="reComputer RK3588" config=devices/cloud_rk3588.yaml}
+### Target {#stack_rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/cloud_rk3588.yaml}
 
 Choose the model that matches your device.
 
-### Target {#stack_rk3576_remote type=remote device=rk3576 device_name="reComputer RK3576" config=devices/cloud_rk3576.yaml default=true}
+### Target {#stack_rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/cloud_rk3588.yaml}
+
+Deploy to this reComputer RK3588.
+
+### Target {#stack_rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/cloud_rk3576.yaml default=true}
 
 Choose the model that matches your device.
 
-### Target {#stack_j30_remote type=remote device=j30 device_name="reComputer J3011" config=devices/cloud_j30.yaml}
+### Target {#stack_rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/cloud_rk3576.yaml}
+
+Deploy to this reComputer RK3576.
+
+### Target {#stack_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/cloud_j30.yaml}
 
 Choose the model that matches your device.
 
-### Target {#stack_j40_remote type=remote device=j40 device_name="reComputer J4012" config=devices/cloud_j40.yaml}
+### Target {#stack_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/cloud_j30.yaml}
+
+Deploy to this reComputer J30.
+
+### Target {#stack_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/cloud_j40.yaml}
 
 Choose the model that matches your device.
 
-### Target {#stack_r2000_remote type=remote device=r2000 device_name="reComputer R2000 + Hailo-8" config=devices/cloud_r2000.yaml}
+### Target {#stack_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/cloud_j40.yaml}
 
-Choose the model that matches your device.
+Deploy to this reComputer J40.
 
-### Target {#stack_r2000_cpu_remote type=remote device=r2000_cpu device_name="reComputer R2000" config=devices/cloud_r2000_cpu.yaml}
+### Target {#stack_r2000_remote type=remote device=recomputer_r21_industrial_ai device_name="reComputer R2000 Series (Hailo-8)" config=devices/cloud_r2000.yaml}
 
-Choose the model that matches your device.
+Choose this target for a reComputer R2000 Series (R20 / R21) equipped with Hailo-8.
+
+### Target {#stack_r2000_local type=local device=recomputer_r21_industrial_ai device_name="reComputer R2000 Series (Hailo-8)" config=devices/cloud_r2000.yaml}
+
+Deploy to this reComputer R2000 Series (R20 / R21) equipped with Hailo-8.
+
+### Target {#stack_r2000_cpu_remote type=remote device=recomputer_r20_industrial device_name="reComputer Industrial R20 (CPU)" config=devices/cloud_r2000_cpu.yaml}
+
+Choose this target for a reComputer Industrial R20 without Hailo-8 (if equipped with Hailo-8, choose the Hailo-8 target above).
+
+### Target {#stack_r2000_cpu_local type=local device=recomputer_r20_industrial device_name="reComputer Industrial R20 (CPU)" config=devices/cloud_r2000_cpu.yaml}
+
+Deploy to this reComputer Industrial R20 (CPU; if equipped with Hailo-8, choose the Hailo-8 target above).
 
 ## Step 2: Connect the phone app {#asr_endpoint type=manual required=true config=devices/asr_endpoint.yaml}
 

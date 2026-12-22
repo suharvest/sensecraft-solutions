@@ -41,11 +41,11 @@
 | 找不到机械臂串口 | 在 Jetson 上确认 `ls /dev/ttyACM*` 的结果，并更新机械臂串口字段。 |
 | 首次启动时 `edge-llm` 长时间 unhealthy | TensorRT 引擎仍在下载或预热；可查看 `docker logs edge-llm`。 |
 
-### 部署目标 {#rebot_stack_remote type=remote device=jetson device_name="Jetson" config=devices/rebot_stack.yaml default=true}
+### 部署目标 {#rebot_stack_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/rebot_stack.yaml default=true}
 
 通过 SSH 部署到 Jetson。填写 Jetson IP 和 SSH 凭据，然后继续配置机械臂串口、音频用户 ID 和 HuggingFace 端点。
 
-### 部署目标 {#rebot_stack_local type=local device=jetson device_name="Jetson（本机）" config=devices/rebot_stack.yaml}
+### 部署目标 {#rebot_stack_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/rebot_stack.yaml}
 
 直接部署到当前机器，仅在 app 或 CLI 运行在 Jetson 本机上时使用。填写机械臂串口、音频用户 ID 和 HuggingFace 端点。
 

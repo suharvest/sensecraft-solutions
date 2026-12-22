@@ -12,11 +12,11 @@ SenseCraft 会从 Docker Hub 拉取固定版本的 ARM64 镜像。Jetson 需能�
 
 可通过 SSH 或 Jetson 本机的 Docker 来部署。GPU 模型初始化后，可以打开操作看板。
 
-### 部署目标 {#jetson_remote type=remote device=jetson device_name="Jetson Orin" config=devices/jetson.yaml default=true}
+### 部署目标 {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml default=true}
 
 填写检测站地址、SSH 用户及密码或密钥，选择空闲的操作看板端口（默认 18849），然后开始部署。拉取镜像前，SenseCraft 会检查 Docker Compose 和 NVIDIA 容器运行时。缺少时会提示需要安装的组件。
 
-### 部署目标 {#jetson_local type=local device=jetson device_name="Jetson Orin" config=devices/jetson.yaml}
+### 部署目标 {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml}
 
 在 Jetson 本机打开 SenseCraft 时选择此目标，通过本机 Docker 部署。设置页直接打开 `http://127.0.0.1:18850/`。
 

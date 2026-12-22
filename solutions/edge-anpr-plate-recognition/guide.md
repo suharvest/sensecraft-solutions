@@ -31,9 +31,9 @@ Install the plate recognition service on the recognition host and connect it to 
 
 The last deploy step waits until plate recognition is ready, so a successful deploy means the service is running. Open `http://<host-ip>:8080/preview` (or the preview port you entered) in a browser (127.0.0.1 when deployed on this machine) and you should see the live picture; Step 2 opens it directly.
 
-### Target {#jetson_remote type=remote device=jetson device_name="reComputer J30 / J40" config=devices/jetson_plate.yaml default=true}
+### Target {#jetson_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_plate.yaml default=true}
 
-Deploy from this computer over the network to a reComputer J30 / J40 (Jetson Orin Nano / Orin NX, JetPack 6.2).
+Deploy from this computer over the network to a reComputer J30 (Jetson Orin Nano, JetPack 6.2).
 
 ### Wiring
 
@@ -52,9 +52,9 @@ Deploy from this computer over the network to a reComputer J30 / J40 (Jetson Ori
 | No video from the camera | Open the RTSP URL in VLC first; a wrong path or wrong credentials is the most common cause |
 | Model download fails | Make sure the Jetson can reach the internet, then deploy again |
 
-### Target {#jetson_local type=local device=jetson device_name="reComputer J30 / J40" config=devices/jetson_plate.yaml}
+### Target {#jetson_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_plate.yaml}
 
-Deploy directly on this reComputer J30 / J40 (Jetson Orin Nano / Orin NX, JetPack 6.2).
+Deploy directly on this reComputer J30 (Jetson Orin Nano, JetPack 6.2).
 
 ### Wiring
 
@@ -70,7 +70,15 @@ Deploy directly on this reComputer J30 / J40 (Jetson Orin Nano / Orin NX, JetPac
 | The last deploy step times out waiting for the service | Set "Status port" to a free port and deploy again |
 | No video from the camera | Open the RTSP URL in VLC and check the path and credentials |
 
-### Target {#rk3588_remote type=remote device=rk3588 device_name="RK3588" config=devices/rk3588_plate.yaml}
+### Target {#j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_plate.yaml}
+
+Deploy from this computer over the network to a reComputer J40 (Jetson Orin NX, JetPack 6.2).
+
+### Target {#j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_plate.yaml}
+
+Deploy directly on this reComputer J40 (Jetson Orin NX, JetPack 6.2).
+
+### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_plate.yaml}
 
 Deploy from this computer over the network to a reComputer RK3588 Series; needs at least 2 GB of free disk.
 
@@ -90,7 +98,7 @@ Deploy from this computer over the network to a reComputer RK3588 Series; needs 
 | No video from the camera | Open the RTSP URL in VLC first; a wrong path or wrong credentials is the most common cause |
 | Model download fails | Make sure the device can reach the internet, then deploy again |
 
-### Target {#rk3588_local type=local device=rk3588 device_name="RK3588" config=devices/rk3588_plate.yaml}
+### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_plate.yaml}
 
 Deploy directly on this reComputer RK3588 Series; needs at least 2 GB of free disk.
 
@@ -108,7 +116,7 @@ Deploy directly on this reComputer RK3588 Series; needs at least 2 GB of free di
 | Service does not start, port 8080 or 8099 in use | Enter a free preview port in the form, or stop the program using those ports, and deploy again |
 | No video from the camera | Open the RTSP URL in VLC and check the path and credentials |
 
-### Target {#rk3576_remote type=remote device=rk3576 device_name="RK3576" config=devices/rk3576_plate.yaml}
+### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_plate.yaml}
 
 Deploy from this computer over the network to a reComputer RK3576 Series; needs at least 2 GB of free disk.
 
@@ -128,7 +136,7 @@ Deploy from this computer over the network to a reComputer RK3576 Series; needs 
 | No video from the camera | Open the RTSP URL in VLC first; a wrong path or wrong credentials is the most common cause |
 | Model download fails | Make sure the device can reach the internet, then deploy again |
 
-### Target {#rk3576_local type=local device=rk3576 device_name="RK3576" config=devices/rk3576_plate.yaml}
+### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_plate.yaml}
 
 Deploy directly on this reComputer RK3576 Series; needs at least 2 GB of free disk.
 

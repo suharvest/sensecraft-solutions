@@ -12,7 +12,6 @@ intro:
   description_file_i18n:
     zh: description_zh.md
   cover_image: gallery/cover.png
-  repo_url: https://github.com/Love4yzp/rebot-teleop-interact
   category: industrial_control_automation
   solution_type: technical
   tags:
@@ -117,10 +116,16 @@ intro:
       description: NVIDIA Jetson Orin NX edge host running the teleop workbench container
       description_i18n:
         zh: NVIDIA Jetson Orin NX 边缘主机，运行遥操工作台容器
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
     recomputer_j30:
       description: NVIDIA Jetson Orin Nano edge host running the teleop workbench container
       description_i18n:
         zh: NVIDIA Jetson Orin Nano 边缘主机，运行遥操工作台容器
+      purchase:
+        require:
+          module: [orin_nano_8]
     recomputer_rk3588:
       description: Rockchip RK3588 Linux edge host running the teleop workbench container
       description_i18n:
@@ -154,6 +159,7 @@ intro:
           name: Follower Robotic Arm
           name_i18n:
             zh: 从动机械臂
+          role: accessory
           type: single
           required: true
           options:
@@ -163,6 +169,7 @@ intro:
           name: Leader Arm (Optional)
           name_i18n:
             zh: 物理主臂（可选）
+          role: accessory
           type: single
           required: false
           options:
@@ -172,6 +179,7 @@ intro:
           name: Linux Host
           name_i18n:
             zh: 控制主机
+          role: primary_host
           type: single
           required: true
           options:

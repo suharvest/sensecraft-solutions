@@ -3,10 +3,6 @@ id: workstation_monitoring
 name: Workstation Time and Material Monitoring
 name_i18n:
   zh: 生产工位工时与物料监测
-# Top-level stats are read by the publish pipeline (scripts/publish_solutions.py);
-# intro.stats below is what the engine displays. Keep the two in sync.
-difficulty: intermediate
-estimated_time: 45min
 intro:
   summary: Visual monitoring of operator worktime and material counts at production workstations, with on-site data collection, annotation and model training.
   summary_i18n:
@@ -71,6 +67,7 @@ intro:
           name: Jetson Orin
           name_i18n:
             zh: Jetson Orin 设备
+          role: primary_host
           description: |
             JetPack 6.2 / L4T 36.4.3, Ubuntu 22.04 and kernel 5.15.148-tegra.
             reComputer J40 (Orin NX 8GB / 16GB) or reComputer J30 (Orin Nano 8GB), with at least 8GB of memory.
@@ -84,8 +81,19 @@ intro:
           required: true
           options:
             - device_ref: recomputer_j40
+              verified: [hardware]
             - device_ref: recomputer_j30
           default: recomputer_j40
+        - id: camera
+          name: Workstation Camera
+          name_i18n:
+            zh: 工位摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: generic_ip_camera
+          default: generic_ip_camera
   device_catalog:
     recomputer_j40:
       description: reComputer J40 with Jetson Orin NX 8GB / 16GB; recommended for production workstation monitoring and local model training.
@@ -101,6 +109,13 @@ intro:
       purchase:
         require:
           module: [orin_nano_8]
+    generic_ip_camera:
+      name: RTSP / USB Camera
+      name_i18n:
+        zh: RTSP / USB 摄像头
+      description: IP/PoE RTSP camera or USB V4L2 camera monitoring the workstation.
+      description_i18n:
+        zh: 监控生产工位的 IP/PoE RTSP 摄像头或 USB V4L2 摄像头。
   output_interfaces:
     - type: http
       port: 8088

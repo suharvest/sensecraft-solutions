@@ -49,6 +49,16 @@ intro:
       description: NVIDIA Jetson edge AI computer for real-time depth estimation
       description_i18n:
         zh: NVIDIA Jetson 边缘计算机，跑实时深度估计
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
+    generic_usb_camera:
+      name: USB Camera
+      name_i18n:
+        zh: USB 摄像头
+      description: Optional USB / V4L2 camera (/dev/videoX) for live depth estimation
+      description_i18n:
+        zh: 可选 USB / V4L2 摄像头（/dev/videoX），用于实时深度估计
   presets:
     - id: jetson_depth
       name: Jetson One-Click Depth Demo
@@ -56,14 +66,24 @@ intro:
       device_groups:
         - id: edge_device
           name: Edge Device
+          role: primary_host
           type: single
           required: true
           options:
             - device_ref: recomputer_j40
           default: recomputer_j40
-
           name_i18n:
             zh: 边缘设备
+        - id: camera
+          name: USB Camera (Optional)
+          name_i18n:
+            zh: USB 摄像头（可选）
+          role: edge_camera
+          type: single
+          required: false
+          options:
+            - device_ref: generic_usb_camera
+          default: generic_usb_camera
       name_i18n:
         zh: Jetson 一键深度估计演示
       description_i18n:

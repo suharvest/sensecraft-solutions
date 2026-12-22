@@ -10,7 +10,7 @@ Deployment uses the release hooks shipped with this solution; older engine build
 
 Prepare the device configuration, pull the pinned image, run a real CUDA and GPU NMS check, then start the web and training services. A missing camera does not block deployment.
 
-### Target {#jetson_remote type=remote device=jetson device_name="Jetson Orin" config=devices/jetson_deploy.yaml default=true}
+### Target {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml default=true}
 
 Deploy to a Jetson over SSH. Enter the device address, SSH user and your password or key. Choose a free web port (default 8088) and leave the encoder on Automatic. Then start deployment.
 
@@ -33,7 +33,7 @@ For a disconnected Jetson, first use the application's offline staging/export fl
 | Worried about existing data | Persistent files live under `~/.sensecraft/deployments/jetson_worktime/persistent/` (the engine may display a different resolved directory); back this directory up regularly and keep configurations private |
 | Recovery images pruned | Each committed release pins the previous local image by content ID and at most two release checkpoints are kept; do not prune images used by recovery |
 
-### Target {#jetson_local type=local device=jetson device_name="Jetson Orin" config=devices/jetson_deploy.yaml}
+### Target {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml}
 
 Deploy directly on the Jetson running this tool. Choose a free web port (default 8088) and leave the encoder on Automatic, then click **Deploy**.
 
@@ -55,6 +55,14 @@ The local deployment prepares `.env`, runs the CUDA and GPU NMS check, starts th
 | NVIDIA runtime missing | Install NVIDIA Container Toolkit and restart Docker before retrying |
 
 The solution ID is `workstation_monitoring`. Deployment uses the retained internal device/step ID and Compose project name `jetson_worktime` to preserve the existing directory and data.
+
+### Target {#j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_deploy.yaml}
+
+Deploy to a reComputer J30 (Jetson Orin Nano 8GB, JetPack 6.2) over SSH. Enter the device address, SSH user and your password or key, choose a free web port (default 8088), and start deployment.
+
+### Target {#j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_deploy.yaml}
+
+Deploy directly on this reComputer J30 (Jetson Orin Nano 8GB, JetPack 6.2). Choose a free web port (default 8088), then click **Deploy**.
 
 ## Step 2: Open the monitoring dashboard {#verify_dashboard type=web_dashboard required=false config=devices/dashboard.yaml}
 

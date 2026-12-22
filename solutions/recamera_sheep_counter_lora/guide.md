@@ -136,11 +136,11 @@ Import the `ha_dashboard.yaml` file into Home Assistant:
 | Containers missing after reboot | Containers use `restart: unless-stopped`; confirm Docker starts at boot with `systemctl is-enabled docker` |
 | `pip install` fails in the container log | The gateway cannot reach PyPI; check its network or DNS, then run `docker compose -p sheep_gateway restart` in `~/sheep-gateway/gateway` (remote target) or redeploy this step |
 
-### Target: Gateway (remote) {#gateway_remote type=remote device=gateway device_name="reComputer / Raspberry Pi" config=devices/gateway.yaml default=true}
+### Target: Gateway (remote) {#gateway_remote type=remote device=recomputer_r11 device_name="reComputer / Raspberry Pi" config=devices/gateway.yaml default=true}
 
 Deploy over SSH from this machine to the gateway. Enter the gateway IP address and SSH credentials, then the MQTT broker IP and serial port.
 
-### Target: Gateway (this device) {#gateway_local type=local device=gateway device_name="reComputer / Raspberry Pi" config=devices/gateway.yaml}
+### Target: Gateway (this device) {#gateway_local type=local device=recomputer_r11 device_name="reComputer / Raspberry Pi" config=devices/gateway.yaml}
 
 Run the deployment on the gateway itself. Enter the MQTT broker IP and serial port.
 

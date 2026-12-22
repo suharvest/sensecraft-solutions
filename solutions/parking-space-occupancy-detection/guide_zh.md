@@ -49,23 +49,39 @@
 | 下载识别模型失败 | 确认边缘主机能上网，然后重新部署 |
 | 部署停在「等待车位检测服务启动」 | 在主机上运行 `docker logs edge-parking-occupancy-jetson`（RK3588 为 `edge-parking-occupancy-rk3588`，RK3576 为 `edge-parking-occupancy-rk3576`）查看原因；常见原因是 8080 或 8099 端口被占用，换一个车位编辑页端口或状态检查端口 |
 
-### 部署目标 {#occupancy_remote type=remote device=jetson device_name="reComputer J30 / J40" config=devices/jetson_occupancy.yaml default=true}
+### 部署目标 {#occupancy_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_occupancy.yaml default=true}
 
-从这台电脑通过网络（SSH）部署到 reComputer J30 / J40（Jetson Orin Nano / Orin NX，JetPack 6.2）。
+从这台电脑通过网络（SSH）部署到 reComputer J30（Jetson Orin Nano，JetPack 6.2）。
 
 ### 部署完成
 
 部署最后一步会等车位检测服务就绪，日志显示部署成功即表示服务已在运行。在浏览器打开 `http://<主机IP>:8080/slots/editor`（端口以「车位编辑页端口」为准），能看到摄像头画面。接下来用步骤 2 画车位。
 
-### 部署目标 {#occupancy_local type=local device=jetson device_name="reComputer J30 / J40（本机）" config=devices/jetson_occupancy.yaml}
+### 部署目标 {#occupancy_local type=local device=recomputer_j30 device_name="reComputer J30（本机）" config=devices/jetson_occupancy.yaml}
 
-本应用就运行在这台 reComputer J30 / J40 上时，直接装在本机。
+本应用就运行在这台 reComputer J30 上时，直接装在本机。
 
 ### 部署完成
 
 部署最后一步会等车位检测服务就绪，日志显示部署成功即表示服务已在运行。在浏览器打开 `http://127.0.0.1:8080/slots/editor`（端口以「车位编辑页端口」为准），能看到摄像头画面。接下来用步骤 2 画车位。
 
-### 部署目标 {#rk3588_occupancy_remote type=remote device=rk3588 device_name="reComputer RK3588" config=devices/rk3588_occupancy.yaml}
+### 部署目标 {#j40_occupancy_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_occupancy.yaml}
+
+从这台电脑通过网络（SSH）部署到 reComputer J40（Jetson Orin NX，JetPack 6.2）。
+
+### 部署完成
+
+部署最后一步会等车位检测服务就绪，日志显示部署成功即表示服务已在运行。在浏览器打开 `http://<主机IP>:8080/slots/editor`（端口以「车位编辑页端口」为准），能看到摄像头画面。接下来用步骤 2 画车位。
+
+### 部署目标 {#j40_occupancy_local type=local device=recomputer_j40 device_name="reComputer J40（本机）" config=devices/jetson_occupancy.yaml}
+
+本应用就运行在这台 reComputer J40 上时，直接装在本机。
+
+### 部署完成
+
+部署最后一步会等车位检测服务就绪，日志显示部署成功即表示服务已在运行。在浏览器打开 `http://127.0.0.1:8080/slots/editor`（端口以「车位编辑页端口」为准），能看到摄像头画面。接下来用步骤 2 画车位。
+
+### 部署目标 {#rk3588_occupancy_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_occupancy.yaml}
 
 从这台电脑通过网络（SSH）部署到 reComputer RK3588。
 
@@ -73,7 +89,7 @@
 
 部署最后一步会等车位检测服务就绪，日志显示部署成功即表示服务已在运行。在浏览器打开 `http://<主机IP>:8080/slots/editor`（端口以「车位编辑页端口」为准），能看到摄像头画面。接下来用步骤 2 画车位。
 
-### 部署目标 {#rk3588_occupancy_local type=local device=rk3588 device_name="reComputer RK3588（本机）" config=devices/rk3588_occupancy.yaml}
+### 部署目标 {#rk3588_occupancy_local type=local device=recomputer_rk3588 device_name="reComputer RK3588（本机）" config=devices/rk3588_occupancy.yaml}
 
 本应用就运行在这台 reComputer RK3588 上时，直接装在本机。
 
@@ -81,7 +97,7 @@
 
 部署最后一步会等车位检测服务就绪，日志显示部署成功即表示服务已在运行。在浏览器打开 `http://127.0.0.1:8080/slots/editor`（端口以「车位编辑页端口」为准），能看到摄像头画面。接下来用步骤 2 画车位。
 
-### 部署目标 {#rk3576_occupancy_remote type=remote device=rk3576 device_name="reComputer RK3576" config=devices/rk3576_occupancy.yaml}
+### 部署目标 {#rk3576_occupancy_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_occupancy.yaml}
 
 从这台电脑通过网络（SSH）部署到 reComputer RK3576。
 
@@ -89,7 +105,7 @@
 
 部署最后一步会等车位检测服务就绪，日志显示部署成功即表示服务已在运行。在浏览器打开 `http://<主机IP>:8080/slots/editor`（端口以「车位编辑页端口」为准），能看到摄像头画面。接下来用步骤 2 画车位。
 
-### 部署目标 {#rk3576_occupancy_local type=local device=rk3576 device_name="reComputer RK3576（本机）" config=devices/rk3576_occupancy.yaml}
+### 部署目标 {#rk3576_occupancy_local type=local device=recomputer_rk3576 device_name="reComputer RK3576（本机）" config=devices/rk3576_occupancy.yaml}
 
 本应用就运行在这台 reComputer RK3576 上时，直接装在本机。
 
