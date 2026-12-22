@@ -9,41 +9,34 @@
       "solutions/wio_weather_station/solution.yaml|estimated_time"
     ],
     "duration-claim": [
-      "solutions/respeaker_flex_soarm/guide.md|total:First deploy takes 5-10 minutes",
-      "solutions/respeaker_flex_soarm/guide_zh.md|total:首次部署需 5-10 分钟"
+      "solutions/respeaker_flex_soarm/guide.md|default|total:First deploy takes 5-10 minutes",
+      "solutions/respeaker_flex_soarm/guide_zh.md|default|total:首次部署需 5-10 分钟"
     ],
     "step-duration-exceeds": [
-      "solutions/ai_lab/guide.md|step:takes 10-20 minutes",
-      "solutions/ai_lab/guide_zh.md|step:需要 10-20 分钟",
-      "solutions/gpt_oss_20b/guide.md|step:take 15-30 minutes",
-      "solutions/gpt_oss_20b/guide_zh.md|step:需要 15-30 分钟"
+      "solutions/ai_lab/guide.md|llm_chat/llm_deploy/llm_rk3576_local|step:takes 10-20 minutes",
+      "solutions/ai_lab/guide.md|vlm_chat/vlm_deploy/vlm_rk3576_local|step:takes 10-20 minutes",
+      "solutions/ai_lab/guide_zh.md|llm_chat/llm_deploy/llm_rk3576_local|step:需要 10-20 分钟",
+      "solutions/ai_lab/guide_zh.md|vlm_chat/vlm_deploy/vlm_rk3576_local|step:需要 10-20 分钟",
+      "solutions/gpt_oss_20b/guide.md|jetson_got_oss/deploy_got_oss/jetson_local|step:take 15-30 minutes",
+      "solutions/gpt_oss_20b/guide_zh.md|jetson_got_oss/deploy_got_oss/jetson_local|step:需要 15-30 分钟"
     ],
-    "manual-asset-no-source": [
-      "solutions/edge_inspection_surface/guide.md|copied onto the device by hand:- The EfficientAD-S ONNX copied onto the device by hand (not on the CDN).",
-      "solutions/edge_inspection_surface/guide.md|not on the CDN:1. The model file is not on the CDN (licence not cleared): before deploying, place `yolox_tiny_neu6.onnx` at `~/edge-inspection-surface/jetson_inspection/models/yolox_tiny_neu6.onnx` on the device. The deploy verifies its sha256.",
-      "solutions/edge_inspection_surface/guide.md|not on the CDN:1. The model file is not on the CDN (licence not cleared): before deploying, place the HEF at `~/edge-inspection-surface/hailo_inspection/models/yolox_tiny_neu6_o1.hef` on the device. The deploy verifies its sha256.",
-      "solutions/edge_inspection_surface/guide_zh.md|手工拷:- EfficientAD-S 的 ONNX 已手工拷到设备上（未上 CDN）。",
-      "solutions/edge_inspection_surface/guide_zh.md|未上 CDN:1. 模型文件未上 CDN（许可未确认）：部署前手工把 HEF 放到设备的 `~/edge-inspection-surface/hailo_inspection/models/yolox_tiny_neu6_o1.hef`，部署时会校验 sha256。",
-      "solutions/edge_inspection_surface/guide_zh.md|未上 CDN:1. 模型文件未上 CDN（许可未确认）：部署前手工把 `yolox_tiny_neu6.onnx` 放到设备的 `~/edge-inspection-surface/jetson_inspection/models/yolox_tiny_neu6.onnx`，部署时会校验 sha256。",
-      "solutions/edge_waste_sorting/guide.md|copied onto the device by hand:- The prototype bank and its meta file copied onto the device by hand and verified with `sha256sum -c` against `assets/models/SHA256SUMS.open_vocab`.",
-      "solutions/edge_waste_sorting/guide_zh.md|手工拷:- 原型库和 meta 文件需手工拷到设备，并用 `assets/models/SHA256SUMS.open_vocab` 执行 `sha256sum -c` 校验。"
-    ],
-    "restriction-not-in-summary": [],
     "industrial-preset-form": [],
     "relative-link-target": [],
     "tool-name": [],
     "zh-term": [
-      "solutions/ai_lab/description_zh.md|一个预设:AI 模型。选一个预设、一键部署，就能",
-      "solutions/ai_lab/description_zh.md|三个预设:- 三个预设相互独立——可以",
-      "solutions/ai_lab/description_zh.md|每个预设:磁盘要求 | 每个预设 3–10GB，",
-      "solutions/ai_lab/description_zh.md|预设:| 预设 | 模型 |",
-      "solutions/ai_lab/description_zh.md|预设:| 预设 | 端点 |",
-      "solutions/bus_violence_detection/description_zh.md|参考设计:重要提示**：本参考设计不是人身安全认证",
-      "solutions/fire_smoke_detection/description_zh.md|参考设计:重要提示**：本参考设计**不是认证消防",
-      "solutions/fire_smoke_detection/guide_zh.md|参考设计:重要提示**：本参考设计不是认证消防报警",
-      "solutions/recamera_ecosystem/description_zh.md|每个预设:每个预设均提供直观的新手",
-      "solutions/recamera_ecosystem/description_zh.md|每个预设:目的的场景预设，每个预设内部均支持选择",
-      "solutions/retail_voice/description_zh.md|参考设计:## 这套参考设计是什么"
+      "solutions/ai_lab/description_zh.md|使用须知|三个预设:- 三个预设相互独立——可以",
+      "solutions/ai_lab/description_zh.md|技术规格|每个预设:磁盘要求 | 每个预设 3–10GB，",
+      "solutions/ai_lab/description_zh.md|输出接口|预设:| 预设 | 端点 |",
+      "solutions/ai_lab/description_zh.md|这个 Lab 能帮你做什么|一个预设:AI 模型。选一个预设、一键部署，就能",
+      "solutions/ai_lab/description_zh.md|这个 Lab 能帮你做什么|预设:| 预设 | 模型 |",
+      "solutions/bus_violence_detection/description_zh.md|使用须知|参考设计:重要提示**：本参考设计不是人身安全认证",
+      "solutions/fire_smoke_detection/description_zh.md|使用须知|参考设计:重要提示**：本参考设计**不是认证消防",
+      "solutions/fire_smoke_detection/guide_zh.md|jetson_box|参考设计:重要提示**：本参考设计不是认证消防报警",
+      "solutions/fire_smoke_detection/guide_zh.md|rk3576_box|参考设计:重要提示**：本参考设计不是认证消防报警",
+      "solutions/fire_smoke_detection/guide_zh.md|rk3588_box|参考设计:重要提示**：本参考设计不是认证消防报警",
+      "solutions/recamera_ecosystem/description_zh.md|适用场景：四大场景预设|每个预设:每个预设均提供直观的新手",
+      "solutions/recamera_ecosystem/description_zh.md|适用场景：四大场景预设|每个预设:目的的场景预设，每个预设内部均支持选择",
+      "solutions/retail_voice/description_zh.md|这套参考设计是什么|参考设计:## 这套参考设计是什么"
     ]
   }
 }

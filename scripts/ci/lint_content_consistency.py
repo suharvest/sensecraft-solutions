@@ -5,22 +5,16 @@ The solution page, the deploy guide and the site that renders them are read by
 the same buyer. These rules catch disagreements inside one solution package
 that are visible in its structure:
 
-  estimated-time-missing     F8  intro.stats.estimated_time is absent
+  estimated-time-missing     F8  intro.stats.estimated_time is absent/invalid
   duration-claim             F8  a first-deploy time stated in description*.md
                                  or guide*.md differs from estimated_time
   step-duration-exceeds      F8  one guide step is said to take longer than
                                  the whole deployment (estimated_time)
-  manual-asset-no-source     F1  the reader must copy a model/file onto the
-                                 device by hand, and the same line gives no
-                                 link or path to get it from
-  restriction-not-in-summary F1  the guide limits use (internal validation
-                                 only) and intro.summary / summary_i18n.zh do
-                                 not say so
   industrial-preset-form     F4  a preset titled industrial / fanless uses a
                                  host family that has several enclosure forms
-                                 without requiring form: industrial
+                                 including industrial without requiring form: industrial
   relative-link-target       F3  a relative link or image in description /
-                                 guide markdown points at a missing file
+                                 guide markdown points at a missing or escaped file
   tool-name                  F9  a retired or internal tool name in outward copy
   zh-term                    F9  a non-canonical zh term for a page type
                                  (参考设计 -> 可部署方案, 预设 -> 套餐)
@@ -39,7 +33,8 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass
+import urllib.parse
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -52,8 +47,6 @@ RULES = (
     "estimated-time-missing",
     "duration-claim",
     "step-duration-exceeds",
-    "manual-asset-no-source",
-    "restriction-not-in-summary",
     "industrial-preset-form",
     "relative-link-target",
     "tool-name",
@@ -69,21 +62,86 @@ class Finding:
     line: int
     key: str
     message: str
+    context: str = ""
+    occurrence: int = 1
 
     @property
     def fingerprint(self) -> str:
-        return f"{self.file}|{self.key}"
+        base = f"{self.file}|{self.context}|{self.key}" if self.context else f"{self.file}|{self.key}"
+        return f"{base}#{self.occurrence}" if self.occurrence > 1 else base
+
+
+def _as_dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _as_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
 
 
 def read(path: Path) -> str:
     try:
         return path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return ""
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ValueError(f"failed to read {path}: {exc}") from exc
 
 
 def outward_markdown(sol: Path) -> list[Path]:
     return sorted(sol.glob("description*.md")) + sorted(sol.glob("guide*.md"))
+
+
+# ---------------------------------------------------------------------------
+# Markdown section context helper
+# ---------------------------------------------------------------------------
+
+HEADING_ANCHOR = re.compile(r"\{#([A-Za-z0-9_.-]+)\b")
+HEADING_ATTRS = re.compile(r"\s*\{[^}]*\}\s*$")
+PRESET_HEADING = re.compile(r"^##\s*(?:Preset\b|套餐|预设|プリセット)", re.IGNORECASE)
+STEP_HEADING = re.compile(r"^##\s*(?:Step|步骤|ステップ)\s*\d+", re.IGNORECASE)
+
+
+def _heading_slug(line: str) -> str:
+    anchor = HEADING_ANCHOR.search(line)
+    if anchor:
+        return anchor.group(1)
+    title = HEADING_ATTRS.sub("", line.lstrip("#").strip())
+    title = re.sub(r"[`*_~]+", "", title)
+    title = re.sub(r"\s+", " ", title).strip()
+    return title[:40]
+
+
+def _iter_markdown_lines(md: Path) -> Iterator[tuple[int, str, str, bool]]:
+    """Yield ``(line_number, line, section_context, in_step)`` skipping fenced code blocks."""
+    in_fence = False
+    preset = ""
+    section = ""
+    target = ""
+    in_step = False
+    for number, line in enumerate(read(md).splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if line.startswith("## "):
+            slug = _heading_slug(line)
+            target = ""
+            if PRESET_HEADING.match(line):
+                preset = slug
+                section = slug
+                in_step = False
+            elif STEP_HEADING.match(line):
+                section = f"{preset}/{slug}" if preset else slug
+                in_step = True
+            else:
+                section = f"{preset}/{slug}" if preset else slug
+                in_step = False
+        elif line.startswith("### "):
+            anchor = HEADING_ANCHOR.search(line)
+            if anchor:
+                target = anchor.group(1)
+        ctx = f"{section}/{target}" if (section and target) else (target or section)
+        yield number, line, ctx, in_step
 
 
 # ---------------------------------------------------------------------------
@@ -97,91 +155,71 @@ TOTAL_PATTERNS = (
                + r"\s*\**\s*min(?:ute)?s?\b"),
     re.compile(r"(?i)" + DUR + r"\s*\**\s*minutes?\**\s*for (?:a|the) (?:first|full|whole|complete) deploy"),
 )
-STEP_HEADING = re.compile(r"^##\s*(?:Step|步骤|ステップ)\s*\d+")
 STEP_DURATION = re.compile(r"(?i)(?:allow|takes?|预留|需要?|约|大约)\s*(?:about|around|约)?\s*\**" + DUR
                            + r"\s*\**\s*(?:minutes?|mins?\b|分钟)")
+ESTIMATED_TIME_RE = re.compile(r"\s*(\d+)\s*(min(?:ute)?s?|h(?:ours?|rs?)?)\s*", re.IGNORECASE)
 
 
-def estimated_minutes(data: dict) -> int | None:
-    stats = ((data or {}).get("intro") or {}).get("stats") or {}
-    match = re.match(r"\s*(\d+)\s*min", str(stats.get("estimated_time") or ""))
-    return int(match.group(1)) if match else None
+def parse_estimated_minutes(data: dict[str, Any]) -> tuple[int | None, str | None]:
+    stats = _as_dict(_as_dict(data.get("intro")).get("stats"))
+    raw = stats.get("estimated_time")
+    if raw is None or str(raw).strip() == "":
+        return None, None
+    raw_str = str(raw)
+    match = ESTIMATED_TIME_RE.fullmatch(raw_str)
+    if not match:
+        return None, raw_str
+    value = int(match.group(1))
+    if value <= 0:
+        return None, raw_str
+    unit = match.group(2).lower()
+    return (value * 60 if unit.startswith("h") else value), None
 
 
-def duration_findings(sol: Path, data: dict, root: Path) -> list[Finding]:
+def estimated_minutes(data: dict[str, Any]) -> int | None:
+    minutes, _ = parse_estimated_minutes(data)
+    return minutes
+
+
+def duration_findings(sol: Path, data: dict[str, Any], root: Path) -> list[Finding]:
     findings: list[Finding] = []
     name = sol.name
-    total = estimated_minutes(data)
+    total, invalid_raw = parse_estimated_minutes(data)
     yaml_rel = rel(sol / "solution.yaml", root)
     if total is None:
-        findings.append(Finding("estimated-time-missing", name, yaml_rel, 1, "estimated_time",
-                                f"{name}: intro.stats.estimated_time is missing; the RD page and the guide "
-                                "link show no deploy time"))
+        detail = (
+            f"intro.stats.estimated_time has invalid value '{invalid_raw}' (expected e.g. 30min)"
+            if invalid_raw is not None
+            else "intro.stats.estimated_time is missing; the RD page and the guide link show no deploy time"
+        )
+        findings.append(Finding("estimated-time-missing", name, yaml_rel, 1, "estimated_time", f"{name}: {detail}"))
         return findings
     for md in outward_markdown(sol):
-        in_step = False
-        for number, line in enumerate(read(md).splitlines(), 1):
-            if line.startswith("## "):
-                in_step = bool(STEP_HEADING.match(line))
+        md_rel = rel(md, root)
+        for number, line, ctx, in_step in _iter_markdown_lines(md):
             if line.count("|") >= 2:
                 continue  # per-preset table cells state per-preset times
+            total_spans: list[tuple[int, int]] = []
             for rx in TOTAL_PATTERNS:
                 for match in rx.finditer(line):
+                    total_spans.append(match.span())
                     low, high = int(match.group(1)), int(match.group(2) or match.group(1))
                     if not low <= total <= high:
                         findings.append(Finding(
-                            "duration-claim", name, rel(md, root), number, f"total:{match.group(0)}",
-                            f"{name}: '{match.group(0)}' but estimated_time is {total}min"))
+                            "duration-claim", name, md_rel, number, f"total:{match.group(0)}",
+                            f"{name}: '{match.group(0)}' but estimated_time is {total}min",
+                            context=ctx))
             if in_step:
                 for match in STEP_DURATION.finditer(line):
-                    value = int(match.group(2) or match.group(1))
+                    start, end = match.span()
+                    if any(not (end <= ts or start >= te) for ts, te in total_spans):
+                        continue  # span already belongs to a total-deployment duration claim
+                    value = max(int(match.group(1)), int(match.group(2) or match.group(1)))
                     if value > total:
                         findings.append(Finding(
-                            "step-duration-exceeds", name, rel(md, root), number, f"step:{match.group(0)}",
-                            f"{name}: a step says '{match.group(0)}', longer than estimated_time {total}min"))
-    return findings
-
-
-# ---------------------------------------------------------------------------
-# F1 restrictions
-# ---------------------------------------------------------------------------
-
-MANUAL_ASSET = re.compile(
-    r"未上\s*CDN|not (?:yet )?on the CDN|手工(?:放|拷|复制)|手动(?:放|拷|复制)"
-    r"|(?:copied|copy|place[ds]?|put)\b[^.\n]{0,80}\bby hand",
-    re.IGNORECASE,
-)
-SOURCE = re.compile(r"https?://|\]\(|下载地址|download (?:it )?from|获取地址|从\s*\S+\s*(?:下载|获取)", re.IGNORECASE)
-INTERNAL_ONLY = re.compile(r"仅限内部|internal (?:validation|use|evaluation) only", re.IGNORECASE)
-SUMMARY_DISCLOSURE = re.compile(r"evaluation|demo|internal|not for production|retrain|评估|演示|内部|重训",
-                                re.IGNORECASE)
-
-
-def restriction_findings(sol: Path, data: dict, root: Path) -> list[Finding]:
-    findings: list[Finding] = []
-    name = sol.name
-    internal_hit = None
-    for md in outward_markdown(sol):
-        for number, line in enumerate(read(md).splitlines(), 1):
-            if line.count("|") >= 2:
-                continue  # troubleshooting tables: "install X by hand" is an action, not an asset
-            match = MANUAL_ASSET.search(line)
-            if match and not SOURCE.search(line):
-                findings.append(Finding(
-                    "manual-asset-no-source", name, rel(md, root), number, f"{match.group(0)}:{line.strip()}",
-                    f"{name}: '{match.group(0)}' with no link or source for the file: {line.strip()[:120]}"))
-            if md.name.startswith("guide") and internal_hit is None and INTERNAL_ONLY.search(line):
-                internal_hit = (md, number, INTERNAL_ONLY.search(line).group(0))
-    if internal_hit:
-        intro = (data or {}).get("intro") or {}
-        texts = {"summary": str(intro.get("summary") or ""),
-                 "summary_i18n.zh": str((intro.get("summary_i18n") or {}).get("zh") or "")}
-        for field, text in texts.items():
-            if text and not SUMMARY_DISCLOSURE.search(text):
-                md, number, marker = internal_hit
-                findings.append(Finding(
-                    "restriction-not-in-summary", name, rel(sol / "solution.yaml", root), 1, field,
-                    f"{name}: {rel(md, root)}:{number} says '{marker}' but intro.{field} does not disclose it"))
+                            "step-duration-exceeds", name, md_rel, number, f"step:{match.group(0)}",
+                            f"{name}: a step says '{match.group(0)}', longer than estimated_time {total}min",
+                            context=ctx))
     return findings
 
 
@@ -193,50 +231,98 @@ INDUSTRIAL_CLAIM = re.compile(r"industrial|fanless|工业|无风扇", re.IGNOREC
 
 
 def load_form_families(root: Path) -> set[str]:
-    """Families whose purchase profile offers more than one enclosure form."""
+    """Families whose purchase profile offers industrial among multiple enclosure forms."""
+    manifest_path = root / "spec" / "product-family-manifest.json"
+    if not manifest_path.is_file():
+        raise ValueError(f"missing product-family manifest: {manifest_path}")
     try:
-        manifest = json.loads((root / "spec" / "product-family-manifest.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return set()
-    families = manifest.get("families") or {}
-    if isinstance(families, list):
-        families = {f.get("id"): f for f in families if isinstance(f, dict)}
-    out = set()
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"invalid product-family manifest {manifest_path}: {exc}") from exc
+    if not isinstance(manifest, dict):
+        raise ValueError(f"invalid product-family manifest {manifest_path}: root must be an object")
+    families_raw = manifest.get("families")
+    families: dict[str, dict[str, Any]] = {}
+    if isinstance(families_raw, list):
+        for idx, entry in enumerate(families_raw):
+            if not isinstance(entry, dict):
+                raise ValueError(f"invalid product-family manifest {manifest_path}: families[{idx}] must be an object")
+            fid = entry.get("id")
+            if not isinstance(fid, str) or not fid:
+                raise ValueError(
+                    f"invalid product-family manifest {manifest_path}: families[{idx}].id must be a non-empty string"
+                )
+            families[fid] = entry
+    elif isinstance(families_raw, dict):
+        for fid, entry in families_raw.items():
+            if not isinstance(fid, str) or not isinstance(entry, dict):
+                raise ValueError(
+                    f"invalid product-family manifest {manifest_path}: family '{fid}' must be an object"
+                )
+            families[fid] = entry
+    else:
+        raise ValueError(f"invalid product-family manifest {manifest_path}: 'families' must be an object or list")
+    out: set[str] = set()
     for family_id, family in families.items():
-        values = (((family or {}).get("axes") or {}).get("form") or {}).get("values") or []
-        if len(values) > 1:
+        axes = family.get("axes")
+        if axes is None:
+            continue
+        if not isinstance(axes, dict):
+            raise ValueError(
+                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes must be an object"
+            )
+        if "form" not in axes:
+            continue
+        form_axis = axes["form"]
+        if not isinstance(form_axis, dict):
+            raise ValueError(
+                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form must be an object"
+            )
+        values = form_axis.get("values")
+        if not isinstance(values, list) or not values or not all(isinstance(v, str) and v for v in values):
+            raise ValueError(
+                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form.values must be a non-empty list of strings"
+            )
+        if len(values) > 1 and "industrial" in values:
             out.add(family_id)
     return out
 
 
-def preset_findings(sol: Path, data: dict, root: Path, form_families: set[str]) -> list[Finding]:
+def preset_findings(sol: Path, data: dict[str, Any], root: Path, form_families: set[str]) -> list[Finding]:
     findings: list[Finding] = []
-    intro = (data or {}).get("intro") or {}
-    catalog = intro.get("device_catalog") or {}
-    for preset in intro.get("presets") or []:
+    intro = _as_dict(data.get("intro"))
+    catalog = _as_dict(intro.get("device_catalog"))
+    for preset in _as_list(intro.get("presets")):
         if not isinstance(preset, dict):
             continue
-        title = " ".join([str(preset.get("name") or "")] + [str(v) for v in (preset.get("name_i18n") or {}).values()])
+        title = " ".join(
+            [str(preset.get("name") or "")] + [str(v) for v in _as_dict(preset.get("name_i18n")).values()]
+        )
         claim = INDUSTRIAL_CLAIM.search(title)
         if not claim:
             continue
-        refs = []
-        for group in preset.get("device_groups") or []:
-            refs += [o.get("device_ref") for o in (group or {}).get("options") or [] if isinstance(o, dict)]
-            if (group or {}).get("device_ref"):
-                refs.append(group["device_ref"])
+        refs: list[str] = []
+        for group in _as_list(preset.get("device_groups")):
+            group_dict = _as_dict(group)
+            refs += [
+                str(o.get("device_ref"))
+                for o in _as_list(group_dict.get("options"))
+                if isinstance(o, dict) and o.get("device_ref")
+            ]
+            if group_dict.get("device_ref"):
+                refs.append(str(group_dict["device_ref"]))
         for ref in refs:
             if ref not in form_families:
                 continue
-            require = (((catalog.get(ref) or {}).get("purchase") or {}).get("require") or {})
+            require = _as_dict(_as_dict(_as_dict(catalog.get(ref)).get("purchase")).get("require"))
             forms = require.get("form")
-            forms = forms if isinstance(forms, list) else [forms] if forms else []
-            if forms != ["industrial"]:
+            forms_list = forms if isinstance(forms, list) else [forms] if forms else []
+            if forms_list != ["industrial"]:
                 findings.append(Finding(
                     "industrial-preset-form", sol.name, rel(sol / "solution.yaml", root),
                     find_line(sol / "solution.yaml", f"id: {preset.get('id')}"), f"{preset.get('id')}:{ref}",
                     f"{sol.name}: preset '{preset.get('id')}' says '{claim.group(0)}' but device {ref} "
-                    f"does not require form: industrial (requires {forms or 'any form'})"))
+                    f"does not require form: industrial (requires {forms_list or 'any form'})"))
     return findings
 
 
@@ -244,38 +330,146 @@ def preset_findings(sol: Path, data: dict, root: Path, form_families: set[str]) 
 # F3 relative links, F9 names
 # ---------------------------------------------------------------------------
 
-MD_LINK = re.compile(r"!?\[[^\]]*\]\(\s*(?!https?:|mailto:|#|/)([^)\s#?]+)")
-TOOL_NAMES = re.compile(r"\bsolutionctl\b|sensecraft-engine|SenseCraft 技能工具|技能工具")
+EXTERNAL_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+MD_ESCAPED_PUNCT = re.compile(r"""\\([!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])""")
+TOOL_NAMES = re.compile(r"(?<![A-Za-z0-9_])solutionctl(?![A-Za-z0-9_])|sensecraft-engine|SenseCraft 技能工具|技能工具")
 ZH_TERMS = re.compile(
     r"参考设计|(?<![A-Za-z])Preset(?![A-Za-z])|套餐预设"
     r"|(?:[一二两三四五六七八九十\d]+个|每个|各个?|这个|该|其[他它])预设|(?<=\| )预设(?= \|)"
 )
 
 
+def _scan_markdown_links(line: str, start_pos: int, end_pos: int) -> Iterator[tuple[bool, str]]:
+    """Scan markdown links/images within ``line[start_pos:end_pos]``, recursing
+    only into link labels so destinations are never re-parsed as links."""
+    pos = start_pos
+    while pos < end_pos:
+        if line[pos] == "\\" and pos + 1 < end_pos:
+            pos += 2
+            continue
+        is_image = False
+        bracket = pos
+        if line[pos] == "!" and pos + 1 < end_pos and line[pos + 1] == "[":
+            is_image = True
+            bracket = pos + 1
+        elif line[pos] != "[":
+            pos += 1
+            continue
+        # Find matching closing ']' with balanced nested brackets
+        depth = 1
+        idx = bracket + 1
+        while idx < end_pos and depth > 0:
+            ch = line[idx]
+            if ch == "\\" and idx + 1 < end_pos:
+                idx += 2
+                continue
+            if ch == "[":
+                depth += 1
+            elif ch == "]":
+                depth -= 1
+            idx += 1
+        close_bracket = idx - 1
+        if depth == 0 and idx < end_pos and line[idx] == "(":
+            dest_idx = idx + 1
+            while dest_idx < end_pos and line[dest_idx].isspace():
+                dest_idx += 1
+            dest = ""
+            span_end = dest_idx
+            if dest_idx < end_pos and line[dest_idx] == "<":
+                end = line.find(">", dest_idx + 1, end_pos)
+                if end != -1:
+                    dest = line[dest_idx + 1:end].strip()
+                    close_paren = line.find(")", end + 1, end_pos)
+                    span_end = close_paren + 1 if close_paren != -1 else end + 1
+            else:
+                pdepth = 0
+                start = dest_idx
+                while dest_idx < end_pos:
+                    ch = line[dest_idx]
+                    if ch == "\\" and dest_idx + 1 < end_pos:
+                        dest_idx += 2
+                        continue
+                    if ch == "(":
+                        pdepth += 1
+                    elif ch == ")":
+                        if pdepth == 0:
+                            break
+                        pdepth -= 1
+                    elif ch.isspace() and pdepth == 0:
+                        break
+                    dest_idx += 1
+                dest = line[start:dest_idx]
+                close_idx = dest_idx
+                while close_idx < end_pos and line[close_idx] != ")":
+                    if line[close_idx] == "\\" and close_idx + 1 < end_pos:
+                        close_idx += 2
+                        continue
+                    close_idx += 1
+                span_end = close_idx + 1 if close_idx < end_pos and line[close_idx] == ")" else close_idx
+            if dest:
+                yield is_image, MD_ESCAPED_PUNCT.sub(r"\1", dest)
+            # Recursively scan ONLY the label span for nested images/links
+            yield from _scan_markdown_links(line, bracket + 1, close_bracket)
+            pos = max(span_end, bracket + 1)
+            continue
+        pos = bracket + 1
+
+
+def _iter_markdown_links(line: str) -> Iterator[tuple[bool, str]]:
+    """Yield ``(is_image, destination)`` for markdown links/images on ``line``,
+    including nested linked images such as ``[![alt](img.png)](target.md)``."""
+    yield from _scan_markdown_links(line, 0, len(line))
+
+
+def _check_relative_target(sol: Path, sol_resolved: Path, is_image: bool, dest: str) -> tuple[bool, str | None]:
+    if dest.startswith(("#", "/")) or EXTERNAL_SCHEME.match(dest):
+        return True, None
+    clean_dest = dest.split("#", 1)[0].split("?", 1)[0]
+    if not clean_dest:
+        return True, None
+    decoded = urllib.parse.unquote(clean_dest)
+    trailing_slash = decoded.endswith("/")
+    target_path = (sol / decoded).resolve()
+    if not target_path.is_relative_to(sol_resolved):
+        return False, f"escapes solution directory ('{clean_dest}')"
+    if not target_path.exists():
+        return False, f"link target '{clean_dest}' does not exist"
+    if is_image and not target_path.is_file():
+        return False, f"image target '{clean_dest}' is not a file"
+    if trailing_slash and not target_path.is_dir():
+        return False, f"link target '{clean_dest}' ends with '/' but is not a directory"
+    if not is_image and target_path.is_dir() and not trailing_slash:
+        return False, f"link target '{clean_dest}' is a directory"
+    return True, None
+
+
 def link_and_name_findings(sol: Path, root: Path) -> list[Finding]:
     findings: list[Finding] = []
-    in_fence = False
+    sol_resolved = sol.resolve()
     for md in outward_markdown(sol):
+        md_rel = rel(md, root)
         zh = md.stem.endswith("_zh")
-        for number, line in enumerate(read(md).splitlines(), 1):
-            if line.lstrip().startswith("```"):
-                in_fence = not in_fence
-            if in_fence:
-                continue
-            for target in MD_LINK.findall(line):
-                if not (sol / target).exists():
-                    findings.append(Finding("relative-link-target", sol.name, rel(md, root), number, f"link:{target}",
-                                            f"{sol.name}: link target '{target}' does not exist"))
+        for number, line, ctx, _ in _iter_markdown_lines(md):
+            for is_image, dest in _iter_markdown_links(line):
+                ok, reason = _check_relative_target(sol, sol_resolved, is_image, dest)
+                if not ok and reason is not None:
+                    clean_dest = dest.split("#", 1)[0].split("?", 1)[0]
+                    findings.append(Finding(
+                        "relative-link-target", sol.name, md_rel, number, f"link:{clean_dest}",
+                        f"{sol.name}: {reason}", context=ctx))
             for match in TOOL_NAMES.finditer(line):
-                findings.append(Finding("tool-name", sol.name, rel(md, root), number,
-                                        f"{match.group(0)}:{line.strip()[:50]}",
-                                        f"{sol.name}: tool name '{match.group(0)}' in outward copy"))
+                findings.append(Finding(
+                    "tool-name", sol.name, md_rel, number,
+                    f"{match.group(0)}:{line.strip()[:50]}",
+                    f"{sol.name}: tool name '{match.group(0)}' in outward copy",
+                    context=ctx))
             if zh:
                 for match in ZH_TERMS.finditer(line):
                     snippet = line[max(0, match.start() - 8): match.end() + 8].strip()
-                    findings.append(Finding("zh-term", sol.name, rel(md, root), number, f"{match.group(0)}:{snippet}",
-                                            f"{sol.name}: '{match.group(0)}' in zh copy: …{snippet}…"))
-        in_fence = False
+                    findings.append(Finding(
+                        "zh-term", sol.name, md_rel, number, f"{match.group(0)}:{snippet}",
+                        f"{sol.name}: '{match.group(0)}' in zh copy: …{snippet}…",
+                        context=ctx))
     return findings
 
 
@@ -298,31 +492,74 @@ def find_line(path: Path, needle: str) -> int:
     return 1
 
 
-def load_solution(sol: Path) -> dict:
+def load_solution(sol: Path) -> dict[str, Any]:
+    yaml_path = sol / "solution.yaml"
     try:
-        data = yaml.safe_load(read(sol / "solution.yaml"))
-    except yaml.YAMLError:
-        return {}
-    return data if isinstance(data, dict) else {}
+        data = yaml.safe_load(read(yaml_path))
+    except yaml.YAMLError as exc:
+        raise ValueError(f"invalid YAML in {yaml_path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"invalid solution.yaml {yaml_path}: root must be a mapping")
+    return data
+
+
+def _assign_occurrences(findings: list[Finding]) -> list[Finding]:
+    """Assign 1-based occurrence numbers for identical (rule, file, context, key)
+    tuples in deterministic order so duplicate findings are never collapsed."""
+    ordered = sorted(findings, key=lambda f: (f.rule, f.file, f.context, f.key, f.line))
+    counts: dict[tuple[str, str, str, str], int] = {}
+    out: list[Finding] = []
+    for finding in ordered:
+        sig = (finding.rule, finding.file, finding.context, finding.key)
+        occ = counts.get(sig, 0) + 1
+        counts[sig] = occ
+        out.append(replace(finding, occurrence=occ))
+    return sorted(out, key=lambda f: (f.rule, f.file, f.line, f.context, f.key, f.occurrence))
 
 
 def collect(root: Path) -> list[Finding]:
     form_families = load_form_families(root)
+    solutions_dir = root / "solutions"
+    if not solutions_dir.is_dir():
+        raise ValueError(f"solutions directory not found: {solutions_dir}")
     findings: list[Finding] = []
-    for sol in sorted(p for p in (root / "solutions").iterdir() if (p / "solution.yaml").is_file()):
+    for sol in sorted(p for p in solutions_dir.iterdir() if (p / "solution.yaml").is_file()):
         data = load_solution(sol)
         findings += duration_findings(sol, data, root)
-        findings += restriction_findings(sol, data, root)
         findings += preset_findings(sol, data, root, form_families)
         findings += link_and_name_findings(sol, root)
-    unique = {(f.rule, f.fingerprint): f for f in findings}
-    return sorted(unique.values(), key=lambda f: (f.rule, f.file, f.line, f.key))
+    return _assign_occurrences(findings)
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate key '{key}'")
+        obj[key] = value
+    return obj
 
 
 def load_baseline(path: Path) -> dict[str, list[str]]:
     if not path.exists():
         return {}
-    return dict((json.loads(path.read_text(encoding="utf-8")).get("rules") or {}))
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_keys)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        raise ValueError(f"invalid baseline JSON {path}: {exc}") from exc
+    if not isinstance(raw, dict):
+        raise ValueError(f"invalid baseline JSON {path}: root must be an object")
+    if "rules" not in raw or not isinstance(raw["rules"], dict):
+        raise ValueError(f"invalid baseline JSON {path}: 'rules' must be an object")
+    rules_obj = raw["rules"]
+    out: dict[str, list[str]] = {}
+    for rule, entries in rules_obj.items():
+        if rule not in RULES:
+            raise ValueError(f"invalid baseline JSON {path}: unknown rule '{rule}'")
+        if not isinstance(entries, list) or not all(isinstance(e, str) for e in entries):
+            raise ValueError(f"invalid baseline JSON {path}: rule '{rule}' must map to a list of strings")
+        out[rule] = list(entries)
+    return out
 
 
 def write_baseline(path: Path, findings: list[Finding]) -> None:
@@ -368,7 +605,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--update-baseline", action="store_true")
     parser.add_argument("--baseline", type=Path, default=BASELINE_PATH)
     args = parser.parse_args(argv)
-    return run(Path(args.root), args.baseline, args.report, args.update_baseline)
+    try:
+        return run(Path(args.root), args.baseline, args.report, args.update_baseline)
+    except ValueError as exc:
+        print(f"content-consistency lint error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

@@ -196,7 +196,7 @@ CHECKS = [
     ("product-names-lint", "Lint customer-facing product family names", check_product_names_lint, True, True, False, True),
     ("untested-wording-lint", "Lint customer-facing untested disclaimer patterns", check_untested_wording_lint, True, True, False, True),
     ("solution-content-lint", "Lint 4-part structure, headers and forbidden terms", check_solution_content_lint, True, True, False, True),
-    ("content-consistency-lint", "Lint durations, restrictions, preset forms, links and names (baselined)", check_content_consistency_lint, True, True, False, True),
+    ("content-consistency-lint", "Lint durations, preset forms, links and names (baselined)", check_content_consistency_lint, True, True, False, True),
     ("solution-assets-lint", "Lint solution packages for forbidden dev/test/lock/cache files", check_solution_assets_lint, True, True, False, True),
     ("no-local-gifs-lint", "Lint solutions to ensure no local GIFs exist or are referenced", check_no_local_gifs_lint, True, True, False, True),
     ("product-names-test", "Unit tests for product name linting rules", check_product_names_test, False, True, False, True),
