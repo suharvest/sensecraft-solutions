@@ -108,6 +108,7 @@ intro:
           name: AI Camera
           name_i18n:
             zh: AI 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
@@ -120,6 +121,7 @@ intro:
           name: Robotic Arm
           name_i18n:
             zh: 机械臂
+          role: accessory
           type: single
           required: true
           options:
@@ -150,6 +152,7 @@ intro:
           name: AI Camera
           name_i18n:
             zh: AI 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
@@ -162,6 +165,7 @@ intro:
           name: Robotic Arm
           name_i18n:
             zh: 机械臂
+          role: accessory
           type: single
           required: true
           options:
