@@ -1,5 +1,6 @@
-# Open-vocabulary track artefacts. Checksums only — nothing is committed here
-# and nothing has been uploaded to the CDN. The vision tower alone is 372 MB.
+# Open-vocabulary track artefacts. Checksums only — nothing is committed here;
+# every file below is on the CDN under https://sensecraft-statics.seeed.cc/solution-app/edge_waste_sorting/models/
+# The vision tower alone is 372 MB.
 #
 # Source of truth: ~/project/edge-waste-sorting tracks/open_vocab/artifacts/SHA256SUMS.
 6f664af0d57bf038ef07236b43a178e081784002495a0e6564ff5189de480cac  siglip2_vision_224.onnx
