@@ -3,7 +3,7 @@
 Jetson Orin 拉取摄像头的 RTSP 流做缺陷检测，判定输出到 Modbus TCP 与 MQTT，PLC 可选接入。
 
 - **摄像头：** 任意对着钢带或工件取景的 RTSP 摄像头，准备好带用户名密码的 RTSP 地址并先用 VLC 测过。
-- **使用限制：** 仅限内部验证。模型训练自 NEU-DET 的转载版，用于对外 demo、客户现场或商业物料前须先与数据集方确认许可，或用自己的图像重训。crazing 类精度在六类中最低，调阈值无法改善；帧级误报须用自己的产线图像测。
+- **模型许可：** 开源模型（Apache-2.0），可直接部署。训练数据为公开数据集 NEU-DET，原始发布未附正式许可声明；商用可基于你的产线图像重新训练，联系我们。crazing 类精度在六类中最低，调阈值无法改善；帧级误报须用自己的产线图像测。
 - **网络：** PLC 或 MES 能访问设备的 502（Modbus）和 1883（MQTT）端口。
 
 ## 步骤 1: 部署表面质检 {#deploy_jetson_inspection type=docker_deploy required=true config=devices/jetson_inspection.yaml}
@@ -12,7 +12,7 @@ Jetson Orin 拉取摄像头的 RTSP 流做缺陷检测，判定输出到 Modbus 
 
 ### 前置条件
 
-1. 模型文件未上 CDN（许可未确认）：部署前手工把 `yolox_tiny_neu6.onnx` 放到设备的 `~/edge-inspection-surface/jetson_inspection/models/yolox_tiny_neu6.onnx`，部署时会校验 sha256。
+1. 部署时从 CDN 下载所选检测器的 ONNX（默认 `yolox_tiny_neu6.onnx`）并校验 sha256。设备无法联网时，先把文件放到设备的 `~/edge-inspection-surface/jetson_inspection/models/`，同样会校验 sha256。
 2. 判定阈值默认 0.35。
 3. **检测器 Track**：默认 `yolox`；`dfine`、`rtdetrv2` 可选，构建耗时以实际为准，0.35 阈值是按 `yolox` 标定的，换 track 后按自己的产线图像调整。
 
@@ -131,7 +131,7 @@ Jetson Orin 拉取摄像头的 RTSP 流做缺陷检测，判定输出到 Modbus 
 ### 前置条件
 
 - 步骤 1 已完成，改配置并重启容器即可。
-- EfficientAD-S 的 ONNX 已手工拷到设备上（未上 CDN）。
+- EfficientAD-S 的 ONNX 已从 `https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/efficientad_s_pcb.onnx` 下载到设备上。
 - 需要用 `anomaly_score` 做判断时，先用实际检测相机采集自己的 OK 样本标定 `anomaly.threshold`。
 
 ### 故障排查
@@ -147,7 +147,7 @@ Jetson Orin 拉取摄像头的 RTSP 流做缺陷检测，判定输出到 Modbus 
 reComputer R2000 拉取摄像头的 RTSP 流，在 Hailo-8 上做缺陷检测，判定输出到 Modbus TCP 与 MQTT，PLC 可选接入。模型已预编译，设备上不需要构建。
 
 - **摄像头：** 任意对着钢带或工件取景的 RTSP 摄像头，准备好带用户名密码的 RTSP 地址并先用 VLC 测过。
-- **使用限制：** 仅限内部验证。模型训练自 NEU-DET 的转载版，对外或商业使用前须确认许可或用自己的图像重训。crazing 类精度最低；帧级误报须用自己的产线图像测。只支持 `yolox` 检测器。
+- **模型许可：** 开源模型（Apache-2.0），可直接部署。训练数据为公开数据集 NEU-DET，原始发布未附正式许可声明；商用可基于你的产线图像重新训练，联系我们。crazing 类精度最低；帧级误报须用自己的产线图像测。只支持 `yolox` 检测器。
 - **网络：** PLC 或 MES 能访问设备的 502（Modbus）和 1883（MQTT）端口。
 
 ## 步骤 1: 在 Hailo 上部署表面质检 {#deploy_hailo_inspection type=docker_deploy required=true config=devices/hailo_inspection.yaml}
@@ -156,7 +156,7 @@ reComputer R2000 拉取摄像头的 RTSP 流，在 Hailo-8 上做缺陷检测，
 
 ### 前置条件
 
-1. 模型文件未上 CDN（许可未确认）：部署前手工把 HEF 放到设备的 `~/edge-inspection-surface/hailo_inspection/models/yolox_tiny_neu6_o1.hef`，部署时会校验 sha256。
+1. 部署时从 CDN 下载 HEF（默认 `yolox_tiny_neu6_o1.hef`）并校验 sha256。设备无法联网时，先把文件放到设备的 `~/edge-inspection-surface/hailo_inspection/models/`，同样会校验 sha256。
 2. 驱动加载参数：`echo 'options hailo_pci force_desc_page_size=4096' | sudo tee /etc/modprobe.d/hailo.conf`，然后重启。
 
 ### 故障排查
@@ -274,7 +274,7 @@ reComputer R2000 拉取摄像头的 RTSP 流，在 Hailo-8 上做缺陷检测，
 ### 前置条件
 
 - 步骤 1 已完成，改配置并重启容器即可。
-- EfficientAD-S 的 ONNX 已手工拷到设备上（未上 CDN）。
+- EfficientAD-S 的 ONNX 已从 `https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/efficientad_s_pcb.onnx` 下载到设备上。
 - 需要用 `anomaly_score` 做判断时，先用实际检测相机采集自己的 OK 样本标定 `anomaly.threshold`。
 
 ### 故障排查

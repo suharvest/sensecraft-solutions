@@ -15,7 +15,9 @@ that date, deliberately and with the scope written down, because a page that
 shows only a product photograph does not tell anyone what it is for.
 
 The rest of the package is unchanged: `assets/models/` holds manifests and
-checksums only, and nothing has been uploaded to a CDN.
+checksums only. The model files themselves (Apache-2.0) have been on the CDN
+since 2026-10-10 and the deploy steps download them; commercial use calls for
+retraining on site data.
 
 ## What is in this directory
 

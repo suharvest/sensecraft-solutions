@@ -3,9 +3,9 @@ id: jetson_inspection
 name: NVIDIA Jetson Orin
 type: docker_deploy
 
-# INTERNAL VALIDATION ONLY — the model is trained on a re-hosted copy of NEU-DET
-# whose licence is unconfirmed. No public demo, customer-site demo or commercial
-# material until the licence is cleared or the dataset is replaced.
+# Models: open source (Apache-2.0), hosted on the CDN and downloaded below.
+# Trained on a re-hosted copy of NEU-DET; see gallery/ATTRIBUTION.md for the
+# dataset licence note. Commercial use: retrain on site data.
 
 # device_class=jetson pulls in the shared Jetson pre-deploy fixes (the JetPack
 # 6.x iptables raw-table workaround) and the hardware probe
@@ -559,15 +559,9 @@ remote_overrides:
           fi
 
           if [ ! -s "$ONNX" ]; then
-            # TODO(CDN): the ONNX has NOT been uploaded yet. The licence of the
-            # training data is unconfirmed, so nothing is published until that
-            # is cleared. Until then, copy $MODEL_NAME.onnx onto the device
-            # at the path below by hand; the sha256 check still applies.
-            # Not migrated to device-level `files:` (none of yolox_tiny_neu6,
-            # dfine_s_neu6, rtdetrv2_s_neu6 exist on the CDN yet — verified
-            # 404 on 2026-09-17); a `files:` entry pointing at a 404 would fail
-            # `solutionctl validate --check-urls`. Revisit once the licence
-            # question clears and these are actually published.
+            # All three ONNX files are on the CDN (since 2026-10-10). A file
+            # placed at $ONNX by hand skips the download; the sha256 check
+            # applies either way.
             echo "Downloading $MODEL_NAME.onnx ..."
             curl -fSL --retry 3 -o "$ONNX.part" \
               "https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/$MODEL_NAME.onnx"

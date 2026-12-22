@@ -24,16 +24,17 @@ user_inputs:
     default: "/models/efficientad_s_pcb.onnx"
     required: true
     description: >-
-      Path inside the container where the EfficientAD-S ONNX will live. The
-      model is not on the CDN yet (same licence-clearance gate as the
-      detector); copy the file onto the device at this path under
-      config/../models/ before enabling.
+      Path inside the container where the EfficientAD-S ONNX will live.
+      Download the model from
+      https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/efficientad_s_pcb.onnx
+      onto the device at this path under config/../models/ before enabling.
     name_i18n:
       zh: 异常模型在容器内的路径
     description_i18n:
       zh: >-
-        EfficientAD-S ONNX 在容器内的路径。模型尚未上传 CDN（与检测器同一个
-        许可确认关卡），启用前先手工把文件拷到设备对应的 models 目录下。
+        EfficientAD-S ONNX 在容器内的路径。启用前先从
+        https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/efficientad_s_pcb.onnx
+        下载模型，放到设备对应的 models 目录下。
   - id: anomaly_threshold
     name: Anomaly Score Threshold
     type: text
