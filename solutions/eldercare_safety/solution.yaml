@@ -60,35 +60,24 @@ intro:
       description: Smart AI camera based on Rockchip RV1126B with 3.0 TOPS NPU, running visual pose tracking and offline ASR on-device.
       description_i18n:
         zh: 基于瑞芯微 RV1126B 芯片的智能 AI 摄像头，集成 3.0 TOPS NPU，单机完成骨架检测与离线 ASR 语音推理。
-
-hardware_requirements:
-  devices:
-    recamera_pro:
-      name: reCamera Pro
+  presets:
+    - id: recamera_pro
+      name: reCamera Pro All-in-One
       name_i18n:
-        zh: reCamera Pro
-      description: Smart AI camera based on Rockchip RV1126B with 3.0 TOPS NPU, running visual pose tracking and offline ASR on-device.
+        zh: reCamera Pro 一体化部署
+      description: Deploy Eldercare Monitor on reCamera Pro with automatic package uploading, installation, and activation.
       description_i18n:
-        zh: 基于瑞芯微 RV1126B 芯片的智能 AI 摄像头，集成 3.0 TOPS NPU，单机完成骨架检测与离线 ASR 语音推理。
-
-presets:
-  - id: recamera_pro
-    name: reCamera Pro All-in-One
-    name_i18n:
-      zh: reCamera Pro 一体化部署
-    description: Deploy Eldercare Monitor on reCamera Pro with automatic package uploading, installation, and activation.
-    description_i18n:
-      zh: 在 reCamera Pro 上一键部署居家看护应用，自动上传固件配套安装包、配置并激活。
-    device_groups:
-      - id: camera
-        name: AI Camera
-        name_i18n:
-          zh: AI 摄像头
-        type: single
-        required: true
-        options:
-          - device_ref: recamera_pro
-        default: recamera_pro
+        zh: 在 reCamera Pro 上一键部署居家看护应用，自动上传固件配套安装包、配置并激活。
+      device_groups:
+        - id: camera
+          name: AI Camera
+          name_i18n:
+            zh: AI 摄像头
+          type: single
+          required: true
+          options:
+            - device_ref: recamera_pro
+          default: recamera_pro
 
 deployment:
   guide_file: guide.md

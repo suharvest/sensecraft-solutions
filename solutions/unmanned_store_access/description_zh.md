@@ -48,7 +48,7 @@
 
 | | A. reCamera Pro 直控 | B. reCamera PoE | C. 标准版 reCamera（2002 / 2002w） | D. AI 主机 + 现有摄像头 |
 |---|---|---|---|---|
-| 设备 | reCamera Pro | reCamera 2002 HQ PoE | reCamera 2002 / 2002w | reComputer J20 / J30 / J40 / R1000 |
+| 设备 | reCamera Pro | reCamera 2002 HQ PoE | reCamera 2002 / 2002w | reComputer J30 / J40 |
 | 摄像头 | 设备自带 | 设备自带 | 设备自带 | 门口已有的 RTSP 摄像头 |
 | 继电器接在哪 | 设备自身 GPIO | 底板排针 D1（sysfs GPIO 490） | R1000 或 XIAO ESP32-S3 继电器节点 | 主机自身输出，或 MQTT 继电器节点 |
 | 开门路径是否经过网络 | 不经过 | 不经过 | 经过 MQTT | 继电器接主机时不经过 |

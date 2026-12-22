@@ -49,7 +49,7 @@ over the tested range.
 
 | | A. reCamera Pro at the door | B. reCamera PoE | C. Standard reCamera (2002 / 2002w) | D. AI host + existing cameras |
 |---|---|---|---|---|
-| Device | reCamera Pro | reCamera 2002 HQ PoE | reCamera 2002 / 2002w | reComputer J20 / J30 / J40 / R1000 |
+| Device | reCamera Pro | reCamera 2002 HQ PoE | reCamera 2002 / 2002w | reComputer J30 / J40 |
 | Camera | Built into the device | Built into the device | Built into the device | RTSP cameras already at the door |
 | Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On an R1000 or XIAO ESP32-S3 relay node | On the host's own output, or on an MQTT relay node |
 | Does the unlock path go over the network | No | No | Yes, over MQTT | Not when the relay is wired to the host |
