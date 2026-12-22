@@ -1,9 +1,9 @@
 ## Preset: Single Box (All-in-One) {#single_box}
 
-One edge AI box runs everything: the MQTT broker, the alert workbench, and the person detector on Jetson Orin (`reComputer J40` / `J30`, TensorRT + NVDEC hardware decode), Rockchip RK3588 (`reComputer RK3588`, RKNN NPU + MPP hardware decode), or `reComputer R2000` with Hailo-8 (Hailo-8 NPU + CPU decode). No second machine is required.
+One edge AI box runs everything: the MQTT broker, the alert workbench, and the person detector on Jetson Orin (`reComputer J40` / `J30`, TensorRT + NVDEC hardware decode), Rockchip (`reComputer RK3588` / `reComputer RK3576`, RKNN NPU + MPP hardware decode), or `reComputer R2000` with Hailo-8 (Hailo-8 NPU + CPU decode). No second machine is required.
 
 - **Camera:** one H.264 RTSP camera. Test the URL in VLC first.
-- **First deployment:** on Jetson Orin, the TensorRT engine is built on the device (takes about five to six minutes, once); on RK3588 and Hailo-8, precompiled models are staged directly.
+- **First deployment:** on Jetson Orin, the TensorRT engine is built on the device (takes about five to six minutes, once); on RK3588, RK3576 and Hailo-8, precompiled models are staged directly.
 
 ## Step 1: Deploy the Security Stack {#deploy_edge_security_single_box type=docker_deploy required=true config=devices/jetson_hub_stack.yaml}
 
@@ -15,14 +15,14 @@ Choose your hardware platform, enter the device's address and the camera's RTSP 
 
 - Ports `8090` (workbench), `1883` (broker), and `8099` (camera preview) free on the target device.
 - **reComputer J40 / J30 (Jetson Orin):** JetPack 6.x with TensorRT and the `nvidia` container runtime registered with Docker (`sudo apt-get install -y nvidia-container-toolkit && sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker`), plus ~6 GB free disk.
-- **reComputer RK3588:** `rknpu2` runtime (`/usr/lib/librknnrt.so`, model built for 2.3.2), `rknn_toolkit_lite2` importable by system `python3`, `/dev/mpp_service` hardware decoder present, plus ~6 GB free disk.
+- **reComputer RK3588 / reComputer RK3576:** `rknpu2` runtime (`/usr/lib/librknnrt.so`, model built for 2.3.2), `rknn_toolkit_lite2` importable by system `python3`, `/dev/mpp_service` hardware decoder present, plus ~6 GB free disk.
 - **reComputer R2000 (Hailo-8):** Hailo PCIe driver loaded (`/dev/hailo0`), matching `hailort` library (`/usr/lib/libhailort.so`) and `hailort-*-cp311-*_aarch64.whl` under your home directory, no other process holding `/dev/hailo0`, plus ~4 GB free disk.
 
 ### What to check
 
 - On Jetson, wait for `Engine written:` without interrupting the first build.
-- The deploy output prints the admin login on first boot and hub health response.
-- Jetson and RK3588 report `"decode": "hw"`; Hailo-8 reports `"decode": "sw"` (expected — no H.264 hardware decoder).
+- The deploy output confirms the hub health response; retrieve the initial random `admin` password directly from the hub container over an authenticated SSH session (`docker exec <hub-container> cat /data/initial-password.txt`).
+- Jetson, RK3588 and RK3576 report `"decode": "hw"`; Hailo-8 reports `"decode": "sw"` (expected — no H.264 hardware decoder).
 
 ### Troubleshooting
 
@@ -32,8 +32,8 @@ Choose your hardware platform, enter the device's address and the camera's RTSP 
 |---------|--------|
 | Deploy stops at "This preset is Jetson-only" or "nvidia container runtime is not registered" (Jetson) | Confirm JetPack 6.x and install/configure `nvidia-container-toolkit`, restart Docker, then redeploy. |
 | Engine build fails or `deserialize_cuda_engine returned None` (Jetson) | Check free disk space (~6 GB), delete `models/yolov8n_fp16.orin.engine`, and redeploy. |
-| Deploy stops at "rknnlite is not importable" or decoder error (RK3588) | Install `rknn_toolkit_lite2` under system `python3`, plus `gstreamer1.0-rockchip1` and `gstreamer1.0-plugins-bad`, then redeploy. |
-| Model version mismatch on RK3588 | Run `strings /usr/lib/librknnrt.so \| grep 'librknnrt version'`; the shipped model is built for 2.3.2. |
+| Deploy stops at "rknnlite is not importable" or decoder error (RK3588 / RK3576) | Install `rknn_toolkit_lite2` under system `python3`, plus `gstreamer1.0-rockchip1` and `gstreamer1.0-plugins-bad`, then redeploy. |
+| Model version mismatch on RK3588 / RK3576 | Run `strings /usr/lib/librknnrt.so \| grep 'librknnrt version'`; the shipped model is built for 2.3.2. |
 | Deploy stops at `/dev/hailo0 is already held by` or `HAILO_OUT_OF_PHYSICAL_DEVICES(74)` (Hailo) | Stop the other container/process using `/dev/hailo0` and redeploy. |
 | Deploy stops at "No hailort cp311 wheel found" (Hailo) | Download the wheel matching your driver version from the Hailo developer zone into your home directory. |
 | Hub does not answer on 8090 | Run `docker compose logs hub`; a port conflict is the usual cause. |
@@ -52,6 +52,10 @@ Deploy over SSH to a reComputer J30 (Jetson Orin Nano 8GB, TensorRT + NVDEC).
 
 Deploy over SSH to a reComputer RK3588 (RKNN NPU + MPP hardware decode).
 
+### Target {#rk3576_board type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_detector.yaml}
+
+Deploy over SSH to a reComputer RK3576 (RKNN NPU + MPP hardware decode). Staging target pending full RTSP-to-alert chassis acceptance; confirm end-to-end container operation on your board during commissioning.
+
 ### Target {#hailo_board type=remote device=recomputer_r20_industrial device_name="reComputer R2000 (Hailo-8)" config=devices/hailo_detector.yaml}
 
 Deploy over SSH to a reComputer R2000 with Hailo-8 (Hailo-8 NPU + CPU decode).
@@ -67,8 +71,8 @@ The broker, the hub and the detector are running on this machine.
 #### First login
 
 1. Open `http://<machine>:8090`.
-2. Log in as `admin` with the random password the deploy step printed. If the output was truncated, run `docker exec <hub-container> cat /data/initial-password.txt` (`edge_security-hub-1`, `edge_security_rk3588-hub-1`, or `edge_security_hailo-hub-1`); line 2 is the password. You must change it on first login.
-3. Open **Devices**. Jetson and RK3588 should show online with decode `hw`; Hailo-8 shows decode `sw` (`fallback_active: false`), which is expected.
+2. Log in as `admin` using the initial random password stored in `/data/initial-password.txt` inside the hub container. Retrieve it over an authenticated SSH session with `docker exec <hub-container> cat /data/initial-password.txt` (`edge_security-hub-1`, `edge_security_rk3588-hub-1`, `edge_security_rk3576-hub-1`, or `edge_security_hailo-hub-1`; line 2 is the password — RK3576 deploy logs do not print plaintext credentials). You must change it on first login.
+3. Open **Devices**. Jetson, RK3588 and RK3576 should show online with decode `hw`; Hailo-8 shows decode `sw` (`fallback_active: false`), which is expected.
 
 #### Draw your first rule
 
@@ -111,7 +115,7 @@ For one shared alert list across several detector boards, deploy the **Shared Hu
 
 | Symptom | Action |
 |---------|--------|
-| Login rejects the password | Run `docker compose logs hub \| grep -i admin` to read the generated password. |
+| Login rejects the password | Over an authenticated SSH session on the board, read `/data/initial-password.txt` inside the hub container (`docker exec <hub-container> cat /data/initial-password.txt`). |
 | Rule editor shows a grey canvas instead of a frame | Set `preview_advertise_host` in `config/detector.yaml` to the machine's LAN address, not `127.0.0.1`. |
 | Alerts have no snapshot thumbnail | Check the detector log; if the broker restarted, wait 30 s for the detector to reconnect. |
 | Nothing fires when you cross the line | On the Devices page, confirm the detection rate is normal and the person is detected continuously. |
@@ -176,7 +180,7 @@ The alert database, snapshots and rule configuration live in the `data/` directo
 
 #### Reserved for later
 
-Jetson, RK3588 and Hailo detectors can connect today; a reCamera detection node is not available yet.
+Jetson, RK3588 and Hailo detectors are verified against Shared Hub; RK3576 shares the same MQTT contract and single-box detector config; a reCamera detection node is not available yet.
 
 ### Troubleshooting
 

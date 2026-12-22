@@ -16,17 +16,19 @@ web_dashboard:
   title_i18n:
     zh: 边缘安防工作台
   description: >-
-    The hub generates a random password on first start. The deploy step above
-    prints it, but some CLI output modes truncate action output — if you did not
-    see it, read it off the device with
+    The hub generates a random password on first start and writes it to
+    `/data/initial-password.txt` inside the hub container (line 1 username,
+    line 2 password). Retrieve it directly from the board over an authenticated
+    SSH session with
     `docker exec <hub-container> cat /data/initial-password.txt`
-    (`edge_security-hub-1`, `edge_security_rk3588-hub-1`, or
-    `edge_security_hailo-hub-1`; line 1 username, line 2 password). The hub
-    forces a change on first login. On Jetson and RK3588 the Devices page should
-    list your detector as online with decode "hw"; on Hailo-8 (no hardware H.264
-    decoder) decode "sw" with `fallback_active` false is expected. Draw a zone
-    or a line on the Rules page and walk into it to see the first alert.
+    (`edge_security-hub-1`, `edge_security_rk3588-hub-1`,
+    `edge_security_rk3576-hub-1`, or `edge_security_hailo-hub-1`; RK3576
+    intentionally withholds plaintext passwords from deploy logs). The hub
+    forces a change on first login. On Jetson, RK3588 and RK3576 the Devices
+    page should list your detector as online with decode "hw"; on Hailo-8 (no
+    hardware H.264 decoder) decode "sw" with `fallback_active` false is
+    expected. Draw a zone or a line on the Rules page and walk into it to see
+    the first alert.
   description_i18n:
     zh: >-
-      hub 首次启动会生成随机密码，写入 hub 容器内的 /data/initial-password.txt（第一行
-      用户名，第二行密码）。上面的部署步骤会打印出来，但部分 CLI 输出模式会截断动作输出——没看到的话在设备上执行 `docker exec <hub容器> cat /data/initial-password.txt`（容器名为 `edge_security-hub-1`、`edge_security_rk3588-hub-1` 或 `edge_security_hailo-hub-1`）取回。首次登录后 hub 会强制改密。Jetson 与 RK3588 在设备页应显示检测器在线且解码方式为 hw；Hailo-8 没有 H.264 硬解，显示 sw 且 `fallback_active` 为 false 属正常。在规则页画一个区域或一条线，走进去就能看到第一条告警。
+      hub 首次启动会生成随机密码，写入 hub 容器内的 /data/initial-password.txt（第一行用户名，第二行密码）。请通过经认证的 SSH 会话在设备上执行 `docker exec <hub容器> cat /data/initial-password.txt`（容器名为 `edge_security-hub-1`、`edge_security_rk3588-hub-1`、`edge_security_rk3576-hub-1` 或 `edge_security_hailo-hub-1`）读取（RK3576 部署日志不打印明文密码）。首次登录后 hub 会强制改密。Jetson、RK3588 与 RK3576 在设备页应显示检测器在线且解码方式为 hw；Hailo-8 没有 H.264 硬解，显示 sw 且 `fallback_active` 为 false 属正常。在规则页画一个区域或一条线，走进去就能看到第一条告警。

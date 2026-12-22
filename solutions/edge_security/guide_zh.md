@@ -1,9 +1,9 @@
 ## 套餐: 单机部署（一体化） {#single_box}
 
-一台边缘 AI 主机运行全部服务：MQTT broker、告警工作台与人体检测器，支持 Jetson Orin（`reComputer J40` / `J30`，TensorRT + NVDEC 硬解）、Rockchip RK3588（`reComputer RK3588`，RKNN NPU + MPP 硬解）或带 Hailo-8 的 `reComputer R2000`（Hailo-8 NPU + CPU 解码），不需要第二台机器。
+一台边缘 AI 主机运行全部服务：MQTT broker、告警工作台与人体检测器，支持 Jetson Orin（`reComputer J40` / `J30`，TensorRT + NVDEC 硬解）、Rockchip（`reComputer RK3588` / `reComputer RK3576`，RKNN NPU + MPP 硬解）或带 Hailo-8 的 `reComputer R2000`（Hailo-8 NPU + CPU 解码），不需要第二台机器。
 
 - **摄像头：** 一路 H.264 RTSP 摄像头，先用 VLC 测通地址。
-- **首次部署：** Jetson Orin 会在设备上构建 TensorRT 引擎（约五到六分钟，只构建一次）；RK3588 与 Hailo-8 直接使用预编译模型。
+- **首次部署：** Jetson Orin 会在设备上构建 TensorRT 引擎（约五到六分钟，只构建一次）；RK3588、RK3576 与 Hailo-8 直接使用预编译模型。
 
 ## 步骤 1: 部署安防服务栈 {#deploy_edge_security_single_box type=docker_deploy required=true config=devices/jetson_hub_stack.yaml}
 
@@ -15,14 +15,14 @@
 
 - 目标设备 `8090`（工作台）、`1883`（broker）、`8099`（摄像头预览）端口空闲。
 - **reComputer J40 / J30（Jetson Orin）：** JetPack 6.x（自带 TensorRT），Docker 已注册 nvidia 容器运行时（`sudo apt-get install -y nvidia-container-toolkit && sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker`），约 6 GB 可用磁盘。
-- **reComputer RK3588：** 已安装 `rknpu2` 运行时（`/usr/lib/librknnrt.so`，模型按 2.3.2 构建）、系统 `python3` 可导入 `rknn_toolkit_lite2`、存在 `/dev/mpp_service` 硬解节点，约 6 GB 可用磁盘。
+- **reComputer RK3588 / reComputer RK3576：** 已安装 `rknpu2` 运行时（`/usr/lib/librknnrt.so`，模型按 2.3.2 构建）、系统 `python3` 可导入 `rknn_toolkit_lite2`、存在 `/dev/mpp_service` 硬解节点，约 6 GB 可用磁盘。
 - **reComputer R2000（Hailo-8）：** 已加载 Hailo PCIe 驱动（`/dev/hailo0`）、安装同版本 `hailort`（`/usr/lib/libhailort.so`）且家目录下有对应 `hailort-*-cp311-*_aarch64.whl`，加速器未被其他进程占用，约 4 GB 可用磁盘。
 
 ### 检查内容
 
 - Jetson 首次部署需等引擎构建打印 `Engine written:`，中途不要打断。
-- 部署输出在首次启动时会打印管理员登录信息及 hub 健康检查返回。
-- Jetson 与 RK3588 显示 `"decode": "hw"`；Hailo-8 显示 `"decode": "sw"`（属正常，该板无 H.264 硬解）。
+- 部署输出会确认 hub 健康检查返回；请通过经认证的 SSH 会话直接从 hub 容器读取首次启动生成的随机 `admin` 密码（`docker exec <hub 容器> cat /data/initial-password.txt`）。
+- Jetson、RK3588 与 RK3576 显示 `"decode": "hw"`；Hailo-8 显示 `"decode": "sw"`（属正常，该板无 H.264 硬解）。
 
 ### 故障排查
 
@@ -32,8 +32,8 @@
 |------|------|
 | 部署停在「This preset is Jetson-only」或「nvidia container runtime is not registered」（Jetson） | 确认 JetPack 6.x 并安装配置 `nvidia-container-toolkit`，重启 Docker 后重新部署。 |
 | 引擎构建失败或出现 `deserialize_cuda_engine returned None`（Jetson） | 检查可用磁盘（约 6 GB），删除 `models/yolov8n_fp16.orin.engine` 后重新部署。 |
-| 部署停在 "rknnlite is not importable" 或解码器报错（RK3588） | 在系统 `python3` 下安装 `rknn_toolkit_lite2`，并安装 `gstreamer1.0-rockchip1` 与 `gstreamer1.0-plugins-bad` 后重新部署。 |
-| RK3588 模型版本不匹配 | 执行 `strings /usr/lib/librknnrt.so \| grep 'librknnrt version'`；随镜像发布的模型按 2.3.2 构建。 |
+| 部署停在 "rknnlite is not importable" 或解码器报错（RK3588 / RK3576） | 在系统 `python3` 下安装 `rknn_toolkit_lite2`，并安装 `gstreamer1.0-rockchip1` 与 `gstreamer1.0-plugins-bad` 后重新部署。 |
+| RK3588 / RK3576 模型版本不匹配 | 执行 `strings /usr/lib/librknnrt.so \| grep 'librknnrt version'`；随镜像发布的模型按 2.3.2 构建。 |
 | 部署停在「/dev/hailo0 is already held by」或 `HAILO_OUT_OF_PHYSICAL_DEVICES(74)`（Hailo） | 停掉占用 `/dev/hailo0` 的其他容器或进程后重新部署。 |
 | 部署停在「No hailort cp311 wheel found」（Hailo） | 从 Hailo developer zone 下载与驱动同版本的 wheel 放到家目录下。 |
 | 8090 无响应 | 执行 `docker compose logs hub`，通常是端口被占用。 |
@@ -52,6 +52,10 @@
 
 通过 SSH 部署到 reComputer RK3588（RKNN NPU + MPP 硬解）。
 
+### 部署目标 {#rk3576_board type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_detector.yaml}
+
+通过 SSH 部署到 reComputer RK3576（RKNN NPU + MPP 硬解）。预发布目标（整机 RTSP 到告警端到端验收进行中），投运时请在目标板卡上确认容器链路正常。
+
 ### 部署目标 {#hailo_board type=remote device=recomputer_r20_industrial device_name="reComputer R2000（Hailo-8）" config=devices/hailo_detector.yaml}
 
 通过 SSH 部署到带 Hailo-8 的 reComputer R2000（Hailo-8 NPU + CPU 解码）。
@@ -67,8 +71,8 @@ broker、hub 和检测器已在这台机器上运行。
 #### 首次登录
 
 1. 打开 `http://<机器地址>:8090`。
-2. 用户名 `admin`，密码是部署步骤打印的随机密码。输出被截断时，在机器上执行 `docker exec <hub 容器> cat /data/initial-password.txt`（容器名为 `edge_security-hub-1`、`edge_security_rk3588-hub-1` 或 `edge_security_hailo-hub-1`），第二行是密码。首次登录需修改密码。
-3. 打开**设备**页：Jetson 与 RK3588 应显示在线、解码为 `hw`；Hailo-8 显示解码为 `sw`（`fallback_active: false`），属正常。
+2. 用户名 `admin`，初始随机密码存放在 hub 容器的 `/data/initial-password.txt`（第二行为密码）。请通过经认证的 SSH 会话执行 `docker exec <hub 容器> cat /data/initial-password.txt`（容器名为 `edge_security-hub-1`、`edge_security_rk3588-hub-1`、`edge_security_rk3576-hub-1` 或 `edge_security_hailo-hub-1`）读取（RK3576 部署日志不打印明文凭据）。首次登录需修改密码。
+3. 打开**设备**页：Jetson、RK3588 与 RK3576 应显示在线、解码为 `hw`；Hailo-8 显示解码为 `sw`（`fallback_active: false`），属正常。
 
 #### 画第一条规则
 
@@ -111,7 +115,7 @@ broker、hub 和检测器已在这台机器上运行。
 
 | 现象 | 处理 |
 |------|------|
-| 登录时密码不对 | 执行 `docker compose logs hub \| grep -i admin` 查看生成的密码。 |
+| 登录时密码不对 | 通过经认证的 SSH 会话在板卡上读取 hub 容器内的 `/data/initial-password.txt`（`docker exec <hub 容器> cat /data/initial-password.txt`）。 |
 | 规则编辑器只有灰底、没有画面 | 把 `config/detector.yaml` 里的 `preview_advertise_host` 改成机器的局域网地址，不要用 `127.0.0.1`。 |
 | 告警没有快照缩略图 | 查看检测器日志；broker 重启过的话等 30 秒让检测器重连。 |
 | 越线时不报警 | 在设备页确认检测速率正常，人被持续检测到。 |
@@ -176,7 +180,7 @@ hub 已运行，在 1883 端口等待检测器接入。
 
 #### 预留扩展
 
-目前可接入 Jetson、RK3588 和 Hailo 检测器，reCamera 检测节点尚未提供。
+Jetson、RK3588 与 Hailo 检测器已与共享 Hub 联调通过；RK3576 复用同一 MQTT 契约与单机检测器配置；reCamera 检测节点尚未提供。
 
 ### 故障排查
 

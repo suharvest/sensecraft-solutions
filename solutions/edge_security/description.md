@@ -110,16 +110,15 @@ Verified on real hardware:
 - The Hailo-8 detector on the Hailo-8 reference board (not the reComputer Industrial R20 series chassis), including that its software decode
   is the primary path rather than a fallback, and that it publishes alerts with
   decodable snapshots.
-- All three presets deployed as containers, end to end, with the compose files
-  and deploy steps shipped here.
+- End-to-end containerized deployment of both topologies (`Single Box` on Jetson Orin NX 16GB, RK3588 and Hailo-8 reference board, plus `Shared Hub`) using the compose files and deploy steps shipped here.
 - The hub — rules, cooldown, alert lifecycle, storage, the REST and WebSocket
   API.
 - The browser workbench.
 - The ground-truth assertions in the tables above.
 
 **The broker accepts anonymous clients, and only the Shared Hub preset exposes
-it.** Mosquitto ships with `allow_anonymous true` in every preset. In the three
-single-box presets it is bound to loopback — the detector and the hub reach it
+it.** Mosquitto ships with `allow_anonymous true` in both presets. In the
+Single Box preset it is bound to loopback — the detector and the hub reach it
 over the compose network, so nothing on the LAN can publish to it. The Shared
 Hub preset is the exception by design: remote detectors have to reach 1883, so
 that one listens on the network, and anything that can reach the port can
@@ -147,10 +146,10 @@ Scope of the numbers above:
 
 | Role | Requirement |
 |---|---|
-| Camera | Any fixed RTSP camera. H.264 is required — the Jetson and RK3588 options decode it in hardware, and the Hailo option decodes it on the CPU because the Pi 5 has no H.264 decoder. The camera must not move after the rules are drawn. |
-| Detection node | A Jetson Orin (Orin Nano 8GB or Orin NX 16GB) on JetPack 6.x with TensorRT and the nvidia container runtime, **or** an RK3588 board with the `rknpu2` runtime and `rknn_toolkit_lite2` installed, **or** a reComputer Industrial R20 series unit with a Hailo-8 on the PCIe slot, its driver and matching HailoRT. |
+| Camera | Any fixed RTSP camera. H.264 is required — the Jetson, RK3588 and RK3576 options decode it in hardware, and the Hailo option decodes it on the CPU because the Pi 5 has no H.264 decoder. The camera must not move after the rules are drawn. |
+| Detection node | A Jetson Orin (Orin Nano 8GB or Orin NX 16GB) on JetPack 6.x with TensorRT and the nvidia container runtime, **or** an RK3588 / RK3576 board with the `rknpu2` runtime and `rknn_toolkit_lite2` installed, **or** a reComputer Industrial R20 series unit with a Hailo-8 on the PCIe slot, its driver and matching HailoRT. |
 | Aggregation host | Not required. The broker and the hub run on the detection machine itself. Only the optional Shared Hub preset needs a separate always-on arm64 or x86_64 machine with Docker. |
-| Disk | About 6 GB free on the detection machine for the Jetson and RK3588 options — detector image, hub image, the TensorRT engine built there, and the alert database. The Hailo option needs about 4 GB; it builds no engine. |
+| Disk | About 6 GB free on the detection machine for the Jetson, RK3588 and RK3576 options — detector image, hub image, the TensorRT engine (on Jetson), and the alert database. The Hailo option needs about 4 GB; it builds no engine. |
 | Network | Detectors reach the hub on port 1883. Operators reach the hub on 8090. The camera preview on 8099 must be reachable from the operator's browser, otherwise the rule editor has no backdrop. **Only the Shared Hub preset exposes 1883 on the network**; the Single Box preset binds it to loopback. See the broker note below. |
 
 ## Choosing a Preset
@@ -158,6 +157,7 @@ Scope of the numbers above:
 - **Single Box** — self-contained deployment: broker, hub and detector all run on one machine, and the workbench is served from that same machine when the deploy finishes. Choose your edge hardware option during deployment:
   - **Jetson Orin (reComputer J40 / J30)** — watches one camera with TensorRT GPU inference and NVDEC hardware decode. The engine is built on the device during deployment, which adds about five minutes to the first install.
   - **reComputer RK3588** — watches one camera with NPU inference and hardware decode. On this board the hub itself costs **3.7% of one CPU core and 52.8 MB RSS** while it also runs the detector, so one board carries both.
+  - **reComputer RK3576** — watches one camera with the digest-pinned unified RKNPU2 detector image (`edge-security-detector-rknpu2:0.2.0`, `yolov8n_zoo_int8.rk3576.rknn`) and Rockchip MPP hardware decode.
   - **reComputer Industrial R20 series (Hailo-8)** — watches one camera with Hailo-8 accelerator inference. Measured at 1280x720: **7.7 ms per inference, 9.5 ms for the full pipeline, 8.7-13.0% of one CPU core**. Decode runs on the CPU here, which is the primary path rather than a fallback: the board has no H.264 decoder, so the detector's CPU figure covers decode as well as inference.
 - **Shared Hub (Optional Expansion)** — not a deployment path on its own. Use it
   only after several detector boxes are running and you want one alert list

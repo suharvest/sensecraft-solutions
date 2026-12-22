@@ -1,0 +1,83 @@
+# Single-box form on an RK3576 board: broker, hub and the NPU detector all on
+# the same board. Inference on the NPU, decode on the Rockchip MPP hardware
+# decoder.
+#
+# Uses the unified RKNPU2 detector image (edge-security-detector-rknpu2:0.2.0),
+# which carries both RK3588 and RK3576 yolov8n_zoo models under /app/models/.
+# The deploy step writes config/detector.yaml pointing at
+# /app/models/yolov8n_zoo_int8.rk3576.rknn.
+#
+# Two host-supplied pieces are staged next to this file by the deploy step
+# rather than baked into the image, because both must match the board:
+#   rknnsite/ - the board's rknn_toolkit_lite2, which has to match the kernel
+#               NPU driver
+#   gstmpp/   - the board's GStreamer MPP plugin and its libraries
+services:
+  hub:
+    image: sensecraft-missionpack.seeed.cn/solution/edge-security-hub:0.1.0
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./data:/data
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      # Empty on purpose: the hub then generates a random password, writes it to
+      # /data/initial-password.txt (line 1 username, line 2 password) and logs it,
+      # with must_change=1. Set it to skip that.
+      HUB_ADMIN_PASSWORD: ${HUB_ADMIN_PASSWORD:-}
+    depends_on:
+      - mosquitto
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8090/api/health', timeout=3).status==200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    # Bound to loopback, not 0.0.0.0. See assets/rk3588/docker-compose.yml.
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto-data:/mosquitto/data
+
+  detector:
+    image: sensecraft-missionpack.seeed.cn/solution/edge-security-detector-rknpu2:0.2.0@sha256:18af288a97db7e4b3ecdb2ad3a02ec510a496e1acb3c834995d0016d2e6ef7ba
+    command: ["--config", "/app/config/detector.yaml"]
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    # Preview port required by the hub workbench rule editor (same upstream
+    # edge-security-kit contract as jetson/rk3588/hailo); keep on a trusted
+    # management LAN or firewall 8099 to operator workstations only.
+    ports:
+      - "8099:8099"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONPATH: /rknnsite:/app
+      GST_PLUGIN_PATH: /gstmpp
+      LD_LIBRARY_PATH: /gstmpp:/usr/lib
+      CONFIG_REV: ${CONFIG_REV:-0}
+    # rknnlite's container check reads /proc/device-tree/compatible, which is a
+    # symlink into /sys/firmware/devicetree/base. Docker masks that path by
+    # default, so unconfined systempaths is required for init_runtime to succeed.
+    security_opt:
+      - systempaths=unconfined
+    devices:
+      # Hardware decoder, 2D scaler and the DRM node. Without these the MPP
+      # branch cannot open and the detector refuses to start on CPU decode
+      # (require_hw_decode: true).
+      - /dev/mpp_service:/dev/mpp_service
+      - /dev/rga:/dev/rga
+      - /dev/dri:/dev/dri
+      - /dev/dma_heap:/dev/dma_heap
+    volumes:
+      - ./config/detector.yaml:/app/config/detector.yaml:ro
+      - ${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro
+      - ${GSTMPP_DIR:-./gstmpp}:/gstmpp:ro
+      # The user-space RKNN library must be the board's own copy.
+      - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro

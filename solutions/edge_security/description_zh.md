@@ -91,13 +91,14 @@ Jetson 数据取自一台 Orin NX 16GB，系统 JetPack 6.1（L4T R36.4.3）；R
   容器进程持有 `/dev/v4l2-nvdec`，协商出的 caps 带 NVMM 来源标记——而不是已经悄悄
   退回 CPU。
 - RK3588 检测器，同样做了针对板卡硬解的确认。
-- 两个套餐都以容器形式完整部署过，用的就是这里随方案下发的 compose 文件与部署步骤。
+- Hailo-8 检测器（在 Hailo-8 参考板上，非 reComputer Industrial R20 系列整机），确认软件解码为主路径而非降级，且告警附带可解码现场截图。
+- 两种拓扑（单机部署 `Single Box` 的 Jetson Orin NX 16GB、RK3588、Hailo-8 参考板选项，以及 `Shared Hub`）均以容器形式端到端部署过，用的就是这里随方案下发的 compose 文件与部署步骤。
 - hub——规则、冷却、告警生命周期、存储、REST 与 WebSocket 接口。
 - 浏览器工作台。
 - 上表中的真值断言。
 
-**broker 接受匿名连接，但只有「共享 Hub」套餐会把它暴露出去。** 每个套餐的 mosquitto
-都是 `allow_anonymous true`。三个单机套餐里它绑在 loopback 上——检测器和 hub 走 compose
+**broker 接受匿名连接，但只有「共享 Hub」套餐会把它暴露出去。** 两个套餐的 mosquitto
+都是 `allow_anonymous true`。单机部署（Single Box）套餐里它绑在 loopback 上——检测器和 hub 走 compose
 内部网络连它，局域网上没有任何东西能往里发消息。「共享 Hub」套餐是有意的例外:远程检测器
 必须能连到 1883，所以那一个监听在网络上，任何能连到该端口的机器都可以往检测主题发消息
 ——包括伪造的检测结果和判定事件，而安防工作台会把它们当成真告警显示。把那台主机放到管理网
@@ -118,10 +119,10 @@ Jetson 数据取自一台 Orin NX 16GB，系统 JetPack 6.1（L4T R36.4.3）；R
 
 | 角色 | 要求 |
 |---|---|
-| 摄像头 | 任意固定机位的 RTSP 摄像头。必须是 H.264——Jetson 与 RK3588 硬件选项走硬解，Hailo 硬件选项走 CPU 软解（Pi 5 没有 H.264 硬解）。规则画好之后摄像头不能再移动。 |
-| 探测节点 | 一台 JetPack 6.x 的 Jetson Orin（Orin Nano 8GB 或 Orin NX 16GB），装有 TensorRT 与 nvidia 容器运行时；**或者**一块装有 `rknpu2` 运行时和 `rknn_toolkit_lite2` 的 RK3588 板卡；**或者**一台 PCIe 插槽上装了 Hailo-8、并装好驱动与版本匹配 HailoRT 的 reComputer Industrial R20 系列。 |
+| 摄像头 | 任意固定机位的 RTSP 摄像头。必须是 H.264——Jetson、RK3588 与 RK3576 硬件选项走硬解，Hailo 硬件选项走 CPU 软解（Pi 5 没有 H.264 硬解）。规则画好之后摄像头不能再移动。 |
+| 探测节点 | 一台 JetPack 6.x 的 Jetson Orin（Orin Nano 8GB 或 Orin NX 16GB），装有 TensorRT 与 nvidia 容器运行时；**或者**一块装有 `rknpu2` 运行时和 `rknn_toolkit_lite2` 的 RK3588 / RK3576 板卡；**或者**一台 PCIe 插槽上装了 Hailo-8、并装好驱动与版本匹配 HailoRT 的 reComputer Industrial R20 系列。 |
 | 汇聚主机 | 不需要。broker 和 hub 就跑在做检测的那台机器上。只有可选的「共享 Hub」套餐才需要另一台常开、装有 Docker 的 arm64 或 x86_64 机器。 |
-| 磁盘 | Jetson 与 RK3588 选项在检测机器上约需 6 GB 空闲：检测器镜像、hub 镜像、在本机构建的 TensorRT 引擎，以及告警数据库。Hailo 选项约需 4 GB，它不构建引擎。 |
+| 磁盘 | Jetson、RK3588 与 RK3576 选项在检测机器上约需 6 GB 空闲：检测器镜像、hub 镜像、引擎文件（Jetson）以及告警数据库。Hailo 选项约需 4 GB，它不构建引擎。 |
 | 网络 | 检测器要能连到 hub 的 1883 端口，值班终端要能连到 8090。摄像头预览端口 8099 必须能被值班浏览器访问，否则规则编辑器没有底图。**只有「共享 Hub」套餐把 1883 暴露到网络上**，单机套餐绑在 loopback 上；放到通用网络之前先看下面那条说明。 |
 
 ## 怎么选套餐
@@ -129,6 +130,7 @@ Jetson 数据取自一台 Orin NX 16GB，系统 JetPack 6.1（L4T R36.4.3）；R
 - **单机部署（Single Box）**——单机自足：broker、hub 和检测器都在同一台机器上，部署完成后工作台就由这台机器提供。部署时按你的边缘主机选择对应硬件选项：
   - **Jetson Orin（reComputer J40 / J30）**——看一路摄像头，推理走 TensorRT、解码走 NVDEC。引擎在部署过程中于本机构建，首次安装因此多花约五分钟。
   - **reComputer RK3588**——看一路摄像头，推理走 NPU、解码走板载硬解。同时跑检测器时，这块板卡上 hub 本身占**单核 3.7%、RSS 52.8 MB**，一块板带得动两者。
+  - **reComputer RK3576**——看一路摄像头，使用按摘要锁定的统一 RKNPU2 检测器镜像（`edge-security-detector-rknpu2:0.2.0`，`yolov8n_zoo_int8.rk3576.rknn`）与板载 MPP 硬解。
   - **reComputer Industrial R20 系列（Hailo-8）**——看一路摄像头，推理走加速器。1280x720 实测：**单次推理 7.7 ms，全管线 9.5 ms，CPU 占单核 8.7–13.0%**。解码在 CPU 上，这是主路径而不是降级：该板卡没有 H.264 硬解，所以检测器的 CPU 占用里同时包含解码和推理。
 - **共享 Hub（可选扩展）**——它本身不是一条部署路径。只有当你已经有多台检测设备在跑、
   希望它们共用一份告警列表时才用：在另一台常开机器上装 broker 和 hub，再把各台检测器
