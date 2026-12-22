@@ -157,64 +157,39 @@ intro:
         zh: 任意一台对着被检钢带或工件的 RTSP 摄像头
 
   presets:
-    - id: orin
-      name: reComputer J30 / J40 (Orin)
+    - id: ip_camera_box
+      name: IP Camera + Edge AI Box
       name_i18n:
-        zh: reComputer J30 / J40（Orin）
+        zh: IP 摄像头 + 边缘 AI 主机
       badge: Recommended
       badge_i18n:
         zh: 推荐
       description: >-
-        TensorRT FP16 on Jetson Orin; the engine builds on-device during
-        deployment.
+        Deploy surface defect inspection on a Jetson Orin (reComputer J40 / J30,
+        TensorRT FP16) or reComputer R2000 (Hailo-8 INT8 HEF) connected to your
+        RTSP camera.
       description_i18n:
         zh: >-
-          Jetson Orin 跑 TensorRT FP16，engine 部署时在设备上构建。
+          在连接 RTSP 摄像头的 Jetson Orin（reComputer J40 / J30，TensorRT FP16）或
+          reComputer R2000（Hailo-8 INT8 HEF）上部署表面缺陷质检。
       device_groups:
         - id: compute
           name: Inspection Host
           name_i18n:
             zh: 检测主机
+          role: primary_host
           type: single
           required: true
           options:
             - device_ref: recomputer_j40
             - device_ref: recomputer_j30
+            - device_ref: recomputer_r20_industrial
           default: recomputer_j40
         - id: camera
           name: IP Camera
           name_i18n:
             zh: IP 摄像头
-          type: single
-          required: true
-          options:
-            - device_ref: generic_ip_camera
-          default: generic_ip_camera
-
-    - id: pi_hailo
-      name: reComputer R2000 (Hailo-8)
-      name_i18n:
-        zh: reComputer R2000（Hailo-8）
-      description: >-
-        Lower-cost Hailo-8 board, mAP50 0.7091. Deploy step verifies device
-        compatibility.
-      description_i18n:
-        zh: >-
-          成本更低的 Hailo-8 板，mAP50 0.7091。部署步骤会自动校验运行环境。
-      device_groups:
-        - id: compute
-          name: Inspection Host
-          name_i18n:
-            zh: 检测主机
-          type: single
-          required: true
-          options:
-            - device_ref: recomputer_r20_industrial
-          default: recomputer_r20_industrial
-        - id: camera
-          name: IP Camera
-          name_i18n:
-            zh: IP 摄像头
+          role: edge_camera
           type: single
           required: true
           options:

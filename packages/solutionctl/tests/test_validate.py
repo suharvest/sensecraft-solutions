@@ -1467,3 +1467,147 @@ def test_workstation_monitoring_jetson_local_preserves_instructions():
     assert local_j40.post_deploy.get("en") and local_j40.post_deploy.get("zh")
     assert local_j40.troubleshoot.get("en") and local_j40.troubleshoot.get("zh")
 
+
+def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
+    """Wave 2 Batch 1 (7 pure-Docker solutions) keep exact topology presets, roles, EN/ZH parity, and full coverage."""
+    import json
+    import yaml
+    from sensecraft_solution_spec import markdown_parser as mp
+
+    schema = json.loads((SPEC_DIR / "solution.schema.json").read_text(encoding="utf-8"))
+    valid_roles = set(schema["$defs"]["DeviceGroup"]["properties"]["role"]["anyOf"][0]["enum"])
+    caps = json.loads((SPEC_DIR / "capabilities.json").read_text(encoding="utf-8"))
+    valid_step_types = set((caps.get("deployers") or {}).keys())
+    assert valid_step_types
+
+    expected_presets = {
+        "bus_violence_detection": ["ip_camera_box"],
+        "fire_smoke_detection": ["ip_camera_box"],
+        "mall_customer_flow": ["ip_camera_box"],
+        "gun_detection_frigate": ["ip_camera_box"],
+        "edge_inspection_surface": ["ip_camera_box"],
+        "edge_inspection_assembly": ["ip_camera_box", "recamera_pro"],
+        "edge_security": ["single_box", "hub_only"],
+    }
+    remote_only_exceptions = {("edge_security", "single_box")}
+    non_docker_presets = {("edge_inspection_assembly", "recamera_pro")}
+
+    def _signature(guide):
+        sig = []
+        for pr in guide.presets:
+            steps_sig = []
+            for st in pr.steps:
+                targets_sig = [
+                    (t.id, t.target_type, t.device, t.config_file, bool(t.default))
+                    for t in (st.targets or [])
+                ]
+                steps_sig.append(
+                    (
+                        st.id,
+                        st.type,
+                        bool(st.required),
+                        st.config_file,
+                        bool(st.verify_override),
+                        st.target_inherit_from,
+                        targets_sig,
+                    )
+                )
+            sig.append((pr.id, steps_sig))
+        return sig
+
+    prev_provider = mp._STEP_TYPE_PROVIDER
+    mp.register_step_type_provider(lambda: valid_step_types)
+    try:
+        for sol_id, exp_ids in expected_presets.items():
+            sol_dir = REPO_ROOT / "solutions" / sol_id
+            meta = yaml.safe_load((sol_dir / "solution.yaml").read_text(encoding="utf-8"))
+            presets = meta["intro"]["presets"]
+            assert [p["id"] for p in presets] == exp_ids, sol_id
+            catalog = set(meta["intro"]["device_catalog"].keys())
+
+            en_text = (sol_dir / "guide.md").read_text(encoding="utf-8")
+            zh_text = (sol_dir / "guide_zh.md").read_text(encoding="utf-8")
+
+            en_guide = parse_single_language_guide(en_text, "en")
+            zh_guide = parse_single_language_guide(zh_text, "zh")
+            assert not en_guide.errors, (sol_id, "en", en_guide.errors)
+            assert not zh_guide.errors, (sol_id, "zh", zh_guide.errors)
+            assert _signature(en_guide) == _signature(zh_guide), (sol_id, "EN/ZH structure mismatch")
+
+            parsed, validation = mp.parse_guide_multilang({"en": en_text, "zh": zh_text})
+            assert not parsed.errors, (sol_id, parsed.errors)
+            assert validation.valid and not validation.errors, (sol_id, validation.errors)
+            assert [p.id for p in parsed.presets] == exp_ids, sol_id
+
+            for pr_meta, pr_parsed in zip(presets, parsed.presets):
+                for group in pr_meta["device_groups"]:
+                    assert group.get("role") in valid_roles, (sol_id, pr_meta["id"], group["id"], group.get("role"))
+
+                methods_by_device: dict[str, set[str]] = {}
+                for step in pr_parsed.steps:
+                    if step.config_file:
+                        assert (sol_dir / step.config_file).is_file(), (sol_id, step.id, step.config_file)
+                    if step.type == "docker_deploy":
+                        for target in step.targets or []:
+                            if target.device:
+                                assert target.config_file, (
+                                    sol_id,
+                                    pr_meta["id"],
+                                    step.id,
+                                    target.id,
+                                    "device-bound docker_deploy target must declare explicit config_file",
+                                )
+                            if target.config_file:
+                                assert (sol_dir / target.config_file).is_file(), (sol_id, step.id, target.id, target.config_file)
+                            if target.device:
+                                assert target.device in catalog, (sol_id, pr_meta["id"], target.id, target.device)
+                                methods_by_device.setdefault(target.device, set()).add(target.target_type or "local")
+
+                if (sol_id, pr_meta["id"]) in non_docker_presets:
+                    continue
+
+                host_refs = [
+                    opt["device_ref"]
+                    for group in pr_meta["device_groups"]
+                    if group.get("role") in ("primary_host", "hub")
+                    for opt in (group.get("options") or [])
+                ]
+                assert host_refs, (sol_id, pr_meta["id"], "expected at least one primary_host/hub option")
+                expected_methods = (
+                    {"remote"} if (sol_id, pr_meta["id"]) in remote_only_exceptions else {"local", "remote"}
+                )
+                for ref in host_refs:
+                    assert methods_by_device.get(ref) == expected_methods, (
+                        sol_id,
+                        pr_meta["id"],
+                        ref,
+                        methods_by_device.get(ref),
+                        expected_methods,
+                    )
+    finally:
+        mp.register_step_type_provider(prev_provider)
+
+    # Verification provenance guard:
+    # - edge_security/single_box must NOT claim preset-level hardware verification, and across all
+    #   its device_groups only recomputer_j40 carries option-level verified: [hardware].
+    # - edge_security/hub_only keeps its independently documented preset-level verified: [hardware].
+    # - retail_voice makes no unverified hardware claim at preset or option level.
+    sec = yaml.safe_load((REPO_ROOT / "solutions/edge_security/solution.yaml").read_text(encoding="utf-8"))
+    sec_by_id = {p["id"]: p for p in sec["intro"]["presets"]}
+    assert not sec_by_id["single_box"].get("verified")
+    assert sec_by_id["hub_only"].get("verified") == ["hardware"]
+    verified_single_box_opts = {
+        o["device_ref"]: o.get("verified")
+        for g in sec_by_id["single_box"]["device_groups"]
+        for o in (g.get("options") or [])
+        if o.get("verified")
+    }
+    assert verified_single_box_opts == {"recomputer_j40": ["hardware"]}
+
+    rv = yaml.safe_load((REPO_ROOT / "solutions/retail_voice/solution.yaml").read_text(encoding="utf-8"))
+    for pr in rv["intro"]["presets"]:
+        assert not pr.get("verified"), f"retail_voice/{pr['id']} must not claim unverified hardware"
+        for g in pr["device_groups"]:
+            for o in g.get("options") or []:
+                assert not o.get("verified"), f"retail_voice/{pr['id']}/{o['device_ref']} must not claim verified"
+

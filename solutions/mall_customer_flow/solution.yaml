@@ -89,62 +89,46 @@ intro:
       description: Rockchip RK3576 edge AI host (RKNNLite NPU).
       description_i18n:
         zh: 瑞芯微 RK3576 边缘 AI 主机（RKNNLite NPU）。
+    generic_ip_camera:
+      name: IP Camera
+      name_i18n:
+        zh: IP 摄像头
+      description: Existing RTSP IP cameras supplying multi-camera video streams for customer flow tracking.
+      description_i18n:
+        zh: 现有 RTSP 网络摄像头，为多摄跨镜客流追踪提供视频流。
 
   presets:
-    - id: jetson
-      name: NVIDIA Jetson Orin (TensorRT FP16)
+    - id: ip_camera_box
+      name: IP Cameras + Edge AI Box
       name_i18n:
-        zh: NVIDIA Jetson Orin (TensorRT FP16)
-      description: Deploy MallFlow with TensorRT FP16 acceleration on reComputer J30 / J40.
+        zh: 多路 IP 摄像头 + 边缘 AI 主机
+      description: Deploy MallFlow on a Jetson Orin (reComputer J30 / J40) or Rockchip NPU (reComputer RK3588 / RK3576) edge host connected to your RTSP cameras.
       description_i18n:
-        zh: 在 reComputer J30 / J40 上以 TensorRT FP16 加速部署 MallFlow。
+        zh: 在连接 RTSP 摄像头的 Jetson Orin（reComputer J30 / J40）或瑞芯微 NPU（reComputer RK3588 / RK3576）边缘主机上部署 MallFlow。
       device_groups:
         - id: compute_host
           name: Edge AI Host
           name_i18n:
             zh: 边缘 AI 主机
+          role: primary_host
           type: single
           required: true
           options:
             - device_ref: recomputer_j40
             - device_ref: recomputer_j30
-          default: recomputer_j40
-
-    - id: rk3588
-      name: reComputer RK3588 (Rockchip NPU)
-      name_i18n:
-        zh: reComputer RK3588 (Rockchip NPU)
-      description: Deploy MallFlow with RKNNLite NPU acceleration on reComputer RK3588.
-      description_i18n:
-        zh: 在 reComputer RK3588 上以 RKNNLite NPU 加速部署 MallFlow。
-      device_groups:
-        - id: compute_host
-          name: Edge AI Host
-          name_i18n:
-            zh: 边缘 AI 主机
-          type: single
-          required: true
-          options:
             - device_ref: recomputer_rk3588
-          default: recomputer_rk3588
-
-    - id: rk3576
-      name: reComputer RK3576 (Rockchip NPU)
-      name_i18n:
-        zh: reComputer RK3576 (Rockchip NPU)
-      description: Deploy MallFlow with RKNNLite NPU acceleration on reComputer RK3576.
-      description_i18n:
-        zh: 在 reComputer RK3576 上以 RKNNLite NPU 加速部署 MallFlow。
-      device_groups:
-        - id: compute_host
-          name: Edge AI Host
+            - device_ref: recomputer_rk3576
+          default: recomputer_j40
+        - id: camera
+          name: IP Cameras
           name_i18n:
-            zh: 边缘 AI 主机
+            zh: IP 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
-            - device_ref: recomputer_rk3576
-          default: recomputer_rk3576
+            - device_ref: generic_ip_camera
+          default: generic_ip_camera
 
 deployment:
   guide_file: guide.md

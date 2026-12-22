@@ -50,77 +50,46 @@ intro:
       description: Edge AI computing device with RK3576 NPU acceleration
       description_i18n:
         zh: 搭载 RK3576 NPU 加速的边缘 AI 计算设备
+    generic_ip_camera:
+      name: IP Camera
+      name_i18n:
+        zh: IP 摄像头
+      description: Existing RTSP IP camera (optional — built-in demo videos run without a camera)
+      description_i18n:
+        zh: 现有 RTSP 网络摄像头（可选，未接摄像头时可直接使用内置演示视频）
   presets:
-    - id: jetson
-      name: NVIDIA Jetson
-      description: Deploy with TensorRT GPU acceleration on NVIDIA Jetson
+    - id: ip_camera_box
+      name: IP Camera + Edge AI Box
+      name_i18n:
+        zh: IP 摄像头 + 边缘 AI 主机
+      description: Deploy Frigate NVR gun detection on NVIDIA Jetson, reComputer AI Industrial R21 (Hailo), or Rockchip RK3588 / RK3576
+      description_i18n:
+        zh: 在 NVIDIA Jetson、reComputer AI Industrial R21（Hailo）或瑞芯微 RK3588 / RK3576 上部署 Frigate NVR 枪支检测
       device_groups:
         - id: edge_device
           name: Edge AI Device
+          name_i18n:
+            zh: 边缘 AI 设备
+          role: primary_host
           type: single
           required: true
           options:
             - device_ref: recomputer_j40
             - device_ref: recomputer_j50
-          default: recomputer_j40
-
-          name_i18n:
-            zh: 边缘 AI 设备
-      name_i18n:
-        zh: NVIDIA Jetson
-      description_i18n:
-        zh: 在 NVIDIA Jetson 上使用 TensorRT GPU 加速部署
-    - id: r2000_hailo
-      name: reComputer AI Industrial R21 + Hailo
-      description: Deploy with Hailo NPU acceleration on reComputer AI Industrial R21
-      device_groups:
-        - id: edge_device
-          name: Edge AI Device
-          type: single
-          required: true
-          options:
             - device_ref: recomputer_r21_industrial_ai
-          default: recomputer_r21_industrial_ai
-          name_i18n:
-            zh: 边缘 AI 设备
-      name_i18n:
-        zh: reComputer AI Industrial R21 + Hailo
-      description_i18n:
-        zh: 用 Hailo NPU 在 reComputer AI Industrial R21 上加速部署
-    - id: rk3588
-      name: reComputer RK3588
-      description: Deploy with RK3588 NPU acceleration on reComputer RK3588
-      device_groups:
-        - id: edge_device
-          name: Edge AI Device
-          type: single
-          required: true
-          options:
             - device_ref: recomputer_rk3588
-          default: recomputer_rk3588
-          name_i18n:
-            zh: 边缘 AI 设备
-      name_i18n:
-        zh: reComputer RK3588
-      description_i18n:
-        zh: 用 RK3588 NPU 在 reComputer RK3588 上加速部署
-    - id: rk3576
-      name: reComputer RK3576
-      description: Deploy with RK3576 NPU acceleration on reComputer RK3576
-      device_groups:
-        - id: edge_device
-          name: Edge AI Device
-          type: single
-          required: true
-          options:
             - device_ref: recomputer_rk3576
-          default: recomputer_rk3576
+          default: recomputer_j40
+        - id: camera
+          name: IP Camera (Optional)
           name_i18n:
-            zh: 边缘 AI 设备
-      name_i18n:
-        zh: reComputer RK3576
-      description_i18n:
-        zh: 用 RK3576 NPU 在 reComputer RK3576 上加速部署
+            zh: IP 摄像头（可选）
+          role: edge_camera
+          type: single
+          required: false
+          options:
+            - device_ref: generic_ip_camera
+          default: generic_ip_camera
   stats:
     difficulty: beginner
     estimated_time: 10min
