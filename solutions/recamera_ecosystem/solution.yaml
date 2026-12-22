@@ -1,13 +1,18 @@
 version: '1.0'
 id: recamera_ecosystem
-name: Plug & Play AI Camera
+name: reCamera App Gallery & Starter Vision
 name_i18n:
-  zh: 即插即用 AI 摄像头
-  ja: プラグ&プレイ AI カメラ
+  zh: reCamera 应用画廊与基础视觉体验
+  ja: reCamera アプリギャラリー & スタータービジョン
 intro:
-  summary: One AI camera, a gallery of apps — install object detection, text reading, face analysis or people counting from the camera's own console, and forward the results to Home Assistant
+  summary: >-
+    Install the reCamera console and try built-in starter vision apps (YOLO
+    object detection, QR code reader, fitness trainer, weather classifier) or
+    switch across the 12-app cloud catalog, with optional Home Assistant MQTT
+    forwarding.
   summary_i18n:
-    zh: 一台 AI 摄像头，一整套应用——在摄像头自己的控制台里安装目标检测、文字识别、人脸分析或客流统计，并把结果转发到 Home Assistant
+    zh: >-
+      升级 reCamera 控制台并体验基础视觉与工具应用（通用目标检测、二维码识别、健身教练、天气识别），支持在 12 款云端画廊应用间一键切换并可选接入 Home Assistant。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -17,11 +22,11 @@ intro:
       src: gallery/architecture.png
       src_i18n:
         zh: gallery/architecture_zh.png
-      caption: System architecture — apps run on reCamera 2002 or reCamera Pro; detections go over MQTT to Home Assistant on a reComputer R1100 or your computer, and video goes over RTSP (ONVIF on reCamera) to an NVR, VMS or player
+      caption: System architecture — apps run on reCamera 2002 or reCamera Pro; detections go over MQTT to Home Assistant on a reComputer R1100 or your computer, and video goes over RTSP (ONVIF on reCamera 2002) to an NVR, VMS or player
       caption_i18n:
-        zh: 系统架构——应用跑在 reCamera 2002 或 reCamera Pro 上；检测结果经 MQTT 发到 reComputer R1100 或自有电脑上的 Home Assistant，视频以 RTSP（reCamera 另有 ONVIF）输出给 NVR、VMS 或播放器
+        zh: 系统架构——应用跑在 reCamera 2002 或 reCamera Pro 上；检测结果经 MQTT 发到 reComputer R1100 或自有电脑上的 Home Assistant，视频以 RTSP（reCamera 2002 另有 ONVIF）输出给 NVR、VMS 或播放器
   category: vision_video_ai
-  solution_type: solution
+  solution_type: technical
   tags:
     - recamera
     - recamera-pro
@@ -29,10 +34,9 @@ intro:
     - mqtt
     - app-gallery
     - yolo
-    - ocr
-    - face-analysis
-    - fall-detection
-    - retail-analytics
+    - qrcode
+    - fitness
+    - weather
     - smart-home
     - rtsp
     - onvif
@@ -48,10 +52,10 @@ intro:
     - type: onvif
       port: 8000
       endpoint: /onvif/device_service
-      description: ONVIF Device and Media2 services — add the camera to an NVR or VMS by discovery, no manual RTSP URL needed (WS-Discovery answers on UDP 3702). reCamera only.
+      description: ONVIF Device and Media2 services — add the camera to an NVR or VMS by discovery, no manual RTSP URL needed (WS-Discovery answers on UDP 3702). reCamera 2002 only.
       schema_type: xml
       description_i18n:
-        zh: ONVIF Device 与 Media2 服务——NVR / 监控平台可自动发现并接入，无需手填 RTSP 地址（WS-Discovery 监听 UDP 3702）。仅 reCamera 提供。
+        zh: ONVIF Device 与 Media2 服务——NVR / 监控平台可自动发现并接入，无需手填 RTSP 地址（WS-Discovery 监听 UDP 3702）。仅 reCamera 2002 提供。
     - type: mqtt
       port: 1883
       description: Detection results JSON from the running app
@@ -70,32 +74,44 @@ intro:
 
   device_catalog:
     recamera_2002:
-      description: All-in-one AI camera; app gallery, RTSP, ONVIF, local MQTT broker
+      description: All-in-one AI camera; 12-app console gallery, RTSP, ONVIF, local MQTT broker
       description_i18n:
-        zh: 一体化摄像头，含画廊、RTSP、ONVIF、MQTT
+        zh: 一体化摄像头，支持 12 款画廊应用、RTSP、ONVIF 与本地 MQTT
     recamera_pro:
-      description: Newer all-in-one camera; runs App Center apps with own MQTT config
+      description: Newer all-in-one camera; runs App Center apps with built-in MQTT configuration
       description_i18n:
         zh: 更新一代一体机，运行应用中心，各应用自带 MQTT 配置
     recomputer_r11:
       description: Edge computer running Home Assistant and the MQTT broker
       description_i18n:
-        zh: 边缘设备，运行 HA 和 MQTT broker
+        zh: 边缘设备，运行 Home Assistant 和 MQTT broker
+      purchase:
+        require:
+          ram_gb: [4]
+          storage: [emmc_16, emmc_32]
 
   presets:
     - id: object_detection
-      name: Object Detection & Environment
+      name: App Gallery & Starter Vision
       name_i18n:
-        zh: 目标检测与环境感知
-        ja: 物体検出と環境認識
+        zh: 应用画廊与基础视觉体验
+        ja: アプリギャラリー & スタータービジョン
       badge: Recommended
       badge_i18n:
         zh: 推荐
         ja: 推奨
-      description: The visual "Hello World". Runs YOLO (COCO 80 classes) or weather classification with real-time bounding boxes and confidence scores.
+      description: >-
+        Upgrade the reCamera console and deploy starter apps — YOLO object
+        detection (COCO 80 classes), QR code reader, fitness trainer, or
+        weather classification — or browse the full 12-app cloud catalog.
+        For vertical commercial workflows (OCR, drowsiness, face analysis, fall
+        detection, retail heatmap, crayfish, rehab, or reBot arm), use their
+        dedicated solutions.
       description_i18n:
-        zh: 边缘视觉的“Hello World”。运行 YOLO 检测常见 80 类物体或天气分类，实时画框并输出置信度，适合初次体验端侧推理。
-        ja: エッジビジョンの「Hello World」。80 クラスの YOLO 物体検出や天候分類を実行し、リアルタイムにバウンディングボックスを描画します。
+        zh: >-
+          升级 reCamera 控制台并体验基础视觉与工具应用（YOLO 80 类通用目标检测、二维码识别、健身教练、天气识别），也可从 12 款云端画廊目录中切换其他应用。行业落地场景（OCR、困倦检测、人脸分析、跌倒检测、零售热力图、螯虾、康复姿态、reBot 机械臂）请优先使用各自的独立方案。
+        ja: >-
+          reCamera コンソールを更新し、YOLO 物体検出・QR コード・フィットネス・天候分類などのスターターアプリや 12 アプリのクラウドカタログを体験できます。
       verified:
         - hardware
       device_groups:
@@ -104,13 +120,14 @@ intro:
           name_i18n:
             zh: AI 摄像头
             ja: AI カメラ
+          role: edge_camera
           type: single
           required: true
           options:
             - device_ref: recamera_2002
-              label: reCamera (SG2002)
+              label: reCamera 2002 (SG2002)
               label_i18n:
-                zh: reCamera (SG2002)
+                zh: reCamera 2002 (SG2002)
             - device_ref: recamera_pro
               label: reCamera Pro (RV1126B)
               label_i18n:
@@ -121,144 +138,7 @@ intro:
           name_i18n:
             zh: Home Assistant 服务器
             ja: Home Assistant サーバー
-          type: single
-          required: false
-          options:
-            - device_ref: recomputer_r11
-          default: recomputer_r11
-      links:
-        github: https://github.com/suharvest/sscma-example-sg200x
-
-    - id: human_behavior
-      name: Human Behavior & Pose
-      name_i18n:
-        zh: 人体姿态与行为分析
-        ja: 人体姿勢と行動分析
-      badge: Interactive & Privacy
-      badge_i18n:
-        zh: 交互与隐私
-        ja: インタラクティブ・プライバシー
-      description: Landmark tracking and temporal actions — face analysis with on-device blur, drowsiness monitoring (468 points), fitness rep counting, and fall detection.
-      description_i18n:
-        zh: 拓扑关键点与时序动作识别——人脸属性与端侧隐私打码、468 点人脸困倦监测、健身动作计数与跌倒报警，体验端侧隐私闭环。
-        ja: 特徴点追跡と時系列行動認識——オンデバイス顔ぼかし、468 点の眠気検知、フィットネス回数カウント、転倒検知を体験できます。
-      verified:
-        - hardware
-      device_groups:
-        - id: camera
-          name: AI Camera
-          name_i18n:
-            zh: AI 摄像头
-            ja: AI カメラ
-          type: single
-          required: true
-          options:
-            - device_ref: recamera_2002
-              label: reCamera (SG2002)
-              label_i18n:
-                zh: reCamera (SG2002)
-            - device_ref: recamera_pro
-              label: reCamera Pro (RV1126B)
-              label_i18n:
-                zh: reCamera Pro (RV1126B)
-          default: recamera_2002
-        - id: server
-          name: Home Assistant Server
-          name_i18n:
-            zh: Home Assistant 服务器
-            ja: Home Assistant サーバー
-          type: single
-          required: false
-          options:
-            - device_ref: recomputer_r11
-          default: recomputer_r11
-      links:
-        github: https://github.com/suharvest/sscma-example-sg200x
-
-    - id: text_reading
-      name: Text & Code Reading
-      name_i18n:
-        zh: 文字与符号识别
-        ja: テキストとコード認識
-      badge: Industrial OCR
-      badge_i18n:
-        zh: 轻工识读
-        ja: 産業向け OCR
-      description: Two-stage detection + recognition pipeline. Extracts Chinese & English characters via PP-OCR and decodes dense QR/barcodes on the fly.
-      description_i18n:
-        zh: 两阶段视觉流水线。通过 PP-OCR 实时识别包装、标签和屏幕上的中英文字符，或一次性解析画面的所有二维码。
-        ja: 2段階の検出＋認識パイプライン。PP-OCR による中英テキスト読み取りや複数 QR コードの一括認識を行います。
-      verified:
-        - hardware
-      device_groups:
-        - id: camera
-          name: AI Camera
-          name_i18n:
-            zh: AI 摄像头
-            ja: AI カメラ
-          type: single
-          required: true
-          options:
-            - device_ref: recamera_2002
-              label: reCamera (SG2002)
-              label_i18n:
-                zh: reCamera (SG2002)
-            - device_ref: recamera_pro
-              label: reCamera Pro (RV1126B)
-              label_i18n:
-                zh: reCamera Pro (RV1126B)
-          default: recamera_2002
-        - id: server
-          name: Home Assistant Server
-          name_i18n:
-            zh: Home Assistant 服务器
-            ja: Home Assistant サーバー
-          type: single
-          required: false
-          options:
-            - device_ref: recomputer_r11
-          default: recomputer_r11
-      links:
-        github: https://github.com/suharvest/sscma-example-sg200x
-
-    - id: spatial_retail
-      name: Retail Flow & Passenger Analytics
-      name_i18n:
-        zh: 商业客流与动线分析
-        ja: 商業動線と人数カウント
-      badge: Commercial Vision
-      badge_i18n:
-        zh: 商业视觉
-        ja: 商業向けビジョン
-      description: ByteTrack multi-target tracking with virtual tripwires. Counts passenger entries and exits while tracking dwell time and assistance states.
-      description_i18n:
-        zh: 结合 ByteTrack 多目标追踪与虚拟绊线，统计出入客流人数，并实时识别驻足停留与求助状态。
-        ja: ByteTrack によるマルチオブジェクト追跡と仮想トリップワイヤーを組み合わせ、入退店人数のカウントと滞留・対応必要状態を判定します。
-      verified:
-        - hardware
-      device_groups:
-        - id: camera
-          name: AI Camera
-          name_i18n:
-            zh: AI 摄像头
-            ja: AI カメラ
-          type: single
-          required: true
-          options:
-            - device_ref: recamera_2002
-              label: reCamera (SG2002)
-              label_i18n:
-                zh: reCamera (SG2002)
-            - device_ref: recamera_pro
-              label: reCamera Pro (RV1126B)
-              label_i18n:
-                zh: reCamera Pro (RV1126B)
-          default: recamera_2002
-        - id: server
-          name: Home Assistant Server
-          name_i18n:
-            zh: Home Assistant 服务器
-            ja: Home Assistant サーバー
+          role: hub
           type: single
           required: false
           options:

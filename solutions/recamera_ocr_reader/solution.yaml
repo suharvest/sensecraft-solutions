@@ -1,0 +1,129 @@
+version: '1.0'
+enabled: true
+id: recamera_ocr_reader
+name: Edge Label & Meter OCR Reader
+name_i18n:
+  zh: 边缘标签与仪表 OCR 识读
+intro:
+  summary: >-
+    Read Chinese and English text from production-line labels, batch codes, and
+    offline meter displays directly on reCamera 2002 or reCamera Pro, and
+    publish structured text events over MQTT to MES, SCADA, or Home Assistant.
+  summary_i18n:
+    zh: >-
+      在 reCamera 2002 或 reCamera Pro 端侧实时识别产线标签、批次号与非联网仪表屏中的中英文文字，并通过 MQTT 将结构化识别结果推送至 MES、SCADA 或 Home Assistant。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+  cover_image: gallery/cover.svg
+  gallery:
+    - type: image
+      src: gallery/cover.svg
+      caption: Two-stage PP-OCRv3 on-camera text detection and recognition with MQTT/RTSP output
+      caption_i18n:
+        zh: 端侧两阶段 PP-OCRv3 文字检测与识别流水线，支持 MQTT 与 RTSP 本地输出
+  category: vision_video_ai
+  solution_type: solution
+  tags:
+    - recamera
+    - recamera-pro
+    - ocr
+    - ppocr
+    - meter-reading
+    - label-inspection
+    - industrial-vision
+    - mqtt
+    - rtsp
+
+  output_interfaces:
+    - type: mqtt
+      port: 1883
+      topic: recamera/ppocr-reader/results
+      description: Recognized text lines, confidence scores, and bounding boxes published as JSON on each inference cycle (reCamera Pro uses <device-name>/ocr/...).
+      schema_type: json
+      payload_example: '{"type":"ocr","texts":[{"text":"LOT-2026-0418","confidence":0.94}]}'
+      description_i18n:
+        zh: 每次推理发布的结构化识别文本、置信度与文本框坐标 JSON（reCamera Pro 主题前缀为 <device-name>/ocr/...）。
+    - type: rtsp
+      port: 8554
+      endpoint: /live0
+      description: H.264 camera video stream for live monitoring, NVR archival, or framing checks.
+      schema_type: binary
+      description_i18n:
+        zh: H.264 实时视频流，可用于现场对焦校准、预览监控或 NVR 归档。
+    - type: http
+      port: 80
+      endpoint: /
+      description: Camera web console showing live OCR preview, confidence overlays, and device settings.
+      schema_type: html
+      description_i18n:
+        zh: 摄像头自带 Web 控制台，可查看实时 OCR 识别叠加画面与设备配置。
+
+  input_requirements:
+    - type: camera
+      description: Built-in reCamera optical sensor aimed at a well-lit label, nameplate, or non-networked digital meter screen.
+      description_i18n:
+        zh: 摄像头内置图像传感器，对准光照充足的产线标签、铭牌或非联网数显仪表屏幕。
+
+  device_catalog:
+    recamera_2002:
+      description: All-in-one AI camera running native C++ PP-OCRv3 detection and Chinese/English recognition on the SG2002 TPU, with optional CLAHE/adaptive image enhancement.
+      description_i18n:
+        zh: 一体化 AI 摄像头，在 SG2002 TPU 上原生运行两阶段 PP-OCRv3 中英文检测与识别，支持 CLAHE 与自适应图像增强。
+    recamera_pro:
+      description: Higher-resolution all-in-one AI camera running the App Center OCR app with WebSocket live preview and optional MQTT event forwarding.
+      description_i18n:
+        zh: 高清一体化 AI 摄像头，通过设备应用中心运行 OCR 应用，支持实时预览与可选 MQTT 事件转发。
+
+  presets:
+    - id: recamera_2002
+      name: reCamera 2002
+      name_i18n:
+        zh: reCamera 2002
+      description: Install native C++ PP-OCRv3 (Chinese or English model + optional image enhancement) directly on reCamera 2002 and verify live text extraction and MQTT output.
+      description_i18n:
+        zh: 在 reCamera 2002 上直接部署原生 C++ PP-OCRv3（支持中文或英文模型及图像增强），并验证实时文字提取与 MQTT 输出。
+      device_groups:
+        - id: camera
+          name: AI Camera
+          name_i18n:
+            zh: AI 摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: recamera_2002
+          default: recamera_2002
+
+    - id: recamera_pro
+      name: reCamera Pro
+      name_i18n:
+        zh: reCamera Pro
+      description: Configure and activate the OCR app from the reCamera Pro App Center, with optional MQTT forwarding to your MES, SCADA, or Home Assistant broker.
+      description_i18n:
+        zh: 在 reCamera Pro 上配置并激活应用中心内置的 OCR 应用，可按需开启 MQTT 转发至 MES、SCADA 或 Home Assistant。
+      device_groups:
+        - id: camera
+          name: AI Camera
+          name_i18n:
+            zh: AI 摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: recamera_pro
+          default: recamera_pro
+
+  stats:
+    deployed_count: 0
+    likes_count: 0
+    difficulty: beginner
+    estimated_time: 10min
+  links:
+    github: https://github.com/suharvest/sscma-example-sg200x
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md
+  selection_mode: sequential

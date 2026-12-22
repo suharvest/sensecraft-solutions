@@ -1,0 +1,105 @@
+version: '1.0'
+enabled: true
+id: recamera_face_analysis
+name: Privacy-First Edge Face Analysis
+name_i18n:
+  zh: 端侧隐私打码与人群属性分析
+intro:
+  summary: >-
+    Analyze anonymous audience demographics (age group, gender, and expression)
+    directly on reCamera 2002 while blurring faces on the RTSP stream by
+    default — built for privacy-compliant digital signage and retail analytics.
+  summary_i18n:
+    zh: >-
+      在 reCamera 2002 端侧完成匿名客群属性分析（年龄段、性别与表情），同时默认在 RTSP 视频流上实时人脸打码，适用于数字标牌受众统计与隐私合规门店分析。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+  cover_image: gallery/cover.svg
+  gallery:
+    - type: image
+      src: gallery/cover.svg
+      caption: On-device face attribute inference with default RTSP privacy blur and anonymous MQTT metrics
+      caption_i18n:
+        zh: 端侧人脸属性推理，默认开启 RTSP 实时隐私打码并仅通过 MQTT 输出匿名统计
+  category: vision_video_ai
+  solution_type: solution
+  tags:
+    - recamera
+    - face-analysis
+    - privacy-blur
+    - audience-analytics
+    - digital-signage
+    - retail
+    - mqtt
+    - rtsp
+
+  output_interfaces:
+    - type: mqtt
+      port: 1883
+      topic: recamera/face-analysis/results
+      description: Anonymous per-frame face count, age-bracket, gender, and expression attributes published as JSON without biometric identity embeddings.
+      schema_type: json
+      payload_example: '{"face_count":1,"faces":[{"age":"20-29","gender":"female","emotion":"happy"}]}'
+      description_i18n:
+        zh: 匿名人脸数量、年龄段、性别与表情属性 JSON（不提取也不外发身份生物特征向量）。
+    - type: rtsp
+      port: 8554
+      endpoint: /live0
+      description: H.264 video stream with on-device face privacy blur enabled by default (`BLUR_ENABLED=1`).
+      schema_type: binary
+      description_i18n:
+        zh: H.264 实时视频流，默认在端侧对检测到的人脸自动打码（`BLUR_ENABLED=1`）。
+    - type: http
+      port: 80
+      endpoint: /
+      description: Camera web console showing live blurred stream and attribute overlays.
+      schema_type: html
+      description_i18n:
+        zh: 摄像头自带 Web 控制台，可查看实时打码画面与匿名属性叠加结果。
+
+  input_requirements:
+    - type: camera
+      description: Built-in reCamera 2002 optical sensor mounted beside a digital signage screen, kiosk, or store entrance at eye level.
+      description_i18n:
+        zh: reCamera 2002 内置摄像头，平视安装于数字标牌、交互终端或门店入口附近。
+
+  device_catalog:
+    recamera_2002:
+      description: All-in-one AI camera running native C++ face detection, FairFace demographics, HSEmotion expression analysis, and on-stream face privacy blur on the SG2002 TPU.
+      description_i18n:
+        zh: 一体化 AI 摄像头，在 SG2002 TPU 上原生运行人脸检测、FairFace 年龄性别分析、HSEmotion 表情识别及视频流实时隐私打码。
+
+  presets:
+    - id: recamera_2002
+      name: reCamera 2002
+      name_i18n:
+        zh: reCamera 2002
+      description: Install native C++ Face Analysis (`face-analysis`) directly on reCamera 2002 with privacy blur enabled by default and local MQTT telemetry.
+      description_i18n:
+        zh: 在 reCamera 2002 上直接部署原生 C++ 人脸分析服务（`face-analysis`），默认开启视频流隐私打码并通过本地 MQTT 输出匿名统计。
+      device_groups:
+        - id: camera
+          name: AI Camera
+          name_i18n:
+            zh: AI 摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: recamera_2002
+          default: recamera_2002
+
+  stats:
+    deployed_count: 0
+    likes_count: 0
+    difficulty: beginner
+    estimated_time: 10min
+  links:
+    github: https://github.com/suharvest/sscma-example-sg200x
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md
+  selection_mode: sequential

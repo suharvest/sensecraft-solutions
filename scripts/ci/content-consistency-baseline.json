@@ -31,8 +31,6 @@
       "solutions/ai_lab/description_zh.md|这个 Lab 能帮你做什么|预设:| 预设 | 模型 |",
       "solutions/bus_violence_detection/description_zh.md|使用须知|参考设计:重要提示**：本参考设计不是人身安全认证",
       "solutions/fire_smoke_detection/description_zh.md|使用须知|参考设计:重要提示**：本参考设计**不是认证消防",
-      "solutions/recamera_ecosystem/description_zh.md|适用场景：四大场景预设|每个预设:每个预设均提供直观的新手",
-      "solutions/recamera_ecosystem/description_zh.md|适用场景：四大场景预设|每个预设:目的的场景预设，每个预设内部均支持选择",
       "solutions/retail_voice/description_zh.md|这套参考设计是什么|参考设计:## 这套参考设计是什么"
     ]
   }

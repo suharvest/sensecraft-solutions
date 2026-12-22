@@ -38,8 +38,11 @@ Two hardware paths are available: a single reCamera, or IP cameras plus an AI bo
 
 | Option | Core Device | Camera Channels | Best For |
 |--------|-------------|-----------------|----------|
-| **AI Camera Direct** | reCamera + reComputer R1100 | 1 per camera | Quick evaluation, small single-point area |
-| **Upgrade Existing Cameras** | IP camera + Jetson AI box | Multiple per box | Large area coverage, keep existing cameras |
+| **AI Camera Direct (`recamera`)** | reCamera 2002 (`retail-vision`) + reComputer R1100 (or Linux Docker host) | 1 per camera | Quick single-camera people counting, entry/exit, browsing/engaged/assistance dwell states, and Grafana heatmap dashboard |
+| **reCamera Pro (`recamera_pro`)** | reCamera Pro (`retail-vision` App Center) + reComputer R1100 (or Linux Docker host) | 1 per camera | Newer single-camera deployment with Grafana heatmap dashboard (App Center also supports local camera preview when `mqtt_host` is left empty) |
+| **IP Camera + AI Box (`rk` / `hailo` / `jetson`)** | IP cameras + Rockchip NPU / Hailo-8 / Jetson AI box | Multiple per box | Large area coverage while keeping existing RTSP cameras |
+
+> **Home Assistant / MQTT integration note:** Both `recamera` and `recamera_pro` presets include the required InfluxDB + Grafana + Mosquitto backend step (`Step 1`) and dashboard verification. Because `retail-vision` publishes standard MQTT JSON on port `1883` with zone counters (`zone.entry_count`, `zone.exit_count`, `zone.browsing_count`, `zone.engaged_count`, `zone.assist_count`) and per-person state (`persons[].state`), Home Assistant or other subscribers can consume events from that same broker alongside Grafana. If you want a camera-only setup without deploying the Docker dashboard stack, install `retail-vision` directly from the reCamera 2002 console gallery (`recamera_ecosystem`) or reCamera Pro App Center and point its MQTT settings to your existing broker.
 
 ## Data Contract
 

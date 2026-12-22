@@ -226,6 +226,7 @@ intro:
           name: AI Camera
           name_i18n:
             zh: AI 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
@@ -235,6 +236,7 @@ intro:
           name: Alarm Panel Host (optional)
           name_i18n:
             zh: 告警面板主机（可选）
+          role: hub
           type: single
           required: false
           description: Add a box beside the cameras to run the alarm panel — zones, timeouts, operator confirmation, an audit trail and a webhook. Skip it and the camera keeps publishing MQTT events as before.
@@ -257,6 +259,7 @@ intro:
           name: Camera
           name_i18n:
             zh: 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
@@ -266,6 +269,7 @@ intro:
           name: Alarm Panel Host (optional)
           name_i18n:
             zh: 告警面板主机（可选）
+          role: hub
           type: single
           required: false
           description: Add a box beside the cameras to run the alarm panel — zones, timeouts, operator confirmation, an audit trail and a webhook. Skip it and the camera keeps publishing MQTT events as before.
@@ -292,6 +296,7 @@ intro:
           name: Detector Host
           name_i18n:
             zh: 检测主机
+          role: primary_host
           type: single
           required: true
           options:
@@ -302,6 +307,7 @@ intro:
           name: IP Camera
           name_i18n:
             zh: IP 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
@@ -327,6 +333,7 @@ intro:
           name: Detector Host
           name_i18n:
             zh: 检测主机
+          role: primary_host
           type: single
           required: true
           options:
@@ -337,6 +344,7 @@ intro:
           name: IP Camera
           name_i18n:
             zh: IP 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
@@ -355,6 +363,7 @@ intro:
           name: Detector Host
           name_i18n:
             zh: 检测主机
+          role: primary_host
           type: single
           required: true
           options:
@@ -364,6 +373,7 @@ intro:
           name: IP Camera
           name_i18n:
             zh: IP 摄像头
+          role: edge_camera
           type: single
           required: true
           options:

@@ -40,8 +40,11 @@
 
 | 方案 | 核心设备 | 摄像头路数 | 适合谁 |
 |------|----------|------------|--------|
-| **AI 摄像头直连** | reCamera + reComputer R1100 | 每台 1 路 | 快速体验、小空间单点位 |
-| **传统摄像头改造** | IP 摄像头 + Jetson AI 盒子 | 每台盒子多路 | 大面积覆盖、保留现有摄像头 |
+| **AI 摄像头直连（`recamera`）** | reCamera 2002（`retail-vision`）+ reComputer R1100（或 Linux Docker 主机） | 每台 1 路 | 快速单点位客流进出统计、浏览/驻足/求助状态监测与 Grafana 热力图看板 |
+| **reCamera Pro（`recamera_pro`）** | reCamera Pro（应用中心 `retail-vision`）+ reComputer R1100（或 Linux Docker 主机） | 每台 1 路 | 更新一代一体机接入 Grafana 热力图看板（应用中心留空 `mqtt_host` 时亦可在设备页面预览） |
+| **IP 摄像头 + AI 盒子（`rk` / `hailo` / `jetson`）** | 现有 IP 摄像头 + 瑞芯微 NPU / Hailo-8 / Jetson 盒子 | 每台盒子多路 | 大面积覆盖，利旧现有 RTSP 摄像头 |
+
+> **Home Assistant / MQTT 对接说明：** `recamera` 与 `recamera_pro` 套餐默认包含必选的 InfluxDB + Grafana + Mosquitto 后端部署步骤（步骤 1）与看板验证。由于 `retail-vision` 在 1883 端口发布标准 MQTT JSON，包含区域计数（`zone.entry_count`、`zone.exit_count`、`zone.browsing_count`、`zone.engaged_count`、`zone.assist_count`）与单人状态（`persons[].state`），Home Assistant 或其他业务系统可直接订阅同一 broker，与 Grafana 并行消费数据。如果现场仅需单机摄像头而不部署后端 Docker 栈，可直接通过 reCamera 2002 控制台画廊（`recamera_ecosystem`）或 reCamera Pro 应用中心安装 `retail-vision`，并将其 MQTT 指向已有 broker。
 
 ## 数据契约
 

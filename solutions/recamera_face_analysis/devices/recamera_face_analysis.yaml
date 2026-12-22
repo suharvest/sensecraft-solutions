@@ -1,0 +1,167 @@
+version: "1.0"
+id: recamera_face_analysis
+name: reCamera Face Analysis
+name_i18n:
+  zh: reCamera 人脸分析
+type: recamera_cpp
+device_class: recamera
+
+detection:
+  method: network_scan
+  manual_entry: true
+  requirements: []
+
+ssh:
+  port: 22
+  default_user: recamera
+  default_host: 192.168.42.1
+  connection_timeout: 30
+  command_timeout: 300
+
+binary:
+  deb_package:
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/face-analysis_0.5.3_riscv64.deb
+    name: face-analysis
+    includes_init_script: true
+    checksum:
+      sha256: eba970045993f7efc01f7e970309a6c77a33dddd6845d648cbb7e8a059b78e7b
+
+  models:
+    - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolov8n_face_cv181x_int8.cvimodel
+      target_path: /userdata/local/models
+      filename: yolov8n_face_cv181x_int8.cvimodel
+      checksum:
+        sha256: 5b9dc562c09d1dc30fe3d624d08bfe30fed16bf36cf4f6f36c64e694d0445e3a
+    - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/fairface_int8.cvimodel
+      target_path: /userdata/local/models
+      filename: fairface_int8.cvimodel
+      checksum:
+        sha256: aac22ccb516abcf00f5749abd778dffc1ae355b33204b2d430d25a79d50d20ab
+    - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/enet_b0_8_best_afew_cv181x_bf16.cvimodel
+      target_path: /userdata/local/models
+      filename: enet_b0_8_best_afew_cv181x_bf16.cvimodel
+      checksum:
+        sha256: 7431ac03daa286ff044bbcd3c286f3dc5fcfa8bf36ba04a8d464f4b93ce54a26
+
+  service_name: face-analysis
+  service_priority: 92
+  auto_start: true
+
+actions:
+  after:
+    - name: Generate face-analysis config
+      run: |
+        set -e
+        MQTT_HOST='{{mqtt_host}}'
+        MQTT_PORT='{{mqtt_port}}'
+        ENABLE_BLUR='{{enable_blur}}'
+        if [ -n "$MQTT_HOST" ]; then
+          printf '%s\n' "$MQTT_HOST" | grep -qE '^[A-Za-z0-9._-]+$' || { echo "Invalid mqtt_host" >&2; exit 1; }
+        fi
+        if [ -n "$MQTT_PORT" ]; then
+          printf '%s\n' "$MQTT_PORT" | grep -qE '^[0-9]{1,5}$' && [ "$MQTT_PORT" -ge 1 ] && [ "$MQTT_PORT" -le 65535 ] || { echo "Invalid mqtt_port" >&2; exit 1; }
+        fi
+        case "$ENABLE_BLUR" in
+          ""|true|false) ;;
+          *) echo "Invalid enable_blur" >&2; exit 1 ;;
+        esac
+        CONF=/etc/face-analysis.conf
+        # In-place update of specific keys; preserves all other defaults shipped with the deb.
+        set_kv() {
+          key="$1"; val="$2"
+          if grep -qE "^[[:space:]]*${key}=" "$CONF" 2>/dev/null; then
+            sed -i "s|^[[:space:]]*${key}=.*|${key}=${val}|" "$CONF"
+          else
+            printf '%s=%s\n' "$key" "$val" >> "$CONF"
+          fi
+        }
+        [ -f "$CONF" ] || touch "$CONF"
+        if [ -n "$MQTT_HOST" ]; then
+          set_kv MQTT_HOST "$MQTT_HOST"
+        fi
+        if [ -n "$MQTT_PORT" ]; then
+          set_kv MQTT_PORT "$MQTT_PORT"
+        fi
+        if [ "$ENABLE_BLUR" = "false" ]; then
+          set_kv BLUR_ENABLED 0
+        else
+          set_kv BLUR_ENABLED 1
+        fi
+      sudo: true
+      name_i18n:
+        zh: 生成人脸分析配置
+
+user_inputs:
+  - id: mqtt_host
+    name: MQTT Broker Host
+    type: text
+    default: "localhost"
+    placeholder: "localhost"
+    description: MQTT broker address (default localhost = camera's local broker)
+    required: false
+    validation:
+      pattern: "^[A-Za-z0-9._-]+$"
+      message: Enter a valid hostname or IP address
+    name_i18n:
+      zh: MQTT 服务器地址
+    description_i18n:
+      zh: MQTT 服务器地址（默认 localhost = 摄像头本地）
+  - id: mqtt_port
+    name: MQTT Broker Port
+    type: text
+    default: "1883"
+    placeholder: "1883"
+    description: MQTT broker port
+    required: false
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+      message: Enter a TCP port between 1 and 65535
+    name_i18n:
+      zh: MQTT 端口
+    description_i18n:
+      zh: MQTT 服务器端口
+  - id: enable_blur
+    name: Privacy Blur
+    type: select
+    default: "true"
+    description: Blur detected faces on the RTSP video stream for privacy
+    required: false
+    options:
+      - value: "true"
+        label: Enabled (blur faces)
+        label_i18n:
+          zh: 开启（打码）
+      - value: "false"
+        label: Disabled (show faces)
+        label_i18n:
+          zh: 关闭（不打码）
+    name_i18n:
+      zh: 人脸隐私遮罩
+    description_i18n:
+      zh: 在 RTSP 视频流中对检测到的人脸打码（保护隐私）
+  - id: host
+    name: Device IP Address
+    type: text
+    default: "192.168.42.1"
+    placeholder: "192.168.42.1"
+    description: IP address of your reCamera (USB default 192.168.42.1)
+    required: true
+    validation:
+      pattern: "^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$"
+    name_i18n:
+      zh: 设备 IP 地址
+    description_i18n:
+      zh: reCamera 的 IP 地址（USB 默认 192.168.42.1）
+  - id: password
+    name: SSH Password
+    type: password
+    default: "recamera"
+    description: SSH password (try 'recamera' or 'recamera.2')
+    required: true
+    name_i18n:
+      zh: SSH 密码
+    description_i18n:
+      zh: SSH 密码（尝试 'recamera' 或 'recamera.2'）
+
+post_deployment:
+  open_browser: false

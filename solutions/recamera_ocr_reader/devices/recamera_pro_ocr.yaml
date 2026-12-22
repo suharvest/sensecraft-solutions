@@ -1,6 +1,8 @@
 version: "1.0"
 id: recamera_pro_ocr
-name: reCamera Pro
+name: reCamera Pro OCR
+name_i18n:
+  zh: reCamera Pro OCR
 type: recamera_pro_app
 device_class: recamera
 
@@ -25,32 +27,29 @@ ssh:
   default_user: admin
   connection_timeout: 30
 
-name_i18n:
-  zh: reCamera Pro
-
 user_inputs:
   - id: device_name
     name: Device Name
     type: text
     default: "recamera"
     required: true
-    description: First segment of the MQTT topic — name this device however you like so several devices stay separable
+    description: First segment of the MQTT topic so multiple cameras stay separable
     validation:
       pattern: "^[A-Za-z0-9_-]+$"
     name_i18n:
       zh: 设备名称
     description_i18n:
-      zh: MQTT 主题的第一段——按习惯给这台设备取名，多台设备就不会混在一起
+      zh: MQTT 主题的第一段，便于多台摄像头同时上报时相互区分
   - id: mqtt_host
     name: MQTT Broker Address (optional)
     type: text
     required: false
     placeholder: "192.168.1.50"
-    description: Leave empty to just watch results on the device page. Fill it in to forward events to Home Assistant
+    description: Leave empty to view results on the camera page only; fill in to forward OCR events to MES or Home Assistant
     name_i18n:
       zh: MQTT 服务器地址（可选）
     description_i18n:
-      zh: 留空就只在设备自带页面看结果；填了才会把事件转发到 Home Assistant
+      zh: 留空仅在设备页面查看；填写后自动将 OCR 事件转发至 MES 或 Home Assistant
   - id: mqtt_port
     name: MQTT Port
     type: text

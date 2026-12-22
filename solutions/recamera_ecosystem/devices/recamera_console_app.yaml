@@ -91,6 +91,14 @@ user_inputs:
         label: reBot Teleoperation & Vision (B4 CAN board)
         label_i18n:
           zh: reBot 机械臂遥控与视觉（需 B4 CAN 底板）
+      - value: crayfish-behavior
+        label: Crayfish Behavior Recognition
+        label_i18n:
+          zh: 水产螯虾行为识别
+      - value: rehab-posture-analysis
+        label: Rehab Posture Analysis
+        label_i18n:
+          zh: 康复姿态动作分析
     default: yolo-detector
     name_i18n:
       zh: 应用

@@ -1,63 +1,61 @@
 ## 这个方案做什么
 
-插上 AI 摄像头，在浏览器里打开它的控制台，装一个应用：目标检测、文字识别、
-人脸分析、困倦监测、天气识别、二维码扫描、健身计数、跌倒检测或零售客流统计。
-换应用只需要点一下。所有 AI 都在摄像头上跑，视频不出局域网——需要把结果用到别处时，
-摄像头通过 MQTT 发布，Home Assistant 会自动接住。
+插上 **reCamera 2002** 即可在浏览器里升级控制台，并在云端目录的 **12 款 SG2002 应用** 间一键切换——重点面向 4 款开箱即用的入门与工具应用（`yolo-detector`、`qrcode-reader`、`fitness-trainer`、`weather-classifier`）；也可接入 **reCamera Pro**，通过其内置应用中心激活 `yolo-detector`。所有 AI 推理均在摄像头本地完成、无需上传云端视频，检测结果可通过 MQTT 发布并由 Home Assistant 自动发现实体。
 
 ## 核心价值
 
 | 价值 | 说明 |
 |------|------|
-| 摄像头自带应用画廊 | 在浏览器里装应用、换应用。下载由你的电脑完成，摄像头本身不需要联网 |
-| 一台设备，多种用途 | 同一套硬件，看当前跑的是哪个应用，就能做检测、识字、分析人脸或数客流 |
-| 接 Home Assistant 不用写胶水代码 | 摄像头发布 MQTT 自动发现配置，实体自己出现，换应用时也自动跟着变 |
-| 默认保护隐私 | AI 在摄像头上跑，视频和检测结果留在局域网内，控制台还能在编码之前就把人脸打上码 |
-| 兼容你已有的东西 | RTSP 任何播放器都能看，ONVIF 让 NVR 或监控平台自动发现（reCamera） |
+| 12 款应用统一画廊（reCamera 2002） | 在浏览器里一键安装与切换应用（云端 `catalog.json` 由 `devices/apps/*.yaml` 自动生成）。由电脑代下安装包与模型，摄像头本身无需联网 |
+| 开箱即用的基础视觉体验 | 几分钟内即可体验 COCO 80 类检测（`yolo-detector`）、纯 CPU 批量二维码解码（`qrcode-reader`）、健身计数（`fitness-trainer`）与 5 类天气识别演示（`weather-classifier`） |
+| 免胶水代码接入 Home Assistant | 摄像头自动发布 MQTT Discovery 配置，实体自动生成，切换应用后自动更新 |
+| 默认本地隐私闭环 | AI 推理全部在摄像头本地完成，视频流与检测结果留在局域网内 |
+| 兼容现有监控生态 | 支持标准 RTSP 播放，reCamera 2002 另提供 ONVIF 自动发现接入 NVR / VMS |
 
-## 适用场景：四大场景预设
+## 适用场景与 12 款应用目录
 
-方案提供 4 个面向不同视觉体验与教学目的的场景预设，每个预设内部均支持选择 **reCamera (SG2002)** 或 **reCamera Pro (RV1126B)**：
+reCamera 云端目录（`devices/apps/*.yaml` 真源）共包含 **12 款 SG2002 可安装应用**：其中 **4 款入门与通用工具应用** 留在本画廊作为主入口，另外 **8 款垂直行业应用** 已各自具备独立完整的端到端方案（含专用看板、多平台选项或完整验证流程）。
 
-| 场景预设 | 体验与教学目的 | 涵盖功能与应用 | 硬件支持 |
-|---|---|---|---|
-| **目标检测与环境感知** | 视觉 Hello World：理解边界框、置信度与类别 | 通用 80 类目标检测 (YOLO)、天气识别 | reCamera / reCamera Pro |
-| **人体姿态与行为分析** | 关键点与时序动作：体验姿态分析与端侧隐私打码 | 人脸分析与打码、困倦检测、健身计数、跌倒检测 | reCamera / reCamera Pro |
-| **文字与符号识别** | 端侧视觉两阶段流水线：定位与 OCR 文本解码 | 中英文 OCR 文字识别、二维码批量解析 | reCamera / reCamera Pro |
-| **商业客流与动线分析** | 结合 ByteTrack 多目标追踪与虚拟绊线：体验进出客流统计与停留时长 | 零售客流统计、进出计数与驻留状态分析 (retail-vision) | reCamera / reCamera Pro |
+### 入门与通用工具应用（留在本画廊）
 
-每个预设均提供直观的新手互动任务（Quest），配合实时 WebRTC 画面观察推理响应，并可无缝将检测结果接入 Home Assistant。
+| App ID | 应用名称 | 功能说明 | 硬件支持 |
+|--------|----------|----------|----------|
+| `yolo-detector` | 通用目标检测 | COCO 80 类常见物体检测（人、车等），支持切换 YOLO11n / v26n / v8n | reCamera 2002 与 reCamera Pro |
+| `qrcode-reader` | 二维码识别 | 纯 CPU（`quirc`）一次解码画面内全部二维码，无需 AI 模型与扫码枪 | reCamera 2002 |
+| `fitness-trainer` | 健身教练 | 深蹲、俯卧撑、哑铃弯举动作计数与基础姿态提示 | reCamera 2002 |
+| `weather-classifier` | 天气识别 | 5 类画面天气分类演示（晴 / 多云 / 雾 / 雨 / 雪） | 仅 reCamera 2002 |
 
-## 画廊里的应用
+### 独立垂直行业方案（同步保留于 12 款云端目录）
 
-| 应用 | 做什么 |
-|------|--------|
-| 通用目标检测 | 人、车等 80 类常见目标 |
-| OCR 文字识别 | 从招牌、标签、仪表屏上识别中英文文字 |
-| 人脸分析 | 年龄、性别、表情，视频流上可选打码 |
-| 困倦检测 | 基于 FaceMesh 的闭眼时长、PERCLOS 和哈欠频率 |
-| 天气识别 | 从画面判断晴 / 多云 / 雾 / 雨 / 雪 |
-| 二维码识别 | 一次识别画面里的所有二维码，不需要模型，也不需要扫码枪 |
-| 健身教练 | 深蹲、俯卧撑、弯举的计数与动作提示 |
-| 跌倒检测 | 基于设备本地姿态时序识别快速跌倒，适合固定室内机位 |
-| 零售人流分析 | 进出客流统计，外加浏览 / 驻足 / 求助状态 |
+如需完整行业落地流程、多设备算力选项或业务看板，请直接前往对应独立方案：
 
-reCamera Pro 的应用中心里有其中大部分应用的对应版本，另外还有语音转写。天气识别只有 reCamera 有。
+| App ID | 应用名称 | 对应独立方案 | 硬件支持 |
+|--------|----------|--------------|----------|
+| `ppocr-reader` | OCR 文字识别 | `recamera_ocr_reader` | reCamera 2002 与 reCamera Pro（`ocr`） |
+| `facemesh-reader` | 困倦检测 | `recamera_drowsiness_detection` | reCamera 2002 |
+| `face-analysis` | 人脸分析 | `recamera_face_analysis` | reCamera 2002 |
+| `fall-detection` | 跌倒检测 | `fall_detection` | reCamera 2002、reCamera Pro（`fall-detection`）及边缘算力盒 |
+| `retail-vision` | 零售人流分析 | `recamera_heatmap_grafana` | reCamera 2002、reCamera Pro（`retail-vision`）及边缘算力盒 |
+| `crayfish-behavior` | 水产螯虾行为识别 | `crayfish_behavior_recognition` | reCamera 2002 与 reCamera Pro |
+| `rehab-posture-analysis` | 康复姿态动作分析 | `rehab_posture_analysis` | reCamera 2002 与 reCamera Pro |
+| `rebot-teleop` | reBot 机械臂遥控与视觉 | `rebot_agent_arm` | reCamera 2002 + B4 CAN 底板 |
+
+> **reCamera Pro 应用中心说明：** 12 款云端画廊目录（`catalog.json`）面向 **reCamera 2002（SG2002）**。**reCamera Pro（RV1126B）** 通过设备内置应用中心管理应用：在这 12 款目录应用中，有 6 款具备 reCamera Pro 侧配置——`yolo-detector`（本画廊激活）、`ocr`（`recamera_ocr_reader`）、`fall-detection`（`fall_detection`）、`retail-vision`（`recamera_heatmap_grafana`）、`crayfish-fight`（对应 SG2002 的 `crayfish-behavior`，位于 `crayfish_behavior_recognition`）与 `rehab-posture-analysis`（`rehab_posture_analysis`）。
 
 ## 使用要求
 
 ### 网络
 
-- 摄像头和运行 Home Assistant 的机器（如果用）要在同一个局域网
-- 初次配置可以用 USB（地址 `192.168.42.1`）
-- 运行本应用的电脑需要能联网，替摄像头下载应用；摄像头自己不需要
+- 摄像头与运行 Home Assistant 的主机（如启用）需处于同一局域网
+- 首次配置支持 USB 直连（地址 `192.168.42.1`）
+- 运行部署的电脑需要联网替摄像头下载安装包与模型，摄像头本身无需外网
 
-### 做 Home Assistant 那两步时
+### 启用可选 Home Assistant 步骤时
 
-- 运行 Home Assistant 的机器上要有 Docker，8123 和 1883 端口空闲
-- 或者你已经有 Home Assistant 和 MQTT broker，那么第 3、4 步就只剩填一个地址
+- 运行 Home Assistant 的主机需安装 Docker（如 4 GB 内存 / 16–32 GB eMMC 的 reComputer R1100 或本地电脑），且 `8123`、`1883` 端口空闲
+- 若已有 Home Assistant 与 MQTT broker，可直接跳过步骤 4
 
 ### 隐私
 
-- 所有 AI 检测都在摄像头本地完成
-- 视频流和检测数据都留在局域网内
+- 所有 AI 推理均在摄像头本地完成
+- 视频流与检测数据仅留在局域网内

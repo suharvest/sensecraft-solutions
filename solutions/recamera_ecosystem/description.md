@@ -1,66 +1,61 @@
 ## What This Solution Does
 
-Plug in an AI camera, open its console in a browser, and install an app: object
-detection, text reading, face analysis, drowsiness monitoring, weather
-classification, QR scanning, rep counting, fall detection or retail people
-counting. Switching apps is a click. All AI runs on the camera, so video never
-leaves your network — and when you want the results elsewhere, the camera
-publishes them over MQTT and Home Assistant picks them up automatically.
+Plug in a **reCamera 2002** to upgrade its browser console and switch across all **12 SG2002 apps** in the cloud catalog — starting with 4 built-in starter vision apps (`yolo-detector`, `qrcode-reader`, `fitness-trainer`, `weather-classifier`) — or connect a **reCamera Pro** to activate `yolo-detector` from its built-in App Center. All AI runs locally on the camera with no cloud video upload, and results publish over MQTT with automatic Home Assistant discovery.
 
 ## Key Benefits
 
 | Benefit | Details |
 |---------|---------|
-| An app gallery on the camera | Install and switch apps from the browser. Your computer does the downloading, so the camera itself needs no internet |
-| One camera, many jobs | The same hardware detects objects, reads text, analyzes faces or counts customers, depending on which app is running |
-| Home Assistant without glue code | The camera publishes MQTT discovery configs; entities appear on their own, and change when you switch apps |
-| Privacy by default | AI runs on the camera. Video and detections stay on your local network, and the console can blur faces before the frame is even encoded |
-| Works with what you already have | RTSP for any player, ONVIF discovery for an NVR or VMS (reCamera) |
+| 12-app console gallery on reCamera 2002 | Install and switch apps from the browser (`catalog.json` generated from `devices/apps/*.yaml`). Your computer downloads packages on the camera's behalf, so the camera itself needs no internet |
+| Starter vision "Hello World" | Evaluate COCO 80-class YOLO detection (`yolo-detector`), CPU QR decoding (`qrcode-reader`), pose rep counting (`fitness-trainer`), and 5-class weather demo (`weather-classifier`) in minutes |
+| Home Assistant without glue code | The camera publishes MQTT discovery configs; entities appear automatically and update when you switch apps |
+| Privacy by default | AI runs on the camera; video and detections stay on your local network |
+| Works with existing NVR / VMS tools | RTSP for any player, plus ONVIF discovery on reCamera 2002 |
 
-## Suitable Scenarios: The Four Presets
- 
-The solution provides four scenario presets designed for progressive edge vision learning and hands-on experimentation. Each preset allows choosing between **reCamera (SG2002)** and **reCamera Pro (RV1126B)**:
+## Suitable Scenarios & The 12-App Catalog
 
-| Scenario Preset | Educational & Experience Focus | Included Capabilities & Apps | Hardware |
-|---|---|---|---|
-| **Object Detection & Environment** | Visual Hello World: bounding boxes, confidence, class labels | YOLO 80-class detection, weather classification | reCamera / reCamera Pro |
-| **Human Behavior & Pose** | Keypoint landmarks & temporal actions: on-device privacy blur | Face analysis, drowsiness alert, fitness trainer, fall detection | reCamera / reCamera Pro |
-| **Text & Code Reading** | Two-stage vision pipeline: detection + OCR decoding | Chinese & English PP-OCR, dense multi-QR reading | reCamera / reCamera Pro |
-| **Retail Flow & Passenger Analytics** | Multi-target tracking & tripwires: customer count & dwell time | ByteTrack tracking, virtual tripwire, retail people counting (retail-vision) | reCamera / reCamera Pro |
+The reCamera cloud catalog (`devices/apps/*.yaml`) carries **12 installable SG2002 apps** in total: **4 starter & utility apps** whose primary home is this gallery, plus **8 vertical commercial apps** that have dedicated end-to-end solutions (with full dashboards, multi-device options, and domain verification).
 
-Each preset includes hands-on quests with live WebRTC verification, and detection events publish over MQTT with automatic Home Assistant discovery.
+### Starter & Utility Apps (Primary Home Here)
 
-## Apps in the Gallery
+| App ID | App Name | What It Does | Hardware Support |
+|--------|----------|--------------|------------------|
+| `yolo-detector` | Object Detection | General COCO 80-class detection (people, vehicles, everyday objects) with YOLO11n / v26n / v8n switching | reCamera 2002 & reCamera Pro |
+| `qrcode-reader` | QR Code Reader | Pure-CPU multi-QR decoding (`quirc`) without a neural model or handheld scanner | reCamera 2002 |
+| `fitness-trainer` | Fitness Trainer | Squat, push-up, and bicep-curl rep counting with basic form feedback | reCamera 2002 |
+| `weather-classifier` | Weather Classification | 5-class scene demo (clear / cloudy / foggy / rainy / snowy) | reCamera 2002 only |
 
-| App | What it does |
-|-----|--------------|
-| Object Detection | People, vehicles and 80 other everyday classes |
-| OCR Text Reader | Chinese and English text from signs, labels and meter displays |
-| Face Analysis | Age, gender and emotion, with optional privacy blur on the stream |
-| Drowsiness Detection | Eye closure, PERCLOS and yawn frequency from FaceMesh |
-| Weather Classification | Clear / cloudy / foggy / rainy / snowy from the camera view |
-| QR Code Reader | Every code in frame decoded at once, no model and no handheld scanner |
-| Fitness Trainer | Rep counting and form flags for squats, push-ups and curls |
-| Fall Detection | Rapid falls from an on-device pose timeline, for fixed indoor views |
-| Retail People Counting | Entry / exit counts plus browsing, engaged and assistance states |
+### Dedicated Vertical Solutions (Also in the 12-App Cloud Catalog)
 
-The reCamera Pro's App Center carries its own build of most of these, plus
-voice transcription. Weather classification is reCamera only.
+For production workflows, multi-platform options, or dashboards, deploy the dedicated solution directly:
+
+| App ID | App Name | Dedicated Solution | Hardware Support |
+|--------|----------|--------------------|------------------|
+| `ppocr-reader` | OCR Text Reader | `recamera_ocr_reader` | reCamera 2002 & reCamera Pro (`ocr`) |
+| `facemesh-reader` | Drowsiness Detection | `recamera_drowsiness_detection` | reCamera 2002 |
+| `face-analysis` | Face Analysis | `recamera_face_analysis` | reCamera 2002 |
+| `fall-detection` | Fall Detection | `fall_detection` | reCamera 2002, reCamera Pro (`fall-detection`), & edge AI boxes |
+| `retail-vision` | Retail People Counting | `recamera_heatmap_grafana` | reCamera 2002, reCamera Pro (`retail-vision`), & edge AI boxes |
+| `crayfish-behavior` | Crayfish Behavior Recognition | `crayfish_behavior_recognition` | reCamera 2002 & reCamera Pro |
+| `rehab-posture-analysis` | Rehab Posture Analysis | `rehab_posture_analysis` | reCamera 2002 & reCamera Pro |
+| `rebot-teleop` | reBot Teleoperation & Vision | `rebot_agent_arm` | reCamera 2002 + B4 CAN board |
+
+> **reCamera Pro App Center note:** The 12-app browser gallery (`catalog.json`) is for **reCamera 2002 (SG2002)**. On **reCamera Pro (RV1126B)**, apps run through the device's own App Center: among these 12 catalog apps, 6 have reCamera Pro deployment configs — `yolo-detector` (activated in this gallery), `ocr` (`recamera_ocr_reader`), `fall-detection` (`fall_detection`), `retail-vision` (`recamera_heatmap_grafana`), `crayfish-fight` (Pro counterpart of SG2002 `crayfish-behavior` in `crayfish_behavior_recognition`), and `rehab-posture-analysis` (`rehab_posture_analysis`).
 
 ## Requirements
 
 ### Network
 
-- The camera and, if you use it, the Home Assistant machine must be on the same local network
+- The camera and, if used, the Home Assistant host must be on the same local network
 - USB works for initial setup (address `192.168.42.1`)
-- The computer running this app needs internet access to download apps on the camera's behalf; the camera does not
+- The computer running the deployment needs internet access to download packages on the camera's behalf; the camera itself does not
 
-### For the Home Assistant steps
+### For the Optional Home Assistant Steps
 
-- Docker on the machine that will run Home Assistant, with ports 8123 and 1883 free
-- Or an existing Home Assistant and MQTT broker, in which case steps 3 and 4 collapse into filling in one address
+- Docker on the machine running Home Assistant (e.g. reComputer R1100 4 GB RAM / 16–32 GB eMMC, or a local PC) with ports `8123` and `1883` free
+- Or an existing Home Assistant + MQTT broker, in which case Step 4 can be skipped
 
 ### Privacy
 
-- All AI detection runs locally on the camera
-- Video streams and detection data stay on your local network
+- All AI inference runs locally on the camera
+- Video streams and detection events stay inside your local network

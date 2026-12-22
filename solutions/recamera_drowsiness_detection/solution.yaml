@@ -1,0 +1,106 @@
+version: '1.0'
+enabled: true
+id: recamera_drowsiness_detection
+name: Driver & Operator Drowsiness Detection
+name_i18n:
+  zh: 困倦与疲劳驾驶检测
+intro:
+  summary: >-
+    Detect prolonged eye closure, PERCLOS fatigue, and yawning locally on
+    reCamera 2002 using 468-point FaceMesh landmarks, publishing real-time
+    alertness events over MQTT with no cloud video upload.
+  summary_i18n:
+    zh: >-
+      在 reCamera 2002 端侧基于 468 点 FaceMesh 关键点实时监测闭眼时长、PERCLOS 疲劳度与哈欠频率，通过 MQTT 本地输出疲劳预警，无需上传云端视频。
+  description_file: description.md
+  description_file_i18n:
+    zh: description_zh.md
+  cover_image: gallery/cover.svg
+  gallery:
+    - type: image
+      src: gallery/cover.svg
+      caption: On-device 468-point FaceMesh EAR/MAR drowsiness monitoring with local MQTT alerts
+      caption_i18n:
+        zh: 端侧 468 点 FaceMesh 眼宽比/嘴宽比困倦监测，本地 MQTT 实时告警
+  category: vision_video_ai
+  solution_type: solution
+  tags:
+    - recamera
+    - drowsiness
+    - dms
+    - facemesh
+    - fatigue-monitoring
+    - driver-monitoring
+    - privacy
+    - mqtt
+    - rtsp
+
+  output_interfaces:
+    - type: mqtt
+      port: 1883
+      topic: recamera/facemesh-reader/results
+      description: Real-time alertness state, EAR (eye aspect ratio), MAR (mouth aspect ratio), PERCLOS, and yawn counters published as JSON.
+      schema_type: json
+      payload_example: '{"state":"drowsy","ear":0.16,"mar":0.72,"perclos":0.38,"yawn_count":3}'
+      description_i18n:
+        zh: 实时警觉状态、眼宽比（EAR）、嘴宽比（MAR）、PERCLOS 与哈欠计数 JSON 消息。
+    - type: rtsp
+      port: 8554
+      endpoint: /live0
+      description: Local H.264 video stream for bench framing and alignment verification.
+      schema_type: binary
+      description_i18n:
+        zh: 本地 H.264 视频流，用于机位对准与现场调试验证。
+    - type: http
+      port: 80
+      endpoint: /
+      description: Camera web console showing live FaceMesh debug preview and device settings.
+      schema_type: html
+      description_i18n:
+        zh: 摄像头自带 Web 控制台，可查看实时 FaceMesh 调试预览与参数配置。
+
+  input_requirements:
+    - type: camera
+      description: Built-in reCamera 2002 optical sensor mounted facing the driver or control-room operator at ~0.5–1.5 m.
+      description_i18n:
+        zh: reCamera 2002 内置摄像头，正向或微侧对准驾驶员或值守人员面部（建议距离 0.5–1.5 米）。
+
+  device_catalog:
+    recamera_2002:
+      description: All-in-one AI camera running native C++ face detection + 468-point FaceMesh landmark inference on the SG2002 TPU, with configurable EAR and MAR thresholds.
+      description_i18n:
+        zh: 一体化 AI 摄像头，在 SG2002 TPU 上原生运行人脸检测与 468 点 FaceMesh 地标推理，支持 EAR/MAR 阈值配置。
+
+  presets:
+    - id: recamera_2002
+      name: reCamera 2002
+      name_i18n:
+        zh: reCamera 2002
+      description: Install native C++ FaceMesh drowsiness detection (`facemesh-reader`) directly on reCamera 2002 with tunable EAR/MAR thresholds and local MQTT alerts.
+      description_i18n:
+        zh: 在 reCamera 2002 上直接部署原生 C++ FaceMesh 困倦检测服务（`facemesh-reader`），支持 EAR/MAR 灵敏度调节与本地 MQTT 告警。
+      device_groups:
+        - id: camera
+          name: AI Camera
+          name_i18n:
+            zh: AI 摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: recamera_2002
+          default: recamera_2002
+
+  stats:
+    deployed_count: 0
+    likes_count: 0
+    difficulty: beginner
+    estimated_time: 10min
+  links:
+    github: https://github.com/suharvest/sscma-example-sg200x
+
+deployment:
+  guide_file: guide.md
+  guide_file_i18n:
+    zh: guide_zh.md
+  selection_mode: sequential

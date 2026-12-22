@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect x="44" y="40" width="712" height="370" rx="18" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+  <text x="80" y="92" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700">Edge Label &amp; Meter OCR Reader</text>
+  <text x="80" y="122" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="16">On-Device PP-OCRv3 on reCamera 2002 &amp; reCamera Pro</text>
+  <rect x="80" y="156" width="290" height="196" rx="12" fill="#111827" stroke="#38bdf8" stroke-width="2"/>
+  <rect x="104" y="184" width="242" height="46" rx="6" fill="#0f293a" stroke="#10b981" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="120" y="214" fill="#34d399" font-family="ui-monospace, monospace" font-size="20" font-weight="700">LOT-2026-0418</text>
+  <rect x="104" y="250" width="180" height="42" rx="6" fill="#0f293a" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="120" y="278" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="19" font-weight="700">PRESS: 0.64 MPa</text>
+  <text x="104" y="330" fill="#64748b" font-family="system-ui, sans-serif" font-size="13">Stage 1: Detect  -&gt;  Stage 2: CN/EN Decode</text>
+  <path d="M 386 254 L 444 254" stroke="url(#accent)" stroke-width="4" stroke-linecap="round"/>
+  <polygon points="444,246 460,254 444,262" fill="#38bdf8"/>
+  <rect x="472" y="156" width="248" height="196" rx="12" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <text x="494" y="188" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="14" font-weight="700">MQTT JSON (Illustrative)</text>
+  <text x="494" y="216" fill="#34d399" font-family="ui-monospace, monospace" font-size="12">{ "type": "ocr",</text>
+  <text x="504" y="240" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="12">"texts": [{</text>
+  <text x="514" y="264" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="12">"text": "LOT-2026-0418",</text>
+  <text x="514" y="288" fill="#a78bfa" font-family="ui-monospace, monospace" font-size="12">"confidence": 0.94</text>
+  <text x="494" y="312" fill="#34d399" font-family="ui-monospace, monospace" font-size="12">}] }</text>
+  <text x="80" y="388" fill="#64748b" font-family="system-ui, sans-serif" font-size="13">100% Local Inference  |  CLAHE / Adaptive Enhancement (reCamera 2002 only)  |  RTSP + MQTT</text>
+</svg>

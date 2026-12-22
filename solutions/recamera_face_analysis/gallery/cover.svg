@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+    <filter id="blurFace">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg3)"/>
+  <rect x="44" y="40" width="712" height="370" rx="18" fill="#0b1220" stroke="#334155" stroke-width="2"/>
+  <text x="80" y="92" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700">Privacy-First Edge Face Analysis</text>
+  <text x="80" y="122" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="16">On-Device Privacy Blur + Anonymous Demographics on reCamera 2002</text>
+  <rect x="80" y="156" width="290" height="196" rx="12" fill="#111827" stroke="#10b981" stroke-width="2"/>
+  <circle cx="225" cy="242" r="54" fill="#34d399" opacity="0.45" filter="url(#blurFace)"/>
+  <rect x="165" y="182" width="120" height="120" rx="12" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="150" y="328" fill="#34d399" font-family="ui-monospace, monospace" font-size="13" font-weight="700">BLUR_ENABLED=1 (Default)</text>
+  <rect x="404" y="156" width="316" height="196" rx="12" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <text x="428" y="190" fill="#34d399" font-family="ui-monospace, monospace" font-size="15" font-weight="700">ANONYMOUS ATTRIBUTES (MQTT)</text>
+  <text x="428" y="226" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="14">Age Bracket:   20-29  (FairFace)</text>
+  <text x="428" y="256" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="14">Gender:        Female</text>
+  <text x="428" y="286" fill="#c4b5fd" font-family="ui-monospace, monospace" font-size="14">Expression:    Happy  (HSEmotion)</text>
+  <rect x="428" y="304" width="268" height="30" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+  <text x="444" y="324" fill="#a7f3d0" font-family="ui-monospace, monospace" font-size="13" font-weight="700">No Identity DB  |  DOOH / Retail</text>
+  <text x="80" y="388" fill="#64748b" font-family="system-ui, sans-serif" font-size="13">SG2002 TPU  |  On-Stream Privacy Mask  |  Zero Cloud Biometrics</text>
+</svg>
