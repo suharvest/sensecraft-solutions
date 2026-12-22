@@ -266,20 +266,29 @@ attributes are mapped onto the `DeploymentStep` at `:795-804`:
   step reuses instead of redeclaring it (`:803`).
 
 **Target / Mode sub-sections** — declared as `###` headings *inside* a Step's
-body and associated with the enclosing Step:
+body and associated with the enclosing Step (canonical keyword list:
+[`docs/guide-heading-keywords.md`](../docs/guide-heading-keywords.md)):
 
-- **Target**: `### Target: Name {#id config=xxx default=true}` (EN) /
-  `### 部署目标: 名称 {#id ...}` (ZH). The name is optional; when omitted the
-  frontend resolves the display name from i18n via `type=local`/`type=remote` +
-  `device_name=` (`TARGET_HEADER_PATTERN`, `:279-288`). Targets are only parsed
-  for `docker_deploy` and `recamera_cpp` step types (`:806-808`), via
-  `parse_targets()` (`:949-982`), which merges EN/ZH by target id. Each target's
-  attributes (`config`, `default`, `device`, `device_name`, `type`) come from
-  the same `parse_step_attributes()` (`:909`, `:935-943`).
-- **Mode**: `### Mode: Name {#id ...}` (EN) / `### 模式: 名称 {#id ...}` (ZH)
-  (`MODE_HEADER_PATTERN`, `:289-293`; parsed at `:985-1012`). Mode parsing stops
-  when a Target header is reached (`:996-997`), so Modes belong to the Step body
-  preceding any Targets.
+- **Target**: `### Target {#id type=local|remote device=<device_ref> device_name="..." config=xxx default=true}`
+  (EN) / `### 部署目标 {#id ...}` (ZH). Authoring omits `: Name` (bare direction
+  words such as `Local`/`Remote`/`本地`/`远程` are rejected by
+  `solutionctl validate`); the frontend resolves the display label from i18n via
+  `type=local`/`type=remote` + `device_name=` (`TARGET_HEADER_PATTERN`,
+  `:279-288`). Targets are parsed only for `docker_deploy` (primary) and
+  `recamera_cpp` step types (`:806-808`), via `parse_targets()` (`:949-982`),
+  which merges EN/ZH by target id. Each target's attributes (`config`,
+  `default`, `device`, `device_name`, `type`) come from `parse_step_attributes()`
+  (`:909`, `:935-943`). When `device=` is declared, it must match a key in
+  `intro.device_catalog` (`Target.device === device_ref`). `docker_deploy` steps
+  **must not** define `### Mode`.
+- **Mode**: `### Mode: Name {#id config=xxx default=true}` (EN) /
+  `### 模式: 名称 {#id ...}` (ZH) (`MODE_HEADER_PATTERN`, `:289-293`; parsed at
+  `:985-1012`). Used for non-Docker step variants (hardware model, app, or
+  verify UX variants).
+- **Strict mutual exclusion**: `### Target` and `### Mode` are **mutually
+  exclusive** within any single step — a step must never define both (enforced
+  by `solutionctl validate`). Although the parser defensively stops mode
+  scanning at a Target header (`:996-997`), mixing them in one step is invalid.
 
 Other recognized `###` sub-sections within a Step — `Prerequisites` (`前置条件`),
 `Wiring` (`接线`), `Troubleshooting` (`故障排查`/`故障排除`), `Deployment Complete`

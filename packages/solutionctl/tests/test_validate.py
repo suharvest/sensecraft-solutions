@@ -1104,4 +1104,217 @@ def test_validate_warns_on_orphan_gallery_files(tmp_path, capsys):
     assert "README.md" not in captured.err
 
 
+# ---------------------------------------------------------------------------
+# M0 Option A+ guardrails: EN/ZH target parity, target_inherit_from,
+# Target.device -> device_catalog ratchet, and solution.yaml unknown keys
+# ---------------------------------------------------------------------------
+
+
+def test_en_zh_targets_parity_detects_mismatches():
+    en_guide = (
+        "## Preset: Demo {#default}\n\n"
+        "## Step 1: Deploy {#deploy type=docker_deploy required=true config=devices/a.yaml}\n\n"
+        "### Target {#t_local type=local device=recomputer_j40 config=devices/a.yaml default=true}\n\n"
+        "### Target {#t_remote type=remote device=recomputer_j40 config=devices/a.yaml}\n\n"
+        "## Step 2: Follow {#follow type=docker_deploy required=true config=devices/b.yaml target_inherit_from=deploy}\n\n"
+        "### Target {#f_local type=local config=devices/b.yaml default=true}\n\n"
+        "### Target {#f_remote type=remote config=devices/b.yaml}\n"
+    )
+    zh_matching = (
+        "## 套餐: 演示 {#default}\n\n"
+        "## 步骤 1: 部署 {#deploy type=docker_deploy required=true config=devices/a.yaml}\n\n"
+        "### 部署目标 {#t_local type=local device=recomputer_j40 config=devices/a.yaml default=true}\n\n"
+        "### 部署目标 {#t_remote type=remote device=recomputer_j40 config=devices/a.yaml}\n\n"
+        "## 步骤 2: 跟随 {#follow type=docker_deploy required=true config=devices/b.yaml target_inherit_from=deploy}\n\n"
+        "### 部署目标 {#f_local type=local config=devices/b.yaml default=true}\n\n"
+        "### 部署目标 {#f_remote type=remote config=devices/b.yaml}\n"
+    )
+    zh_mismatch = (
+        "## 套餐: 演示 {#default}\n\n"
+        "## 步骤 1: 部署 {#deploy type=docker_deploy required=true config=devices/a.yaml}\n\n"
+        "### 部署目标 {#t_local type=local device=recomputer_j30 config=devices/a.yaml}\n\n"
+        "### 部署目标 {#t_other type=local device=recomputer_j40 config=devices/c.yaml}\n\n"
+        "## 步骤 2: 跟随 {#follow type=docker_deploy required=true config=devices/b.yaml}\n\n"
+        "### 部署目标 {#f_local type=local config=devices/b.yaml default=true}\n"
+    )
+    en_res = parse_single_language_guide(en_guide, "en")
+    assert validate._check_en_zh_targets_parity(
+        en_res, parse_single_language_guide(zh_matching, "zh")
+    ) == []
+
+    errs = validate._check_en_zh_targets_parity(
+        en_res, parse_single_language_guide(zh_mismatch, "zh")
+    )
+    joined = "\n".join(errs)
+    assert "EN/ZH target device mismatch" in joined
+    assert "EN/ZH target default flag mismatch" in joined
+    assert "EN/ZH target ID mismatch" in joined
+    assert "EN/ZH target type mismatch" in joined
+    assert "EN/ZH target config_file mismatch" in joined
+    assert "EN/ZH target_inherit_from mismatch" in joined
+    assert "EN/ZH target count mismatch" in joined
+
+
+def test_target_inherit_from_validation():
+    guide = (
+        "## Preset: Demo {#default}\n\n"
+        "## Step 1: No Targets {#prep type=manual required=true config=devices/p.yaml}\n\nPrep.\n\n"
+        "## Step 2: Deploy {#deploy type=docker_deploy required=true config=devices/d.yaml}\n\n"
+        "### Target {#local type=local config=devices/d.yaml default=true}\n\n"
+        "### Target {#remote type=remote config=devices/d.yaml}\n\n"
+        "## Step 3: Valid {#valid_follow type=docker_deploy required=true config=devices/f.yaml target_inherit_from=deploy}\n\n"
+        "### Target {#f_local type=local config=devices/f.yaml default=true}\n\n"
+        "### Target {#f_remote type=remote config=devices/f.yaml}\n\n"
+        "## Step 4: Self {#self_ref type=docker_deploy required=true config=devices/f.yaml target_inherit_from=self_ref}\n\n"
+        "## Step 5: Later {#later_ref type=docker_deploy required=true config=devices/f.yaml target_inherit_from=late_step}\n\n"
+        "## Step 6: NoTargetUpstream {#no_target_ref type=docker_deploy required=true config=devices/f.yaml target_inherit_from=prep}\n\n"
+        "## Step 7: Late {#late_step type=docker_deploy required=true config=devices/d.yaml}\n\n"
+        "### Target {#l_local type=local config=devices/d.yaml default=true}\n\n"
+        "### Target {#l_remote type=remote config=devices/d.yaml}\n"
+    )
+    res = parse_single_language_guide(guide, "en")
+    errs = validate._check_target_inherit_from(res, "guide.md")
+    joined = "\n".join(errs)
+    assert len(errs) == 3
+    assert "step '#valid_follow'" not in joined
+    assert "pointing to itself" in joined
+    assert "does not reference an earlier step" in joined
+    assert "defines no ### Target subsections" in joined
+
+
+def test_target_device_in_catalog_and_ratchet(tmp_path, capsys):
+    """Target.device must match intro.device_catalog unless grandfathered in baseline."""
+    import json
+
+    base = tmp_path / "target_dev_test"
+    _write_docker_solution(
+        base,
+        targets_md=(
+            "### Target {#local type=local device=jetson_ad_hoc config=devices/deploy.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#remote type=remote device=jetson_ad_hoc config=devices/deploy.yaml}\n\nRemote.\n"
+        ),
+    )
+    # Without baseline entry -> strict failure
+    rc = validate.run(str(base), spec_dir=str(SPEC_DIR))
+    assert rc == 1
+    err = capsys.readouterr().err
+    assert "device='jetson_ad_hoc'" in err
+    assert "intro.device_catalog" in err
+
+    # With ratchet baseline entry -> grandfathered pass
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(
+        json.dumps(
+            {
+                "target_device_not_in_catalog": [
+                    "target_dev_test|default|deploy|local|jetson_ad_hoc",
+                    "target_dev_test|default|deploy|remote|jetson_ad_hoc",
+                ],
+                "solution_yaml_unknown_keys": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    rc_baselined = validate.run(str(base), spec_dir=str(SPEC_DIR), baseline_path=baseline)
+    assert rc_baselined == 0
+
+    # Aligning device= to intro.device_catalog passes without any baseline
+    (base / "solution.yaml").write_text(
+        'version: "1.0"\n'
+        f"id: {base.name}\n"
+        "name: Test Solution\n"
+        "intro:\n"
+        "  summary: A test solution.\n"
+        "  description_file: description.md\n"
+        "  device_catalog:\n"
+        "    recomputer_j40:\n"
+        "      description: Edge host\n"
+        "deployment:\n"
+        "  guide_file: guide.md\n",
+        encoding="utf-8",
+    )
+    (base / "guide.md").write_text(
+        (base / "guide.md").read_text(encoding="utf-8").replace("jetson_ad_hoc", "recomputer_j40"),
+        encoding="utf-8",
+    )
+    rc_aligned = validate.run(str(base), spec_dir=str(SPEC_DIR))
+    assert rc_aligned == 0
+
+
+def test_solution_yaml_unknown_keys_ratchet_catches_misplaced_presets(tmp_path, capsys):
+    """Catches eldercare_safety / smart-badge class silent extra='ignore' bugs."""
+    import json
+
+    base = tmp_path / "misplaced_keys"
+    _write_docker_solution(
+        base,
+        targets_md=(
+            "### Target {#local type=local config=devices/deploy.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#remote type=remote config=devices/deploy.yaml}\n\nRemote.\n"
+        ),
+    )
+    (base / "solution.yaml").write_text(
+        'version: "1.0"\n'
+        f"id: {base.name}\n"
+        "name: Test Solution\n"
+        "intro:\n"
+        "  summary: A test solution.\n"
+        "  description_file: description.md\n"
+        "presets:\n"
+        "  - id: default\n"
+        "    name: Misplaced\n"
+        "deployment:\n"
+        "  guide_file: guide.md\n",
+        encoding="utf-8",
+    )
+
+    rc = validate.run(str(base), spec_dir=str(SPEC_DIR))
+    assert rc == 1
+    err = capsys.readouterr().err
+    assert "unknown field 'presets'" in err
+
+    # Baselining that key lets legacy pass while any NEW unknown key still fails
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(
+        json.dumps(
+            {
+                "target_device_not_in_catalog": [],
+                "solution_yaml_unknown_keys": ["misplaced_keys|presets"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert validate.run(str(base), spec_dir=str(SPEC_DIR), baseline_path=baseline) == 0
+
+
+def test_four_m0_repaired_solutions_are_clean():
+    """Ensure the 4 M0-fixed solutions validate cleanly with no stale ratchet entries."""
+    import json
+    import yaml
+
+    baseline_path = REPO_ROOT / "scripts" / "ci" / "solution-validation-baseline.json"
+    baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    assert not any(
+        entry.startswith("unmanned_store_access|")
+        for entry in baseline["target_device_not_in_catalog"]
+    )
+    assert "eldercare_safety|presets" not in baseline["solution_yaml_unknown_keys"]
+    assert "eldercare_safety|hardware_requirements" not in baseline["solution_yaml_unknown_keys"]
+
+    eldercare = yaml.safe_load((REPO_ROOT / "solutions/eldercare_safety/solution.yaml").read_text(encoding="utf-8"))
+    assert "presets" not in eldercare
+    assert "hardware_requirements" not in eldercare
+    assert len(eldercare["intro"]["presets"]) == 1
+
+    badge = yaml.safe_load((REPO_ROOT / "solutions/smart-badge-voice-transcription/solution.yaml").read_text(encoding="utf-8"))
+    host_group = badge["intro"]["presets"][0]["device_groups"][0]
+    assert host_group["description"] == "Jetson Orin NX with JetPack 6.2, or RK3576 with 8 GB RAM; Bluetooth is required."
+    assert "or RK3576 with 8 GB RAM; Bluetooth is required." not in host_group
+
+    wio = yaml.safe_load((REPO_ROOT / "solutions/wio_weather_station/solution.yaml").read_text(encoding="utf-8"))
+    assert set(wio["intro"]["device_catalog"].keys()) >= {"wio_terminal", "grove_bmp280", "grove_dht11"}
+    assert len(wio["intro"]["presets"][0]["device_groups"]) == 3
+
+
+
 

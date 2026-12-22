@@ -555,9 +555,9 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
 | `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
 
-## Step 3: Deploy the Access Node {#p2_deploy type=docker_deploy required=true config=devices/p2_j20.yaml}
+## Step 3: Deploy the Access Node (Direct Relay Wiring) {#p2_deploy type=docker_deploy required=false config=devices/p2_j20.yaml}
 
-Starts recognition and the access node on the host. Pick the target that matches your host and relay wiring.
+Starts recognition and the access node on the host when the relay is wired directly to the host. Skip this step and use Step 4 if unlocks go over MQTT to a separate relay node.
 
 ### Prerequisites
 
@@ -581,9 +581,9 @@ Starts recognition and the access node on the host. Pick the target that matches
 | Plaintext library URL refused | Deploy Step 1 first so the signing key exists, then deploy this step again. |
 | The door opens once at start-up | Active Level is inverted. Change it before connecting the door controller. |
 
-### Target {#p2_j20 type=remote device=recomputer_j20 device_name="reComputer J20" config=devices/p2_j20.yaml default=true}
+### Target {#p2_j30 type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/p2_j20.yaml default=true}
 
-The relay connects to the J20's DO output. Set **GPIO Interface = sysfs** and enter the DO's sysfs number.
+The relay connects to the 40-pin header (JetPack 6 / Tegra 5.15). Set **GPIO Interface = libgpiod**, **GPIO Chip = gpiochip0**, and a free line offset from the header table (e.g. pin 31 = line `106`). For industrial carrier boxes exposing opto-isolated DO over `/sys/class/gpio`, set **GPIO Interface = sysfs** and enter the measured DO sysfs number.
 
 ### Wiring
 
@@ -592,18 +592,19 @@ The relay connects to the J20's DO output. Set **GPIO Interface = sysfs** and en
 
 ![AI host relay wiring](gallery/wiring-host-relay.svg)
 
-1. With a multimeter, confirm which sysfs number drives which DO terminal (DO1–DO4 are expected at 463/464/465/462) and the DO output type.
-2. Wire the DO terminal → relay SIG, and power the relay's VCC and GND.
+1. Run `gpioinfo` on the host and pick a free 40-pin header line (e.g. pin 31 = `gpiochip0` line `106`).
+2. Wire pin 31 (line 106) → relay SIG, pin 1 (3V3) → VCC, pin 6 (GND) → GND. To test first, connect an LED with a resistor between pin 31 and GND instead.
 3. Connect relay COM and NO to the door controller's unlock input (use COM and NC for a lock that opens on power loss).
-4. In the form, set GPIO Interface `sysfs`, DO sysfs GPIO Number, Active Level, Relay Contact and Fail Mode.
+4. In the form, set GPIO Interface `libgpiod`, GPIO Chip `gpiochip0`, GPIO Line Offset `106`, Active Level, Relay Contact and Fail Mode.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
+| `/dev/gpiochip0 does not exist on this box` | Run `gpioinfo` and enter the chip name it lists. |
 | `gpio N is ALREADY EXPORTED` | Another program uses that output. Choose another DO or stop that program. |
 
-### Target {#p2_jetson type=remote device=recomputer_j40 device_name="reComputer J30 / J40" config=devices/p2_j20.yaml}
+### Target {#p2_jetson type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/p2_j20.yaml}
 
 The relay connects to the 40-pin header. Set **GPIO Interface = libgpiod**, **GPIO Chip = gpiochip0**, and the line offset from this table:
 
@@ -647,15 +648,16 @@ Pins 1/17 are 3V3, 2/4 are 5V, and 6/9/14/20/25/30/34/39 are GND.
 |---|---|
 | `/dev/gpiochip0 does not exist on this box` | Run `gpioinfo` and enter the chip name it lists. |
 
-### Target {#p3_mqtt_relay type=remote device=mqtt_relay device_name="MQTT Relay" config=devices/p3_mqtt_relay.yaml}
+## Step 4: Deploy the Access Node (MQTT Relay Mode) {#p3_mqtt_relay type=docker_deploy required=false config=devices/p3_mqtt_relay.yaml}
 
-Choose this when the host is not at the door or serves several doors. Unlocks go over MQTT to a relay node; the door does not open while the broker is down.
+Use this step instead of Step 3 when the AI host is away from the door or serves several doors over MQTT to a separate relay node (XIAO ESP32-S3 or reComputer R1000).
 
 ### Prerequisites
 
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
 
 
+- Docker and the compose plugin on the host.
 - The MQTT broker (Step 1 server, port 1883) reachable from the host.
 - The relay node running and connected to the broker, with a Relay ID unique on the site.
 
@@ -681,7 +683,15 @@ Choose this when the host is not at the door or serves several doors. Unlocks go
 | The door opens by itself after a power cut | Something publishes to `access/v1/relay/<id>/set` with retain on. Turn retain off. |
 | Pulse width rejected | Use 500–5000 ms. |
 
-## Step 4: Check the Library Reached the Device {#p2_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
+### Target {#p3_mqtt_remote type=remote config=devices/p3_mqtt_relay.yaml default=true}
+
+Deploy to the remote AI host; unlock commands go over MQTT to the relay node.
+
+### Target {#p3_mqtt_local type=local config=devices/p3_mqtt_relay.yaml}
+
+Deploy to this computer; unlock commands go over MQTT to the relay node.
+
+## Step 5: Check the Library Reached the Device {#p2_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
 
 Check on the console's Devices page that the door device uses the version you just published.
 
@@ -704,7 +714,7 @@ Check on the console's Devices page that the door device uses the version you ju
 | A person listed under `only_on_device` | Someone enrolled on the device directly; the next version overwrites it. |
 | The page is empty | No device has reported yet. Check the door device is online. |
 
-## Step 5: Verify the Door {#p2_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
+## Step 6: Verify the Door {#p2_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
 
 Test the door: an enrolled person opens it, a photo does not, remote unlock works.
 

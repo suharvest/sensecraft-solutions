@@ -1610,6 +1610,8 @@ def parse_guide_multilang(
                 type=base_step.type,
                 required=base_step.required,
                 config_file=base_step.config_file,
+                verify_override=base_step.verify_override,
+                target_inherit_from=base_step.target_inherit_from,
                 section=SectionContent(
                     title=Localized(),
                     subtitle=Localized(),

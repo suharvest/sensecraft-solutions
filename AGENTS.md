@@ -1,9 +1,9 @@
 # AGENTS.md — Working Guide for AI Agents Assisting SenseCraft Solution Users
 
-This repository contains **open-source solution content** (`solutions/`), the **machine-readable contract** (`spec/`), and **authoring & validation tooling** (`packages/`, `skills/`, `scripts/`). The deployment engine is distributed separately:
+This repository holds **open-source solution content** (`solutions/`), the **machine-readable contract** (`spec/`), and **authoring & validation tooling** (`packages/`, `skills/`, `scripts/`). The deployment engine lives in closed-source `app_collaboration` and ships as:
 
-- **`sensecraft-engine`** — standalone CLI binary (`curl -fsSL https://sensecraft-statics.seeed.cc/solution-app/engine/install.sh | sh -s -- --with-content`). Default deployment path for agents (`skills/solution-cli/SKILL.md`); no desktop app or Python process required.
-- **SenseCraft Solution desktop app** (`provisioning-station` backend) — required only for local content preview (Part A), app-only REST flows (`skills/deploy-solution/SKILL.md`, `skills/solution-cli/references/app-only.md`), and legacy `solutionctl deploy` / `manage` / `stage`.
+- **`sensecraft-engine`** — standalone CLI binary (`curl -fsSL https://sensecraft-statics.seeed.cc/solution-app/engine/install.sh | sh -s -- --with-content`). Default agent deployment path (`skills/solution-cli/SKILL.md`); no desktop app or Python needed.
+- **SenseCraft Solution desktop app** (`provisioning-station`) — only needed for local content preview (Part A), app-only REST flows (`skills/deploy-solution/SKILL.md`, `skills/solution-cli/references/app-only.md`), and legacy `solutionctl deploy` / `manage` / `stage`.
 
 ## Five user roles, five workflows
 
@@ -11,33 +11,36 @@ Identify the user role first and load the matching skill — do not mix workflow
 
 | Part | User role | Typical need | Primary skill / entrypoint |
 |---|---|---|---|
-| **A** | Operations / AE / marketing | Edit copy or assets and **preview locally** in the app | `skills/preview-solution-content/SKILL.md` (dev app live preview: `skills/solution-app-preview/SKILL.md`) |
-| **B** | End user deploying with an agent | "One-click deploy a solution", hardware BOM, verify steps | `skills/solution-cli/SKILL.md` (`sensecraft-engine`); app HTTP fallback: `skills/deploy-solution/SKILL.md` |
-| **C** | DevOps / CI / scripted | Headless batch deploy, CI automation, offline staging | `skills/solution-cli/references/deploy.md`, `offline.md`; legacy `solutionctl`: `skills/author-cli/SKILL.md` |
+| **A** | Operations / AE / marketing | Edit copy or assets and **preview locally** in the app | `skills/preview-solution-content/SKILL.md` (dev app: `skills/solution-app-preview/SKILL.md`) |
+| **B** | End user deploying with an agent | "One-click deploy a solution", hardware BOM, verify steps | `skills/solution-cli/SKILL.md` (`sensecraft-engine`); HTTP fallback: `skills/deploy-solution/SKILL.md` |
+| **C** | DevOps / CI / scripted | Headless batch deploy, CI automation, offline staging | `skills/solution-cli/references/deploy.md`, `offline.md`; legacy: `skills/author-cli/SKILL.md` |
 | **D** | DevOps / agent operating devices | Active apps, container ops, OTA, factory restore, content updates | `skills/solution-cli/references/device-management.md`, `app-only.md` |
-| **E** | Solution author / AE | Turn a project into a solution, validate, and open a PR | `skills/author-solution/SKILL.md` + `scripts/check.py` + `CONTRIBUTING.md` |
-
-> Engine second-development (adding deployers, frontend handlers, or plugins) lives in the closed-source engine repository (`app_collaboration`) and is out of scope here.
+| **E** | Solution author / AE | Author/update a solution, validate, and open a PR | `skills/author-solution/SKILL.md` + `scripts/check.py` + `CONTRIBUTING.md` |
 
 ## Available skills (single authoritative source: `skills/`)
 
-All repo skills live under `skills/<name>/SKILL.md`. Both `.claude/skills` and `.agents/skills` are symlinks to `../skills` (enforced by `scripts/public-repo-guard.sh` and `scripts/check.py`).
+All repo skills live under `skills/<name>/SKILL.md`. Both `.claude/skills` and `.agents/skills` symlink to `../skills` (enforced by `scripts/public-repo-guard.sh` and `scripts/check.py`; Windows requires `git config core.symlinks true` or reading `skills/` directly).
 
 | Skill | Load it when… |
 |---|---|
-| `solution-cli` | Consulting, hardware BOM selection, installing `sensecraft-engine`, deploying, monitoring, `verify_required` handling, device management, and troubleshooting. |
-| `author-solution` | Creating a new solution from source material (reproduce → validate → document). |
-| `author-cli` | Offline authoring CLI (`solutionctl validate` / `steps` / `export`) and legacy headless `solutionctl` usage. |
+| `solution-cli` | Consulting, hardware BOM selection, installing `sensecraft-engine`, deploying, monitoring, `verify_required`, device ops, troubleshooting. |
+| `author-solution` | Creating or refactoring a solution from source material (reproduce → validate → document). |
+| `author-cli` | Offline authoring CLI (`solutionctl validate` / `steps` / `export`) and legacy headless `solutionctl`. |
 | `solution-copywriting` | Polishing intro / guide copy (after running `scripts/check.py --scope fast`). |
-| `preview-solution-content` | Importing locally edited content into the installed desktop app for preview. |
-| `solution-app-preview` | Running the dev desktop app directly against this checkout or binding the app submodule. |
-| `deploy-solution` | Compatibility path for deploying/troubleshooting via an already-running desktop app's HTTP API. |
-| `prepare-*` / `integrate-jetson-solution` | Preparing deploy artifacts (`prepare-docker-images`, `prepare-deb-package`, `prepare-esp32-firmware`, `prepare-himax-firmware`, `prepare-recamera-nodered`) or Jetson `docker_remote` packages. |
-| `extend-vision-solution` | Extending existing vision solutions. |
+| `preview-solution-content` / `solution-app-preview` | Local preview in the installed desktop app (≥ 0.6.1) or local dev app checkout. |
+| `deploy-solution` | Compatibility path via an already-running desktop app's HTTP API. |
+| `prepare-*` / `integrate-jetson-solution` | Preparing deploy artifacts (`docker-images`, `deb-package`, `esp32-firmware`, `himax-firmware`, `recamera-nodered`, Jetson `docker_remote`). |
+| `extend-vision-solution` | Extending existing vision solutions across edge platforms. |
 
-> **Using `solution-cli` without cloning this repo:** install from the app (**Settings → Advanced → AI agent skill**), via npm (`npm install -g @seeed-studio/solution-cli && solution-cli install --agent <doubao|claude|codex|all>`), or copy `skills/solution-cli/` into your agent's skills directory (`~/Doubao/skills/`, `~/.claude/skills/`, `~/.codebuddy/skills/`, or `~/.agents/skills/`).
->
-> **Windows note:** `.claude/skills` and `.agents/skills` symlinks require `git config core.symlinks true` (and Developer Mode); otherwise read `skills/` directly.
+> **Using `solution-cli` without cloning:** install via desktop app (**Settings → Advanced → AI agent skill**), `npm install -g @seeed-studio/solution-cli && solution-cli install --agent <doubao|claude|codex|all>`, or copy `skills/solution-cli/` into your agent's skills directory.
+
+---
+
+## Core content contracts (5-layer model & single-key binding)
+
+- **5-layer model:** `1. Scenario` (hub/nav) → `2. RD` (`solutions/<id>`, one concrete verifiable outcome) → `3. Preset` (split **only** by wiring/deployment topology, never by chip/SKU) → `4. Role Slot` (`intro.presets[].device_groups[].options[]` + `purchase.require`, see [`docs/product-family-contract.md`](docs/product-family-contract.md)) → `5. How` (derived from `guide.md` step `type=` and `input_requirements`/`output_interfaces` — do not hand-add redundant derived fields).
+- **`Target.device === device_ref`:** `intro.device_catalog` keys, `device_groups[].options[].device_ref`, `default`, and `guide.md` `### Target` `device=` attributes share the exact same key (`family_id` from `spec/product-family-manifest.json`, or `generic_*`/`external_*`).
+- **Guide grammar & Target/Mode exclusivity:** see [`spec/CONTRACT.md`](spec/CONTRACT.md) and [`docs/guide-heading-keywords.md`](docs/guide-heading-keywords.md) (`### Target` for `docker_deploy`/`recamera_cpp`, `### Mode` for non-Docker variants, strictly mutually exclusive per step).
 
 ---
 
@@ -45,58 +48,44 @@ All repo skills live under `skills/<name>/SKILL.md`. Both `.claude/skills` and `
 
 Use `skills/preview-solution-content/SKILL.md` (installed desktop app ≥ 0.6.1) or `skills/solution-app-preview/SKILL.md` (local dev app).
 
-**Preview vs. release boundary (strict):**
-- Preview is local-only: it does **not** trigger OTA pushes, modify `bundled_hashes.json`, or run git operations.
-- Publishing to all users is a separate release flow: the App Engine Build signs `manifest.json` and `bundled_hashes.json` with `manifest.base_url` set to `https://sensecraft-statics.seeed.cc/solution-app/solutions/releases/<40-hex-content-pin>` matching `content_pin` in the build artifact's `<publish-artifact-dir>/RELEASE_STATUS.json` (generated by the App Engine Build, not committed in this repo). An approved operator inspects `scripts/generate_solution_manifest.py --publish-artifact-dir DIR --no-upload` before explicitly adding `--upload-signed`, then refreshes `solutions/bundled_hashes.json` from that same artifact at a reviewed commit and updates the App pin. Publication never modifies a checkout automatically.
-
----
+- **Preview vs. release boundary (strict):** preview is local-only and never runs git ops, edits `bundled_hashes.json`, or triggers OTA. Publishing is a separate signed release flow (`RELEASE_STATUS.json` + `scripts/generate_solution_manifest.py --publish-artifact-dir DIR --no-upload` before `--upload-signed` + reviewed `solutions/bundled_hashes.json` refresh).
 
 ## Part B — AI-driven deployment
 
-- **Default (`sensecraft-engine`, no app required):** load `skills/solution-cli/SKILL.md` and `skills/solution-cli/references/deploy.md` (`content pull` → `solution list` → `deploy-info` → `deploy --detach` → `status` / `logs` → `verify.md`).
-- **Desktop app HTTP API fallback:** load `skills/deploy-solution/SKILL.md` (discovers dynamic port or `~/.sensecraft/runtime.json`, uses `/api/solutions/{id}/deploy-info` → `/api/deployments/start` → poll status → `/summary`).
-
----
+- **Default (`sensecraft-engine`):** load `skills/solution-cli/SKILL.md` and `skills/solution-cli/references/deploy.md` (`content pull` → `solution list` → `deploy-info` → `deploy --detach` → `status` / `logs` → `verify.md`).
+- **Desktop app HTTP fallback:** load `skills/deploy-solution/SKILL.md` (`/api/solutions/{id}/deploy-info` → `/api/deployments/start` → poll status → `/summary`).
 
 ## Part C — DevOps / CI / scripted & offline deployment
 
-- **Default (`sensecraft-engine`):** see `skills/solution-cli/references/deploy.md` for non-interactive CI flags (`--params body.json --yes --detach --skip-verify`, exit codes `0`–`5`) and `skills/solution-cli/references/offline.md` for air-gapped bundles.
-- **Legacy Python backend (`solutionctl` / `provisioning-station`):** see `skills/author-cli/SKILL.md` for `solutionctl deploy`, `stage`, and `serve --headless`.
-
----
+- **Default (`sensecraft-engine`):** see `skills/solution-cli/references/deploy.md` (`--params body.json --yes --detach --skip-verify`, exit codes `0`–`5`) and `offline.md` for air-gapped bundles.
+- **Legacy (`solutionctl` / `provisioning-station`):** see `skills/author-cli/SKILL.md`.
 
 ## Part D — Device operations
 
-- **Default (`sensecraft-engine`):** `sensecraft-engine docker`, `content`, `schema`, and `api` — full playbooks in `skills/solution-cli/references/device-management.md`.
-- **App-only endpoints** (when `sensecraft-engine api` exits `4` / `requires_desktop_app`, e.g., firmware OTA, factory restore, or config editing): use an active desktop app or `provisioning-station serve --headless` per `skills/solution-cli/references/app-only.md` and `skills/deploy-solution/SKILL.md`.
-
----
+- **Default (`sensecraft-engine`):** `sensecraft-engine docker`, `content`, `schema`, and `api` (`skills/solution-cli/references/device-management.md`).
+- **App-only endpoints** (exit `4` / `requires_desktop_app`): use desktop app or `provisioning-station serve --headless` per `skills/solution-cli/references/app-only.md`.
 
 ## Part E — Authoring & submitting a new solution
 
-Human-facing companion: [`docs/AE-提交指南.md`](docs/AE-提交指南.md). Workflow: **author → validate → preview → PR**.
+Human-facing guide: [`docs/AE-提交指南.md`](docs/AE-提交指南.md). Workflow: **author → validate → preview → PR**.
 
-1. **Author:** load `skills/author-solution/SKILL.md` (plus the matching `prepare-*` skill and `skills/solution-copywriting/SKILL.md`). Keep the solution layout flat (`solution.yaml`, bilingual `description*.md`/`guide*.md`, `devices/`, `assets/`, `gallery/`), ensure every preset has ≥1 verify step, follow `docs/product-family-contract.md` + `spec/product-family-manifest.json`, and never commit large binaries (`.bin`, `.deb`, models) — host them on CDN.
+1. **Author:** load `skills/author-solution/SKILL.md` (plus matching `prepare-*` and `skills/solution-copywriting/SKILL.md`). Keep flat layout (`solution.yaml`, bilingual `description*.md`/`guide*.md`, `devices/`, `assets/`, `gallery/`), ≥1 verify step per preset, host large binaries on CDN.
 2. **Validate (single CI entrypoint — `scripts/check.py`):**
    ```bash
    uv sync --all-packages
-   uv run python scripts/check.py --scope fast           # quick offline linters & contracts
-   uv run python scripts/check.py --scope full           # full offline CI gate (linters + unit tests + solutionctl validate)
-   uv run python scripts/check.py --check solutionctl-network  # dead URL check (404/410 fail; 401/403/408/429 tolerated)
-   sh scripts/public-repo-guard.sh                       # open/closed boundary & skills symlink guard
-   ```
-   For single-solution iteration before running the full gate:
-   ```bash
+   uv run python scripts/check.py --scope fast               # offline linters & contracts
+   uv run python scripts/check.py --scope full               # full offline CI gate (linters + tests + solutionctl validate)
+   uv run python scripts/check.py --check solutionctl-network # dead URL check
+   sh scripts/public-repo-guard.sh                           # open/closed boundary & skills symlink guard
    uv run --package sensecraft-solutionctl solutionctl validate solutions/<id> --spec-dir spec --check-urls
    ```
-3. **Preview:** import into desktop app ≥ 0.6.1 via `skills/preview-solution-content/SKILL.md` and verify on real hardware before marking `verified: [hardware]`.
-4. **Submit (PR):** one solution per PR with DCO sign-off (`git commit -s`; see [`CONTRIBUTING.md`](CONTRIBUTING.md)). CI runs `.github/workflows/guard.yml` (`guard`, `mirror`, `validate`) and `.github/workflows/smoke.yml` (`docker-smoke` for presets opting into `docker.ci_smoke: true`).
+3. **Preview & Submit:** verify on real hardware before `verified: [hardware]`; submit one solution per PR with DCO sign-off (`git commit -s`; see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ---
 
 ## Non-negotiable rules (all workflows)
 
-- **Credentials:** never invent SSH hosts, usernames, passwords, or device parameters — always ask the user, and redact passwords as `<REDACTED>` in logs and examples.
-- **Destructive operations:** confirm with the user before `--replace-existing`, container/app `update`, `restore` (factory reset), `action: stop`, or cancelling an in-flight deployment.
+- **Credentials:** never invent SSH hosts, usernames, passwords, or device params — always ask the user, and redact passwords as `<REDACTED>`.
+- **Destructive operations:** confirm before `--replace-existing`, container/app `update`, `restore`, `action: stop`, or cancelling an in-flight deployment.
 - **Context budget:** prefer compact endpoints/commands (`deploy-info`, `status`, `summary`, `active`); fetch filtered `logs` only after a failure.
 - **Language:** pass `lang=zh` / `--lang zh` when the user speaks Chinese.

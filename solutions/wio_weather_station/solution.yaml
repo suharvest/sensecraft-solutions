@@ -4,13 +4,9 @@ name: Compact Weather Station & Environmental Monitoring
 name_i18n:
   zh: 小型气象站与环境监测方案
 intro:
-  summary: Standard meteorological and environmental monitoring solution anchored on the SenseCAP ONE industrial sensor series
-    (exemplified by the S700 7-in-1 solid-state station with ultrasonic wind, optical rain, and ambient metrics) and SenseCAP
-    PaaS. Utilizing Sensor Hub 4G loggers for wire-free transmission and offline caching, telemetry feeds directly into cloud
-    dashboards, Open APIs, and automated control outputs across agriculture, solar parks, and industrial sites.
+  summary: Standalone desktop weather station and environmental monitoring solution on Wio Terminal with Grove BMP280 and DHT11 sensors. Drives an on-device 2.4-inch LCD dashboard offline, with optional Home Assistant MQTT dashboards and a SenseCAP Portal onboarding path that scales to SenseCAP ONE S700 industrial stations.
   summary_i18n:
-    zh: 面向微气象观测与环境监测的标准方案，基于 SenseCAP ONE 工业级多要素气象传感器系列（本方案以集成超声波风速风向、光学雨量的 S700 7合1 传感器为例）与 SenseCAP 气象云平台。通过 Sensor Hub
-      4G 记录仪实现免布线回传与断网续传，数据汇聚至云端大屏并提供开放 API 与自动化联动接口，适应智慧农业、光伏电站与工业园区等全天候野外场景。
+    zh: 基于 Wio Terminal 与 Grove BMP280、DHT11 传感器的桌面级气象站与环境监测方案。支持离线独立运行 2.4 寸 LCD 实时仪表盘，并可按需接入 Home Assistant MQTT 看板与 SenseCAP 气象云平台，平滑演进至 SenseCAP ONE S700 工业气象站。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -55,18 +51,58 @@ intro:
       integration)
     description_i18n:
       zh: 2.4 GHz Wi-Fi 网络及可达的 Home Assistant MQTT Broker（可选，仅接入 Home Assistant 及云端时需要）
+  device_catalog:
+    wio_terminal:
+      description: Desktop weather station host with 2.4-inch LCD dashboard, onboard light/noise sensors, and 2.4 GHz Wi-Fi MQTT telemetry.
+      description_i18n:
+        zh: 桌面气象站主控，集成 2.4 寸 LCD 仪表盘、板载光敏与噪声传感器，支持 2.4 GHz Wi-Fi MQTT 遥测。
+    grove_bmp280:
+      description: I2C barometric pressure and temperature sensor connected to the left Grove port on Wio Terminal.
+      description_i18n:
+        zh: 接入 Wio Terminal 左侧 Grove（I2C）接口的大气气压与温度传感器。
+    grove_dht11:
+      description: Digital temperature and humidity sensor connected to the right Grove port (D0/A0) on Wio Terminal.
+      description_i18n:
+        zh: 接入 Wio Terminal 右侧 Grove（D0/A0）接口的温湿度传感器。
   presets:
   - id: default
-    name: Compact Weather Station Standard Deployment
+    name: Wio Terminal Weather Station Kit
     name_i18n:
-      zh: 小型气象站与环境监测标准方案
-    badge: Industrial Standard
+      zh: Wio Terminal 气象站套件
+    badge: Desktop Starter
     badge_i18n:
-      zh: 工业标准
-    description: Deploy SenseCAP ONE S700 7-in-1 compact weather sensor and industrial data logger, connecting directly to
-      SenseCAP PaaS for high-precision outdoor meteorological monitoring.
+      zh: 桌面入门
+    description: Flash the weather station firmware onto Wio Terminal with Grove BMP280 and DHT11 sensors for a standalone LCD dashboard, plus optional Home Assistant MQTT and SenseCAP Portal onboarding.
     description_i18n:
-      zh: 基于 SenseCAP ONE S700 7合1 紧凑型气象传感器与工业采集网关，直连 SenseCAP 气象云平台，提供高精度户外气象要素监测。
+      zh: 将气象站固件烧录至 Wio Terminal 并连接 Grove BMP280 与 DHT11 传感器，开箱运行离线 LCD 仪表盘，并可选接入 Home Assistant MQTT 与 SenseCAP 平台。
+    device_groups:
+    - id: controller
+      name: Weather Station Host
+      name_i18n:
+        zh: 气象站主控
+      type: single
+      required: true
+      options:
+      - device_ref: wio_terminal
+      default: wio_terminal
+    - id: pressure_sensor
+      name: Barometric Pressure Sensor
+      name_i18n:
+        zh: 大气气压传感器
+      type: single
+      required: true
+      options:
+      - device_ref: grove_bmp280
+      default: grove_bmp280
+    - id: temp_humidity_sensor
+      name: Temperature & Humidity Sensor
+      name_i18n:
+        zh: 温湿度传感器
+      type: single
+      required: true
+      options:
+      - device_ref: grove_dht11
+      default: grove_dht11
     verified:
     - hardware
 deployment:

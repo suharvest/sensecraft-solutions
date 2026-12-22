@@ -533,7 +533,6 @@ intro:
           options:
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
-            - device_ref: recomputer_r10
           default: recomputer_j30
         - id: camera
           name: Camera

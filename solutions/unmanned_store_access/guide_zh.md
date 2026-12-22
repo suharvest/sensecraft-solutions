@@ -555,9 +555,9 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 | 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
 | 设备提示 `model_tag` 不匹配 | 把识别服务地址指向门口设备上的识别服务，重新部署步骤 1 后重新注册。 |
 
-## 步骤 3: 部署门禁节点 {#p2_deploy type=docker_deploy required=true config=devices/p2_j20.yaml}
+## 步骤 3: 部署门禁节点（直连继电器） {#p2_deploy type=docker_deploy required=false config=devices/p2_j20.yaml}
 
-在主机上拉起识别服务与门禁节点。按主机型号与继电器接法选择部署目标。
+在主机上拉起识别服务与门禁节点（继电器直接接在主机上）。若开门指令经 MQTT 发给独立继电器节点，跳过本步改用步骤 4。
 
 ### 前置条件
 
@@ -581,9 +581,9 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 | 明文人脸库地址被拒 | 先部署步骤 1 生成签名密钥，再重新部署这一步。 |
 | 启动时门开了一次 | 有效电平反了，接门禁控制器之前先改正。 |
 
-### 部署目标 {#p2_j20 type=remote device=recomputer_j20 device_name="reComputer J20" config=devices/p2_j20.yaml default=true}
+### 部署目标 {#p2_j30 type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/p2_j20.yaml default=true}
 
-继电器接 J20 的 DO 输出。**GPIO 接口选 sysfs**，填写 DO 的 sysfs 编号。
+继电器接 40-pin 排针（JetPack 6 / Tegra 5.15）。**GPIO 接口选 libgpiod**，**GPIO 控制器填 gpiochip0**，线号填排针对照表中的空闲线（例如 pin 31 = line `106`）。若使用带光隔 DO 且导出 `/sys/class/gpio` 的工业载板，**GPIO 接口选 sysfs** 并填写实测 DO 的 sysfs 编号。
 
 ### 接线
 
@@ -592,18 +592,19 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 
 ![AI 主机继电器接线](gallery/wiring-host-relay.svg)
 
-1. 用万用表确认哪个 sysfs 编号对应哪个 DO 端子（DO1–DO4 预期为 463/464/465/462）以及 DO 的输出类型。
-2. DO 端子 → 继电器 SIG，继电器 VCC、GND 接电源。
+1. 在主机上执行 `gpioinfo`，选一条空闲的 40-pin 排针线（例如 pin 31 = `gpiochip0` line `106`）。
+2. pin 31（line 106）→ 继电器 SIG，pin 1（3V3）→ VCC，pin 6（GND）→ GND。想先测试可改接 LED 加限流电阻到 pin 31 与 GND。
 3. 继电器 COM、NO 接门禁控制器的开门输入（断电开门的电磁锁接 COM、NC）。
-4. 在表单中设置 GPIO 接口 `sysfs`、DO 的 sysfs GPIO 编号、有效电平、继电器触点、失效模式。
+4. 在表单中设置 GPIO 接口 `libgpiod`、GPIO 控制器 `gpiochip0`、GPIO 线号 `106`、有效电平、继电器触点、失效模式。
 
 ### 故障排查
 
 | 现象 | 处理 |
 |---|---|
+| 提示 `/dev/gpiochip0 does not exist on this box` | 执行 `gpioinfo`，填写它列出的控制器名。 |
 | 提示 `gpio N is ALREADY EXPORTED` | 该输出被其他程序占用，换一路 DO 或停掉那个程序。 |
 
-### 部署目标 {#p2_jetson type=remote device=recomputer_j40 device_name="reComputer J30 / J40" config=devices/p2_j20.yaml}
+### 部署目标 {#p2_jetson type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/p2_j20.yaml}
 
 继电器接 40-pin 排针。**GPIO 接口选 libgpiod**，**GPIO 控制器填 gpiochip0**，线号按下表填写：
 
@@ -647,15 +648,16 @@ pin 1/17 是 3V3，2/4 是 5V，6/9/14/20/25/30/34/39 是 GND。
 |---|---|
 | 提示 `/dev/gpiochip0 does not exist on this box` | 执行 `gpioinfo`，填写它列出的控制器名。 |
 
-### 部署目标 {#p3_mqtt_relay type=remote device=mqtt_relay device_name="MQTT 继电器" config=devices/p3_mqtt_relay.yaml}
+## 步骤 4: 部署门禁节点（MQTT 继电器模式） {#p3_mqtt_relay type=docker_deploy required=false config=devices/p3_mqtt_relay.yaml}
 
-主机不在门边、或一台主机管多道门时选这个。开门指令经 MQTT 发到继电器节点，broker 不可用期间门打不开。
+主机不在门边、或一台主机管多道门时用本步骤替代步骤 3，通过 MQTT 向独立继电器节点（XIAO ESP32-S3 或 reComputer R1000）发送开门指令。
 
 ### 前置条件
 
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
 
 
+- 主机上装好 Docker 与 compose 插件。
 - 主机能访问 MQTT broker（步骤 1 的服务器，1883 端口）。
 - 继电器节点已运行并连上 broker，继电器 ID 在整个站点内唯一。
 
@@ -681,7 +683,15 @@ pin 1/17 是 3V3，2/4 是 5V，6/9/14/20/25/30/34/39 是 GND。
 | 断电恢复后门自己开了 | 有程序以 retained 方式发布 `access/v1/relay/<id>/set`，关闭 retain。 |
 | 脉宽被拒 | 使用 500–5000 ms。 |
 
-## 步骤 4: 核对人脸库已到设备 {#p2_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
+### 部署目标 {#p3_mqtt_remote type=remote config=devices/p3_mqtt_relay.yaml default=true}
+
+部署到远程 AI 主机，开门指令经 MQTT 发给继电器节点。
+
+### 部署目标 {#p3_mqtt_local type=local config=devices/p3_mqtt_relay.yaml}
+
+部署到这台电脑，开门指令经 MQTT 发给继电器节点。
+
+## 步骤 5: 核对人脸库已到设备 {#p2_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
 
 在管理界面「设备」页确认门口设备用上了刚发布的库版本。
 
@@ -704,7 +714,7 @@ pin 1/17 是 3V3，2/4 是 5V，6/9/14/20/25/30/34/39 是 GND。
 | 有人出现在 `only_on_device` | 有人直接在设备上注册过，下一个版本会覆盖。 |
 | 页面为空 | 还没有设备上报，检查门口设备是否在线。 |
 
-## 步骤 5: 验证这道门 {#p2_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
+## 步骤 6: 验证这道门 {#p2_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
 
 测试这道门：注册的人能开，照片不能开，远程开门可用。
 

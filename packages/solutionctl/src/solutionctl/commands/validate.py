@@ -467,6 +467,251 @@ def _check_en_zh_modes_parity(en_result, zh_result) -> list[str]:
     return errors
 
 
+def _target_method(target) -> str:
+    raw = (
+        getattr(target, "target_type", None)
+        or getattr(target, "method", None)
+        or "local"
+    )
+    return str(raw).strip().lower() or "local"
+
+
+def _check_en_zh_targets_parity(en_result, zh_result) -> list[str]:
+    """Verify that targets and target_inherit_from match between EN and ZH guides."""
+    errors: list[str] = []
+    en_presets = {p.id: p for p in en_result.presets}
+    zh_presets = {p.id: p for p in zh_result.presets}
+
+    for pid, en_preset in en_presets.items():
+        zh_preset = zh_presets.get(pid)
+        if not zh_preset:
+            continue
+        en_steps = {s.id: s for s in en_preset.steps}
+        zh_steps = {s.id: s for s in zh_preset.steps}
+
+        for sid, en_step in en_steps.items():
+            zh_step = zh_steps.get(sid)
+            if not zh_step:
+                continue
+
+            en_inherit = getattr(en_step, "target_inherit_from", None)
+            zh_inherit = getattr(zh_step, "target_inherit_from", None)
+            if en_inherit != zh_inherit:
+                errors.append(
+                    f"EN/ZH target_inherit_from mismatch in step '#{sid}' (preset '{pid}'): "
+                    f"EN has {en_inherit!r}, ZH has {zh_inherit!r}"
+                )
+
+            en_targets = en_step.targets or []
+            zh_targets = zh_step.targets or []
+
+            if len(en_targets) != len(zh_targets):
+                errors.append(
+                    f"EN/ZH target count mismatch in step '#{sid}' (preset '{pid}'): "
+                    f"EN has {len(en_targets)} targets, ZH has {len(zh_targets)} targets"
+                )
+                continue
+
+            for idx, (et, zt) in enumerate(zip(en_targets, zh_targets)):
+                if et.id != zt.id:
+                    errors.append(
+                        f"EN/ZH target ID mismatch in step '#{sid}' (preset '{pid}') at index {idx}: "
+                        f"EN has '{et.id}', ZH has '{zt.id}'"
+                    )
+                if _target_method(et) != _target_method(zt):
+                    errors.append(
+                        f"EN/ZH target type mismatch in step '#{sid}', target '{et.id}': "
+                        f"EN has type={_target_method(et)}, ZH has type={_target_method(zt)}"
+                    )
+                en_dev = str(getattr(et, "device", "") or "").strip()
+                zh_dev = str(getattr(zt, "device", "") or "").strip()
+                if en_dev != zh_dev:
+                    errors.append(
+                        f"EN/ZH target device mismatch in step '#{sid}', target '{et.id}': "
+                        f"EN has device={en_dev!r}, ZH has device={zh_dev!r}"
+                    )
+                if et.config_file != zt.config_file:
+                    errors.append(
+                        f"EN/ZH target config_file mismatch in step '#{sid}', target '{et.id}': "
+                        f"EN has '{et.config_file}', ZH has '{zt.config_file}'"
+                    )
+                if bool(getattr(et, "default", False)) != bool(getattr(zt, "default", False)):
+                    errors.append(
+                        f"EN/ZH target default flag mismatch in step '#{sid}', target '{et.id}': "
+                        f"EN has default={bool(getattr(et, 'default', False))}, "
+                        f"ZH has default={bool(getattr(zt, 'default', False))}"
+                    )
+    return errors
+
+
+def _check_target_inherit_from(result, fname: str) -> list[str]:
+    """Validate ``target_inherit_from=<step_id>`` references within each preset.
+
+    The referenced step must appear earlier in the same preset and must define
+    at least one ``### Target`` subsection.
+    """
+    errors: list[str] = []
+    for preset in result.presets:
+        prior: dict[str, object] = {}
+        order: list[str] = []
+        for step in preset.steps:
+            ref = getattr(step, "target_inherit_from", None)
+            if ref:
+                if ref == step.id:
+                    errors.append(
+                        f"{fname}: step '#{step.id}' (preset '{preset.id}') sets "
+                        f"target_inherit_from='{ref}' pointing to itself."
+                    )
+                elif ref not in prior:
+                    errors.append(
+                        f"{fname}: step '#{step.id}' (preset '{preset.id}') sets "
+                        f"target_inherit_from='{ref}', which does not reference an earlier "
+                        f"step in the same preset (earlier steps: {order or 'none'})."
+                    )
+                elif not (getattr(prior[ref], "targets", None) or []):
+                    errors.append(
+                        f"{fname}: step '#{step.id}' (preset '{preset.id}') sets "
+                        f"target_inherit_from='{ref}', but step '#{ref}' defines no "
+                        f"### Target subsections."
+                    )
+            prior[step.id] = step
+            order.append(step.id)
+    return errors
+
+
+def _check_target_device_in_catalog(
+    result,
+    fname: str,
+    sol_id: str,
+    sol_data: dict | None,
+    allowed_legacy: set[str] | None = None,
+) -> list[str]:
+    """Require ``Target.device`` to match a key in ``intro.device_catalog``.
+
+    Uses a ratchet baseline for historical ad-hoc device slugs so existing
+    solutions stay green while every new/edited target must align directly to
+    its ``device_catalog`` key (``device_ref``).
+    """
+    catalog = set((((sol_data or {}).get("intro") or {}).get("device_catalog") or {}).keys())
+    errors: list[str] = []
+    for preset in result.presets:
+        for step in preset.steps:
+            for target in step.targets or []:
+                dev = str(getattr(target, "device", "") or "").strip()
+                if not dev or dev in catalog:
+                    continue
+                fp = f"{sol_id}|{preset.id}|{step.id}|{target.id}|{dev}"
+                if allowed_legacy is not None and fp in allowed_legacy:
+                    continue
+                errors.append(
+                    f"{fname}: target '#{target.id}' in step '#{step.id}' "
+                    f"(preset '{preset.id}') declares device='{dev}', which is "
+                    f"not in intro.device_catalog ({sorted(catalog)}). "
+                    f"Align Target.device to the matching device_catalog key (device_ref)."
+                )
+    return errors
+
+
+def _collect_unknown_schema_keys(
+    instance, schema: dict, defs: dict, path: str = ""
+) -> list[str]:
+    """Recursively collect key paths in ``instance`` not declared in ``schema``.
+
+    This is an offline authoring lint that does NOT alter ``solution.schema.json``
+    or runtime ``extra='ignore'`` compatibility.
+    """
+    if instance is None or not isinstance(schema, dict):
+        return []
+    if "$ref" in schema:
+        ref_name = schema["$ref"].split("/")[-1]
+        if ref_name in defs:
+            return _collect_unknown_schema_keys(instance, defs[ref_name], defs, path)
+        return []
+    if "anyOf" in schema:
+        for branch in schema["anyOf"]:
+            if not isinstance(branch, dict) or branch.get("type") == "null":
+                continue
+            if isinstance(instance, dict) and ("$ref" in branch or branch.get("type") == "object"):
+                return _collect_unknown_schema_keys(instance, branch, defs, path)
+            if isinstance(instance, list) and branch.get("type") == "array":
+                return _collect_unknown_schema_keys(instance, branch, defs, path)
+        return []
+
+    found: list[str] = []
+    if isinstance(instance, dict):
+        props = schema.get("properties")
+        if isinstance(props, dict):
+            for key, val in instance.items():
+                child_path = f"{path}.{key}" if path else str(key)
+                if key not in props:
+                    found.append(child_path)
+                else:
+                    found.extend(
+                        _collect_unknown_schema_keys(val, props[key], defs, child_path)
+                    )
+        elif isinstance(schema.get("additionalProperties"), dict):
+            sub_schema = schema["additionalProperties"]
+            for key, val in instance.items():
+                child_path = f"{path}.{key}" if path else str(key)
+                found.extend(
+                    _collect_unknown_schema_keys(val, sub_schema, defs, child_path)
+                )
+    elif isinstance(instance, list) and isinstance(schema.get("items"), dict):
+        item_schema = schema["items"]
+        item_path = f"{path}[]" if path else "[]"
+        for item in instance:
+            found.extend(
+                _collect_unknown_schema_keys(item, item_schema, defs, item_path)
+            )
+    return found
+
+
+def _check_solution_yaml_unknown_keys(
+    sol_id: str,
+    sol_data: dict | None,
+    sol_schema: dict,
+    allowed_legacy: set[str] | None = None,
+) -> list[str]:
+    """Reject undeclared keys in ``solution.yaml`` (ratcheted against baseline).
+
+    Catches silent data-loss mistakes (e.g. misplaced top-level ``presets:`` or
+    unquoted commas inside YAML flow mappings) without enabling
+    ``additionalProperties: false`` in the runtime schema.
+    """
+    if not isinstance(sol_data, dict):
+        return []
+    defs = sol_schema.get("$defs") or {}
+    unknown_paths = sorted(set(_collect_unknown_schema_keys(sol_data, sol_schema, defs)))
+    errors: list[str] = []
+    for key_path in unknown_paths:
+        fp = f"{sol_id}|{key_path}"
+        if allowed_legacy is not None and fp in allowed_legacy:
+            continue
+        errors.append(
+            f"solution.yaml: unknown field '{key_path}' is not declared in "
+            f"spec/solution.schema.json (silently dropped at runtime by extra='ignore'). "
+            f"Check indentation/quoting or move it under the proper section."
+        )
+    return errors
+
+
+def _load_validation_baseline(
+    spec_dir: Path, baseline_path: Path | None = None
+) -> tuple[set[str], set[str]]:
+    """Load ratchet baseline sets for target.device and unknown solution.yaml keys."""
+    path = baseline_path or (spec_dir.parent / "scripts" / "ci" / "solution-validation-baseline.json")
+    if not path.is_file():
+        return set(), set()
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set(), set()
+    return (
+        set(raw.get("target_device_not_in_catalog") or []),
+        set(raw.get("solution_yaml_unknown_keys") or []),
+    )
+
+
 def _scan_plugin_types(guide_texts: list[str]) -> set[str]:
     """Return the set of namespaced ``<plugin-id>/<type>`` step types used.
 
@@ -1349,7 +1594,10 @@ def _format_jsonschema_errors(validator_cls, instance, schema, label: str) -> li
 
 
 def run(
-    solution_path: str, spec_dir: str | None = None, check_urls: bool = False
+    solution_path: str,
+    spec_dir: str | None = None,
+    check_urls: bool = False,
+    baseline_path: Path | None = None,
 ) -> int:
     """Validate a single solution offline. Returns 0 on success, 1 on errors.
 
@@ -1380,6 +1628,9 @@ def run(
     errors: list[str] = []
     warnings: list[str] = []
     validator_cls = jsonschema.Draft202012Validator
+    legacy_target_devices, legacy_unknown_keys = _load_validation_baseline(
+        spec, baseline_path=baseline_path
+    )
 
     # --- 1. solution.yaml against solution.schema.json -----------------------
     sol_yaml = sol_path / "solution.yaml"
@@ -1398,6 +1649,11 @@ def run(
         sol_schema = json.loads((spec / "solution.schema.json").read_text(encoding="utf-8"))
         errors.extend(
             _format_jsonschema_errors(validator_cls, sol_data, sol_schema, "solution.yaml")
+        )
+        errors.extend(
+            _check_solution_yaml_unknown_keys(
+                sol_id, sol_data, sol_schema, allowed_legacy=legacy_unknown_keys
+            )
         )
 
     # --- 2. devices/*.yaml against device.schema.json ------------------------
@@ -1513,6 +1769,16 @@ def run(
             errors.extend(_check_docker_deploy_targets(result, sol_id, fname))
             errors.extend(_check_device_aware_target_grouping(result, fname, lang))
             errors.extend(_check_target_and_mode_exclusivity(result, fname))
+            errors.extend(_check_target_inherit_from(result, fname))
+            errors.extend(
+                _check_target_device_in_catalog(
+                    result,
+                    fname,
+                    sol_id,
+                    sol_data,
+                    allowed_legacy=legacy_target_devices,
+                )
+            )
         if not any_guide:
             errors.append("no guide.md (or guide_zh.md) found — cannot validate steps")
 
@@ -1523,6 +1789,7 @@ def run(
                 for cerr in consistency.errors:
                     errors.append(f"EN/ZH structure mismatch: {cerr}")
             errors.extend(_check_en_zh_modes_parity(parsed["en"], parsed["zh"]))
+            errors.extend(_check_en_zh_targets_parity(parsed["en"], parsed["zh"]))
 
         # --- 4b'. cross-step placeholders (one guide is enough: EN/ZH
         #          structure parity is enforced above) ---------------------

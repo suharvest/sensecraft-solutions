@@ -1,3 +1,12 @@
+> **Archived Document (Historical Plan — Superseded)**
+>
+> This planning document referenced an obsolete draft ("Contract 15") and pre-migration `solutionctl` gaps.
+> It is preserved for historical context only. For the active contract and CLI behavior, see:
+> - [`spec/CONTRACT.md`](../../spec/CONTRACT.md) (current `contract_version: 10`)
+> - [`AGENTS.md`](../../AGENTS.md) & [`skills/solution-cli/SKILL.md`](../../skills/solution-cli/SKILL.md) (`sensecraft-engine` CLI)
+
+---
+
 # 方案设计与执行计划：SenseCraft 方案参数知识传递与 Agent 扩展机制
 
 ## 1. 目标与背景
