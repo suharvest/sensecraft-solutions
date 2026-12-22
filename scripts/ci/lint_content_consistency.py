@@ -123,6 +123,7 @@ def _iter_markdown_lines(md: Path) -> Iterator[tuple[int, str, str, bool]]:
     in_fence = False
     preset = ""
     section = ""
+    target = ""
     in_step = False
     for number, line in enumerate(read(md).splitlines(), 1):
         if line.lstrip().startswith("```"):
@@ -132,6 +133,7 @@ def _iter_markdown_lines(md: Path) -> Iterator[tuple[int, str, str, bool]]:
             continue
         if line.startswith("## "):
             slug = _heading_slug(line)
+            target = ""
             if PRESET_HEADING.match(line):
                 preset = slug
                 section = slug
@@ -142,7 +144,12 @@ def _iter_markdown_lines(md: Path) -> Iterator[tuple[int, str, str, bool]]:
             else:
                 section = f"{preset}/{slug}" if preset else slug
                 in_step = False
-        yield number, line, section, in_step
+        elif line.startswith("### "):
+            anchor = HEADING_ANCHOR.search(line)
+            if anchor:
+                target = anchor.group(1)
+        ctx = f"{section}/{target}" if (section and target) else (target or section)
+        yield number, line, ctx, in_step
 
 
 # ---------------------------------------------------------------------------
@@ -234,22 +241,46 @@ MANUAL_ASSET = re.compile(
     re.IGNORECASE,
 )
 LOCAL_SOURCE_PATH = (
-    r"\bfrom\s+(?:the\s+)?(?:`[^`\n]*(?:/|\.[A-Za-z0-9]+)[^`\n]*`|(?:[\w.~-]+/)+[\w.*-]*|"
-    r"[\w.-]+\.(?:onnx|hef|bin|pt|pth|safetensors|gguf|tar(?:\.gz)?|zip|deb|json|yaml|yml|md)\b)"
-    r"|从\s*(?:`[^`\n]*(?:/|\.[A-Za-z0-9]+)[^`\n]*`|(?:[\w.~-]+/)+[\w.*-]*)"
+    r"\bfrom\s+(?:the\s+)?(?:`[^`\n]*(?:[/\\]|\.[A-Za-z0-9]+)[^`\n]*`"
+    r"|(?:[A-Za-z]:[/\\]|[/~]|(?:[\w.~-]+[/\\]))(?:[\w.~-]+[/\\])*[\w.*-]*"
+    r"|[\w.-]+\.(?:onnx|hef|bin|pt|pth|safetensors|gguf|tar(?:\.gz)?|zip|deb|json|yaml|yml|md)\b)"
+    r"|从\s*(?:`[^`\n]*(?:[/\\]|\.[A-Za-z0-9]+)[^`\n]*`"
+    r"|(?:[A-Za-z]:[/\\]|[/~]|(?:[\w.~-]+[/\\]))(?:[\w.~-]+[/\\])*[\w.*-]*)"
 )
-SOURCE = re.compile(
-    r"https?://|\]\(|下载地址|download (?:it )?from|获取地址|从\s*\S+\s*(?:下载|获取)|" + LOCAL_SOURCE_PATH,
+DIRECT_SOURCE = re.compile(
+    r"https?://|下载地址|download (?:it )?from|获取地址|从\s*\S+\s*(?:下载|获取)|" + LOCAL_SOURCE_PATH,
     re.IGNORECASE,
 )
+MD_SOURCE_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+UNRELATED_LINK_HINT = re.compile(r"troubleshoot|faq|常见问题|故障排查|排错", re.IGNORECASE)
+SENTENCE_SPLIT = re.compile(r"(?<=[。！？])|(?<!\b\d)(?<=[.!?])\s+")
 INTERNAL_ONLY = re.compile(r"仅限内部|internal (?:validation|use|evaluation) only", re.IGNORECASE)
 SUMMARY_DISCLOSURE = re.compile(
-    r"\bevaluation\b|\bdemo(?:nstration)?\b|\bprototype\b|not (?:intended )?for production|non-production"
-    r"|\bretrain(?:ing)?\b|internal (?:use|validation|evaluation|testing|only)|for internal\b"
-    r"|validation only|reference only|research only|lab use only"
-    r"|评估|演示|原型|仅限内部|内部(?:验证|使用|评估|测试)|非(?:商用|生产|量产)|商用前|生产前|重训|重新训练|仅供参考|实验(?:室)?(?:用途|使用)",
+    r"\bevaluation\s+(?:demo|only|purposes?|use|prototype|reference)\b"
+    r"|\bfor\s+(?:evaluation|internal|validation|research|lab|demo|demonstration)\s+(?:only|use|purposes?)\b"
+    r"|\b(?:internal|validation|reference|research|lab|demo|demonstration|non-production)\s+"
+    r"(?:use|validation|evaluation|testing)?\s*only\b"
+    r"|\binternal\s+(?:use|validation|evaluation|testing)\b"
+    r"|\bnot\s+(?:intended\s+)?for\s+(?:production|commercial)\b|\bnon-production\b"
+    r"|\bretrain(?:ing)?\b[^.\n;]{0,60}\b(?:production|commercial|deployment)\b"
+    r"|\b(?:before|for)\s+(?:production|commercial)\b[^.\n;]{0,40}\bretrain\b"
+    r"|\bproof[- ]of[- ]concept\b|\bprototype\s+(?:only|demo)\b"
+    r"|仅限内部|内部(?:验证|使用|评估|测试)(?:用途|专用|使用|阶段)?|仅供(?:内部|评估|验证|演示|参考)"
+    r"|(?:算法|模型|技术)?评估演示|演示(?:用途|版本|专用)|原型(?:演示|验证)"
+    r"|非(?:商用|生产|量产)|(?:商用|生产|上线)前[^。\n；]{0,20}(?:重训|重新训练|确认许可)"
+    r"|需要?(?:自有|自己)[^。\n；]{0,12}(?:重训|重新训练)|仅供参考|实验(?:室)?(?:用途|专用|阶段)",
     re.IGNORECASE,
 )
+
+
+def _sentence_has_asset_source(sentence: str) -> bool:
+    if DIRECT_SOURCE.search(sentence):
+        return True
+    for label, target in MD_SOURCE_LINK.findall(sentence):
+        if UNRELATED_LINK_HINT.search(label) or UNRELATED_LINK_HINT.search(target):
+            continue
+        return True
+    return False
 
 
 def restriction_findings(sol: Path, data: dict[str, Any], root: Path) -> list[Finding]:
@@ -266,12 +297,14 @@ def restriction_findings(sol: Path, data: dict[str, Any], root: Path) -> list[Fi
                     internal_hit = (md, number, internal_match.group(0))
             if line.count("|") >= 2:
                 continue  # troubleshooting tables: "install X by hand" is an action, not an asset
-            match = MANUAL_ASSET.search(line)
-            if match and not SOURCE.search(line):
-                findings.append(Finding(
-                    "manual-asset-no-source", name, md_rel, number, f"{match.group(0)}:{line.strip()}",
-                    f"{name}: '{match.group(0)}' with no link or source for the file: {line.strip()[:120]}",
-                    context=ctx))
+            for sentence in SENTENCE_SPLIT.split(line):
+                match = MANUAL_ASSET.search(sentence)
+                if match and not _sentence_has_asset_source(sentence):
+                    findings.append(Finding(
+                        "manual-asset-no-source", name, md_rel, number, f"{match.group(0)}:{line.strip()}",
+                        f"{name}: '{match.group(0)}' with no link or source for the file: {line.strip()[:120]}",
+                        context=ctx))
+                    break
     if internal_hit:
         intro = _as_dict(data.get("intro"))
         summary_i18n = _as_dict(intro.get("summary_i18n"))
@@ -306,16 +339,50 @@ def load_form_families(root: Path) -> set[str]:
         raise ValueError(f"invalid product-family manifest {manifest_path}: {exc}") from exc
     if not isinstance(manifest, dict):
         raise ValueError(f"invalid product-family manifest {manifest_path}: root must be an object")
-    families = manifest.get("families")
-    if isinstance(families, list):
-        families = {f.get("id"): f for f in families if isinstance(f, dict)}
-    elif not isinstance(families, dict):
+    families_raw = manifest.get("families")
+    families: dict[str, dict[str, Any]] = {}
+    if isinstance(families_raw, list):
+        for idx, entry in enumerate(families_raw):
+            if not isinstance(entry, dict):
+                raise ValueError(f"invalid product-family manifest {manifest_path}: families[{idx}] must be an object")
+            fid = entry.get("id")
+            if not isinstance(fid, str) or not fid:
+                raise ValueError(
+                    f"invalid product-family manifest {manifest_path}: families[{idx}].id must be a non-empty string"
+                )
+            families[fid] = entry
+    elif isinstance(families_raw, dict):
+        for fid, entry in families_raw.items():
+            if not isinstance(fid, str) or not isinstance(entry, dict):
+                raise ValueError(
+                    f"invalid product-family manifest {manifest_path}: family '{fid}' must be an object"
+                )
+            families[fid] = entry
+    else:
         raise ValueError(f"invalid product-family manifest {manifest_path}: 'families' must be an object or list")
-    out = set()
+    out: set[str] = set()
     for family_id, family in families.items():
-        if not isinstance(family_id, str):
+        axes = family.get("axes")
+        if axes is None:
             continue
-        values = _as_list(_as_dict(_as_dict(_as_dict(family).get("axes")).get("form")).get("values"))
+        if not isinstance(axes, dict):
+            raise ValueError(
+                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes must be an object"
+            )
+        form_axis = axes.get("form")
+        if form_axis is None:
+            continue
+        if not isinstance(form_axis, dict):
+            raise ValueError(
+                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form must be an object"
+            )
+        values = form_axis.get("values")
+        if values is None:
+            continue
+        if not isinstance(values, list):
+            raise ValueError(
+                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form.values must be a list"
+            )
         if len(values) > 1 and "industrial" in values:
             out.add(family_id)
     return out
@@ -421,6 +488,7 @@ def _check_relative_target(sol: Path, sol_resolved: Path, is_image: bool, dest: 
     if not clean_dest:
         return True, None
     decoded = urllib.parse.unquote(clean_dest)
+    trailing_slash = decoded.endswith("/")
     target_path = (sol / decoded).resolve()
     if not target_path.is_relative_to(sol_resolved):
         return False, f"escapes solution directory ('{clean_dest}')"
@@ -428,7 +496,9 @@ def _check_relative_target(sol: Path, sol_resolved: Path, is_image: bool, dest: 
         return False, f"link target '{clean_dest}' does not exist"
     if is_image and not target_path.is_file():
         return False, f"image target '{clean_dest}' is not a file"
-    if not is_image and target_path.is_dir() and not decoded.endswith("/"):
+    if trailing_slash and not target_path.is_dir():
+        return False, f"link target '{clean_dest}' ends with '/' but is not a directory"
+    if not is_image and target_path.is_dir() and not trailing_slash:
         return False, f"link target '{clean_dest}' is a directory"
     return True, None
 

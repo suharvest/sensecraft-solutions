@@ -164,6 +164,8 @@ def test_missing_and_invalid_estimated_time(repo: pathlib.Path) -> None:
         "Place yolox_tiny.hef at ~/models/ on the device by hand.",
         "Put firmware.bin into /opt/app by hand.",
         "- 部署前手工把 `model.onnx` 放到设备的 `~/models/`。",
+        "Copy model.onnx by hand. See [troubleshooting](faq.md).",
+        "Copy model.onnx by hand, see [troubleshooting](faq.md).",
     ],
 )
 def test_manual_asset_without_source_is_flagged(repo: pathlib.Path, line: str) -> None:
@@ -181,6 +183,8 @@ def test_manual_asset_without_source_is_flagged(repo: pathlib.Path, line: str) -
         "Copy the repo. Then pose the arm by hand.",
         "Copy the model by hand from `assets/weights/`.",
         "Copy model.onnx from assets/models/model.onnx to the device by hand.",
+        "Copy model.onnx from /opt/models/model.onnx to the device by hand.",
+        "Copy model.onnx by hand from C:/models/model.onnx.",
         "- 从 `assets/weights/` 手工拷到设备。",
     ],
 )
@@ -203,11 +207,16 @@ def test_restriction_in_table_unrelated_internal_and_empty_summary(repo: pathlib
     write(repo, "solutions/demo/guide.md", "| Field | Note |\n|---|---|\n| Usage | Internal validation only |\n")
     assert sorted(rules(repo)["restriction-not-in-summary"]) == ["summary", "summary_i18n.zh"]
 
-    # Unrelated "internal" / "内部" wording must not satisfy disclosure
-    unrelated = SOLUTION.replace("Detects defects on the line.", "Monitors internal temperature.")
-    unrelated = unrelated.replace("检测产线缺陷。", "内部温度监测。")
-    write(repo, "solutions/demo/solution.yaml", unrelated)
-    assert sorted(rules(repo)["restriction-not-in-summary"]) == ["summary", "summary_i18n.zh"]
+    # Unrelated "internal" / "evaluation" / "内部" / "评估" wording must not satisfy disclosure
+    for en_text, zh_text in [
+        ("Monitors internal temperature.", "内部温度监测。"),
+        ("Monitors internal users.", "监控内部用户。"),
+        ("Production quality evaluation for factories.", "评估生产线质量。"),
+    ]:
+        unrelated = SOLUTION.replace("Detects defects on the line.", en_text)
+        unrelated = unrelated.replace("检测产线缺陷。", zh_text)
+        write(repo, "solutions/demo/solution.yaml", unrelated)
+        assert sorted(rules(repo)["restriction-not-in-summary"]) == ["summary", "summary_i18n.zh"]
 
     # Empty summaries must not silently pass
     empty_summary = SOLUTION.replace("Detects defects on the line.", '""').replace("检测产线缺陷。", '""')
@@ -230,7 +239,7 @@ def test_relative_link_targets(repo: pathlib.Path) -> None:
         "solutions/demo/description.md",
         "![ok](gallery/ok.png) ![encoded](gallery/setup%20guide.png) "
         "[dir](assets/evidence/) ![dir-img](assets/evidence/) "
-        "[escape](../../README.md) ![gone](gallery/gone.png) "
+        "[file-slash](guide.md/) [escape](../../README.md) ![gone](gallery/gone.png) "
         "[site](/solutions/x) [web](https://a.test/b.png)\n"
         "```\n[not a link](gallery/in-code.png)\n```\n",
     )
@@ -238,6 +247,7 @@ def test_relative_link_targets(repo: pathlib.Path) -> None:
         "link:../../README.md",
         "link:assets/evidence/",
         "link:gallery/gone.png",
+        "link:guide.md/",
     ]
 
 
@@ -302,6 +312,31 @@ def test_ratchet_steps_multiplicity_and_reintroduction(repo: pathlib.Path, capsy
     assert MODULE.run(repo, baseline) == 1
 
 
+    # Moving a violation between two targets in the same step must fail the ratchet
+    write(
+        repo,
+        "solutions/demo/guide.md",
+        "## Preset: A {#preset_a}\n\n"
+        "## Step 1: Deploy A {#step_a}\n\n"
+        "### Target {#target_remote type=remote}\n\n"
+        "First startup takes 50 minutes.\n\n"
+        "### Target {#target_local type=local}\n\n"
+        "Allow about 10 minutes.\n",
+    )
+    assert MODULE.run(repo, baseline, update=True) == 0
+    write(
+        repo,
+        "solutions/demo/guide.md",
+        "## Preset: A {#preset_a}\n\n"
+        "## Step 1: Deploy A {#step_a}\n\n"
+        "### Target {#target_remote type=remote}\n\n"
+        "Allow about 10 minutes.\n\n"
+        "### Target {#target_local type=local}\n\n"
+        "First startup takes 50 minutes.\n",
+    )
+    assert MODULE.run(repo, baseline) == 1
+
+
 def test_malformed_inputs_report_clean_error(repo: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     bad_baseline = repo / "bad_baseline.json"
     bad_baseline.write_text(json.dumps({"rules": {"tool-name": None}}), encoding="utf-8")
@@ -310,6 +345,10 @@ def test_malformed_inputs_report_clean_error(repo: pathlib.Path, capsys: pytest.
 
     write(repo, "solutions/demo/solution.yaml", "id: demo\nintro: [invalid]\n")
     assert MODULE.collect(repo)  # non-mapping intro does not raise AttributeError
+
+    write(repo, "spec/product-family-manifest.json", json.dumps({"families": [{"id": []}]}))
+    assert MODULE.main([str(repo)]) == 2
+    assert "invalid product-family manifest" in capsys.readouterr().err
 
     write(repo, "spec/product-family-manifest.json", "{not-json")
     assert MODULE.main([str(repo)]) == 2

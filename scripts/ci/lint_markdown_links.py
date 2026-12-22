@@ -28,12 +28,13 @@ import sys
 import threading
 import urllib.parse
 from pathlib import Path
+from typing import Iterator
 
-URL = re.compile(r"""https?://[^\s"'<>\[\]{}`|，。（）【】；、\\]+""")
-PLACEHOLDER_HOST = re.compile(
-    r"^(?:localhost|[\w.-]*(?:[-_]ip|ip)|[A-Z_]+)$",
-    re.IGNORECASE,
-)
+MD_LINK_START = re.compile(r"!?\[[^\]]*\]\(\s*")
+BARE_SCHEME = re.compile(r"https?://", re.IGNORECASE)
+HTML_ENTITY = re.compile(r"&(?:#\d+|#x[0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);")
+BARE_STOP_CHARS = set(" \t\r\n\"'<>{}`|，。（）【】；、\\")
+PLACEHOLDER_IPV4 = re.compile(r"^(?:\d{1,3}|[xX*]{1,3})(?:\.(?:\d{1,3}|[xX*]{1,3})){3}$")
 RESERVED_SUFFIXES = (
     ".localhost",
     ".local",
@@ -55,6 +56,19 @@ MAX_PER_HOST = 4
 
 class BlockedURLError(ValueError):
     """Raised when a URL or redirect resolves to a non-public destination."""
+
+
+class _HostLimiter:
+    """Per-host concurrency limiter acquired per individual HTTP request hop."""
+
+    def __init__(self, limit: int = MAX_PER_HOST) -> None:
+        self._limit = limit
+        self._lock = threading.Lock()
+        self._sems: dict[str, threading.Semaphore] = {}
+
+    def semaphore(self, host: str) -> threading.Semaphore:
+        with self._lock:
+            return self._sems.setdefault(host, threading.Semaphore(self._limit))
 
 
 def _is_public_ip(addr: str) -> bool:
@@ -87,20 +101,109 @@ def _is_placeholder_host(host: str) -> bool:
         return True
     if any(lowered.endswith(suffix) for suffix in RESERVED_SUFFIXES):
         return True
-    if PLACEHOLDER_HOST.match(lowered):
+    if PLACEHOLDER_IPV4.match(lowered) and any(ch in lowered for ch in "x*"):
         return True
     return False
 
 
-def _extract_raw_url(raw: str) -> str:
-    """Decode HTML entities and trim surrounding Markdown/prose punctuation."""
-    text = html.unescape(raw).strip()
-    while text.endswith(")") and text.count(")") > text.count("("):
-        text = text[:-1]
-    text = text.rstrip(".;:*_,")
-    while text.endswith(")") and text.count(")") > text.count("("):
-        text = text[:-1]
-    return text
+def _unescape_entities(text: str) -> str:
+    """Decode only semicolon-terminated HTML entities (preserve query params like &copy=2)."""
+    return HTML_ENTITY.sub(lambda m: html.unescape(m.group(0)), text)
+
+
+def _iter_urls_on_line(line: str) -> Iterator[str]:
+    """Extract Markdown link/image HTTP(S) destinations and bare HTTP(S) URLs."""
+    consumed: list[tuple[int, int]] = []
+    pos = 0
+    length = len(line)
+    while pos < length:
+        match = MD_LINK_START.search(line, pos)
+        if not match:
+            break
+        idx = match.end()
+        if idx >= length:
+            break
+        if line[idx] == "<":
+            end = line.find(">", idx + 1)
+            if end == -1:
+                pos = idx + 1
+                continue
+            dest = line[idx + 1:end].strip()
+            close_paren = line.find(")", end + 1)
+            span_end = close_paren + 1 if close_paren != -1 else end + 1
+            consumed.append((match.start(), span_end))
+            pos = span_end
+        else:
+            depth = 0
+            start = idx
+            while idx < length:
+                ch = line[idx]
+                if ch == "\\" and idx + 1 < length:
+                    idx += 2
+                    continue
+                if ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    if depth == 0:
+                        break
+                    depth -= 1
+                elif ch.isspace() and depth == 0:
+                    break
+                idx += 1
+            dest = line[start:idx]
+            close_idx = idx
+            if close_idx < length and line[close_idx] != ")":
+                # Skip optional title inside (...)
+                while close_idx < length and line[close_idx] != ")":
+                    close_idx += 1
+            span_end = close_idx + 1 if close_idx < length and line[close_idx] == ")" else close_idx
+            consumed.append((match.start(), span_end))
+            pos = max(span_end, start + 1)
+        if BARE_SCHEME.match(dest):
+            yield _unescape_entities(dest.strip())
+
+    # Scan bare URLs in segments not already consumed by Markdown links
+    segments: list[str] = []
+    cursor = 0
+    for start, end in consumed:
+        if start > cursor:
+            segments.append(line[cursor:start])
+        cursor = max(cursor, end)
+    if cursor < length:
+        segments.append(line[cursor:])
+
+    for seg in segments:
+        s_pos = 0
+        s_len = len(seg)
+        while s_pos < s_len:
+            m = BARE_SCHEME.search(seg, s_pos)
+            if not m:
+                break
+            idx = m.end()
+            # Support bracketed IPv6 literal at the start of the authority
+            if idx < s_len and seg[idx] == "[":
+                rb = seg.find("]", idx + 1)
+                if rb != -1:
+                    idx = rb + 1
+            depth = 0
+            while idx < s_len:
+                ch = seg[idx]
+                if ch in BARE_STOP_CHARS or ch in "[]":
+                    break
+                if ch == "(":
+                    depth += 1
+                elif ch == ")":
+                    if depth == 0:
+                        break
+                    depth -= 1
+                idx += 1
+            raw = seg[m.start():idx]
+            raw = _unescape_entities(raw).rstrip(".;:*_,")
+            while raw.endswith(")") and raw.count(")") > raw.count("("):
+                raw = raw[:-1]
+            if raw:
+                yield raw
+            s_pos = max(idx, m.end())
 
 
 def normalize_url(raw: str) -> str | None:
@@ -108,7 +211,7 @@ def normalize_url(raw: str) -> str | None:
 
     Strips fragments, IDNA-encodes hostnames, percent-encodes non-ASCII
     path/query components, and rejects non-HTTP(S), malformed, placeholder,
-    or non-public-IP URLs.
+    port-0, or non-public-IP URLs.
     """
     text = raw.strip()
     if not text or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text):
@@ -130,6 +233,8 @@ def normalize_url(raw: str) -> str | None:
     try:
         port = parts.port
     except ValueError:
+        return None
+    if port is not None and (port <= 0 or port > 65535):
         return None
     if _is_placeholder_host(host):
         return None
@@ -160,8 +265,8 @@ def collect(root: Path) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     for md in sorted(root.glob("solutions/*/description*.md")) + sorted(root.glob("solutions/*/guide*.md")):
         for number, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
-            for raw in URL.findall(line):
-                url = normalize_url(_extract_raw_url(raw))
+            for raw in _iter_urls_on_line(line):
+                url = normalize_url(raw)
                 if url is None:
                     continue
                 loc = f"{md.relative_to(root).as_posix()}:{number}"
@@ -177,10 +282,7 @@ def is_dead(status: int | None) -> bool:
 
 def _resolve_public_ip(host: str, port: int) -> str:
     """Resolve ``host`` and verify every returned IP is globally routable."""
-    try:
-        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    except OSError as exc:
-        raise exc
+    infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     if not infos:
         raise OSError(f"DNS returned no addresses for {host}")
     ips: list[str] = []
@@ -208,7 +310,9 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
             raise
 
 
-def _request_once(url: str, method: str, timeout: float) -> tuple[int, str | None]:
+def _request_once(
+    url: str, method: str, timeout: float, limiter: _HostLimiter | None = None
+) -> tuple[int, str | None]:
     """Perform one HTTP(S) request without auto-redirecting, pinned to a public IP."""
     normalized = normalize_url(url)
     if normalized is None:
@@ -216,55 +320,65 @@ def _request_once(url: str, method: str, timeout: float) -> tuple[int, str | Non
     parts = urllib.parse.urlsplit(normalized)
     host = parts.hostname
     assert host is not None
-    port = parts.port or (443 if parts.scheme == "https" else 80)
-    connect_ip = _resolve_public_ip(host, port)
+    port = parts.port if parts.port is not None else (443 if parts.scheme == "https" else 80)
 
     target = parts.path or "/"
     if parts.query:
         target = f"{target}?{parts.query}"
-
-    conn: http.client.HTTPConnection
-    if parts.scheme == "https":
-        conn = _PinnedHTTPSConnection(connect_ip, host, port, timeout, ssl.create_default_context())
-    else:
-        conn = http.client.HTTPConnection(connect_ip, port, timeout=timeout)
 
     headers = {
         "Host": parts.netloc,
         "User-Agent": USER_AGENT,
         "Connection": "close",
     }
+
+    sem = limiter.semaphore(host) if limiter is not None else None
+    if sem is not None:
+        sem.acquire()
     try:
-        conn.request(method, target, headers=headers)
-        resp = conn.getresponse()
-        status = resp.status
-        location = resp.getheader("Location")
-        resp.read(0)
-        return status, location
+        connect_ip = _resolve_public_ip(host, port)
+        conn: http.client.HTTPConnection
+        if parts.scheme == "https":
+            conn = _PinnedHTTPSConnection(connect_ip, host, port, timeout, ssl.create_default_context())
+        else:
+            conn = http.client.HTTPConnection(connect_ip, port, timeout=timeout)
+        try:
+            conn.request(method, target, headers=headers)
+            resp = conn.getresponse()
+            status = resp.status
+            location = resp.getheader("Location")
+            resp.read(0)
+            return status, location
+        finally:
+            conn.close()
     finally:
-        conn.close()
+        if sem is not None:
+            sem.release()
 
 
-def _fetch_with_redirects(url: str, method: str, timeout: float) -> int | None:
+def _fetch_with_redirects(
+    url: str, method: str, timeout: float, limiter: _HostLimiter | None = None
+) -> int | None:
     current = url
     for _ in range(MAX_REDIRECTS + 1):
-        status, location = _request_once(current, method, timeout)
+        status, location = _request_once(current, method, timeout, limiter=limiter)
         if status in REDIRECT_STATUSES and location:
             next_url = urllib.parse.urljoin(current, location.strip())
-            if normalize_url(next_url) is None:
+            normalized_next = normalize_url(next_url)
+            if normalized_next is None:
                 raise BlockedURLError(f"blocked redirect target: {next_url}")
-            current = next_url
+            current = normalized_next
             continue
         return status
     return None
 
 
-def check_url(url: str, timeout: float = 15.0) -> int | None:
+def check_url(url: str, timeout: float = 15.0, limiter: _HostLimiter | None = None) -> int | None:
     """Return HTTP status code for ``url`` (HEAD, fallback GET), or ``None`` on
     network/protocol/blocked errors. Never raises for individual URL failures."""
     for method in ("HEAD", "GET"):
         try:
-            status = _fetch_with_redirects(url, method, timeout)
+            status = _fetch_with_redirects(url, method, timeout, limiter=limiter)
         except BlockedURLError as exc:
             print(f"blocked URL: {url} ({exc})", file=sys.stderr)
             return None
@@ -281,16 +395,10 @@ def check_url(url: str, timeout: float = 15.0) -> int | None:
 def main(argv: list[str] | None = None) -> int:
     root = Path(argv[0] if argv else ".")
     links = collect(root)
-
-    lock = threading.Lock()
-    host_sems: dict[str, threading.Semaphore] = {}
+    limiter = _HostLimiter(MAX_PER_HOST)
 
     def run_one(url: str) -> int | None:
-        host = urllib.parse.urlsplit(url).hostname or ""
-        with lock:
-            sem = host_sems.setdefault(host, threading.Semaphore(MAX_PER_HOST))
-        with sem:
-            return check_url(url, 15.0)
+        return check_url(url, 15.0, limiter=limiter)
 
     with cf.ThreadPoolExecutor(16) as pool:
         statuses = dict(zip(links, pool.map(run_one, links)))

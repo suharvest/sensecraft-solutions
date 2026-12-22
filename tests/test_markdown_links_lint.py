@@ -45,14 +45,35 @@ def test_collects_reader_links_and_skips_placeholders(tmp_path: pathlib.Path) ->
     guide.parent.mkdir(parents=True)
     guide.write_text(
         "See [docs](https://wiki.seeedstudio.com/x/) and [wiki](https://en.wikipedia.org/wiki/Edge_(computing)).\n"
+        "Also HTTPS://docs.zip/x, http://[2001:4860:4860::8888]/a, and https://wiki.seeedstudio.com/?x=1&copy=2&amp;y=3.\n"
         "Open http://localhost:8080, http://<host-ip>:8123, http://&lt;host-ip&gt;:8123**, http://server-ip:2125,\n"
         "http://Jetson-IP:8000/v1, http://camera.local:8080/a.jpg, http://$EDGE_HOST:8290,\n"
-        "http://服务器IP:2125, http://127.0.0.1:8080, http://169.254.169.254/latest, https://example.org/a and curl http://\\\n",
+        "http://服务器IP:2125, http://192.168.x.x:8123, http://127.0.0.1:8080, http://169.254.169.254/latest,\n"
+        "https://wiki.seeedstudio.com:0/a, https://example.org/a and curl http://\\\n",
         encoding="utf-8",
     )
     assert MODULE.collect(tmp_path) == {
         "https://wiki.seeedstudio.com/x/": ["solutions/demo/guide.md:1"],
         "https://en.wikipedia.org/wiki/Edge_(computing)": ["solutions/demo/guide.md:1"],
+        "https://docs.zip/x": ["solutions/demo/guide.md:2"],
+        "http://[2001:4860:4860::8888]/a": ["solutions/demo/guide.md:2"],
+        "https://wiki.seeedstudio.com/?x=1&copy=2&y=3": ["solutions/demo/guide.md:2"],
+    }
+
+
+def test_markdown_link_adjacent_to_chinese_prose(tmp_path: pathlib.Path) -> None:
+    guide = tmp_path / "solutions" / "demo" / "guide_zh.md"
+    guide.parent.mkdir(parents=True)
+    guide.write_text(
+        "打开[控制台](https://xiaozhi.me)或点击[导入蓝图](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fa%2Fb.yaml)并创建自动化。\n"
+        "也可以直接访问(https://xiaozhi.me)或查看文档。\n",
+        encoding="utf-8",
+    )
+    assert MODULE.collect(tmp_path) == {
+        "https://xiaozhi.me": ["solutions/demo/guide_zh.md:1", "solutions/demo/guide_zh.md:2"],
+        "https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fa%2Fb.yaml": [
+            "solutions/demo/guide_zh.md:1"
+        ],
     }
 
 
@@ -108,6 +129,8 @@ def test_dead_policy_matches_check_urls_reachable() -> None:
         ["::1"],
         ["fe80::1"],
         ["::ffff:127.0.0.1"],
+        ["2002:7f00:0001::1"],
+        ["2001:0000:4136:e378:8000:63bf:3fff:fdd2"],
         ["93.184.216.34", "10.0.0.1"],
     ],
 )
@@ -284,7 +307,83 @@ def test_main_returns_zero_for_live_and_gated_links(
         "https://b.seeedstudio.com/2": 401,
         "https://c.seeedstudio.com/3": 408,
     }
-    monkeypatch.setattr(MODULE, "check_url", lambda u, timeout=15.0: responses[u])
+    monkeypatch.setattr(MODULE, "check_url", lambda u, timeout=15.0, limiter=None: responses[u])
 
     assert MODULE.main([str(tmp_path)]) == 0
     assert "markdown link sweep: 3 URLs, 0 dead" in capsys.readouterr().out
+
+
+def test_redirect_destination_respects_per_host_concurrency_limit(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import threading
+    import time
+
+    guide = tmp_path / "solutions" / "demo" / "guide.md"
+    guide.parent.mkdir(parents=True)
+    guide.write_text(
+        "\n".join(f"[s{i}](https://src{i}.seeedstudio.com/go)" for i in range(8)) + "\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(socket, "getaddrinfo", lambda h, p, type=0: _addrinfo(["93.184.216.34"]))
+
+    lock = threading.Lock()
+    active_dest = 0
+    peak_dest = 0
+
+    class FanInHTTPS:
+        def __init__(self, connect_ip: str, sni_host: str, port: int, timeout: float, context) -> None:
+            self.sni_host = sni_host
+
+        def request(self, method: str, target: str, headers: dict[str, str]) -> None:
+            nonlocal active_dest, peak_dest
+            if self.sni_host == "dest.seeedstudio.com":
+                with lock:
+                    active_dest += 1
+                    peak_dest = max(peak_dest, active_dest)
+                time.sleep(0.05)
+
+        def getresponse(self) -> _FakeResponse:
+            nonlocal active_dest
+            if self.sni_host == "dest.seeedstudio.com":
+                with lock:
+                    active_dest -= 1
+                return _FakeResponse(200)
+            return _FakeResponse(302, location="https://dest.seeedstudio.com/final")
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(MODULE, "_PinnedHTTPSConnection", FanInHTTPS)
+    assert MODULE.main([str(tmp_path)]) == 0
+    assert 1 <= peak_dest <= MODULE.MAX_PER_HOST
+
+
+def test_pinned_https_connection_pins_ip_sni_and_closes_socket_on_tls_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    import ssl
+
+    closed = 0
+    created: list[tuple] = []
+    wrapped: list[str | None] = []
+
+    class FakeSock:
+        def close(self) -> None:
+            nonlocal closed
+            closed += 1
+
+    class FakeContext:
+        def wrap_socket(self, sock, server_hostname: str | None = None):
+            wrapped.append(server_hostname)
+            raise ssl.SSLError("handshake failed")
+
+    def fake_create_connection(addr, timeout):
+        created.append((addr, timeout))
+        return FakeSock()
+
+    monkeypatch.setattr(socket, "create_connection", fake_create_connection)
+    conn = MODULE._PinnedHTTPSConnection("93.184.216.34", "wiki.seeedstudio.com", 443, 5.0, FakeContext())
+    with pytest.raises(ssl.SSLError):
+        conn.connect()
+    assert created == [(("93.184.216.34", 443), 5.0)]
+    assert wrapped == ["wiki.seeedstudio.com"]
+    assert closed == 1
