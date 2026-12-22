@@ -62,7 +62,7 @@ intro:
   output_interfaces:
   - type: websocket
     port: 8080
-    path: /ws
+    endpoint: /ws
     description: Result Hub v2 geometry[] vector primitives carrying 33 skeleton joints
       and real-time HUD metrics card.
     description_i18n:
@@ -76,7 +76,7 @@ intro:
       zh: 交互式 Web 控制台，用于实时视频叠加可视化与康复代偿阈值在线调节。
   - type: rtsp
     port: 8554
-    path: /live0
+    endpoint: /live0
     description: H.264 camera video stream with optional hardware OSD metrics burned
       in.
     description_i18n:
@@ -99,42 +99,31 @@ intro:
       description_i18n:
         zh: 紧凑型 RISC-V 1GHz TPU 边缘相机，运行 33 点 INT8 cvimodel 与轻量 OSD/Web 叠加。
   presets:
-  - id: recamera_pro
-    name: reCamera Pro
+  - id: ai_camera
+    name: Smart AI Camera
     name_i18n:
-      zh: reCamera Pro
-    description: Deploy on reCamera Pro with RKNN INT8 model acceleration, full 33-point
-      skeleton overlay, and interactive HUD dashboard.
+      zh: 边缘 AI 摄像头
+    description: All-in-one rehabilitation kinematics camera — choose reCamera Pro (RKNN INT8 33-point skeleton overlay and interactive HUD dashboard) or reCamera 2002 (SG2002 CVI TPU INT8 model with lightweight streaming OSD).
     description_i18n:
-      zh: 部署在 reCamera Pro 上，依托 RKNN INT8 硬件加速、33 骨架彩色矢量图元与交互式 HUD 数据看板。
+      zh: 一体化边缘康复姿态监测相机——可选 reCamera Pro（RKNN INT8 硬件加速、33 点矢量骨架与交互式 HUD 看板）或 reCamera 2002（SG2002 CVI TPU INT8 与轻量化视频流 OSD）。
     device_groups:
     - id: camera
       name: AI Camera
       name_i18n:
         zh: AI 摄像头
+      role: edge_camera
       type: single
       required: true
       options:
       - device_ref: recamera_pro
-      default: recamera_pro
-  - id: recamera_2002
-    name: reCamera 2002
-    name_i18n:
-      zh: reCamera 2002
-    description: Deploy on reCamera 2002 (SG2002) with CVI TPU INT8 model and lightweight
-      streaming OSD.
-    description_i18n:
-      zh: 部署在 reCamera 2002 上，依托 SG2002 CVI TPU INT8 加速与轻量化视频流 OSD。
-    device_groups:
-    - id: camera
-      name: AI Camera
-      name_i18n:
-        zh: AI 摄像头
-      type: single
-      required: true
-      options:
+        label: reCamera Pro (RKNN INT8 + HUD)
+        label_i18n:
+          zh: reCamera Pro（RKNN INT8 + 交互看板）
       - device_ref: recamera_2002
-      default: recamera_2002
+        label: reCamera 2002 (CVI TPU + OSD)
+        label_i18n:
+          zh: reCamera 2002（CVI TPU + 轻量 OSD）
+      default: recamera_pro
   stats:
     difficulty: beginner
     estimated_time: 5min

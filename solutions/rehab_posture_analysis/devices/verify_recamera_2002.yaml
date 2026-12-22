@@ -4,7 +4,7 @@ name: Verify reCamera 2002 Stream
 name_i18n:
   zh: 验证 reCamera 2002 视频流
 type: web_dashboard
-inherit_host_from: deploy_rehab_2002
+inherit_host_from: deploy_rehab
 
 web_dashboard:
   url: "http://{{deploy.host}}/"

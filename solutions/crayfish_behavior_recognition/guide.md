@@ -4,23 +4,30 @@ Deploy real-time edge AI crayfish fight/harassment detection, sex classification
 
 ---
 
-## Preset: reCamera Pro (High-Res) {#recamera_pro}
+## Preset: Smart AI Camera {#ai_camera}
 
-Autonomous 4-stage funnel vision pipeline running entirely on reCamera Pro (RV1126B 3 TOPS NPU), with 8-frame temporal verification mosaic and multi-frame sex voting.
+Autonomous on-camera aquaculture monitoring — select **reCamera Pro** (RV1126B 3 TOPS NPU, full 4-stage funnel with 8-frame temporal verification mosaic and multi-frame sex voting) or **reCamera 2002** (SG2002 1 TOPS TPU, compact PoE camera running native C++ detection and proximity aggression triage).
 
-## Step 1: Deploy Crayfish Behavior App {#deploy_recamera_pro_crayfish type=recamera_pro_app required=true config=devices/recamera_pro.yaml}
+## Step 1: Deploy Crayfish Behavior App {#deploy_crayfish type=recamera_pro_app required=true config=devices/recamera_pro.yaml}
 
-The deployer inspects App Center on the reCamera Pro. It automatically downloads and uploads the official signed package (`crayfish-fight-v0.1.2-core.tar.gz`), installs, and activates it.
+Choose your camera mode below to deploy the matching edge pipeline to **reCamera Pro** (App Center) or **reCamera 2002** (native C++ over SSH).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Wrong deployment fields shown | Select the mode below that matches your camera hardware (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH). |
+| Cannot reach camera IP | Confirm the camera is powered on and connected to the same LAN (or USB default `192.168.42.1`). |
+
+### Mode: reCamera Pro (High-Res) {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro.yaml default=true}
+
+The deployer inspects App Center on the reCamera Pro, uploads and installs the official signed package (`crayfish-fight-v0.1.2-core.tar.gz`), applies the selected proximity factor, and activates it.
 
 ### Prerequisites
 
 1. Connect reCamera Pro to your local network router via Ethernet, or connect via USB-C to your workstation.
 2. Ensure the device IP is reachable (default HTTPS on port 443 with self-signed certificate).
-3. Select your desired proximity factor for aggression triage.
-
-### Deployment & Configuration
-
-Enter the reCamera Pro address and web credentials (default user: `admin`). The system uploads the application package (`crayfish-fight-v0.1.2-core.tar.gz`), applies the configured parameters, and starts the service.
+3. Enter your web console credentials (default user: `admin`) and select your desired proximity factor for aggression triage.
 
 ### Troubleshooting
 
@@ -30,31 +37,14 @@ Enter the reCamera Pro address and web credentials (default user: `admin`). The 
 | App is not active after the step finishes | The deployer waits up to 90 s for activation. Confirm the computer can download the package (`crayfish-fight-v0.1.2-core.tar.gz`), then run the step again. |
 | Browser shows a certificate warning | The camera uses a self-signed certificate on port 443; continue to the page. |
 
----
+### Mode: reCamera 2002 (Standard) {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002.yaml}
 
-## Step 2: Verify Video Stream {#verify_stream_pro type=video_stream required=true verify=true}
-
-Verify live video streaming and real-time crayfish behavior recognition overlay.
-
-### Deployment Complete
-
-- Open `https://<camera-ip>/` in your browser.
-- Verify real-time crayfish detection bounding boxes, proximity interaction triggers, and behavioral classification events.
-
----
-
-## Preset: reCamera 2002 (Standard) {#recamera_2002}
-
-Ultra-compact RISC-V edge camera running native SG2002 TPU BF16 models for crayfish detection and cascaded behavior alerts.
-
-## Step 1: Deploy Crayfish Detector {#deploy_recamera_2002_crayfish type=recamera_cpp required=true config=devices/recamera_2002.yaml}
-
-Installs native `crayfish_det_cv181x_bf16.cvimodel` and `crayfish_behavior_cv181x_bf16.cvimodel` alongside the C++ inference and alert daemon.
+Installs native `crayfish_det_cv181x_bf16.cvimodel` alongside the C++ inference and alert daemon (`crayfish-behavior`) on reCamera 2002 over SSH.
 
 ### Prerequisites
 
-1. Connect reCamera 2002 via USB. Default IP is `192.168.42.1`.
-2. Default SSH login: user `recamera`, password `recamera`.
+1. Connect reCamera 2002 via USB (default IP `192.168.42.1`) or Ethernet/PoE on the same LAN.
+2. Default SSH login: user `recamera`, password `recamera.1` (pre-filled in the form) or `recamera` (`recamera.2` on earlier firmware).
 3. Camera exclusivity: active conflicting video pipelines are automatically managed.
 
 ### Troubleshooting
@@ -65,17 +55,13 @@ Installs native `crayfish_det_cv181x_bf16.cvimodel` and `crayfish_behavior_cv181
 | Password rejected | Try `recamera.1` (pre-filled in the form) or `recamera`; earlier firmware uses `recamera.2`. |
 | No video or detections after deployment | Only one camera pipeline runs at a time. Reboot the camera and run the step again. |
 
-### Target {#recamera_2002_device type=remote device_name="reCamera 2002" config=devices/recamera_2002.yaml default=true}
-
-Deploy to the reCamera 2002 device over SSH.
-
 ---
 
-## Step 2: Verify Video Stream {#verify_stream_2002 type=video_stream required=true verify=true}
+## Step 2: Verify Video Stream {#verify_stream type=video_stream required=true verify=true}
 
-Verify camera video streaming and real-time detection overlay.
+Verify live video streaming and real-time crayfish behavior recognition overlay.
 
 ### Deployment Complete
 
-- Open `http://<camera-ip>/` in your browser.
-- Confirm live video stream display with detected crayfish bounding boxes and proximity alerts.
+- **reCamera Pro:** Open `https://<camera-ip>/` in your browser and verify real-time crayfish detection bounding boxes, proximity interaction triggers, and 4-stage behavioral classification events.
+- **reCamera 2002:** Open `http://<camera-ip>/` in your browser and confirm live video stream display with detected crayfish bounding boxes and proximity alerts.

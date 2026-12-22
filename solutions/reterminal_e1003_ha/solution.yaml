@@ -45,58 +45,56 @@ intro:
       description: High-performance color touch panel running PocketJS and HA Panel (ESP32-P4 + ESP32-C6). Supports portrait and landscape with 800x1280 MIPI-DSI display.
       description_i18n:
         zh: 旗舰高性能彩屏触控面板，搭载 ESP32-P4 与 ESP32-C6，支持横竖屏自由布局与 800x1280 MIPI-DSI 广视宽高刷显示，内置 PocketJS HA 交互面板。
-  presets:
-    - id: usb_candidate
-      name: E-paper Smart Home Panel
+    generic_linux_host:
+      name: Home Assistant Host
       name_i18n:
-        zh: 墨水屏智能家居面板
-      description: Always-on, glare-free e-paper wall panel. Flash the reTerminal E1003 firmware and link it to Home Assistant over the ESPHome native API.
+        zh: Home Assistant 主机
+      description: Existing Home Assistant host or Linux machine with Docker (local Docker install requires Linux host networking).
       description_i18n:
-        zh: 常显、低眩光的墨水屏墙面面板。为 reTerminal E1003 烧录固件，经 ESPHome 原生 API 接入 Home Assistant。
+        zh: 已有的 Home Assistant 实例或装有 Docker 的 Linux 主机（本地容器部署仅支持 Linux host 网络）。
+  presets:
+    - id: smart_home_panel
+      name: Smart Home Control Panel
+      name_i18n:
+        zh: 智能家居交互面板
+      description: Flash a dedicated local Home Assistant touch panel over USB and link it on your LAN — choose reTerminal E1003 (e-paper), SenseCAP Indicator (compact color touch), or reTerminal D1001 (800x1280 flagship color touch).
+      description_i18n:
+        zh: 通过 USB 一键烧录并接入局域网 Home Assistant 智能家居控制屏——可选 reTerminal E1003（护眼墨水屏）、SenseCAP Indicator（桌面方彩屏）或 reTerminal D1001（800×1280 旗舰高刷彩屏）。
       device_groups:
         - id: panel
           name: Interactive Display Panel
           name_i18n:
             zh: 交互屏幕
+          role: display_terminal
           type: single
           required: true
           options:
             - device_ref: reterminal_e_series
-          default: reterminal_e_series
-    - id: indicator_panel
-      name: Color Touch Smart Home Panel
-      name_i18n:
-        zh: 彩屏智能家居面板
-      description: Color LCD touch panel for richer interaction. Flash the SenseCAP Indicator HA panel firmware and link it to Home Assistant over the ESPHome native API.
-      description_i18n:
-        zh: 彩屏触控面板，交互更丰富。为 SenseCAP Indicator 烧录 HA 面板程序，经 ESPHome 原生 API 接入 Home Assistant。
-      device_groups:
-        - id: panel
-          name: Interactive Display Panel
-          name_i18n:
-            zh: 交互屏幕
-          type: single
-          required: true
-          options:
+              label: reTerminal E1003 (E-paper)
+              label_i18n:
+                zh: reTerminal E1003（墨水屏）
             - device_ref: sensecap_indicator
-          default: sensecap_indicator
-    - id: d1001_panel
-      name: reTerminal D1001 Touch Panel
-      name_i18n:
-        zh: reTerminal D1001 触控屏
-      description: High-performance smart home panel powered by ESP32-P4 and PocketJS. Features an 800x1280 MIPI-DSI color display with portrait and landscape flexibility, running the factory HA panel app for smooth dimming and scene control.
-      description_i18n:
-        zh: 基于 ESP32-P4 与 PocketJS 引擎的高性能旗舰智能家居面板。配备 800x1280 MIPI-DSI 高清彩屏，支持横竖屏呈现，内置出厂 HA 控制面板，提供丝滑触控调光与全屋情景联动体验。
-      device_groups:
-        - id: panel
-          name: Interactive Display Panel
-          name_i18n:
-            zh: 交互屏幕
-          type: single
-          required: true
-          options:
+              label: SenseCAP Indicator (Color Touch)
+              label_i18n:
+                zh: SenseCAP Indicator（桌面彩屏）
             - device_ref: reterminal_d1001
-          default: reterminal_d1001
+              label: reTerminal D1001 (Flagship Touch)
+              label_i18n:
+                zh: reTerminal D1001（旗舰高清彩屏）
+          default: reterminal_e_series
+        - id: ha_host
+          name: Home Assistant Host (Optional)
+          name_i18n:
+            zh: Home Assistant 主机（可选）
+          role: hub
+          type: single
+          required: false
+          options:
+            - device_ref: generic_linux_host
+          default: generic_linux_host
+  stats:
+    difficulty: beginner
+    estimated_time: 15min
 deployment:
   guide_file: guide.md
   guide_file_i18n:

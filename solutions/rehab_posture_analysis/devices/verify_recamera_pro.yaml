@@ -4,7 +4,7 @@ name: View Rehab Dashboard
 name_i18n:
   zh: 查看康复分析看板
 type: web_dashboard
-inherit_host_from: deploy_rehab_pro
+inherit_host_from: deploy_rehab
 
 web_dashboard:
   url: "https://{{deploy.host}}/#/apps/rehab-posture-analysis"

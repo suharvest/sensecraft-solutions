@@ -2,7 +2,7 @@
 
 ## What this solution does for you
 
-Most smart home setups force you to unlock a phone or look at a bright LCD in the dark. This setup turns a wall panel into a dedicated, always-on Home Assistant controller that runs entirely on your local network. You can choose between three presets:
+Most smart home setups force you to unlock a phone or look at a bright LCD in the dark. This setup turns a wall panel into a dedicated, always-on Home Assistant controller that runs entirely on your local network. Choose from three supported panel hardware options during deployment:
 
 - **E-paper (reTerminal E1003)**: Low power, glare-free, and connects via the ESPHome native API.
 - **Color touch (SenseCAP Indicator)**: Compact desktop square screen for sensor monitoring and touch controls via the ESPHome native API.
@@ -34,9 +34,9 @@ Most smart home setups force you to unlock a phone or look at a bright LCD in th
 
 | Device | Description | Required |
 |--------|-------------|----------|
-| reTerminal E1003 | Touch e-paper panel terminal (ESP32-S3) — E-paper preset | ✓ One of the three |
-| SenseCAP Indicator (D1 / D1S / D1Pro / D1L) | Color touch panel (ESP32-S3) — Desktop color preset | ✓ One of the three |
-| reTerminal D1001 | 800x1280 flagship touch panel (ESP32-P4 + ESP32-C6) — Flagship color preset | ✓ One of the three |
+| reTerminal E1003 | Touch e-paper panel terminal (ESP32-S3) — E-paper option | ✓ One of the three |
+| SenseCAP Indicator (D1 / D1S / D1Pro / D1L) | Color touch panel (ESP32-S3) — Desktop color option | ✓ One of the three |
+| reTerminal D1001 | 800x1280 flagship touch panel (ESP32-P4 + ESP32-C6) — Flagship color option | ✓ One of the three |
 | USB Data Cable | For initial firmware flashing and panel power supply (USB-C high-speed cable recommended for D1001) | ✓ Required |
 | Linux Host / Raspberry Pi | Host running Home Assistant (reusable existing HA instance; local Docker deployment requires Linux host network) | ✓ Required |
 
