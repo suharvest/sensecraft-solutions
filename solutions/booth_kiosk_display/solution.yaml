@@ -89,6 +89,9 @@ intro:
       description: NVIDIA Jetson Orin NX edge AI host.
       description_i18n:
         zh: NVIDIA Jetson Orin NX 边缘 AI 主机。
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
 
   presets:
     - id: standard

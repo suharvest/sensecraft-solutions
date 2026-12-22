@@ -73,6 +73,9 @@ intro:
       description: Powerful dual-core Xtensa LX7 processor with camera and sensing capabilities.
       description_i18n:
         zh: 搭载 ESP32-S3 双核高性能芯片的微型核心板。
+      purchase:
+        require:
+          pack: [single]
     xiao_esp32c6:
       description: Next-gen connectivity supporting Wi-Fi 6, Zigbee, Thread, and Bluetooth 5.
       description_i18n:

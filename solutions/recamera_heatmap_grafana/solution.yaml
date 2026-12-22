@@ -83,6 +83,9 @@ intro:
       description: GPU-accelerated edge AI device for multi-camera detection
       description_i18n:
         zh: GPU 加速边缘 AI 设备，支持多摄像头检测
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
     recomputer_j50:
       description: High-performance edge AI for multi-camera detection
       description_i18n:
