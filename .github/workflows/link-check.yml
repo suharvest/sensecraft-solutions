@@ -5,7 +5,8 @@ name: link-check
 # `validate --check-urls` only sees the diff at merge time. This re-runs the
 # full URL reachability check across every solution on a schedule so rot is
 # caught proactively. 4xx = dead (fails); transient / 5xx / network errors are
-# tolerated by the checker, so a red run means a genuinely broken link.
+# tolerated by the checker, so a red run means a genuinely broken link. A second
+# step sweeps the links written in description*.md and guide*.md.
 
 on:
   schedule:
@@ -28,3 +29,7 @@ jobs:
               --spec-dir spec --check-urls || rc=1
           done
           exit $rc
+      # description*.md / guide*.md links are not covered by --check-urls.
+      - name: Sweep markdown links in descriptions and guides
+        if: always()
+        run: uv run --package sensecraft-solution-spec python scripts/ci/lint_markdown_links.py .
