@@ -1611,3 +1611,272 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
             for o in g.get("options") or []:
                 assert not o.get("verified"), f"retail_voice/{pr['id']}/{o['device_ref']} must not claim verified"
 
+
+def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
+    """Wave 3: 3 new A-class RDs, artifact provenance, live catalog generator, bilingual constants, and B-class roles."""
+    import importlib.util
+    import json
+    import yaml
+    from sensecraft_solution_spec import markdown_parser as mp
+
+    schema = json.loads((SPEC_DIR / "solution.schema.json").read_text(encoding="utf-8"))
+    valid_roles = set(schema["$defs"]["DeviceGroup"]["properties"]["role"]["anyOf"][0]["enum"])
+    caps = json.loads((SPEC_DIR / "capabilities.json").read_text(encoding="utf-8"))
+    valid_step_types = set((caps.get("deployers") or {}).keys())
+
+    # 1. Verify the 3 new A-class standalone RDs + exact artifact provenance against devices/apps/*.yaml
+    a_class_expected = {
+        "recamera_ocr_reader": ["recamera_2002", "recamera_pro"],
+        "recamera_drowsiness_detection": ["recamera_2002"],
+        "recamera_face_analysis": ["recamera_2002"],
+    }
+    standalone_to_source = {
+        "solutions/recamera_ocr_reader/devices/recamera_ppocr.yaml": "solutions/recamera_ecosystem/devices/apps/recamera_ppocr.yaml",
+        "solutions/recamera_drowsiness_detection/devices/recamera_drowsiness.yaml": "solutions/recamera_ecosystem/devices/apps/recamera_facemesh_drowsiness.yaml",
+        "solutions/recamera_face_analysis/devices/recamera_face_analysis.yaml": "solutions/recamera_ecosystem/devices/apps/recamera_face_analysis.yaml",
+    }
+
+    def _sig(guide):
+        return [
+            (
+                pr.id,
+                [
+                    (
+                        st.id,
+                        st.type,
+                        bool(st.required),
+                        st.config_file,
+                        bool(st.verify_override),
+                        st.target_inherit_from,
+                        [(t.id, t.target_type, t.device, t.config_file, bool(t.default)) for t in (st.targets or [])],
+                        [(m.id, m.config_file, bool(m.default)) for m in (st.modes or [])],
+                    )
+                    for st in pr.steps
+                ],
+            )
+            for pr in guide.presets
+        ]
+
+    prev_provider = mp._STEP_TYPE_PROVIDER
+    mp.register_step_type_provider(lambda: valid_step_types)
+    try:
+        for sol_id, exp_presets in a_class_expected.items():
+            sol_dir = REPO_ROOT / "solutions" / sol_id
+            assert validate.run(str(sol_dir), spec_dir=str(SPEC_DIR)) == 0, sol_id
+            meta = yaml.safe_load((sol_dir / "solution.yaml").read_text(encoding="utf-8"))
+            assert meta["intro"]["solution_type"] == "solution"
+            presets = meta["intro"]["presets"]
+            assert [p["id"] for p in presets] == exp_presets, sol_id
+            for pr in presets:
+                assert not pr.get("verified"), f"{sol_id}/{pr['id']} must not fabricate hardware verification"
+                for g in pr["device_groups"]:
+                    assert g.get("role") in valid_roles, (sol_id, pr["id"], g["id"])
+                    for o in g.get("options") or []:
+                        assert not o.get("verified"), f"{sol_id}/{pr['id']}/{o['device_ref']}"
+
+            en_text = (sol_dir / "guide.md").read_text(encoding="utf-8")
+            zh_text = (sol_dir / "guide_zh.md").read_text(encoding="utf-8")
+            en_g = parse_single_language_guide(en_text, "en")
+            zh_g = parse_single_language_guide(zh_text, "zh")
+            assert not en_g.errors and not zh_g.errors
+            assert _sig(en_g) == _sig(zh_g), (sol_id, "EN/ZH structure mismatch")
+            parsed, validation = mp.parse_guide_multilang({"en": en_text, "zh": zh_text})
+            assert not parsed.errors and validation.valid and not validation.errors
+            for pr in parsed.presets:
+                for st in pr.steps:
+                    assert st.config_file and (sol_dir / st.config_file).is_file(), (sol_id, pr.id, st.id)
+
+        # Artifact provenance, strict input validation, behavioral shell checks, and no system Mosquitto mutation
+        import re
+        import subprocess
+
+        def _extract_validation_prefix(script: str) -> str:
+            lines = []
+            for ln in script.splitlines():
+                if ln.strip().startswith(("OPTS=", "CONF=")):
+                    break
+                lines.append(ln)
+            return "\n".join(lines) + "\n"
+
+        for dst_rel, src_rel in standalone_to_source.items():
+            dst = yaml.safe_load((REPO_ROOT / dst_rel).read_text(encoding="utf-8"))
+            src = yaml.safe_load((REPO_ROOT / src_rel).read_text(encoding="utf-8"))
+            assert dst["type"] == src["type"] == "recamera_cpp"
+            assert dst["ssh"] == src["ssh"]
+            assert dst["binary"] == src["binary"], f"binary mismatch between {dst_rel} and {src_rel}"
+
+            # User inputs match source modulo added strict validation on mqtt_host / mqtt_port
+            # and corrected MAR sensitivity labels on recamera_drowsiness.yaml
+            dst_inputs = dst["user_inputs"]
+            src_inputs = src["user_inputs"]
+            assert [u["id"] for u in dst_inputs] == [u["id"] for u in src_inputs], dst_rel
+            for du, su in zip(dst_inputs, src_inputs):
+                if du["id"] in ("mqtt_host", "mqtt_port"):
+                    pat = (du.get("validation") or {}).get("pattern")
+                    assert pat, (dst_rel, du["id"], "missing validation pattern")
+                    rx = re.compile(pat)
+                    if du["id"] == "mqtt_host":
+                        assert rx.match("localhost") and rx.match("192.168.1.50") and rx.match("mqtt.local")
+                        assert not rx.match("127.0.0.1; id") and not rx.match("$(whoami)")
+                    else:
+                        assert rx.match("1883") and rx.match("1884") and rx.match("65535")
+                        assert not rx.match("0") and not rx.match("65536") and not rx.match("1883;id")
+                    du_stripped = {k: v for k, v in du.items() if k != "validation"}
+                    assert du_stripped == su, (dst_rel, du["id"])
+                elif du["id"] == "mar_threshold":
+                    # Corrected sensitivity labels: lower MAR = higher sensitivity
+                    assert [o["value"] for o in du["options"]] == [o["value"] for o in su["options"]] == ["0.55", "0.65", "0.75"]
+                    assert du["default"] == su["default"] == "0.65"
+                    opt_by_val = {o["value"]: o for o in du["options"]}
+                    assert "High" in opt_by_val["0.55"]["label"] and "高" in opt_by_val["0.55"]["label_i18n"]["zh"]
+                    assert "Low" in opt_by_val["0.75"]["label"] and "低" in opt_by_val["0.75"]["label_i18n"]["zh"]
+                else:
+                    assert du == su, (dst_rel, du["id"])
+
+            assert (dst.get("actions") or {}).get("before") == (src.get("actions") or {}).get("before"), dst_rel
+            dst_after = (dst.get("actions") or {}).get("after") or []
+            src_after_no_mqtt = [
+                a for a in ((src.get("actions") or {}).get("after") or [])
+                if a["name"] != "Enable external MQTT access"
+            ]
+            assert [a["name"] for a in dst_after] == [a["name"] for a in src_after_no_mqtt], dst_rel
+            for da in dst_after:
+                assert "mosquitto.conf" not in da["run"] and "allow_anonymous" not in da["run"], dst_rel
+                if da["name"] == "Disable Node-RED autostart":
+                    sa = next(a for a in src_after_no_mqtt if a["name"] == da["name"])
+                    assert da == sa, (dst_rel, da["name"])
+                else:
+                    prefix = _extract_validation_prefix(da["run"])
+                    base_vars = {
+                        "mqtt_host": "localhost",
+                        "mqtt_port": "1883",
+                        "enhance": "clahe",
+                        "ear_threshold": "0.21",
+                        "mar_threshold": "0.65",
+                        "enable_blur": "true",
+                    }
+                    def _run_prefix(overrides):
+                        vals = {**base_vars, **overrides}
+                        rendered = prefix
+                        for k, v in vals.items():
+                            rendered = rendered.replace("{{" + k + "}}", v)
+                        return subprocess.run(["/bin/sh", "-c", rendered], capture_output=True, text=True)
+
+                    assert _run_prefix({}).returncode == 0, (dst_rel, da["name"], "valid defaults failed")
+                    assert _run_prefix({"mqtt_host": "192.168.1.50", "mqtt_port": "65535"}).returncode == 0
+                    assert _run_prefix({"mqtt_host": "bad host!"}).returncode != 0
+                    assert _run_prefix({"mqtt_port": "0"}).returncode != 0
+                    assert _run_prefix({"mqtt_port": "65536"}).returncode != 0
+                    assert _run_prefix({"mqtt_port": "abc"}).returncode != 0
+
+        # Pro OCR stable activation contract (including conditional MQTT forwarding)
+        pro_ocr = yaml.safe_load(
+            (REPO_ROOT / "solutions/recamera_ocr_reader/devices/recamera_pro_ocr.yaml").read_text(encoding="utf-8")
+        )
+        assert pro_ocr["type"] == "recamera_pro_app"
+        assert pro_ocr["recamera_pro_app"]["app_id"] == "ocr"
+        assert pro_ocr["recamera_pro_app"]["config"] == {"output_channels": ["ws"]}
+        assert pro_ocr["recamera_pro_app"]["config_when"] == [
+            {
+                "when_present": "mqtt_host",
+                "config": {
+                    "output_channels": ["ws", "mqtt"],
+                    "dMqtt": {
+                        "sURL": "{{mqtt_host}}",
+                        "iPort": "{{mqtt_port}}",
+                        "sTopic": "{{device_name}}",
+                        "sUsername": "{{mqtt_username}}",
+                        "sPassword": "{{mqtt_password}}",
+                    },
+                },
+            }
+        ]
+        assert pro_ocr["ssh"]["port"] == 443 and pro_ocr["ssh"]["default_user"] == "admin"
+        assert [u["id"] for u in pro_ocr["user_inputs"]] == [
+            "device_name",
+            "mqtt_host",
+            "mqtt_port",
+            "mqtt_username",
+            "mqtt_password",
+        ]
+
+        # 2. Verify recamera_ecosystem via the REAL catalog generator + single-preset structure
+        eco_dir = REPO_ROOT / "solutions/recamera_ecosystem"
+        assert validate.run(str(eco_dir), spec_dir=str(SPEC_DIR)) == 0
+        eco = yaml.safe_load((eco_dir / "solution.yaml").read_text(encoding="utf-8"))
+        assert eco["intro"]["solution_type"] == "technical"
+        assert [p["id"] for p in eco["intro"]["presets"]] == ["object_detection"]
+        for g in eco["intro"]["presets"][0]["device_groups"]:
+            assert g.get("role") in valid_roles
+
+        spec = importlib.util.spec_from_file_location(
+            "generate_recamera_catalog", REPO_ROOT / "scripts/generate_recamera_catalog.py"
+        )
+        assert spec and spec.loader
+        gen_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gen_mod)
+        catalog = gen_mod.build(with_sizes=False)
+        generated_apps = catalog["apps"]
+        assert len(generated_apps) == 12
+        generated_ids = [a["id"] for a in generated_apps]
+        assert len(set(generated_ids)) == 12
+        for entry in generated_apps:
+            assert entry["package"]["url"] and entry["package"]["filename"], entry["id"]
+            for m in entry["models"]:
+                assert m["url"] and m["filename"] and m["target_path"], (entry["id"], m)
+
+        console_app = yaml.safe_load((eco_dir / "devices/recamera_console_app.yaml").read_text(encoding="utf-8"))
+        app_input = next(u for u in console_app["user_inputs"] if u["id"] == "app_id")
+        fallback_ids = {opt["value"] for opt in app_input["options"]}
+        assert fallback_ids == set(generated_ids), "recamera_console_app.yaml fallback options drifted from generated catalog"
+
+        eco_en_txt = (eco_dir / "guide.md").read_text(encoding="utf-8")
+        eco_zh_txt = (eco_dir / "guide_zh.md").read_text(encoding="utf-8")
+        eco_en = parse_single_language_guide(eco_en_txt, "en")
+        eco_zh = parse_single_language_guide(eco_zh_txt, "zh")
+        assert not eco_en.errors and not eco_zh.errors
+        assert _sig(eco_en) == _sig(eco_zh)
+
+        # 3. Bilingual operational constant parity (console version, 12 app IDs, package versions, privacy defaults)
+        for lang_txt in (eco_en_txt, eco_zh_txt):
+            assert "0.5.11" in lang_txt and "0.5.6" not in lang_txt
+        for desc_path in (eco_dir / "description.md", eco_dir / "description_zh.md"):
+            desc_txt = desc_path.read_text(encoding="utf-8")
+            for app_id in generated_ids:
+                assert app_id in desc_txt, (desc_path.name, app_id)
+            assert "crayfish-fight" in desc_txt, desc_path.name
+
+        for lang_file in ("guide.md", "guide_zh.md"):
+            fa_txt = (REPO_ROOT / "solutions/recamera_face_analysis" / lang_file).read_text(encoding="utf-8")
+            assert "BLUR_ENABLED=1" in fa_txt and "enable_blur=true" in fa_txt and "0.5.3" in fa_txt
+            assert "1883" in fa_txt and "mosquitto_sub" in fa_txt and "mosquitto.conf" in fa_txt
+            dr_txt = (REPO_ROOT / "solutions/recamera_drowsiness_detection" / lang_file).read_text(encoding="utf-8")
+            assert "0.4.0" in dr_txt and "1883" in dr_txt and "mosquitto_sub" in dr_txt and "mosquitto.conf" in dr_txt
+            assert "zero video leaving the device" not in dr_txt.lower() and "原始视频不出设备" not in dr_txt
+            ocr_txt = (REPO_ROOT / "solutions/recamera_ocr_reader" / lang_file).read_text(encoding="utf-8")
+            assert "ppocr-reader_0.6.0_riscv64.deb" in ocr_txt and "ocr" in ocr_txt
+            assert "1883" in ocr_txt and "mosquitto_sub" in ocr_txt and "mosquitto.conf" in ocr_txt
+            assert "sscma-node" in ocr_txt and "mqtt_username" in ocr_txt and "mqtt_password" in ocr_txt
+
+        for desc_file in ("description.md", "description_zh.md"):
+            hm_desc = (REPO_ROOT / "solutions/recamera_heatmap_grafana" / desc_file).read_text(encoding="utf-8")
+            for key in ("zone.entry_count", "zone.exit_count", "zone.browsing_count", "zone.engaged_count", "zone.assist_count"):
+                assert key in hm_desc, (desc_file, key)
+    finally:
+        mp.register_step_type_provider(prev_provider)
+
+    # 4. Verify B-class target updates (recamera_heatmap_grafana jetson camera + roles)
+    hm = yaml.safe_load((REPO_ROOT / "solutions/recamera_heatmap_grafana/solution.yaml").read_text(encoding="utf-8"))
+    hm_by_id = {p["id"]: p for p in hm["intro"]["presets"]}
+    jetson_refs = {
+        o["device_ref"]
+        for g in hm_by_id["jetson"]["device_groups"]
+        for o in (g.get("options") or [])
+    }
+    assert "generic_ip_camera" in jetson_refs
+    for sol_id in ("recamera_heatmap_grafana", "fall_detection", "rebot_agent_arm"):
+        data = yaml.safe_load((REPO_ROOT / "solutions" / sol_id / "solution.yaml").read_text(encoding="utf-8"))
+        for pr in data["intro"]["presets"]:
+            for g in pr.get("device_groups") or []:
+                assert g.get("role") in valid_roles, (sol_id, pr["id"], g["id"])
+
