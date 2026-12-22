@@ -4,8 +4,7 @@ a2aa56779a19ec952360da90503d20eae65b1d46bc7a3c14a06c2c10b822a36a  rtdetrv2_s_neu
 
 # metadata (not part of the checksum lines)
 # track          : rtdetrv2
-# status         : listing only — no CDN upload yet, same licence-clearance
-#                  gate as yolox_tiny_neu6 (dataset licence unconfirmed)
+# status         : on the CDN since 2026-10-10
 # upstream       : https://github.com/lyuwenyu/RT-DETR
 # upstream_commit: 068dfde65f2667ad6555883c69d73de886518cad
 # upstream_license: Apache-2.0 (COCO-only weights used, no Objects365 checkpoint)

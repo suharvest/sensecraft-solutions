@@ -63,9 +63,9 @@ intro:
       name: Off-Grid Mesh Communication
       name_i18n:
         zh: 离网自组网通讯
-      badge: Start Here
+      badge: Recommended
       badge_i18n:
-        zh: 快速上手
+        zh: 推荐
       description: Out-of-the-box Meshtastic experience with T1000-E. Device comes pre-flashed; simply power on, pair via mobile Bluetooth, and test off-grid messaging and topology.
       description_i18n:
         zh: T1000-E 开箱即用的 Meshtastic 体验。设备出厂已预置固件，无需插电脑烧录；长按开机后直接通过手机 App 蓝牙绑定，体验无网广播、节点拓扑与定位。

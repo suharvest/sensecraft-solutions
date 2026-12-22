@@ -3,7 +3,7 @@
 
 # metadata (not part of the checksum lines)
 # track               : anomaly (optional, unsupervised, config.anomaly)
-# status              : listing only — no CDN upload yet
+# status              : on the CDN since 2026-10-10
 # model               : anomalib EfficientAd, size=small
 # upstream            : open-edge-platform/anomalib lib/v2.6.0 =
 #                        3759687e76395c4d6d239552d3bf6d72e003da78 (Apache-2.0)

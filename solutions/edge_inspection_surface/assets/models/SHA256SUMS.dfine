@@ -4,8 +4,7 @@
 
 # metadata (not part of the checksum lines)
 # track          : dfine
-# status         : listing only — no CDN upload yet, same licence-clearance
-#                  gate as yolox_tiny_neu6 (dataset licence unconfirmed)
+# status         : on the CDN since 2026-10-10
 # upstream       : https://github.com/Peterande/D-FINE
 # upstream_commit: 956d1709314c2c6a4df6f34de232054578a7449f
 # upstream_license: Apache-2.0 (Objects365-trained weights excluded, see

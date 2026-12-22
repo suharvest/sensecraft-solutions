@@ -85,7 +85,6 @@ English WER: J3011 **7.62%**, J4012 **7.62%**, RK3588 **7.50%**, RK3576 **8.51%*
 - On a 4 GB board, enabling both punctuation and voiceprint narrows memory margin; each can be turned off.
 - The on-device transcript directory is not rotated; set a retention period and clean it up.
 - Enabling audio file output keeps recordings of real people on the device; turn it off if text is enough.
-- The `voice-client:c4-local` image is unpublished; a fresh board needs its own build.
 - Server stack images are arm64 only; another host class needs a matching ASR image.
 - The ASR endpoint token is in the URL; terminate TLS in front of it outside a trusted LAN.
 - Console accounts are viewer by default; promote with the role API using an admin credential.

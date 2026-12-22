@@ -2,10 +2,9 @@
 # Copied from the upstream repo's platforms/rpi-hailo/docker-compose.yml and
 # adapted for solution deployment (image tag, bounded logs).
 #
-# INTERNAL VALIDATION ONLY — the detection model is trained on a re-hosted copy
-# of NEU-DET whose licence is unconfirmed. Do not use this stack for public
-# demos, customer-site demos or commercial material until the licence is
-# cleared or the dataset is replaced.
+# The detection model is open source (Apache-2.0) and trained on a re-hosted
+# copy of NEU-DET; see gallery/ATTRIBUTION.md for the dataset licence note.
+# Commercial use: retrain on site data.
 #
 # ABI LOCK. The host's hailo_pci driver, libhailort.so and the hailo_platform
 # python bindings must all be the same 4.x version, and that version must match

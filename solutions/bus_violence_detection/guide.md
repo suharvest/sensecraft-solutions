@@ -6,7 +6,7 @@ Deploy 2-stage violence detection on a Rockchip RK3576 host using RKNN FP16 infe
 |---|---|
 | reComputer RK3576 | Runs 2-stage RKNN NPU inference, MQTT publisher, and SenseCraft Web UI |
 
-**Important**: Not a life-safety certification. All benchmark data and bundled weights are for PoC evaluation only.
+**Important**: Not a life-safety certification. Model licence: non-commercial (training data CC BY-NC 4.0 and RWF-2000; detector YOLO11n AGPL-3.0). For commercial use, the models can be retrained on your own site data; contact us.
 
 ## Step 1: Deploy on RK3576 {#rk3576_deploy type=docker_deploy config=devices/rk3576_violence.yaml}
 
@@ -61,7 +61,7 @@ Deploy 2-stage violence detection on a Rockchip RK3588 host using RKNN FP16 infe
 |---|---|
 | reComputer RK3588 | Runs 2-stage RKNN NPU inference, MQTT publisher, and SenseCraft Web UI |
 
-**Important**: Not a life-safety certification. All benchmark data and bundled weights are for PoC evaluation only.
+**Important**: Not a life-safety certification. Model licence: non-commercial (training data CC BY-NC 4.0 and RWF-2000; detector YOLO11n AGPL-3.0). For commercial use, the models can be retrained on your own site data; contact us.
 
 ## Step 1: Deploy on RK3588 {#rk3588_deploy type=docker_deploy config=devices/rk3588_violence.yaml}
 
@@ -114,7 +114,7 @@ Deploy 2-stage violence detection on NVIDIA Jetson Orin NX using TensorRT FP16 i
 |---|---|
 | reComputer J40 (Jetson Orin NX) | Runs 2-stage TensorRT FP16 inference, MQTT publisher, and SenseCraft Web UI |
 
-**Important**: Not a life-safety certification. All benchmark data and bundled weights are for PoC evaluation only.
+**Important**: Not a life-safety certification. Model licence: non-commercial (training data CC BY-NC 4.0 and RWF-2000; detector YOLO11n AGPL-3.0). For commercial use, the models can be retrained on your own site data; contact us.
 
 ## Step 1: Deploy on Jetson Orin NX {#jetson_deploy type=docker_deploy config=devices/jetson_violence.yaml}
 

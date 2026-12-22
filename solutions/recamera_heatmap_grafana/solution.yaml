@@ -132,9 +132,6 @@ intro:
         zh: 接上 reCamera 就能用，摄像头自带 AI 识别，不需要额外设备
     - id: recamera_pro
       name: reCamera Pro
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Newer hardware, one-camera setup. App ships via the device App Center, wired to dashboard.
       description_i18n:
         zh: 更新一代硬件，同样一台摄像头。应用随设备应用中心分发，本套餐接到你的看板。
@@ -162,9 +159,6 @@ intro:
 
     - id: rk
       name: IP Camera + Rockchip NPU
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Keep your current IP cameras — a Rockchip board runs the detector locally.
       description_i18n:
         zh: 保留现有 IP 摄像头，由瑞芯微板卡在本地跑检测。
@@ -199,9 +193,6 @@ intro:
 
     - id: hailo
       name: IP Camera + R2000 (Hailo)
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Keep your current IP cameras — a Hailo-8 accelerator runs the detector natively in C++.
       description_i18n:
         zh: 保留现有 IP 摄像头，由 Hailo-8 加速器跑检测，热路径为原生 C++。

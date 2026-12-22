@@ -1,8 +1,8 @@
 # ============================================================================
 # DRAFT / staging — edge_plate_recognition (NRD-3 上游交付物草稿)
 #
-# 上游应用仓库（待发布，NRD-2 §11 D1 推荐地址，尚未建库）：
-#   github.com/Seeed-Solution/edge-parking-vision
+# 上游应用仓库：
+#   github.com/suharvest/edge-parking-vision
 # 所依赖的 vision-base tag：待回填（BASE-1 发布第一个 tag 后写入）。
 #
 # 模型与数据许可摘要（详见 LICENSES.md）：
@@ -246,7 +246,8 @@ intro:
     difficulty: intermediate
     estimated_time: 45min
 
-  # 待回填：应用仓库尚未建库（NRD-2 §11 D1 为推荐地址），建库后补 links.github。
+  links:
+    github: https://github.com/suharvest/edge-parking-vision
 
 deployment:
   guide_file: guide.md

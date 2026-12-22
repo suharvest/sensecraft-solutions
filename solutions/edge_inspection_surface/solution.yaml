@@ -1,7 +1,7 @@
-# Evaluation demo for edge surface defect detection.
-# Model trained on the academic NEU-DET dataset with attribution in gallery/ATTRIBUTION.md.
-# Bundled weights and detection overlays are provided for algorithm capability and
-# edge throughput benchmarking. Commercial production use should retrain with site data.
+# Edge surface defect detection. Open-source models (Apache-2.0), hosted on the CDN
+# and downloaded by the deploy steps. Trained on the public NEU-DET dataset, with
+# attribution in gallery/ATTRIBUTION.md. Commercial use: retrain on site data
+# (custom training is "contact us").
 version: "1.0"
 id: edge_inspection_surface
 name: Surface Defect Inspection
@@ -12,13 +12,13 @@ name_i18n:
 intro:
   summary: >-
     Detects six steel surface defect classes per frame and gives the PLC an
-    OK/NG verdict in real time on the edge. Evaluation demo with academic dataset
-    attribution; retrain with your own line data for production deployment.
+    OK/NG verdict in real time on the edge. Open-source models (Apache-2.0),
+    deployable as-is; to train on your own line data, contact us.
   summary_i18n:
     zh: >-
-      逐帧识别六类钢材表面缺陷，OK/NG 判定由 PLC 直接可读。算法评估演示，训练数据源自学术公开集并已做版权说明；产线商用前请使用自有图像重训。
+      逐帧识别六类钢材表面缺陷，OK/NG 判定由 PLC 直接可读。开源模型（Apache-2.0），可直接部署；需要基于自有产线数据训练模型，可联系我们。
     ja: >-
-      6種類の鋼材表面欠陥をフレームごとに検出し、PLCが直接読み取り可能なOK/NG判定を出力。学術データセットの帰属表記を含む評価用デモであり、商用展開時は独自データでの再学習を推奨。
+      6種類の鋼材表面欠陥をフレームごとに検出し、PLCが直接読み取り可能なOK/NG判定を出力。オープンソースモデル（Apache-2.0）で、そのままデプロイできます。自社ラインのデータでの学習はお問い合わせください。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -40,9 +40,9 @@ intro:
       caption_i18n:
         zh: 从相机到设备再到产线——RTSP 进来，判定通过 Modbus TCP 与 MQTT 出去，旁边是预览页
   # Two detection frames are shipped so the page shows what the solution does.
-  # Their underlying images come from NEU-DET, an academic dataset without a
-  # formal licence grant, so only these two are used and only to illustrate
-  # function. See gallery/ATTRIBUTION.md.
+  # Their underlying images come from the public NEU-DET dataset, whose original
+  # release has no formal licence statement, so only these two are used and
+  # only to illustrate function. See gallery/ATTRIBUTION.md.
   category: vision_video_ai
   solution_type: solution
   tags:
@@ -195,9 +195,6 @@ intro:
       name: reComputer R2000 (Hailo-8)
       name_i18n:
         zh: reComputer R2000（Hailo-8）
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: >-
         Lower-cost Hailo-8 board, mAP50 0.7091. Deploy step verifies device
         compatibility.

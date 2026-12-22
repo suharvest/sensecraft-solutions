@@ -167,9 +167,6 @@ intro:
       name: Jetson Single Box
       name_i18n:
         zh: Jetson 单机部署
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: "One Jetson runs everything — broker, hub and a TensorRT detector for one camera, with video decode on NVDEC. Measured on an Orin NX 16GB at 1280x720: 4.13 ms per inference, 8.5-12.5% of one CPU core."
       description_i18n:
         zh: "一台 Jetson 跑完整套——broker、hub，以及推理走 TensorRT、解码走 NVDEC 的一路摄像头检测器。Orin NX 16GB、1280x720 实测：单次推理 4.13 ms，CPU 占单核 8.5-12.5%。"
@@ -217,9 +214,6 @@ intro:
       name: RK3588 Single Box
       name_i18n:
         zh: RK3588 单机部署
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: One RK3588 board runs everything — broker, hub and a detector with NPU inference and hardware video decode. The hub costs 3.7% of one CPU core and 52.8 MB RSS on this board while it also runs the detector, so one board carries both.
       description_i18n:
         zh: 一块 RK3588 板卡跑完整套——broker、hub，以及推理走 NPU、解码走硬解的检测器。hub 在同时跑检测的这块板卡上占单核 3.7%、RSS 52.8 MB，一块板带得动两者。
@@ -260,9 +254,6 @@ intro:
       name: Hailo Single Box
       name_i18n:
         zh: Hailo 单机部署
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: "One reComputer Industrial R2000 series box with Hailo-8 runs everything — broker, hub and the detector. Measured at 1280x720: 7.7 ms per inference, 9.5 ms for the full pipeline, 8.7-13.0% of one CPU core. Video decode is on the CPU — this board has no H.264 decoder — so that CPU figure covers decode as well as inference."
       description_i18n:
         zh: "一台带 Hailo-8 的 reComputer Industrial R2000 系列跑完整套——broker、hub 和检测器。1280x720 实测：单次推理 7.7 ms，全管线 9.5 ms，CPU 占单核 8.7-13.0%。视频解码走 CPU——该板卡没有 H.264 硬解——所以这个 CPU 数字里同时含解码和推理。"
@@ -328,9 +319,6 @@ intro:
       name: Shared Hub (Optional Expansion)
       name_i18n:
         zh: 共享 Hub（可选扩展）
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: "Not the normal path. Use it only when several detector boxes are already running and you want one shared alert list across them — it installs the broker, rule engine and workbench on an always-on machine with no detector of its own. The detectors do not have to match: a Jetson running TensorRT and an RK3588 running RKNN report into the same device list, the same alert list and the same preview proxy. The aggregation host itself needs no accelerator — verified on an RK3588 board carrying both detectors at 3.7% of one CPU core and 52.8 MB RSS."
       description_i18n:
         zh: "不是常规部署路径。仅当你已经有多台检测设备、希望它们共用一份告警列表时才用——它在一台常开机器上装 broker、规则引擎和工作台，本机不带检测器。接入的检测器不必同型：跑 TensorRT 的 Jetson 与跑 RKNN 的 RK3588 汇入同一份设备列表、同一份告警列表、同一个预览代理。汇聚主机本身不需要加速器——在一块 RK3588 板卡上同时承载这两个检测器实测占单核 3.7%、RSS 52.8 MB。"

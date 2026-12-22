@@ -68,4 +68,4 @@
 
 ## 许可说明
 
-代码为 Apache-2.0。**人脸识别模型 InsightFace buffalo_l 仅限非商业研究使用**，本包不附带模型权重。商业部署需换成可商用的模型，并重建全部人脸库。活体模型 Silent-Face-Anti-Spoofing 为 Apache-2.0，可商用。
+代码为 Apache-2.0。**人脸识别模型 InsightFace buffalo_l 仅限非商业研究使用**，本包不附带模型权重。模型许可：非商用（InsightFace buffalo_l）。方案可直接部署；商用可换成可商用的识别模型并重建人脸库，联系我们。活体模型 Silent-Face-Anti-Spoofing 为 Apache-2.0，可商用。

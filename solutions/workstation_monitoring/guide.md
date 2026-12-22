@@ -20,7 +20,7 @@ Connect the Jetson to power and your local network; the viewing browser must rea
 
 ### Deployment Complete
 
-The engine uploads the release files, obtains the fixed candidate image, verifies its layers and performs a real CUDA and GPU NMS check. The initialization service seeds missing configuration and public models. The web and training services start separately; readiness requires SQLite, the media service, the GPU check and a recent trainer heartbeat. A missing camera does not block deployment.
+The engine uploads the release files, obtains the fixed-version image, verifies its layers and performs a real CUDA and GPU NMS check. The initialization service seeds missing configuration and public models. The web and training services start separately; readiness requires SQLite, the media service, the GPU check and a recent trainer heartbeat. A missing camera does not block deployment.
 
 For a disconnected Jetson, first use the application's offline staging/export flow on a connected machine and select ARM64. Transfer the complete offline bundle including image archives to the deployer, then use offline deployment. Do not copy only the Compose file.
 

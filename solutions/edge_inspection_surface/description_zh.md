@@ -1,4 +1,4 @@
-> **数据集与版权说明**：随包模型基于公开学术数据集 NEU-DET（东北大学表面缺陷数据库）训练，用于算法功能与端侧吞吐评估演示。衍生图像及权重遵循学术引用与署名规范（详见 gallery/ATTRIBUTION.md）；正式商用部署建议使用现场自有数据完成标定与重训。
+> **模型许可**：开源模型（Apache-2.0），可直接部署。权重基于公开数据集 NEU-DET（东北大学表面缺陷数据库）训练，署名见 gallery/ATTRIBUTION.md；需要基于自有产线数据训练模型，可联系我们。
 
 ## 这个方案做什么
 
@@ -74,4 +74,4 @@ EfficientAD-S 只用无缺陷参考图训练，标出与参考图不像的区域
 
 ## 许可说明
 
-运行时代码与全部模型（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。**训练数据 NEU-DET 转载版许可未确认**，随包权重不得用于对外演示或商用；商用需用自有图像重训替换权重。
+运行时代码与全部模型（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重，部署时直接从 CDN 下载。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（MIT）。商用可基于你的产线图像重新训练，联系我们。

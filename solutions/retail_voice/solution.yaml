@@ -204,9 +204,6 @@ intro:
       name: Transcribe on the device
       name_i18n:
         zh: 设备转写并上传
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: The device turns speech into text and sends it to your retail voice dashboard.
       description_i18n:
         zh: 设备将语音转成文字，再上传到零售语音后台统一查看。
@@ -238,9 +235,6 @@ intro:
       name: Clip and phone, server transcription
       name_i18n:
         zh: Clip＋手机，后台转写
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Clip records audio, your phone uploads it, and the platform transcribes it to text.
       description_i18n:
         zh: Clip 负责录音，手机上传音频，零售语音后台自动转成文字。

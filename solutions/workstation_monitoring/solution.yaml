@@ -58,9 +58,6 @@ intro:
       name: Jetson Edge Deployment
       name_i18n:
         zh: Jetson 边缘部署
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Deploy the application to your Jetson locally or through SSH, then configure the camera in the browser.
       description_i18n:
         zh: 在 Jetson 本机或通过 SSH 部署应用，再在网页中配置摄像头。

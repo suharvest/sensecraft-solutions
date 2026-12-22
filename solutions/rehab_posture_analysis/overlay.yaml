@@ -6,15 +6,11 @@ preset_i18n:
       ja: reCamera Pro (RV1126B)
     description:
       ja: 3 TOPS NPU 搭載、33点骨格推論と 24 FPS リアルタイム HUD 看板表示に対応
-    badge:
-      ja: ベータ版
   recamera_2002:
     name:
       ja: reCamera 2002 (SG2002)
     description:
       ja: 1 TOPS TPU 搭載、13.3 FPS 軽量骨格推論と OSD 字符重畳に対応
-    badge:
-      ja: ベータ版
 intro:
   wiki_url: https://wiki.seeedstudio.com/solutions/rehab-posture-analysis/
   summary: Real-time clinical biomechanics kinematics, 33-point BlazePose INT8 tracking,

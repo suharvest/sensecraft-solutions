@@ -48,6 +48,10 @@ Bring the lights, curtains, air conditioner and Zigbee sensors in a home into Ho
 
 - Home Assistant's official Xiaomi Home integration is licensed for non-commercial use only and is not installed by this solution. For personal home use you can install it yourself in Home Assistant; do not use it in a commercial delivery.
 
+### Speech-model licence
+
+- The speech models (Qwen3-ASR, Matcha TTS) download on first start and run as-is. Their licence for commercial redistribution has not been cleared; for a commercial delivery, contact us.
+
 ### Measured results
 
 | Metric | Result |

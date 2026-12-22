@@ -3,7 +3,7 @@
 A Jetson Orin pulls the camera's RTSP stream, detects defects, and outputs the verdict on Modbus TCP and MQTT; a PLC is optional.
 
 - **Camera:** Any RTSP camera framed on the strip or part. Have the RTSP URL with credentials ready and test it in VLC first.
-- **Usage limits:** Internal validation only. The model is trained on a re-hosted copy of NEU-DET; clear its licence with the dataset owner, or retrain on your own images, before a public demo, a customer-site demo or commercial material. Crazing has the lowest accuracy of the six classes and changing the threshold does not improve it; frame-level false alarms have to be measured on your own line images.
+- **Model licence:** Open-source models (Apache-2.0), deployable as-is. Training data is the public NEU-DET dataset; its original release carries no formal licence statement, so for commercial use, retrain on your own line images (contact us for custom training). Crazing has the lowest accuracy of the six classes and changing the threshold does not improve it; frame-level false alarms have to be measured on your own line images.
 - **Network:** The PLC or MES can reach ports 502 (Modbus) and 1883 (MQTT) on the device.
 
 ## Step 1: Deploy Surface Inspection {#deploy_jetson_inspection type=docker_deploy required=true config=devices/jetson_inspection.yaml}
@@ -12,7 +12,7 @@ Deploys the inspector and builds its TensorRT engine on the device. Allow about 
 
 ### Prerequisites
 
-1. The model file is not on the CDN (licence not cleared): before deploying, place `yolox_tiny_neu6.onnx` at `~/edge-inspection-surface/jetson_inspection/models/yolox_tiny_neu6.onnx` on the device. The deploy verifies its sha256.
+1. The deploy downloads the selected track's ONNX (default `yolox_tiny_neu6.onnx`) from the CDN and verifies its sha256. On a device without internet access, place the file at `~/edge-inspection-surface/jetson_inspection/models/` first; the same sha256 check applies.
 2. The verdict threshold defaults to 0.35.
 3. **Detector Track**: `yolox` is the default; `dfine` and `rtdetrv2` are available, their engine build time on Orin varies, and the 0.35 threshold is calibrated for `yolox`, so tune it on your own line images after switching tracks.
 
@@ -131,7 +131,7 @@ Optional. Runs EfficientAD-S (trained only on defect-free images) alongside the 
 ### Prerequisites
 
 - Step 1 completed; a config edit and container restart are enough.
-- The EfficientAD-S ONNX copied onto the device by hand (not on the CDN).
+- The EfficientAD-S ONNX downloaded onto the device from `https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/efficientad_s_pcb.onnx`.
 - Before relying on `anomaly_score`, calibrate `anomaly.threshold` with your own OK samples from the actual inspection camera.
 
 ### Troubleshooting
@@ -147,7 +147,7 @@ Optional. Runs EfficientAD-S (trained only on defect-free images) alongside the 
 A reComputer R2000 pulls the camera's RTSP stream, detects defects on the Hailo-8, and outputs the verdict on Modbus TCP and MQTT; a PLC is optional. The model is precompiled, so nothing is built on the device.
 
 - **Camera:** Any RTSP camera framed on the strip or part. Have the RTSP URL with credentials ready and test it in VLC first.
-- **Usage limits:** Internal validation only. The model is trained on a re-hosted copy of NEU-DET; clear its licence or retrain on your own images before public or commercial use. Crazing has the lowest accuracy; frame-level false alarms have to be measured on your own line images. Only the `yolox` detector is supported.
+- **Model licence:** Open-source models (Apache-2.0), deployable as-is. Training data is the public NEU-DET dataset; its original release carries no formal licence statement, so for commercial use, retrain on your own line images (contact us for custom training). Crazing has the lowest accuracy; frame-level false alarms have to be measured on your own line images. Only the `yolox` detector is supported.
 - **Network:** The PLC or MES can reach ports 502 (Modbus) and 1883 (MQTT) on the device.
 
 ## Step 1: Deploy Surface Inspection on Hailo {#deploy_hailo_inspection type=docker_deploy required=true config=devices/hailo_inspection.yaml}
@@ -156,7 +156,7 @@ Deploys the inspector and its precompiled HEF model. The deploy first checks the
 
 ### Prerequisites
 
-1. The model file is not on the CDN (licence not cleared): before deploying, place the HEF at `~/edge-inspection-surface/hailo_inspection/models/yolox_tiny_neu6_o1.hef` on the device. The deploy verifies its sha256.
+1. The deploy downloads the HEF (default `yolox_tiny_neu6_o1.hef`) from the CDN and verifies its sha256. On a device without internet access, place the file at `~/edge-inspection-surface/hailo_inspection/models/` first; the same sha256 check applies.
 2. Driver load option: `echo 'options hailo_pci force_desc_page_size=4096' | sudo tee /etc/modprobe.d/hailo.conf`, then reboot.
 
 ### Troubleshooting
@@ -274,7 +274,7 @@ Optional. Runs EfficientAD-S on the CPU (`accelerator: "cpu"`; this model has no
 ### Prerequisites
 
 - Step 1 completed; a config edit and container restart are enough.
-- The EfficientAD-S ONNX copied onto the device by hand (not on the CDN).
+- The EfficientAD-S ONNX downloaded onto the device from `https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/efficientad_s_pcb.onnx`.
 - Before relying on `anomaly_score`, calibrate `anomaly.threshold` with your own OK samples from the actual inspection camera.
 
 ### Troubleshooting

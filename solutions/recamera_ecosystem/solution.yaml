@@ -88,10 +88,10 @@ intro:
       name_i18n:
         zh: 目标检测与环境感知
         ja: 物体検出と環境認識
-      badge: Start Here
+      badge: Recommended
       badge_i18n:
-        zh: 新手入门
-        ja: 入門推奨
+        zh: 推荐
+        ja: 推奨
       description: The visual "Hello World". Runs YOLO (COCO 80 classes) or weather classification with real-time bounding boxes and confidence scores.
       description_i18n:
         zh: 边缘视觉的“Hello World”。运行 YOLO 检测常见 80 类物体或天气分类，实时画框并输出置信度，适合初次体验端侧推理。

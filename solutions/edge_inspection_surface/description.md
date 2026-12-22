@@ -1,4 +1,4 @@
-> **Dataset Attribution & Licence Notice**: The bundled weights are trained on the public academic NEU-DET (Northeastern University Surface Defect Database) for algorithm capability and edge throughput evaluation. Derived frames and model weights follow attribution guidelines (see gallery/ATTRIBUTION.md). For commercial deployment, retrain with your own production line imagery.
+> **Model licence**: Open-source models (Apache-2.0), deployable as-is. The weights are trained on the public NEU-DET dataset (Northeastern University Surface Defect Database); attribution is in gallery/ATTRIBUTION.md. To train on your own production line imagery, contact us.
 
 ## What it does
 
@@ -74,4 +74,4 @@ EfficientAD-S trains on defect-free reference images only and highlights regions
 
 ## Licensing note
 
-The runtime code and every model (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights. **The license of the NEU-DET repost used for training is not confirmed**, so the bundled weights must not be used for external demos or commercial use; for commercial use, retrain on your own images and replace the weights.
+The runtime code and every model (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights, and deploy as-is from the CDN. The detectors are trained on a Roboflow re-host of NEU-DET (CC BY 4.0 on the re-host; the original release has no formal licence statement), and EfficientAD-S on DeepPCB (MIT). For commercial use, retrain on your own images; contact us for custom training.

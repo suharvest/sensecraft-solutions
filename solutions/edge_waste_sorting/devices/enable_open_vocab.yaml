@@ -83,17 +83,17 @@ steps:
       Three files go into the deployment's models/ directory:
       siglip2_vision_224.onnx (371,695,898 bytes, sha256 6f664af0d57bf038…),
       the prototype .npz for the bank you chose, and its .meta.json. All
-      checksums are in assets/models/SHA256SUMS.open_vocab. Nothing has been
-      uploaded to the CDN path the deploy step names, so copy these onto the
-      device by hand for now — with "sha256sum -c" against that file before
-      using them, exactly as the automated path would.
+      checksums are in assets/models/SHA256SUMS.open_vocab. Download all three
+      from https://sensecraft-statics.seeed.cc/solution-app/edge_waste_sorting/models/<file name> and run
+      "sha256sum -c" against that file before using them, exactly as the
+      automated path does.
     description_i18n:
       zh: >-
         三个文件放进部署目录的 models/：siglip2_vision_224.onnx
         （371,695,898 字节，sha256 6f664af0d57bf038…）、你选的那套原型
         .npz，以及它的 .meta.json。全部校验和在
-        assets/models/SHA256SUMS.open_vocab 里。部署步骤里写的 CDN 路径
-        目前什么都没上传，所以先手工拷到设备上——用前照样用
+        assets/models/SHA256SUMS.open_vocab 里。三个文件都从
+        https://sensecraft-statics.seeed.cc/solution-app/edge_waste_sorting/models/<文件名> 下载，用前用
         "sha256sum -c" 对那份清单校验，与自动路径的做法一致。
     optional: false
 

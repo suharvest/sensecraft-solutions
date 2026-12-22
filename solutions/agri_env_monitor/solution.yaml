@@ -136,9 +136,6 @@ intro:
       name: SenseCAP Cloud
       name_i18n:
         zh: SenseCAP 云
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Uses sensor nodes already reporting to SenseCAP cloud — no gateway or radio setup.
       description_i18n:
         zh: 传感节点已接入 SenseCAP 云，无需网关和射频配置。
@@ -176,9 +173,6 @@ intro:
       name: Custom Ops Dashboard
       name_i18n:
         zh: 自定义运维看板
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: A dedicated ops console that renders the normalized data from the agri-env bridge as a purpose-built dashboard — a focused alternative view alongside Home Assistant.
       description_i18n:
         zh: 一个专门的运维控制台，把 agri-env 桥发布的规范化数据渲染成专门的看板——与 Home Assistant 并行的专注视图。
@@ -201,9 +195,6 @@ intro:
       name: Local Network Server
       name_i18n:
         zh: 本地网络服务器
-      badge: Beta
-      badge_i18n:
-        zh: 测试版
       description: Self-hosted LoRaWAN network server (ChirpStack or The Things Stack) for complete off-grid deployment.
       description_i18n:
         zh: 自建 LoRaWAN 网络服务器（ChirpStack 或 The Things Stack），适用于完全离网私有化部署。

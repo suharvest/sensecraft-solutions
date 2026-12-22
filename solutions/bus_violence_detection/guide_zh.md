@@ -6,7 +6,7 @@
 |---|---|
 | reComputer RK3576 | 运行两阶段 RKNN NPU 推理、MQTT 发布与 SenseCraft Web 面板 |
 
-**重要提示**：本方案不是人身安全认证产品；所有测试数据与内置模型权重均为 PoC 验证用途。
+**重要提示**：本方案不是人身安全认证产品。模型许可：非商用（训练数据 CC BY-NC 4.0 与 RWF-2000；检测器 YOLO11n 为 AGPL-3.0）；商用可基于你的现场数据重新训练，联系我们。
 
 ## 步骤 1: 在 RK3576 上部署 {#rk3576_deploy type=docker_deploy config=devices/rk3576_violence.yaml}
 
@@ -61,7 +61,7 @@
 |---|---|
 | reComputer RK3588 | 运行两阶段 RKNN NPU 推理、MQTT 发布与 SenseCraft Web 面板 |
 
-**重要提示**：本方案不是人身安全认证产品；所有测试数据与内置模型权重均为 PoC 验证用途。
+**重要提示**：本方案不是人身安全认证产品。模型许可：非商用（训练数据 CC BY-NC 4.0 与 RWF-2000；检测器 YOLO11n 为 AGPL-3.0）；商用可基于你的现场数据重新训练，联系我们。
 
 ## 步骤 1: 在 RK3588 上部署 {#rk3588_deploy type=docker_deploy config=devices/rk3588_violence.yaml}
 
@@ -114,7 +114,7 @@
 |---|---|
 | reComputer J40（Jetson Orin NX） | 运行两阶段 TensorRT FP16 推理、MQTT 发布与 SenseCraft Web 面板 |
 
-**重要提示**：本方案不是人身安全认证产品；所有测试数据与内置模型权重均为 PoC 验证用途。
+**重要提示**：本方案不是人身安全认证产品。模型许可：非商用（训练数据 CC BY-NC 4.0 与 RWF-2000；检测器 YOLO11n 为 AGPL-3.0）；商用可基于你的现场数据重新训练，联系我们。
 
 ## 步骤 1: 在 Jetson Orin NX 上部署 {#jetson_deploy type=docker_deploy config=devices/jetson_violence.yaml}
 
