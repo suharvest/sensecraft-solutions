@@ -59,7 +59,7 @@ intro:
         zh: 边缘计算设备，运行 Grafana 看板
       purchase:
         require:
-          ram_gb: [4]
+          ram_gb: "4.."
           storage: [emmc_16, emmc_32]
     recomputer_rk3588:
       description: Runs the detector on the RK3588 NPU, with headroom for extra streams

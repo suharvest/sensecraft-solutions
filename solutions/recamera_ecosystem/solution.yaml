@@ -87,7 +87,7 @@ intro:
         zh: 边缘设备，运行 Home Assistant 和 MQTT broker
       purchase:
         require:
-          ram_gb: [4]
+          ram_gb: "4.."
           storage: [emmc_16, emmc_32]
 
   presets:
