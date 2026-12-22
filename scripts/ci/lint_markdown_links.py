@@ -18,7 +18,7 @@ Usage:
 from __future__ import annotations
 
 import concurrent.futures as cf
-import html
+import html.entities
 import http.client
 import ipaddress
 import re
@@ -32,7 +32,7 @@ from typing import Iterator
 
 MD_LINK_START = re.compile(r"!?\[[^\]]*\]\(\s*")
 BARE_SCHEME = re.compile(r"https?://", re.IGNORECASE)
-HTML_ENTITY = re.compile(r"&(?:#\d+|#x[0-9A-Fa-f]+|[A-Za-z][A-Za-z0-9]+);")
+HTML_ENTITY = re.compile(r"&(?:#(\d{1,7})|#x([0-9A-Fa-f]{1,6})|([A-Za-z][A-Za-z0-9]{1,31}));")
 BARE_STOP_CHARS = set(" \t\r\n\"'<>{}`|，。（）【】；、\\")
 PLACEHOLDER_IPV4 = re.compile(r"^(?:\d{1,3}|[xX*]{1,3})(?:\.(?:\d{1,3}|[xX*]{1,3})){3}$")
 RESERVED_SUFFIXES = (
@@ -97,7 +97,7 @@ def _is_public_ip(addr: str) -> bool:
 
 def _is_placeholder_host(host: str) -> bool:
     lowered = host.lower().rstrip(".")
-    if not lowered or lowered in RESERVED_HOSTS or lowered.startswith("example."):
+    if not lowered or lowered in RESERVED_HOSTS:
         return True
     if any(lowered.endswith(suffix) for suffix in RESERVED_SUFFIXES):
         return True
@@ -107,8 +107,19 @@ def _is_placeholder_host(host: str) -> bool:
 
 
 def _unescape_entities(text: str) -> str:
-    """Decode only semicolon-terminated HTML entities (preserve query params like &copy=2)."""
-    return HTML_ENTITY.sub(lambda m: html.unescape(m.group(0)), text)
+    """Decode only valid, bounded semicolon-terminated HTML entities."""
+    def _replace(match: re.Match[str]) -> str:
+        dec, hx, named = match.group(1), match.group(2), match.group(3)
+        if dec is not None:
+            code = int(dec)
+            return chr(code) if 0 <= code <= 0x10FFFF else match.group(0)
+        if hx is not None:
+            code = int(hx, 16)
+            return chr(code) if 0 <= code <= 0x10FFFF else match.group(0)
+        assert named is not None
+        return html.entities.html5.get(f"{named};", match.group(0))
+
+    return HTML_ENTITY.sub(_replace, text)
 
 
 def _iter_urls_on_line(line: str) -> Iterator[str]:
@@ -216,7 +227,7 @@ def normalize_url(raw: str) -> str | None:
     text = raw.strip()
     if not text or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in text):
         return None
-    if any(ch in text for ch in "<>${}"):
+    if any(ch in text for ch in "<>"):
         return None
     try:
         parts = urllib.parse.urlsplit(text)
@@ -226,6 +237,8 @@ def normalize_url(raw: str) -> str | None:
     if scheme not in ("http", "https"):
         return None
     if not parts.netloc or parts.username is not None or parts.password is not None:
+        return None
+    if any(ch in parts.netloc for ch in "${}"):
         return None
     host = parts.hostname
     if not host:
@@ -245,13 +258,14 @@ def normalize_url(raw: str) -> str | None:
     if not ascii_host or _is_placeholder_host(ascii_host):
         return None
     try:
-        ipaddress.ip_address(ascii_host)
+        ip_obj = ipaddress.ip_address(ascii_host)
     except ValueError:
         if "." not in ascii_host:
             return None
     else:
         if not _is_public_ip(ascii_host):
             return None
+        ascii_host = str(ip_obj)
 
     host_fmt = f"[{ascii_host}]" if ":" in ascii_host else ascii_host
     is_default_port = (scheme == "http" and port == 80) or (scheme == "https" and port == 443)

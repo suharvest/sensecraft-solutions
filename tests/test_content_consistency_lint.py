@@ -166,6 +166,7 @@ def test_missing_and_invalid_estimated_time(repo: pathlib.Path) -> None:
         "- 部署前手工把 `model.onnx` 放到设备的 `~/models/`。",
         "Copy model.onnx by hand. See [troubleshooting](faq.md).",
         "Copy model.onnx by hand, see [troubleshooting](faq.md).",
+        "Copy model.onnx by hand, see [troubleshooting](https://wiki.seeedstudio.com/faq).",
     ],
 )
 def test_manual_asset_without_source_is_flagged(repo: pathlib.Path, line: str) -> None:
@@ -180,6 +181,8 @@ def test_manual_asset_without_source_is_flagged(repo: pathlib.Path, line: str) -
         "- 原型库需手工拷到设备，见 [模型下载](docs/models.md)。",
         "| `docker compose` not found | Install `docker-compose-plugin` by hand. |",
         "Pose the arm by hand, then click Observe.",
+        "Place the camera by hand.",
+        "Put the sensor into the enclosure by hand.",
         "Copy the repo. Then pose the arm by hand.",
         "Copy the model by hand from `assets/weights/`.",
         "Copy model.onnx from assets/models/model.onnx to the device by hand.",
@@ -207,11 +210,13 @@ def test_restriction_in_table_unrelated_internal_and_empty_summary(repo: pathlib
     write(repo, "solutions/demo/guide.md", "| Field | Note |\n|---|---|\n| Usage | Internal validation only |\n")
     assert sorted(rules(repo)["restriction-not-in-summary"]) == ["summary", "summary_i18n.zh"]
 
-    # Unrelated "internal" / "evaluation" / "内部" / "评估" wording must not satisfy disclosure
+    # Unrelated or contradictory commercial/production wording must not satisfy disclosure
     for en_text, zh_text in [
         ("Monitors internal temperature.", "内部温度监测。"),
         ("Monitors internal users.", "监控内部用户。"),
         ("Production quality evaluation for factories.", "评估生产线质量。"),
+        ("No retraining required for production.", "无需重训，适用于内部测试和商业部署。"),
+        ("Ready for internal use and commercial deployment.", "可直接商用和商业部署。"),
     ]:
         unrelated = SOLUTION.replace("Detects defects on the line.", en_text)
         unrelated = unrelated.replace("检测产线缺陷。", zh_text)
@@ -239,6 +244,7 @@ def test_relative_link_targets(repo: pathlib.Path) -> None:
         "solutions/demo/description.md",
         "![ok](gallery/ok.png) ![encoded](gallery/setup%20guide.png) "
         "[dir](assets/evidence/) ![dir-img](assets/evidence/) "
+        "[![badge](https://cdn.seeed.cc/a)](missing.md) "
         "[file-slash](guide.md/) [escape](../../README.md) ![gone](gallery/gone.png) "
         "[site](/solutions/x) [web](https://a.test/b.png)\n"
         "```\n[not a link](gallery/in-code.png)\n```\n",
@@ -248,6 +254,7 @@ def test_relative_link_targets(repo: pathlib.Path) -> None:
         "link:assets/evidence/",
         "link:gallery/gone.png",
         "link:guide.md/",
+        "link:missing.md",
     ]
 
 
@@ -339,16 +346,25 @@ def test_ratchet_steps_multiplicity_and_reintroduction(repo: pathlib.Path, capsy
 
 def test_malformed_inputs_report_clean_error(repo: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     bad_baseline = repo / "bad_baseline.json"
-    bad_baseline.write_text(json.dumps({"rules": {"tool-name": None}}), encoding="utf-8")
-    assert MODULE.main([str(repo), "--baseline", str(bad_baseline)]) == 2
-    assert "invalid baseline JSON" in capsys.readouterr().err
+    for bad_payload in (
+        {"rules": {"tool-name": None}},
+        {"rules": None},
+        {"rules": {"tool-nam": []}},
+    ):
+        bad_baseline.write_text(json.dumps(bad_payload), encoding="utf-8")
+        assert MODULE.main([str(repo), "--baseline", str(bad_baseline)]) == 2
+        assert "invalid baseline JSON" in capsys.readouterr().err
 
     write(repo, "solutions/demo/solution.yaml", "id: demo\nintro: [invalid]\n")
     assert MODULE.collect(repo)  # non-mapping intro does not raise AttributeError
 
-    write(repo, "spec/product-family-manifest.json", json.dumps({"families": [{"id": []}]}))
-    assert MODULE.main([str(repo)]) == 2
-    assert "invalid product-family manifest" in capsys.readouterr().err
+    for bad_manifest in (
+        {"families": [{"id": []}]},
+        {"families": {"recomputer_j40": {"axes": {"form": {"values": [None, {}]}}}}},
+    ):
+        write(repo, "spec/product-family-manifest.json", json.dumps(bad_manifest))
+        assert MODULE.main([str(repo)]) == 2
+        assert "invalid product-family manifest" in capsys.readouterr().err
 
     write(repo, "spec/product-family-manifest.json", "{not-json")
     assert MODULE.main([str(repo)]) == 2

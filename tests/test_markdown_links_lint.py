@@ -45,7 +45,9 @@ def test_collects_reader_links_and_skips_placeholders(tmp_path: pathlib.Path) ->
     guide.parent.mkdir(parents=True)
     guide.write_text(
         "See [docs](https://wiki.seeedstudio.com/x/) and [wiki](https://en.wikipedia.org/wiki/Edge_(computing)).\n"
-        "Also HTTPS://docs.zip/x, http://[2001:4860:4860::8888]/a, and https://wiki.seeedstudio.com/?x=1&copy=2&amp;y=3.\n"
+        "Also HTTPS://docs.zip/x, https://example.seeedstudio.com/docs, https://wiki.seeedstudio.com/releases/$latest,\n"
+        "http://[2001:4860:4860:0000:0000:0000:0000:8888]/a, and https://wiki.seeedstudio.com/?x=1&copy=2&copycat;v=3&amp;y=4.\n"
+        "Malformed entity: https://wiki.seeedstudio.com/?n=&#" + ("9" * 4305) + ";\n"
         "Open http://localhost:8080, http://<host-ip>:8123, http://&lt;host-ip&gt;:8123**, http://server-ip:2125,\n"
         "http://Jetson-IP:8000/v1, http://camera.local:8080/a.jpg, http://$EDGE_HOST:8290,\n"
         "http://服务器IP:2125, http://192.168.x.x:8123, http://127.0.0.1:8080, http://169.254.169.254/latest,\n"
@@ -56,8 +58,11 @@ def test_collects_reader_links_and_skips_placeholders(tmp_path: pathlib.Path) ->
         "https://wiki.seeedstudio.com/x/": ["solutions/demo/guide.md:1"],
         "https://en.wikipedia.org/wiki/Edge_(computing)": ["solutions/demo/guide.md:1"],
         "https://docs.zip/x": ["solutions/demo/guide.md:2"],
-        "http://[2001:4860:4860::8888]/a": ["solutions/demo/guide.md:2"],
-        "https://wiki.seeedstudio.com/?x=1&copy=2&y=3": ["solutions/demo/guide.md:2"],
+        "https://example.seeedstudio.com/docs": ["solutions/demo/guide.md:2"],
+        "https://wiki.seeedstudio.com/releases/$latest": ["solutions/demo/guide.md:2"],
+        "http://[2001:4860:4860::8888]/a": ["solutions/demo/guide.md:3"],
+        "https://wiki.seeedstudio.com/?x=1&copy=2&copycat;v=3&y=4": ["solutions/demo/guide.md:3"],
+        "https://wiki.seeedstudio.com/?n=&": ["solutions/demo/guide.md:4"],
     }
 
 
@@ -372,6 +377,9 @@ def test_pinned_https_connection_pins_ip_sni_and_closes_socket_on_tls_error(monk
             closed += 1
 
     class FakeContext:
+        verify_mode = ssl.CERT_REQUIRED
+        check_hostname = True
+
         def wrap_socket(self, sock, server_hostname: str | None = None):
             wrapped.append(server_hostname)
             raise ssl.SSLError("handshake failed")

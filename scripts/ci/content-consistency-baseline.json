@@ -22,9 +22,9 @@
     ],
     "manual-asset-no-source": [
       "solutions/edge_inspection_surface/guide.md|orin/deploy_jetson_inspection|not on the CDN:1. The model file is not on the CDN (licence not cleared): before deploying, place `yolox_tiny_neu6.onnx` at `~/edge-inspection-surface/jetson_inspection/models/yolox_tiny_neu6.onnx` on the device. The deploy verifies its sha256.",
-      "solutions/edge_inspection_surface/guide.md|orin/enable_anomaly_jetson|copied onto the device by hand:- The EfficientAD-S ONNX copied onto the device by hand (not on the CDN).",
+      "solutions/edge_inspection_surface/guide.md|orin/enable_anomaly_jetson|not on the CDN:- The EfficientAD-S ONNX copied onto the device by hand (not on the CDN).",
       "solutions/edge_inspection_surface/guide.md|pi_hailo/deploy_hailo_inspection|not on the CDN:1. The model file is not on the CDN (licence not cleared): before deploying, place the HEF at `~/edge-inspection-surface/hailo_inspection/models/yolox_tiny_neu6_o1.hef` on the device. The deploy verifies its sha256.",
-      "solutions/edge_inspection_surface/guide.md|pi_hailo/enable_anomaly_hailo|copied onto the device by hand:- The EfficientAD-S ONNX copied onto the device by hand (not on the CDN).",
+      "solutions/edge_inspection_surface/guide.md|pi_hailo/enable_anomaly_hailo|not on the CDN:- The EfficientAD-S ONNX copied onto the device by hand (not on the CDN).",
       "solutions/edge_inspection_surface/guide_zh.md|orin/deploy_jetson_inspection|未上 CDN:1. 模型文件未上 CDN（许可未确认）：部署前手工把 `yolox_tiny_neu6.onnx` 放到设备的 `~/edge-inspection-surface/jetson_inspection/models/yolox_tiny_neu6.onnx`，部署时会校验 sha256。",
       "solutions/edge_inspection_surface/guide_zh.md|orin/enable_anomaly_jetson|手工拷:- EfficientAD-S 的 ONNX 已手工拷到设备上（未上 CDN）。",
       "solutions/edge_inspection_surface/guide_zh.md|pi_hailo/deploy_hailo_inspection|未上 CDN:1. 模型文件未上 CDN（许可未确认）：部署前手工把 HEF 放到设备的 `~/edge-inspection-surface/hailo_inspection/models/yolox_tiny_neu6_o1.hef`，部署时会校验 sha256。",

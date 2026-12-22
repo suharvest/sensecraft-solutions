@@ -235,15 +235,24 @@ def duration_findings(sol: Path, data: dict[str, Any], root: Path) -> list[Findi
 # F1 restrictions
 # ---------------------------------------------------------------------------
 
-MANUAL_ASSET = re.compile(
-    r"未上\s*CDN|not (?:yet )?on the CDN|(?:手工|手动)(?:(?:把|将)[^。\n]{0,40}?)?(?:放|拷|复制)"
-    r"|(?:copied|copy|place[ds]?|put)\b(?:[^.\n]|\.(?!\s|$)){0,120}\bby hand",
+MANUAL_ASSET_DIRECT = re.compile(
+    r"未上\s*CDN|not (?:yet )?on the CDN|(?:手工|手动)(?:(?:把|将)[^。\n]{0,40}?)?(?:放|拷|复制)",
+    re.IGNORECASE,
+)
+MANUAL_BY_HAND = re.compile(
+    r"(?:copied|copy|place[ds]?|put)\b(?:[^.\n]|\.(?!\s|$)){0,120}\bby hand",
+    re.IGNORECASE,
+)
+DIGITAL_ASSET_HINT = re.compile(
+    r"\.(?:onnx|pt|pth|rknn|hef|engine|cvimodel|bin|safetensors|gguf|weights|ckpt|tflite|tar(?:\.gz)?|zip|deb)\b"
+    r"|\b(?:onnx|hef|rknn|model|models|weight|weights|checkpoint|firmware|prototype bank|meta file)\b"
+    r"|`[^`\n]*(?:/|\.[A-Za-z0-9]+)[^`\n]*`|模型|权重|原型库|固件",
     re.IGNORECASE,
 )
 LOCAL_SOURCE_PATH = (
     r"\bfrom\s+(?:the\s+)?(?:`[^`\n]*(?:[/\\]|\.[A-Za-z0-9]+)[^`\n]*`"
     r"|(?:[A-Za-z]:[/\\]|[/~]|(?:[\w.~-]+[/\\]))(?:[\w.~-]+[/\\])*[\w.*-]*"
-    r"|[\w.-]+\.(?:onnx|hef|bin|pt|pth|safetensors|gguf|tar(?:\.gz)?|zip|deb|json|yaml|yml|md)\b)"
+    r"|[\w.-]+\.(?:onnx|hef|bin|pt|pth|rknn|engine|cvimodel|safetensors|gguf|tar(?:\.gz)?|zip|deb|json|yaml|yml|md)\b)"
     r"|从\s*(?:`[^`\n]*(?:[/\\]|\.[A-Za-z0-9]+)[^`\n]*`"
     r"|(?:[A-Za-z]:[/\\]|[/~]|(?:[\w.~-]+[/\\]))(?:[\w.~-]+[/\\])*[\w.*-]*)"
 )
@@ -255,30 +264,66 @@ MD_SOURCE_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 UNRELATED_LINK_HINT = re.compile(r"troubleshoot|faq|常见问题|故障排查|排错", re.IGNORECASE)
 SENTENCE_SPLIT = re.compile(r"(?<=[。！？])|(?<!\b\d)(?<=[.!?])\s+")
 INTERNAL_ONLY = re.compile(r"仅限内部|internal (?:validation|use|evaluation) only", re.IGNORECASE)
-SUMMARY_DISCLOSURE = re.compile(
+SUMMARY_DISCLOSURE_CORE = re.compile(
     r"\bevaluation\s+(?:demo|only|purposes?|use|prototype|reference)\b"
-    r"|\bfor\s+(?:evaluation|internal|validation|research|lab|demo|demonstration)\s+(?:only|use|purposes?)\b"
+    r"|\bfor\s+(?:evaluation|internal|validation|research|lab|demo|demonstration)\s+(?:only|purposes?)\b"
     r"|\b(?:internal|validation|reference|research|lab|demo|demonstration|non-production)\s+"
     r"(?:use|validation|evaluation|testing)?\s*only\b"
-    r"|\binternal\s+(?:use|validation|evaluation|testing)\b"
     r"|\bnot\s+(?:intended\s+)?for\s+(?:production|commercial)\b|\bnon-production\b"
-    r"|\bretrain(?:ing)?\b[^.\n;]{0,60}\b(?:production|commercial|deployment)\b"
-    r"|\b(?:before|for)\s+(?:production|commercial)\b[^.\n;]{0,40}\bretrain\b"
     r"|\bproof[- ]of[- ]concept\b|\bprototype\s+(?:only|demo)\b"
-    r"|仅限内部|内部(?:验证|使用|评估|测试)(?:用途|专用|使用|阶段)?|仅供(?:内部|评估|验证|演示|参考)"
+    r"|仅限内部|仅供(?:内部|评估|验证|演示|参考)"
     r"|(?:算法|模型|技术)?评估演示|演示(?:用途|版本|专用)|原型(?:演示|验证)"
-    r"|非(?:商用|生产|量产)|(?:商用|生产|上线)前[^。\n；]{0,20}(?:重训|重新训练|确认许可)"
-    r"|需要?(?:自有|自己)[^。\n；]{0,12}(?:重训|重新训练)|仅供参考|实验(?:室)?(?:用途|专用|阶段)",
+    r"|非(?:商用|生产|量产)|仅供参考|实验(?:室)?(?:用途|专用|阶段)",
+    re.IGNORECASE,
+)
+SUMMARY_RETRAIN_PREREQ = re.compile(
+    r"\bretrain(?:ing)?\b[^.\n;]{0,60}\b(?:production|commercial|deployment)\b"
+    r"|\b(?:before|for)\s+(?:production|commercial)\b[^.\n;]{0,40}\bretrain\b"
+    r"|(?:商用|生产|上线)前[^。\n；]{0,20}(?:重训|重新训练|确认许可)"
+    r"|需要?(?:自有|自己)[^。\n；]{0,12}(?:重训|重新训练)",
+    re.IGNORECASE,
+)
+SUMMARY_NEGATED_RETRAIN = re.compile(
+    r"\b(?:no|without|not\s+requiring)\s+retrain(?:ing)?\b|无需重训|不用重训|不需要重训|免重训",
+    re.IGNORECASE,
+)
+SUMMARY_CONTRADICTS_RESTRICTION = re.compile(
+    r"\bready\s+for\b[^.\n;]{0,40}\b(?:commercial|production)\b|\bproduction[- ]ready\b"
+    r"|\bcommercial\s+deployment\b|商业部署|可直接商用",
     re.IGNORECASE,
 )
 
 
+def _match_manual_asset(sentence: str) -> re.Match[str] | None:
+    direct = MANUAL_ASSET_DIRECT.search(sentence)
+    if direct:
+        return direct
+    by_hand = MANUAL_BY_HAND.search(sentence)
+    if by_hand and DIGITAL_ASSET_HINT.search(sentence):
+        return by_hand
+    return None
+
+
 def _sentence_has_asset_source(sentence: str) -> bool:
-    if DIRECT_SOURCE.search(sentence):
-        return True
+    # Classify Markdown links first and remove their spans so unrelated external
+    # links (e.g. [troubleshooting](https://.../faq)) cannot match bare https://.
+    has_valid_md_link = False
     for label, target in MD_SOURCE_LINK.findall(sentence):
         if UNRELATED_LINK_HINT.search(label) or UNRELATED_LINK_HINT.search(target):
             continue
+        has_valid_md_link = True
+    if has_valid_md_link:
+        return True
+    stripped = MD_SOURCE_LINK.sub(" ", sentence)
+    return bool(DIRECT_SOURCE.search(stripped))
+
+
+def _summary_discloses_restriction(text: str) -> bool:
+    if SUMMARY_CONTRADICTS_RESTRICTION.search(text):
+        return False
+    if SUMMARY_DISCLOSURE_CORE.search(text):
+        return True
+    if SUMMARY_RETRAIN_PREREQ.search(text) and not SUMMARY_NEGATED_RETRAIN.search(text):
         return True
     return False
 
@@ -298,7 +343,7 @@ def restriction_findings(sol: Path, data: dict[str, Any], root: Path) -> list[Fi
             if line.count("|") >= 2:
                 continue  # troubleshooting tables: "install X by hand" is an action, not an asset
             for sentence in SENTENCE_SPLIT.split(line):
-                match = MANUAL_ASSET.search(sentence)
+                match = _match_manual_asset(sentence)
                 if match and not _sentence_has_asset_source(sentence):
                     findings.append(Finding(
                         "manual-asset-no-source", name, md_rel, number, f"{match.group(0)}:{line.strip()}",
@@ -313,7 +358,7 @@ def restriction_findings(sol: Path, data: dict[str, Any], root: Path) -> list[Fi
             fields_to_check.append(("summary_i18n.zh", str(summary_i18n.get("zh") or "").strip()))
         md, number, marker = internal_hit
         for field, text in fields_to_check:
-            if not text or not SUMMARY_DISCLOSURE.search(text):
+            if not text or not _summary_discloses_restriction(text):
                 reason = "is empty/missing" if not text else "does not disclose it"
                 findings.append(Finding(
                     "restriction-not-in-summary", name, rel(sol / "solution.yaml", root), 1, field,
@@ -376,12 +421,12 @@ def load_form_families(root: Path) -> set[str]:
             raise ValueError(
                 f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form must be an object"
             )
-        values = form_axis.get("values")
-        if values is None:
+        if "values" not in form_axis:
             continue
-        if not isinstance(values, list):
+        values = form_axis["values"]
+        if not isinstance(values, list) or not all(isinstance(v, str) and v for v in values):
             raise ValueError(
-                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form.values must be a list"
+                f"invalid product-family manifest {manifest_path}: family '{family_id}'.axes.form.values must be a list of strings"
             )
         if len(values) > 1 and "industrial" in values:
             out.add(family_id)
@@ -430,7 +475,6 @@ def preset_findings(sol: Path, data: dict[str, Any], root: Path, form_families: 
 # F3 relative links, F9 names
 # ---------------------------------------------------------------------------
 
-LINK_START = re.compile(r"(!?)\[[^\]]*\]\(\s*")
 EXTERNAL_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 TOOL_NAMES = re.compile(r"(?<![A-Za-z0-9_])solutionctl(?![A-Za-z0-9_])|sensecraft-engine|SenseCraft 技能工具|技能工具")
 ZH_TERMS = re.compile(
@@ -440,45 +484,66 @@ ZH_TERMS = re.compile(
 
 
 def _iter_markdown_links(line: str) -> Iterator[tuple[bool, str]]:
-    """Yield ``(is_image, destination)`` for markdown links/images on ``line``."""
-    pos = 0
+    """Yield ``(is_image, destination)`` for markdown links/images on ``line``,
+    including nested linked images such as ``[![alt](img.png)](target.md)``."""
     length = len(line)
+    pos = 0
     while pos < length:
-        match = LINK_START.search(line, pos)
-        if not match:
-            break
-        is_image = match.group(1) == "!"
-        idx = match.end()
-        if idx >= length:
-            break
-        if line[idx] == "<":
-            end = line.find(">", idx + 1)
-            if end == -1:
-                pos = idx + 1
+        if line[pos] == "\\" and pos + 1 < length:
+            pos += 2
+            continue
+        is_image = False
+        bracket = pos
+        if line[pos] == "!" and pos + 1 < length and line[pos + 1] == "[":
+            is_image = True
+            bracket = pos + 1
+        elif line[pos] != "[":
+            pos += 1
+            continue
+        # Find matching closing ']' with balanced nested brackets
+        depth = 1
+        idx = bracket + 1
+        while idx < length and depth > 0:
+            ch = line[idx]
+            if ch == "\\" and idx + 1 < length:
+                idx += 2
                 continue
-            dest = line[idx + 1:end].strip()
-            pos = end + 1
-        else:
-            depth = 0
-            start = idx
-            while idx < length:
-                ch = line[idx]
-                if ch == "\\" and idx + 1 < length:
-                    idx += 2
-                    continue
-                if ch == "(":
-                    depth += 1
-                elif ch == ")":
-                    if depth == 0:
+            if ch == "[":
+                depth += 1
+            elif ch == "]":
+                depth -= 1
+            idx += 1
+        if depth == 0 and idx < length and line[idx] == "(":
+            dest_idx = idx + 1
+            while dest_idx < length and line[dest_idx].isspace():
+                dest_idx += 1
+            dest = ""
+            if dest_idx < length and line[dest_idx] == "<":
+                end = line.find(">", dest_idx + 1)
+                if end != -1:
+                    dest = line[dest_idx + 1:end].strip()
+            else:
+                pdepth = 0
+                start = dest_idx
+                while dest_idx < length:
+                    ch = line[dest_idx]
+                    if ch == "\\" and dest_idx + 1 < length:
+                        dest_idx += 2
+                        continue
+                    if ch == "(":
+                        pdepth += 1
+                    elif ch == ")":
+                        if pdepth == 0:
+                            break
+                        pdepth -= 1
+                    elif ch.isspace() and pdepth == 0:
                         break
-                    depth -= 1
-                elif ch.isspace() and depth == 0:
-                    break
-                idx += 1
-            dest = line[start:idx]
-            pos = idx + 1
-        if dest:
-            yield is_image, dest
+                    dest_idx += 1
+                dest = line[start:dest_idx]
+            if dest:
+                yield is_image, dest
+        # Advance past the opening marker so inner images/links inside [...] are also visited
+        pos = bracket + 1
 
 
 def _check_relative_target(sol: Path, sol_resolved: Path, is_image: bool, dest: str) -> tuple[bool, str | None]:
@@ -601,14 +666,14 @@ def load_baseline(path: Path) -> dict[str, list[str]]:
         raise ValueError(f"invalid baseline JSON {path}: {exc}") from exc
     if not isinstance(raw, dict):
         raise ValueError(f"invalid baseline JSON {path}: root must be an object")
-    rules_obj = raw.get("rules")
-    if rules_obj is None:
-        return {}
-    if not isinstance(rules_obj, dict):
+    if "rules" not in raw or not isinstance(raw["rules"], dict):
         raise ValueError(f"invalid baseline JSON {path}: 'rules' must be an object")
+    rules_obj = raw["rules"]
     out: dict[str, list[str]] = {}
     for rule, entries in rules_obj.items():
-        if not isinstance(rule, str) or not isinstance(entries, list) or not all(isinstance(e, str) for e in entries):
+        if rule not in RULES:
+            raise ValueError(f"invalid baseline JSON {path}: unknown rule '{rule}'")
+        if not isinstance(entries, list) or not all(isinstance(e, str) for e in entries):
             raise ValueError(f"invalid baseline JSON {path}: rule '{rule}' must map to a list of strings")
         out[rule] = list(entries)
     return out
