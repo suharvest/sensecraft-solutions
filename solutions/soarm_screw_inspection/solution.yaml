@@ -15,12 +15,12 @@ intro:
     Jetson Orin NX: a pinned ARM64 container runs the inspection runtime on TensorRT,
     an operator dashboard is published on the station, and a local-only setup page
     configures the camera and the empty-bench snapshot. SenseCraft downloads the
-    release candidate from Docker Hub.
+    fixed-version image from Docker Hub.
   summary_i18n:
     zh: >-
       在 Jetson Orin NX 上一键部署 SO-ARM 工位的 52 孔螺丝检测站：固定版本的 ARM64
       容器基于 TensorRT 运行检测程序，操作看板发布在工位上，摄像头与空台标定只在
-      本机设置页中完成。SenseCraft 从 Docker Hub 拉取候选发布镜像。
+      本机设置页中完成。SenseCraft 从 Docker Hub 拉取固定版本镜像。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -54,9 +54,9 @@ intro:
     recomputer_j40:
       description: >-
         reComputer J40 family with the industrial form factor and the Orin NX 16GB
-        module; the candidate image targets L4T 36.4.3 on aarch64.
+        module; the fixed-version image targets L4T 36.4.3 on aarch64.
       description_i18n:
-        zh: reComputer J40 系列（工业形态、Orin NX 16GB 模组）；候选镜像面向 aarch64 上的 L4T 36.4.3。
+        zh: reComputer J40 系列（工业形态、Orin NX 16GB 模组）；固定版本镜像面向 aarch64 上的 L4T 36.4.3。
       purchase:
         require:
           form: [industrial]
