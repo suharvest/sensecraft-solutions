@@ -185,6 +185,13 @@ intro:
       purchase:
         require:
           module: [orin_nx_16]
+    # R2000 CPU vs Hailo-8 routing boundary (Wave 2 closeout):
+    # `recomputer_r20_industrial` spans both CPU-only and Hailo-8 SKUs in
+    # spec/product-family-manifest.json, while validate.py requires unique
+    # (method, device) targets per step. `recomputer_r20_industrial` therefore
+    # leaves purchase.require unconstrained and binds to the CPU SenseVoice
+    # target (runs on all R20 SKUs); `recomputer_r21_industrial_ai` binds to
+    # the Hailo-8 Whisper target (also selectable manually for R20 Hailo-8).
     recomputer_r20_industrial:
       description: R2000 industrial box; runs SenseVoice on CPU, or Whisper on Hailo-8 if equipped
       description_i18n: {zh: R2000 工业整机；CPU 跑 SenseVoice，配备 Hailo-8 时可跑 Whisper}
@@ -206,6 +213,12 @@ intro:
       description_i18n:
         zh: 已有手机 App，套餐只对外暴露 ASR 端点
 
+  # Verification boundary (Wave 2 closeout): neither preset nor any board option
+  # (including R2000 CPU and R21/R2000 Hailo-8) carries `verified: [hardware]`.
+  # Per docs/internal-status.md and docs/deployment-validation-2026-09-10.md,
+  # only offline action simulation, ASR concurrency benching, and a partial
+  # Orin NX fixture smoke exist — full end-to-end hardware verification across
+  # the platform matrix has not been completed.
   presets:
     - id: local_transcribe
       name: Transcribe on the device
