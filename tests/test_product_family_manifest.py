@@ -202,3 +202,28 @@ def test_product_family_validator_rejects_unknown_purchase_fields(
     assert len(errors) == 1
     assert "purchase only supports 'require'" in errors[0]
     assert field in errors[0]
+
+
+def test_cross_solution_require_type_conflict_rejected(tmp_path: Path) -> None:
+    sol_a = tmp_path / "sol_a"
+    sol_b = tmp_path / "sol_b"
+    sol_a.mkdir()
+    sol_b.mkdir()
+    path_a = _write_solution_with_purchase(sol_a, {"require": {"ram_gb": "4.."}})
+    path_b = _write_solution_with_purchase(sol_b, {"require": {"ram_gb": [4]}})
+
+    errors = VALIDATOR_MODULE.validate_cross_solution_require_types([path_a, path_b])
+    assert len(errors) == 1
+    assert "recomputer_example.ram_gb" in errors[0]
+    assert "list[int]" in errors[0] and "str" in errors[0]
+
+
+def test_cross_solution_require_consistent_types_pass(tmp_path: Path) -> None:
+    sol_a = tmp_path / "sol_a"
+    sol_b = tmp_path / "sol_b"
+    sol_a.mkdir()
+    sol_b.mkdir()
+    path_a = _write_solution_with_purchase(sol_a, {"require": {"ram_gb": "4.."}})
+    path_b = _write_solution_with_purchase(sol_b, {"require": {"ram_gb": "4.."}})
+
+    assert VALIDATOR_MODULE.validate_cross_solution_require_types([path_a, path_b]) == []

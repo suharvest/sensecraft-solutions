@@ -122,6 +122,65 @@ def validate_solution(path: Path, families: dict[str, dict]) -> list[str]:
     return errors
 
 
+def _require_type_tag(value: Any) -> str:
+    """Return a Typesense-compatible type tag for a purchase.require axis value."""
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, float):
+        return "float"
+    if isinstance(value, str):
+        return "str"
+    if isinstance(value, list):
+        inner = sorted({_require_type_tag(item) for item in value})
+        return f"list[{','.join(inner)}]"
+    return type(value).__name__
+
+
+def validate_cross_solution_require_types(paths: list[Path]) -> list[str]:
+    """Ensure every (family_id, axis_id) pair uses a single consistent value type.
+
+    Typesense auto-schema locks each nested field path
+    (``device_catalog.<family_id>.purchase.require.<axis_id>``) to the first
+    indexed JSON type; mixing e.g. ``"4.."`` (string) and ``[4]`` (int64[])
+    causes HTTP 400 errors during publishing.
+    """
+    seen: dict[tuple[str, str], dict[str, list[str]]] = {}
+    for path in paths:
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            continue
+        catalog = (data.get("intro") or {}).get("device_catalog") or {}
+        if not isinstance(catalog, dict):
+            continue
+        for family_id, entry in catalog.items():
+            if not isinstance(entry, dict) or family_id.startswith(LOCAL_PREFIXES):
+                continue
+            require = (entry.get("purchase") or {}).get("require") or {}
+            if not isinstance(require, dict):
+                continue
+            for axis_id, value in require.items():
+                tag = _require_type_tag(value)
+                seen.setdefault((family_id, axis_id), {}).setdefault(tag, []).append(
+                    f"{path.parent.name}={value!r}"
+                )
+
+    errors: list[str] = []
+    for (family_id, axis_id), by_type in sorted(seen.items()):
+        if len(by_type) > 1:
+            detail = "; ".join(
+                f"{tag}: {', '.join(entries)}"
+                for tag, entries in sorted(by_type.items())
+            )
+            errors.append(
+                f"purchase.require type conflict for {family_id}.{axis_id} "
+                f"(Typesense nested field requires a single type across solutions): {detail}"
+            )
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manifest", type=Path, default=Path("spec/product-family-manifest.json"))
@@ -131,6 +190,7 @@ def main() -> int:
     families = manifest.get("families", {})
     paths = sorted(args.solutions_dir.glob("*/solution.yaml"))
     errors = [error for path in paths for error in validate_solution(path, families)]
+    errors.extend(validate_cross_solution_require_types(paths))
     if errors:
         print("\n".join(f"ERROR: {error}" for error in errors))
         return 1
