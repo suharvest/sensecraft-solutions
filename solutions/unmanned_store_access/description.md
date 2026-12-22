@@ -69,4 +69,4 @@ over the tested range.
 
 ## Licensing note
 
-Code is Apache-2.0. **The face recognition model InsightFace buffalo_l is for non-commercial research only**, and this package does not ship its weights. Commercial deployment requires a commercially licensed model and rebuilding every face library. The liveness model Silent-Face-Anti-Spoofing is Apache-2.0 and may be used commercially.
+Code is Apache-2.0. **The face recognition model InsightFace buffalo_l is for non-commercial research only**, and this package does not ship its weights. Model licence: non-commercial (InsightFace buffalo_l). The solution deploys as-is; for commercial use, the recognition model can be replaced with a commercially licensed one and the face libraries rebuilt. Contact us. The liveness model Silent-Face-Anti-Spoofing is Apache-2.0 and may be used commercially.
