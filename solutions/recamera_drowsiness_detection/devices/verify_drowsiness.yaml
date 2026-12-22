@@ -1,0 +1,30 @@
+version: "1.0"
+id: verify_drowsiness
+name: Open Drowsiness Console
+name_i18n:
+  zh: 打开困倦检测控制台
+type: web_dashboard
+
+inherit_host_from: deploy_drowsiness
+
+user_inputs:
+  - id: host
+    name: Device IP Address
+    type: text
+    required: true
+    default: "192.168.42.1"
+    default_template: "{{host}}"
+    description: IP address of your reCamera 2002 (USB default 192.168.42.1)
+    name_i18n:
+      zh: 设备 IP 地址
+    description_i18n:
+      zh: reCamera 2002 的 IP 地址（USB 默认 192.168.42.1）
+
+web_dashboard:
+  url: "http://{{host}}/"
+  title: reCamera Drowsiness Console
+  title_i18n:
+    zh: reCamera 困倦检测控制台
+  description: Open the camera web console to verify 468-point FaceMesh tracking and EAR/MAR fatigue alerts on-device.
+  description_i18n:
+    zh: 打开摄像头控制台查看 468 点 FaceMesh 实时跟踪与端侧 EAR/MAR 疲劳预警。
