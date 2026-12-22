@@ -121,8 +121,6 @@ intro:
       name: Starter Kit
       description: Small office (up to 500 sqm)
       badge: Recommended
-      badge_i18n:
-        zh: 推荐
       device_groups:
         - id: gateway
           name: LoRaWAN Gateway
@@ -172,7 +170,7 @@ intro:
       description_i18n:
         zh: 小型办公室（500平方米以内）
       badge_i18n:
-        zh: 热门
+        zh: 推荐
     - id: standard
       name: Standard Setup
       description: Medium facility (500-2000 sqm)
