@@ -281,14 +281,25 @@ body and associated with the enclosing Step (canonical keyword list:
   (`:909`, `:935-943`). When `device=` is declared, it must match a key in
   `intro.device_catalog` (`Target.device === device_ref`). `docker_deploy` steps
   **must not** define `### Mode`.
-- **Mode**: `### Mode: Name {#id config=xxx default=true}` (EN) /
+- **Mode**: `### Mode: Name {#id device=<device_ref> device_name="..." config=xxx default=true}` (EN) /
   `### 模式: 名称 {#id ...}` (ZH) (`MODE_HEADER_PATTERN`, `:289-293`; parsed at
   `:985-1012`). Used for non-Docker step variants (hardware model, app, or
-  verify UX variants).
+  verify UX variants). When `device=` is declared, it must match a key in
+  `intro.device_catalog` (`Mode.device === device_ref`). `sensecraft-solution-spec`
+  and `solutionctl` parse and validate `Mode.device` / `Mode.device_name`; older
+  `sensecraft-engine` binaries (`<= 0.0.20`) omit these fields from `spec` output
+  and select modes explicitly by `mode_id`, so guide copy should not assume
+  automatic device-to-mode resolution. Keep a step-level `### Troubleshooting`
+  section before the first `### Mode` for engine package-validator compatibility.
+  Note: `ModeInfo` only captures `description`, `prerequisites`, and
+  `troubleshoot` (put post-step checklists inside the mode body rather than a
+  `### Deployment Complete` sub-heading).
 - **Strict mutual exclusion**: `### Target` and `### Mode` are **mutually
   exclusive** within any single step — a step must never define both (enforced
-  by `solutionctl validate`). Although the parser defensively stops mode
-  scanning at a Target header (`:996-997`), mixing them in one step is invalid.
+  by `solutionctl validate`). The parser detects Target and Mode headings
+  independently via fence-aware AST (closing the active body on switching
+  without hiding subsequent headings), so mixed declarations are rejected
+  regardless of heading order or step type.
 
 Other recognized `###` sub-sections within a Step — `Prerequisites` (`前置条件`),
 `Wiring` (`接线`), `Troubleshooting` (`故障排查`/`故障排除`), `Deployment Complete`

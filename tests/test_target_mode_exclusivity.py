@@ -82,6 +82,48 @@ Target 1.
     assert any("defines both targets and modes" in err for err in errors)
 
 
+@pytest.mark.parametrize(
+    "step_type,body",
+    [
+        (
+            "recamera_cpp",
+            "### Target {#t1 type=remote config=devices/app1.yaml default=true}\n\nT1.\n\n"
+            "### Mode: M1 {#m1 config=devices/app1.yaml}\n\nM1.\n",
+        ),
+        (
+            "docker_deploy",
+            "### Target {#t1 type=local config=devices/app1.yaml default=true}\n\nT1.\n\n"
+            "### Mode: M1 {#m1 config=devices/app1.yaml}\n\nM1.\n",
+        ),
+        (
+            "recamera_pro_app",
+            "### Mode: M1 {#m1 config=devices/app1.yaml default=true}\n\nM1.\n\n"
+            "### Target {#t1 type=remote config=devices/app1.yaml}\n\nT1.\n",
+        ),
+        (
+            "recamera_pro_app",
+            "### Target {#t1 type=remote config=devices/app1.yaml default=true}\n\nT1.\n\n"
+            "### Mode: M1 {#m1 config=devices/app1.yaml}\n\nM1.\n",
+        ),
+    ],
+)
+def test_mixed_target_and_mode_rejected_regardless_of_heading_order_and_step_type(
+    step_type, body
+):
+    """Mixing ### Target and ### Mode is rejected in both heading orders on any step type."""
+    guide_text = (
+        "## Preset: Demo {#demo}\n\n"
+        f"## Step 1: Deploy {{#deploy type={step_type} required=true config=devices/app1.yaml}}\n\n"
+        f"{body}"
+    )
+    result = parse_single_language_guide(guide_text, lang="en")
+    errors = _check_target_and_mode_exclusivity(result, "guide.md")
+    assert any("defines both targets and modes" in err for err in errors), (
+        step_type,
+        errors,
+    )
+
+
 def test_valid_docker_deploy_with_targets_passes():
     """docker_deploy with targets only is completely valid."""
     guide_text = """## Preset: Demo {#demo}
@@ -195,6 +237,30 @@ def test_en_zh_modes_parity():
     zh_res = parse_single_language_guide(zh_guide_mismatch, lang="zh")
     errors = _check_en_zh_modes_parity(en_res, zh_res)
     assert any("EN/ZH mode ID mismatch" in err for err in errors)
+
+
+def test_en_zh_modes_device_parity():
+    """EN and ZH guides must have matching Mode.device bindings."""
+    en_guide = """## Preset: Demo {#demo}
+
+## Step 1: Install App {#install type=recamera_pro_app required=true config=devices/pro.yaml}
+
+### Mode: Pro {#m_pro device=recamera_pro config=devices/pro.yaml default=true}
+
+### Mode: 2002 {#m_2002 device=recamera_2002 config=devices/c2002.yaml}
+"""
+    zh_guide_mismatch = """## 套餐: Demo {#demo}
+
+## 步骤 1: 安装应用 {#install type=recamera_pro_app required=true config=devices/pro.yaml}
+
+### 模式: Pro {#m_pro device=recamera_pro config=devices/pro.yaml default=true}
+
+### 模式: 2002 {#m_2002 device=recamera_pro config=devices/c2002.yaml}
+"""
+    en_res = parse_single_language_guide(en_guide, lang="en")
+    zh_res = parse_single_language_guide(zh_guide_mismatch, lang="zh")
+    errors = _check_en_zh_modes_parity(en_res, zh_res)
+    assert any("EN/ZH mode device mismatch" in err for err in errors)
 
 
 def test_all_repository_solutions_comply():
