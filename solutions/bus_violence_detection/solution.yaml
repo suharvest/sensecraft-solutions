@@ -67,6 +67,9 @@ intro:
       description: NVIDIA Jetson Orin NX running 2-stage TensorRT FP16 inference
       description_i18n:
         zh: NVIDIA Jetson Orin NX 边缘主机，运行两阶段 TensorRT FP16 推理
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
   presets:
     - id: rk3576_box
       name: Rockchip RK3576 Edge Box

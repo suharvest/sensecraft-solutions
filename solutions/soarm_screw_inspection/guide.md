@@ -12,11 +12,11 @@ The deployment uses its own Compose project, so it does not touch any other stac
 
 Deploy using SSH or the Jetson’s local Docker engine. The dashboard opens after the GPU models initialize.
 
-### Target {#jetson_remote type=remote device=jetson device_name="Jetson Orin" config=devices/jetson.yaml default=true}
+### Target {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml default=true}
 
 Enter the station address, the SSH user and your password or key, choose a free operator dashboard port (default 18849), then start the deployment. Before pulling the image, SenseCraft checks Docker Compose and the NVIDIA container runtime. If either is missing, it reports what needs to be installed.
 
-### Target {#jetson_local type=local device=jetson device_name="Jetson Orin" config=devices/jetson.yaml}
+### Target {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml}
 
 From the Jetson itself, select this target and deploy using its local Docker engine. Open the setup page at `http://127.0.0.1:18850/`.
 

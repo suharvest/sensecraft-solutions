@@ -246,6 +246,27 @@
           "title": "Required",
           "type": "boolean"
         },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "primary_host",
+                "edge_camera",
+                "gateway",
+                "sensor",
+                "display_terminal",
+                "accessory",
+                "hub"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
         "section": {
           "anyOf": [
             {
@@ -296,6 +317,21 @@
           "default": {},
           "title": "Label I18N",
           "type": "object"
+        },
+        "verified": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified"
         }
       },
       "required": [

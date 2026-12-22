@@ -49,7 +49,6 @@ name_i18n:
   zh: 边缘多摄像头停车位占用检测
 enabled: true
 intro:
-  visibility: production
   summary: Use the IP cameras already in your car park to see which bays are taken. An edge box analyses every camera on site and reports each bay as occupied or free over MQTT — no video leaves the site.
   summary_i18n:
     zh: 用停车场现有的 IP 摄像头看哪些车位有车。边缘主机在现场分析每路画面，逐个车位报告「占用 / 空闲」，通过 MQTT 发给你的系统，视频不出场地。
@@ -101,9 +100,15 @@ intro:
     recomputer_j30:
       description: Runs bay detection for all cameras. Jetson Orin Nano module with JetPack 6.2.
       description_i18n: {zh: 为所有摄像头运行车位检测。Jetson Orin Nano 模组，系统为 JetPack 6.2。}
+      purchase:
+        require:
+          module: [orin_nano_8]
     recomputer_j40:
       description: Runs bay detection for all cameras. Jetson Orin NX module with JetPack 6.2.
       description_i18n: {zh: 为所有摄像头运行车位检测。Jetson Orin NX 模组，系统为 JetPack 6.2。}
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
     recomputer_rk3588:
       description: Runs bay detection for all cameras on the board's built-in AI accelerator.
       description_i18n: {zh: 用板载 AI 加速芯片为所有摄像头运行车位检测。}
@@ -131,12 +136,14 @@ intro:
         - id: compute
           name: Edge Box
           name_i18n: {zh: 边缘主机}
+          role: primary_host
           type: single
           required: true
-          description: Pick one. reComputer J30 and J40 share one deploy target; RK3588 and RK3576 each have their own.
-          description_i18n: {zh: 选一台。reComputer J30 和 J40 用同一个部署目标，RK3588、RK3576 各有自己的部署目标。}
+          description: Pick one. reComputer J30 and J40 have separate deploy targets backed by the same Jetson configuration; RK3588 and RK3576 each have their own.
+          description_i18n: {zh: 选一台。reComputer J30 和 J40 各自有对应的部署目标（共用 Jetson 配置），RK3588、RK3576 也各有自己的部署目标。}
           options:
             - device_ref: recomputer_j30
+              verified: [hardware]
             - device_ref: recomputer_j40
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_rk3576
@@ -144,6 +151,7 @@ intro:
         - id: cameras
           name: Parking Cameras
           name_i18n: {zh: 停车场摄像头}
+          role: edge_camera
           type: single
           required: true
           options: [{device_ref: generic_ip_camera}]

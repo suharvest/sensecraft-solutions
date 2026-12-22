@@ -24,7 +24,6 @@ intro:
       caption: System architecture — reCamera + LoRa + Home Assistant
       caption_i18n:
         zh: 系统架构——reCamera + LoRa + Home Assistant
-  repo_url: https://github.com/biancayoung/recamera-sheep-counter-lora
   category: off_grid_communication
   solution_type: technical
   output_interfaces:
@@ -98,6 +97,7 @@ intro:
           name: AI Camera
           name_i18n:
             zh: AI 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
@@ -107,6 +107,7 @@ intro:
           name: LoRa Node
           name_i18n:
             zh: LoRa 节点
+          role: accessory
           type: single
           required: true
           options:
@@ -116,6 +117,7 @@ intro:
           name: Gateway Computer
           name_i18n:
             zh: 网关计算机
+          role: gateway
           type: single
           required: true
           options:

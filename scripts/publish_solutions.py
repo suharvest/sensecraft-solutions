@@ -1472,8 +1472,9 @@ def package_and_publish(args: argparse.Namespace) -> int:
         category = intro.get("category") or meta.get("category") or "general"
         tags_val = intro.get("tags") or meta.get("tags") or []
         tags = tags_val if isinstance(tags_val, list) else [tags_val]
-        difficulty = meta.get("difficulty") or "intermediate"
-        estimated_time = meta.get("estimated_time") or "30min"
+        stats = intro.get("stats") if isinstance(intro.get("stats"), dict) else {}
+        difficulty = stats.get("difficulty") or meta.get("difficulty") or "intermediate"
+        estimated_time = stats.get("estimated_time") or meta.get("estimated_time") or "30min"
 
         final_cover = process_solution_cover(
             sol_id=sol_id,

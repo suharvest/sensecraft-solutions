@@ -56,11 +56,11 @@ ARM64 Linux 主机运行 Home Assistant，语音主机负责听懂语音、生�
 | Home Assistant 里看不到 ZBT-2 | 确认「ZBT-2 设备路径」填的是 `/dev/serial/by-id/` 下的完整路径，重新部署 |
 | 连接主机失败 | 检查 IP 地址、用户名和密码，确认主机已开机并接入局域网 |
 
-### 部署目标: 本机部署 {#rpi_local type=local device=arm64_linux device_name="ARM64 Linux 主机（64 位系统，8GB 内存）" config=devices/ha_rpi.yaml}
+### 部署目标: 本机部署 {#rpi_local type=local device=external_raspberry_pi_5 device_name="ARM64 Linux 主机（64 位系统，8GB 内存）" config=devices/ha_rpi.yaml}
 
 在当前这台 ARM64 Linux 主机上安装。
 
-### 部署目标: 远程部署 {#rpi_remote type=remote device=arm64_linux device_name="ARM64 Linux 主机（64 位系统，8GB 内存）" config=devices/ha_rpi.yaml default=true}
+### 部署目标: 远程部署 {#rpi_remote type=remote device=external_raspberry_pi_5 device_name="ARM64 Linux 主机（64 位系统，8GB 内存）" config=devices/ha_rpi.yaml default=true}
 
 通过网络连接 ARM64 Linux 主机安装，需要它的 IP 地址、用户名和密码。
 
@@ -104,19 +104,27 @@ ARM64 Linux 主机运行 Home Assistant，语音主机负责听懂语音、生�
 | 语音主机或 Docker 重启后本地大模型没有启动 | 本地大模型要等访问限制生效后才启动（语音主机或 Docker 重启时会自动重新应用）；在语音主机上执行 `sudo systemctl status ha-whole-home-llm` 查看原因，排除后执行 `sudo systemctl restart ha-whole-home-llm` |
 | 连接设备失败 | 检查 IP 地址、用户名和密码，确认设备已开机并接入局域网 |
 
-### 部署目标: 本机部署 {#jetson_local type=local device=jetson device_name="reComputer J40（Jetson Orin NX 16GB）" config=devices/jetson_voice.yaml}
+### 部署目标: 本机部署 {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40（Jetson Orin NX 16GB）" config=devices/jetson_voice.yaml}
 
 在当前这台 reComputer J40 上安装，大模型在本机运行。
 
-### 部署目标: 远程部署 {#jetson_remote type=remote device=jetson device_name="reComputer J40（Jetson Orin NX 16GB）" config=devices/jetson_voice.yaml default=true}
+### 部署目标: 远程部署 {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40（Jetson Orin NX 16GB）" config=devices/jetson_voice.yaml default=true}
 
 通过网络连接 reComputer J40 安装，大模型在本机运行；需要它的 IP 地址、用户名和密码。
 
-### 部署目标: RK3588 + RK1828（本地大模型） {#rk3588_rk1828_remote type=remote device=rk3588_rk1828 device_name="reComputer RK3588（16GB）+ RK1828" config=devices/rk3588_rk1828_voice.yaml}
+### 部署目标: RK3588 + RK1828（本地大模型） {#rk3588_rk1828_local type=local device=recomputer_rk3588 device_name="reComputer RK3588（16GB）+ RK1828" config=devices/rk3588_rk1828_voice.yaml}
+
+在当前这台装有 RK1828 加速卡的 reComputer RK3588 上安装，大模型在加速卡上运行。
+
+### 部署目标: RK3588 + RK1828（本地大模型） {#rk3588_rk1828_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588（16GB）+ RK1828" config=devices/rk3588_rk1828_voice.yaml}
 
 通过网络连接装有 RK1828 加速卡的 reComputer RK3588 安装，大模型在加速卡上运行；需要它的 IP 地址、用户名和密码。
 
-### 部署目标: J30（云端大模型） {#j30_remote type=remote device=j30 device_name="reComputer J30（Jetson Orin Nano 8GB）" config=devices/jetson_nano_voice.yaml}
+### 部署目标: J30（云端大模型） {#j30_local type=local device=recomputer_j30 device_name="reComputer J30（Jetson Orin Nano 8GB）" config=devices/jetson_nano_voice.yaml}
+
+在当前这台 reComputer J30 上安装，设备控制之外的问题由你填写的云端大模型回答。
+
+### 部署目标: J30（云端大模型） {#j30_remote type=remote device=recomputer_j30 device_name="reComputer J30（Jetson Orin Nano 8GB）" config=devices/jetson_nano_voice.yaml}
 
 通过网络连接 reComputer J30 安装，设备控制之外的问题由你填写的云端大模型回答。
 
@@ -229,11 +237,11 @@ ARM64 Linux 主机运行 Home Assistant，语音主机负责听懂语音、生�
 | Home Assistant 里看不到 ZBT-2 | 确认「ZBT-2 设备路径」填的是 `/dev/serial/by-id/` 下的完整路径，重新部署 |
 | 连接主机失败 | 检查 IP 地址、用户名和密码，确认主机已开机并接入局域网 |
 
-### 部署目标: 本机部署 {#rk_ha_local type=local device=arm64_linux device_name="ARM64 Linux 主机（64 位系统，8GB 内存）" config=devices/ha_rpi.yaml}
+### 部署目标: 本机部署 {#rk_ha_local type=local device=external_raspberry_pi_5 device_name="ARM64 Linux 主机（64 位系统，8GB 内存）" config=devices/ha_rpi.yaml}
 
 在当前这台 ARM64 Linux 主机上安装。
 
-### 部署目标: 远程部署 {#rk_ha_remote type=remote device=arm64_linux device_name="ARM64 Linux 主机（64 位系统，8GB 内存）" config=devices/ha_rpi.yaml default=true}
+### 部署目标: 远程部署 {#rk_ha_remote type=remote device=external_raspberry_pi_5 device_name="ARM64 Linux 主机（64 位系统，8GB 内存）" config=devices/ha_rpi.yaml default=true}
 
 通过网络连接 ARM64 Linux 主机安装，需要它的 IP 地址、用户名和密码。
 
@@ -276,19 +284,19 @@ ARM64 Linux 主机运行 Home Assistant，语音主机负责听懂语音、生�
 | 提示缺少 iptables | 在语音主机上安装 iptables 后重新部署；本地大模型靠它只对 Home Assistant 主机开放 |
 | 连接设备失败 | 检查 IP 地址、用户名和密码，确认设备已开机并接入局域网 |
 
-### 部署目标 {#rk3588_local type=local device=rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml}
+### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml}
 
 在当前这台不带加速卡的 reComputer RK3588 上安装，设备控制之外的问题由你填写的云端大模型回答。
 
-### 部署目标: RK3588（云端大模型） {#rk3588_remote type=remote device=rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml default=true}
+### 部署目标: RK3588（云端大模型） {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml default=true}
 
 通过网络连接不带加速卡的 reComputer RK3588 安装，设备控制之外的问题由你填写的云端大模型回答。
 
-### 部署目标 {#rk3576_local type=local device=rk3576 device_name="reComputer RK3576" config=devices/rk3576_voice.yaml}
+### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_voice.yaml}
 
 在当前这台 reComputer RK3576 上安装，设备控制之外的问题由你填写的云端大模型回答。
 
-### 部署目标: RK3576（云端大模型） {#rk3576_remote type=remote device=rk3576 device_name="reComputer RK3576（8GB）" config=devices/rk3576_voice.yaml}
+### 部署目标: RK3576（云端大模型） {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576（8GB）" config=devices/rk3576_voice.yaml}
 
 通过网络连接 reComputer RK3576 安装，设备控制之外的问题由你填写的云端大模型回答。
 

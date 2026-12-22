@@ -7,7 +7,6 @@ name: Whole-Home Home Assistant with Local Voice
 name_i18n: {zh: 全屋 Home Assistant 接入与本地语音}
 enabled: true
 intro:
-  visibility: production
   summary: Bring HomeKit and Zigbee devices such as Aqara into Home Assistant and control them by voice, with speech recognition and speech synthesis running locally on a Jetson.
   summary_i18n: {zh: 把 HomeKit 和 Aqara 等 Zigbee 设备接入 Home Assistant，用语音控制；语音识别和语音合成在本地 Jetson 上完成。}
   description_file: description.md
@@ -84,9 +83,6 @@ intro:
     home_assistant_voice:
       description: Voice terminal in the room; listens for commands and plays the replies.
       description_i18n: {zh: 放在房间里的语音终端，听指令、播报回复。}
-    sonoff_snzb_sensor:
-      description: Optional. Reports room temperature, humidity and similar states.
-      description_i18n: {zh: 可选，采集房间温湿度等状态。}
   presets:
     - id: rpi_jetson
       name: Linux Host + Voice Host (Jetson / RK3588)
@@ -138,10 +134,10 @@ intro:
       # Not marked verified: the J40 and RK1828 llm services from this package and
       # the J30 voice stack have no hardware round trip (see the notes above).
       device_groups:
-        - {id: hub, name: Home Assistant host, name_i18n: {zh: Home Assistant 主机}, type: single, required: true, options: [{device_ref: external_raspberry_pi_5}], default: external_raspberry_pi_5}
-        - {id: voice_host, name: Voice host, name_i18n: {zh: 语音主机}, type: single, required: true, options: [{device_ref: recomputer_j40}, {device_ref: recomputer_rk3588}, {device_ref: recomputer_j30}], default: recomputer_j40}
-        - {id: radio, name: Zigbee coordinator, name_i18n: {zh: Zigbee 协调器}, type: single, required: true, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
-        - {id: satellite, name: Voice terminal, name_i18n: {zh: 语音终端}, type: single, required: true, options: [{device_ref: home_assistant_voice}], default: home_assistant_voice}
+        - {id: hub, name: Home Assistant host, name_i18n: {zh: Home Assistant 主机}, role: hub, type: single, required: true, options: [{device_ref: external_raspberry_pi_5}], default: external_raspberry_pi_5}
+        - {id: voice_host, name: Voice host, name_i18n: {zh: 语音主机}, role: primary_host, type: single, required: true, options: [{device_ref: recomputer_j40}, {device_ref: recomputer_rk3588}, {device_ref: recomputer_j30}], default: recomputer_j40}
+        - {id: radio, name: Zigbee coordinator, name_i18n: {zh: Zigbee 协调器}, role: accessory, type: single, required: true, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
+        - {id: satellite, name: Voice terminal, name_i18n: {zh: 语音终端}, role: accessory, type: single, required: true, options: [{device_ref: home_assistant_voice}], default: home_assistant_voice}
     - id: rpi_rk_cloud
       name: Linux Host + RK3588 / RK3576 (Cloud LLM)
       name_i18n: {zh: ARM64 Linux 主机 + RK3588 / RK3576 语音主机（云端大模型）}
@@ -163,10 +159,10 @@ intro:
       verified:
         - hardware
       device_groups:
-        - {id: hub, name: Home Assistant host, name_i18n: {zh: Home Assistant 主机}, type: single, required: true, options: [{device_ref: external_raspberry_pi_5}], default: external_raspberry_pi_5}
-        - {id: voice_host, name: Voice host, name_i18n: {zh: 语音主机}, type: single, required: true, options: [{device_ref: recomputer_rk3588}, {device_ref: recomputer_rk3576}], default: recomputer_rk3588}
-        - {id: radio, name: Zigbee coordinator, name_i18n: {zh: Zigbee 协调器}, type: single, required: true, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
-        - {id: satellite, name: Voice terminal, name_i18n: {zh: 语音终端}, type: single, required: true, options: [{device_ref: home_assistant_voice}], default: home_assistant_voice}
+        - {id: hub, name: Home Assistant host, name_i18n: {zh: Home Assistant 主机}, role: hub, type: single, required: true, options: [{device_ref: external_raspberry_pi_5}], default: external_raspberry_pi_5}
+        - {id: voice_host, name: Voice host, name_i18n: {zh: 语音主机}, role: primary_host, type: single, required: true, options: [{device_ref: recomputer_rk3588}, {device_ref: recomputer_rk3576}], default: recomputer_rk3588}
+        - {id: radio, name: Zigbee coordinator, name_i18n: {zh: Zigbee 协调器}, role: accessory, type: single, required: true, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
+        - {id: satellite, name: Voice terminal, name_i18n: {zh: 语音终端}, role: accessory, type: single, required: true, options: [{device_ref: home_assistant_voice}], default: home_assistant_voice}
   stats: {difficulty: advanced, estimated_time: 90min}
   links: {}
 deployment:

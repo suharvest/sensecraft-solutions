@@ -4,11 +4,6 @@ name: SO-ARM Screw Inspection
 name_i18n:
   zh: SO-ARM 螺丝检测
 
-# Top-level stats are read by the publish pipeline; intro.stats below is what the
-# engine displays. Keep the two in sync.
-difficulty: intermediate
-estimated_time: 30min
-
 intro:
   summary: >-
     One-click deployment of the 52-hole screw inspection station for a SO-ARM cell on a
@@ -61,6 +56,13 @@ intro:
         require:
           form: [industrial]
           module: [orin_nx_16]
+    generic_ip_camera:
+      name: PoE / RTSP Camera
+      name_i18n:
+        zh: PoE / RTSP 摄像头
+      description: Fixed PoE IP camera pointed at the SO-ARM inspection bench (2560x1440 H.265 RTSP stream).
+      description_i18n:
+        zh: 对准 SO-ARM 检测工位的固定 PoE 网络摄像头（2560x1440 H.265 RTSP 流）。
 
   presets:
     - id: jetson_edge
@@ -79,6 +81,7 @@ intro:
           name: Jetson Orin
           name_i18n:
             zh: Jetson Orin 设备
+          role: primary_host
           description: |
             JetPack 6.2 / L4T 36.4.3, Ubuntu 22.04 and kernel 5.15.148-tegra on aarch64.
             reComputer J40 family, industrial form factor, Orin NX 16GB module.
@@ -93,6 +96,16 @@ intro:
           options:
             - device_ref: recomputer_j40
           default: recomputer_j40
+        - id: camera
+          name: Inspection Camera
+          name_i18n:
+            zh: 检测摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: generic_ip_camera
+          default: generic_ip_camera
 
   output_interfaces:
     - type: http

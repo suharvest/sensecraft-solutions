@@ -12,7 +12,7 @@
 
 部署后，可以在设备播放回答时随时开口打断。
 
-### 部署目标 {#cloud_rk3576 type=remote device=rk3576 device_name="RK3576" config=devices/cloud_rk3576.yaml default=true}
+### 部署目标 {#cloud_rk3576 type=remote device=recomputer_rk3576 device_name="RK3576" config=devices/cloud_rk3576.yaml default=true}
 
 在 RK3576 上运行语音，连接云端或局域网模型。需要至少 12 GB 可用磁盘。
 
@@ -39,7 +39,11 @@
 | 能识别但不说话 | 查看 agent 日志中的大模型请求错误，确认模型支持流式输出 |
 | 拔插麦克风后没有声音 | 确认运行的是新版 Agent 镜像 |
 
-### 部署目标 {#cloud_local type=local device=jetson config=devices/cloud_jetson.yaml}
+### 部署目标 {#cloud_rk3576_local type=local device=recomputer_rk3576 device_name="RK3576" config=devices/cloud_rk3576.yaml}
+
+部署到当前这台 RK3576 设备，连接云端或局域网模型。需要至少 12 GB 可用磁盘。
+
+### 部署目标 {#cloud_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/cloud_jetson.yaml}
 
 部署到本机。本机须为已安装 JetPack 6.2、Docker 和 NVIDIA Container Toolkit 的 Jetson Orin，需要至少 15 GB 可用磁盘。
 
@@ -63,7 +67,7 @@
 | 本机不支持部署 | 本机不是 JetPack 6.2 的 Jetson Orin 时，改选远程部署 |
 | 缺少 NVIDIA runtime | 安装 NVIDIA Container Toolkit 后重启 Docker |
 
-### 部署目标 {#cloud_rk3588 type=remote device=rk3588 device_name="RK3588" config=devices/cloud_rk3588.yaml}
+### 部署目标 {#cloud_rk3588 type=remote device=recomputer_rk3588 device_name="RK3588" config=devices/cloud_rk3588.yaml}
 
 在 RK3588 上运行语音，连接云端或局域网模型。需要至少 12 GB 可用磁盘。
 
@@ -87,9 +91,13 @@
 | 回复不断重复 | 确认使用的是 reSpeaker XVF3800，降低音箱音量后复测 |
 | 打断后仍有余音 | 不要使用会缓存数秒音频的外部播放器 |
 
-### 部署目标 {#cloud_jetson type=remote device=jetson device_name="Jetson Orin" config=devices/cloud_jetson.yaml}
+### 部署目标 {#cloud_rk3588_local type=local device=recomputer_rk3588 device_name="RK3588" config=devices/cloud_rk3588.yaml}
 
-在 Orin Nano 或 Orin NX 上运行语音，连接云端或局域网模型。需要至少 15 GB 可用磁盘。
+部署到当前这台 RK3588 设备，连接云端或局域网模型。需要至少 12 GB 可用磁盘。
+
+### 部署目标 {#cloud_jetson type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/cloud_jetson.yaml}
+
+在 Orin NX 上运行语音，连接云端或局域网模型。需要至少 15 GB 可用磁盘。
 
 ### 接线
 
@@ -111,9 +119,17 @@
 | CUDA 初始化失败 | 核对 JetPack 6.2、TensorRT 10.3 和容器 runtime |
 | Orin Nano 内存不足 | 使用 `jetson-qwen3asr-matcha` 配置，不要在 Nano 上启动本地 4B 模型 |
 
-### 部署目标 {#cloud_rpi5 type=remote device=rpi5 device_name="reComputer Industrial R20 series" config=devices/cloud_rpi5.yaml}
+### 部署目标 {#cloud_j30 type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/cloud_jetson.yaml}
 
-在 reComputer Industrial R20 系列上用 CPU 运行语音，连接云端或局域网模型。需要至少 10 GB 可用磁盘，**仅支持英文**，选择其他语言会在服务启动前终止部署。
+在 Orin Nano（reComputer J30）上运行语音，连接云端或局域网模型。需要至少 15 GB 可用磁盘。
+
+### 部署目标 {#cloud_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/cloud_jetson.yaml}
+
+部署到当前这台 reComputer J30（Orin Nano，JetPack 6.2）设备，连接云端或局域网模型。需要至少 15 GB 可用磁盘。
+
+### 部署目标 {#cloud_rpi5 type=remote device=external_raspberry_pi_5 device_name="Pi 5" config=devices/cloud_rpi5.yaml}
+
+在第五代树莓派（Pi 5）上用 CPU 运行语音，连接云端或局域网模型。需要至少 10 GB 可用磁盘，**仅支持英文**，选择其他语言会在服务启动前终止部署。
 
 ### 接线
 
@@ -135,6 +151,10 @@
 | 部署报 "not supported" 终止 | 改选英文 |
 | 回复偏慢 | 关闭其他负载，或改用带 NPU 的板卡 |
 | 拔插麦克风后没有声音 | 确认运行的是新版 Agent 镜像 |
+
+### 部署目标 {#cloud_rpi5_local type=local device=external_raspberry_pi_5 device_name="Pi 5" config=devices/cloud_rpi5.yaml}
+
+部署到当前这台 Pi 5 设备（仅支持英文）。需要至少 10 GB 可用磁盘。
 
 ## 步骤 2: 验证对话与打断 {#verify_cloud type=web_dashboard required=true config=devices/dashboard_cloud.yaml}
 
@@ -184,7 +204,7 @@
 
 部署语音服务、本地模型服务和双工 agent。
 
-### 部署目标 {#local_orin_nx type=remote device=orin_nx device_name="Orin NX" config=devices/local_orin_nx.yaml default=true}
+### 部署目标 {#local_orin_nx type=remote device=recomputer_j40 device_name="Orin NX" config=devices/local_orin_nx.yaml default=true}
 
 在 Orin NX 16GB 上运行 Qwen3-ASR、Matcha-TTS 和 Qwen3.5-4B。需要 JetPack 6.2 和至少 25 GB 可用磁盘。
 
@@ -208,7 +228,7 @@
 | 模型加载时 OOM | 停止其他 GPU 容器；不要部署到 Orin Nano 8GB |
 | engine 校验失败 | 不要混用其他 TensorRT/JetPack 版本构建的 engine |
 
-### 部署目标 {#local_this_machine type=local device=orin_nx config=devices/local_orin_nx.yaml}
+### 部署目标 {#local_this_machine type=local device=recomputer_j40 device_name="Orin NX" config=devices/local_orin_nx.yaml}
 
 部署到本机。本机须为运行 JetPack 6.2 的 Orin NX 16GB，需要至少 25 GB 可用磁盘。
 
@@ -232,7 +252,7 @@
 | 本机不是 Orin NX 16GB | 改选远程部署，并选择正确设备 |
 | 模型加载时内存不足 | 部署前停止其他 GPU 容器 |
 
-### 部署目标 {#local_rk3588 type=remote device=rk3588_rk1828 device_name="RK3588 + RK1828" config=devices/local_rk3588_rk1828.yaml}
+### 部署目标 {#local_rk3588 type=remote device=recomputer_rk3588 device_name="RK3588 + RK1828" config=devices/local_rk3588_rk1828.yaml}
 
 在 RK3588 上运行语音，由 RK1828 / RM182X 加速卡运行 Qwen3-4B。需要至少 18 GB 可用磁盘，RK1828 驱动和固件已在宿主机初始化。
 
@@ -255,6 +275,10 @@
 |------|------|
 | RK1828 无法加载模型 | 检查宿主机驱动、固件和独立供电；不要执行 `rknn-smi reset` |
 | 加速卡已被占用 | RK1828 一次只能运行一个大模型，先停止其他 RK1828 推理服务 |
+
+### 部署目标 {#local_rk3588_local type=local device=recomputer_rk3588 device_name="RK3588 + RK1828" config=devices/local_rk3588_rk1828.yaml}
+
+部署到当前这台 RK3588 + RK1828 设备。需要至少 18 GB 可用磁盘，且 RK1828 驱动和固件已初始化。
 
 ## 步骤 2: 验证本地对话与打断 {#verify_local type=web_dashboard required=true config=devices/dashboard_local.yaml}
 

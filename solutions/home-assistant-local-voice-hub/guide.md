@@ -55,11 +55,11 @@ Install Home Assistant on the ARM64 Linux host.
 | ZBT-2 does not appear in Home Assistant | Make sure "ZBT-2 device path" is the full path under `/dev/serial/by-id/`, then deploy again |
 | Cannot connect to the host | Check the IP address, username and password, and that the host is powered on and on the network |
 
-### Target: Local Deployment {#rpi_local type=local device=arm64_linux device_name="ARM64 Linux host (64-bit OS, 8GB RAM)" config=devices/ha_rpi.yaml}
+### Target: Local Deployment {#rpi_local type=local device=external_raspberry_pi_5 device_name="ARM64 Linux host (64-bit OS, 8GB RAM)" config=devices/ha_rpi.yaml}
 
 Install on this ARM64 Linux host.
 
-### Target: Remote Deployment {#rpi_remote type=remote device=arm64_linux device_name="ARM64 Linux host (64-bit OS, 8GB RAM)" config=devices/ha_rpi.yaml default=true}
+### Target: Remote Deployment {#rpi_remote type=remote device=external_raspberry_pi_5 device_name="ARM64 Linux host (64-bit OS, 8GB RAM)" config=devices/ha_rpi.yaml default=true}
 
 Install on the ARM64 Linux host over the network; you need its IP address, username and password.
 
@@ -103,19 +103,27 @@ Install the speech recognition and speech synthesis services on the voice host f
 | The local LLM does not start after the voice host or Docker restarts | The local LLM starts only after its access rule is in place (re-applied automatically when the voice host or Docker restarts); on the voice host run `sudo systemctl status ha-whole-home-llm` to see why, fix it, then run `sudo systemctl restart ha-whole-home-llm` |
 | Cannot connect to the device | Check the IP address, username and password, and that the device is powered on and on the network |
 
-### Target: Local Deployment {#jetson_local type=local device=jetson device_name="reComputer J40 (Jetson Orin NX 16GB)" config=devices/jetson_voice.yaml}
+### Target: Local Deployment {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40 (Jetson Orin NX 16GB)" config=devices/jetson_voice.yaml}
 
 Install on this reComputer J40; the LLM runs on the device.
 
-### Target: Remote Deployment {#jetson_remote type=remote device=jetson device_name="reComputer J40 (Jetson Orin NX 16GB)" config=devices/jetson_voice.yaml default=true}
+### Target: Remote Deployment {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40 (Jetson Orin NX 16GB)" config=devices/jetson_voice.yaml default=true}
 
 Install on the reComputer J40 over the network; the LLM runs on the device. You need its IP address, username and password.
 
-### Target: RK3588 + RK1828 (local LLM) {#rk3588_rk1828_remote type=remote device=rk3588_rk1828 device_name="reComputer RK3588 (16GB) + RK1828" config=devices/rk3588_rk1828_voice.yaml}
+### Target: RK3588 + RK1828 (local LLM) {#rk3588_rk1828_local type=local device=recomputer_rk3588 device_name="reComputer RK3588 (16GB) + RK1828" config=devices/rk3588_rk1828_voice.yaml}
+
+Install on this reComputer RK3588 with an RK1828 card; the LLM runs on the card.
+
+### Target: RK3588 + RK1828 (local LLM) {#rk3588_rk1828_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588 (16GB) + RK1828" config=devices/rk3588_rk1828_voice.yaml}
 
 Install on a reComputer RK3588 with an RK1828 card over the network; the LLM runs on the card. You need its IP address, username and password.
 
-### Target: J30 (cloud LLM) {#j30_remote type=remote device=j30 device_name="reComputer J30 (Jetson Orin Nano 8GB)" config=devices/jetson_nano_voice.yaml}
+### Target: J30 (cloud LLM) {#j30_local type=local device=recomputer_j30 device_name="reComputer J30 (Jetson Orin Nano 8GB)" config=devices/jetson_nano_voice.yaml}
+
+Install on this reComputer J30; questions other than device control are answered by the cloud LLM you enter.
+
+### Target: J30 (cloud LLM) {#j30_remote type=remote device=recomputer_j30 device_name="reComputer J30 (Jetson Orin Nano 8GB)" config=devices/jetson_nano_voice.yaml}
 
 Install on a reComputer J30 over the network; questions other than device control are answered by the cloud LLM you enter.
 
@@ -228,11 +236,11 @@ Install Home Assistant on the ARM64 Linux host.
 | ZBT-2 does not appear in Home Assistant | Make sure "ZBT-2 device path" is the full path under `/dev/serial/by-id/`, then deploy again |
 | Cannot connect to the host | Check the IP address, username and password, and that the host is powered on and on the network |
 
-### Target: Local Deployment {#rk_ha_local type=local device=arm64_linux device_name="ARM64 Linux host (64-bit OS, 8GB RAM)" config=devices/ha_rpi.yaml}
+### Target: Local Deployment {#rk_ha_local type=local device=external_raspberry_pi_5 device_name="ARM64 Linux host (64-bit OS, 8GB RAM)" config=devices/ha_rpi.yaml}
 
 Install on this ARM64 Linux host.
 
-### Target: Remote Deployment {#rk_ha_remote type=remote device=arm64_linux device_name="ARM64 Linux host (64-bit OS, 8GB RAM)" config=devices/ha_rpi.yaml default=true}
+### Target: Remote Deployment {#rk_ha_remote type=remote device=external_raspberry_pi_5 device_name="ARM64 Linux host (64-bit OS, 8GB RAM)" config=devices/ha_rpi.yaml default=true}
 
 Install on the ARM64 Linux host over the network; you need its IP address, username and password.
 
@@ -275,19 +283,19 @@ Install the speech recognition and speech synthesis services on the voice host f
 | iptables is missing | Install iptables on the voice host and deploy again; it limits the local LLM to the Home Assistant host |
 | Cannot connect to the device | Check the IP address, username and password, and that the device is powered on and on the network |
 
-### Target {#rk3588_local type=local device=rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml}
+### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml}
 
 Install on this reComputer RK3588 without the card; questions other than device control are answered by the cloud LLM you enter.
 
-### Target: RK3588 (cloud LLM) {#rk3588_remote type=remote device=rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml default=true}
+### Target: RK3588 (cloud LLM) {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml default=true}
 
 Install on a reComputer RK3588 without the card over the network; questions other than device control are answered by the cloud LLM you enter.
 
-### Target {#rk3576_local type=local device=rk3576 device_name="reComputer RK3576" config=devices/rk3576_voice.yaml}
+### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_voice.yaml}
 
 Install on this reComputer RK3576; questions other than device control are answered by the cloud LLM you enter.
 
-### Target: RK3576 (cloud LLM) {#rk3576_remote type=remote device=rk3576 device_name="reComputer RK3576 (8GB)" config=devices/rk3576_voice.yaml}
+### Target: RK3576 (cloud LLM) {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576 (8GB)" config=devices/rk3576_voice.yaml}
 
 Install on a reComputer RK3576 over the network; questions other than device control are answered by the cloud LLM you enter.
 

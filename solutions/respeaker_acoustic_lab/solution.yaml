@@ -57,10 +57,16 @@ intro:
       description: reSpeaker Lite 2-Mic array with onboard DSP and hardware AEC
       description_i18n:
         zh: reSpeaker Lite 双麦克风阵列，板载硬件 DSP 与 AEC 回声消除
+      purchase:
+        require:
+          variant: [usb_mic_array]
     respeaker_xvf3800:
       description: reSpeaker XVF3800 4-Mic array with 360-degree far-field voice capture and DOA
       description_i18n:
         zh: reSpeaker XVF3800 四麦克风阵列，支持 360 度远场拾音与声源测向
+      purchase:
+        require:
+          mcu: [none]
 
   presets:
     - id: acoustic_tuning_workbench

@@ -14,7 +14,7 @@ Deploy a streaming speech recognition (ASR) and voice synthesis (TTS) service on
 
 Deploy the speech service to your edge device. Models auto-download on first start.
 
-### Target {#jetson_remote type=remote device=jetson device_name="Jetson" config=devices/jetson_deploy.yaml default=true}
+### Target {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml default=true}
 
 Deploy over SSH to a Jetson Orin. Runs on the GPU, supports multiple languages and voice cloning. Needs at least 7.5 GB of free disk.
 
@@ -50,7 +50,7 @@ curl -X POST http://<device-ip>:8621/tts \
 | Out of memory | Ensure Jetson has 8GB+ RAM and no other GPU tasks running |
 | NVIDIA runtime missing | Install: `sudo apt install nvidia-container-toolkit && sudo systemctl restart docker` |
 
-### Target {#jetson_local type=local device=jetson device_name="Jetson (Local)" config=devices/jetson_deploy.yaml}
+### Target {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml}
 
 Deploy directly on the current machine (requires Jetson with NVIDIA Container Toolkit installed). Needs at least 7.5 GB of free disk.
 
@@ -79,7 +79,7 @@ curl http://localhost:8621/health
 | Health check fails | First startup takes ~40 seconds for model warmup. Wait and retry |
 | Out of memory | Ensure Jetson has 8GB+ RAM and no other GPU tasks running |
 
-### Target {#rk3576_remote type=remote device=rk3576 device_name="RK3576" config=devices/rk3576_deploy.yaml}
+### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_deploy.yaml}
 
 Deploy over SSH to an RK3576. Runs on the NPU. Needs at least 4.4 GB of free disk.
 
@@ -109,7 +109,11 @@ curl http://<device-ip>:8621/health
 | Health check fails | First startup takes ~60 seconds for model initialization |
 | Out of memory | RK3576 needs 4GB+ RAM available |
 
-### Target {#rk3588_remote type=remote device=rk3588 device_name="RK3588" config=devices/rk3588_deploy.yaml}
+### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_deploy.yaml}
+
+Deploy directly on this RK3576 machine. Runs on the NPU; requires at least 15 GB of free disk.
+
+### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_deploy.yaml}
 
 Deploy over SSH to an RK3588. Runs on the NPU. Needs at least 4.4 GB of free disk.
 
@@ -139,7 +143,11 @@ curl http://<device-ip>:8621/health
 | Health check fails | First startup takes ~60 seconds for model initialization |
 | Out of memory | RK3588 needs 6GB+ RAM available |
 
-### Target {#rpi_remote type=remote device=rpi device_name="Raspberry Pi" config=devices/rpi_deploy.yaml}
+### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_deploy.yaml}
+
+Deploy directly on this RK3588 machine. Runs on the NPU; requires at least 15 GB of free disk.
+
+### Target {#rpi_remote type=remote device=external_raspberry_pi device_name="Raspberry Pi" config=devices/rpi_deploy.yaml}
 
 Deploy over SSH to a Pi 5. Runs on the CPU, supports Chinese and English. Needs at least 2.8 GB of free disk.
 
@@ -167,6 +175,10 @@ curl http://<device-ip>:8621/health
 | Service not starting | Check Docker is installed: `docker --version` |
 | Health check fails | First startup takes ~30 seconds for model warmup |
 | ASR not working | RPi 4 with ASR-only profile has no TTS. Use `rpi5-default` on Pi 5 for both |
+
+### Target {#rpi_local type=local device=external_raspberry_pi device_name="Raspberry Pi" config=devices/rpi_deploy.yaml}
+
+Deploy directly on this Pi 5 machine. Runs on CPU; requires at least 10 GB of free disk.
 
 ## Step 2: Voice Demo {#voice_demo type=voice_chat required=false config=devices/voice_demo.yaml}
 

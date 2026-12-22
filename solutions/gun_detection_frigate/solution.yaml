@@ -31,6 +31,9 @@ intro:
       description: Edge AI computing device with TensorRT GPU acceleration
       description_i18n:
         zh: 支持 TensorRT GPU 加速的边缘 AI 计算设备
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
     recomputer_j50:
       description: High-performance edge AI with TensorRT GPU acceleration
       description_i18n:

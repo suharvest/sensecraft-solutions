@@ -8,7 +8,6 @@ intro:
   summary: Deploy OpenClaw AI messaging gateway on reComputer, with optional local AI model for privacy-first conversations.
   description_file: description.md
   cover_image: gallery/cover.webp
-  repo_url: https://github.com/openclaw/openclaw
   category: on_device_lm
   solution_type: technical
   tags: [docker, llm, ai-gateway, edge-ai, jetson]
@@ -34,6 +33,9 @@ intro:
       description: GPU-accelerated local AI model
       description_i18n:
         zh: GPU 加速本地模型
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
   presets:
     - id: openclaw_basic
       verify_exempt: true
@@ -42,6 +44,7 @@ intro:
       device_groups:
         - id: deploy_target
           name: Deployment Target
+          role: primary_host
           type: single
           required: true
           options:
@@ -60,6 +63,7 @@ intro:
       device_groups:
         - id: deploy_target
           name: Deployment Target
+          role: primary_host
           type: single
           required: true
           options:

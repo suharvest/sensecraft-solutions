@@ -50,27 +50,35 @@ Install the counting app on the reComputer and enter the camera and the MQTT ser
 
 The last deploy step waits until the counting service is ready, so a successful deploy means it is running. Next, draw the counting line in Step 2.
 
-### Target: reComputer J30 / J40 (remote) {#counting_remote type=remote device=jetson device_name="reComputer J30 / J40" config=devices/jetson_counting.yaml default=true}
+### Target: reComputer J30 (remote) {#counting_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_counting.yaml default=true}
 
-Deploy over SSH from this computer to a reComputer J30 / J40 (Jetson Orin Nano / Orin NX, JetPack 6.2) on the LAN.
+Deploy over SSH from this computer to a reComputer J30 (Jetson Orin Nano, JetPack 6.2) on the LAN.
 
-### Target: reComputer J30 / J40 (this device) {#counting_local type=local device=jetson device_name="reComputer J30 / J40" config=devices/jetson_counting.yaml}
+### Target: reComputer J30 (this device) {#counting_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_counting.yaml}
 
-Deploy directly on the reComputer J30 / J40 (Jetson Orin Nano / Orin NX, JetPack 6.2) you are using.
+Deploy directly on the reComputer J30 (Jetson Orin Nano, JetPack 6.2) you are using.
 
-### Target: RK3588 (remote) {#rk3588_counting_remote type=remote device=rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
+### Target: reComputer J40 (remote) {#j40_counting_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_counting.yaml}
+
+Deploy over SSH from this computer to a reComputer J40 (Jetson Orin NX, JetPack 6.2) on the LAN.
+
+### Target: reComputer J40 (this device) {#j40_counting_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_counting.yaml}
+
+Deploy directly on the reComputer J40 (Jetson Orin NX, JetPack 6.2) you are using.
+
+### Target: RK3588 (remote) {#rk3588_counting_remote type=remote device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
 
 Deploy over SSH from this computer to a reComputer RK3588 Series on the LAN; processes about 3 frames per second.
 
-### Target: RK3588 (this device) {#rk3588_counting_local type=local device=rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
+### Target: RK3588 (this device) {#rk3588_counting_local type=local device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
 
 Deploy directly on the reComputer RK3588 Series you are using; processes about 3 frames per second.
 
-### Target: RK3576 (remote) {#rk3576_counting_remote type=remote device=rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
+### Target: RK3576 (remote) {#rk3576_counting_remote type=remote device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
 
 Deploy over SSH from this computer to a reComputer RK3576 Series on the LAN; measured at 30 frames per second.
 
-### Target: RK3576 (this device) {#rk3576_counting_local type=local device=rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
+### Target: RK3576 (this device) {#rk3576_counting_local type=local device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
 
 Deploy directly on the reComputer RK3576 Series you are using; measured at 30 frames per second.
 

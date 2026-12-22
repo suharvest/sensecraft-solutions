@@ -50,27 +50,35 @@
 
 部署最后一步会等计数服务就绪，日志显示部署成功即表示服务已在运行。接着在步骤 2 画计数线。
 
-### 部署目标: reComputer J30 / J40（远程部署） {#counting_remote type=remote device=jetson device_name="reComputer J30 / J40" config=devices/jetson_counting.yaml default=true}
+### 部署目标: reComputer J30（远程部署） {#counting_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_counting.yaml default=true}
 
-从这台电脑通过 SSH 部署到局域网里的 reComputer J30 / J40（Jetson Orin Nano / Orin NX，JetPack 6.2）。
+从这台电脑通过 SSH 部署到局域网里的 reComputer J30（Jetson Orin Nano，JetPack 6.2）。
 
-### 部署目标: reComputer J30 / J40（本机部署） {#counting_local type=local device=jetson device_name="reComputer J30 / J40" config=devices/jetson_counting.yaml}
+### 部署目标: reComputer J30（本机部署） {#counting_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_counting.yaml}
 
-在 reComputer J30 / J40（Jetson Orin Nano / Orin NX，JetPack 6.2）本机上直接部署。
+在 reComputer J30（Jetson Orin Nano，JetPack 6.2）本机上直接部署。
 
-### 部署目标: RK3588（远程部署） {#rk3588_counting_remote type=remote device=rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
+### 部署目标: reComputer J40（远程部署） {#j40_counting_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_counting.yaml}
+
+从这台电脑通过 SSH 部署到局域网里的 reComputer J40（Jetson Orin NX，JetPack 6.2）。
+
+### 部署目标: reComputer J40（本机部署） {#j40_counting_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_counting.yaml}
+
+在 reComputer J40（Jetson Orin NX，JetPack 6.2）本机上直接部署。
+
+### 部署目标: RK3588（远程部署） {#rk3588_counting_remote type=remote device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
 
 从这台电脑通过 SSH 部署到局域网里的 reComputer RK3588 系列，每秒处理约 3 帧。
 
-### 部署目标: RK3588（本机部署） {#rk3588_counting_local type=local device=rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
+### 部署目标: RK3588（本机部署） {#rk3588_counting_local type=local device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
 
 在 reComputer RK3588 系列本机上直接部署，每秒处理约 3 帧。
 
-### 部署目标: RK3576（远程部署） {#rk3576_counting_remote type=remote device=rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
+### 部署目标: RK3576（远程部署） {#rk3576_counting_remote type=remote device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
 
 从这台电脑通过 SSH 部署到局域网里的 reComputer RK3576 系列，实测每秒处理 30 帧。
 
-### 部署目标: RK3576（本机部署） {#rk3576_counting_local type=local device=rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
+### 部署目标: RK3576（本机部署） {#rk3576_counting_local type=local device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
 
 在 reComputer RK3576 系列本机上直接部署，实测每秒处理 30 帧。
 

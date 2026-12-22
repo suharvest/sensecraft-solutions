@@ -247,8 +247,6 @@ _DOCKER_DEPLOY_DUAL_TARGET_LEGACY_ALLOWLIST: frozenset[tuple[str, str, str]] = f
         ("edge_security", "hailo", "deploy_edge_security_hailo"),
         ("fall_detection", "recamera", "panel_host_recamera"),
         ("fall_detection", "recamera_pro", "panel_host_recamera_pro"),
-        ("retail_voice", "local_transcribe", "deploy_local"),
-        ("retail_voice", "cloud_stack", "deploy_server_platform"),
         ("unmanned_store_access", "b_ai_host", "p2_deploy"),
     }
 )

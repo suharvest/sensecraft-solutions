@@ -99,14 +99,9 @@ intro:
       description: LoRaWAN sensor node for soil and air; params vary by model
       description_i18n:
         zh: LoRaWAN 土壤/空气传感节点，参数因型号而异
-    sensecap_s2100_data_logger:
-      description: LoRaWAN data logger for third-party RS485/analogue probes
-      description_i18n:
-        zh: LoRaWAN 数据记录仪，接第三方 RS485/模拟探头
-    sensecap_t1000_tracker:
-      description: LoRaWAN tracker; GPS position plus temperature and light
-      description_i18n:
-        zh: LoRaWAN 追踪器，定位加温度、光照
+      purchase:
+        require:
+          model: [s2101, s2102, s2103, s2105, s2107, s2108]
     sensecap_m2_gateway:
       description: LoRaWAN gateway; choose the regional frequency variant
       description_i18n:
@@ -119,10 +114,6 @@ intro:
       description: Linux host for the custom ops dashboard; runs the dashboard container in Docker
       description_i18n:
         zh: 运行自定义运维看板的 Linux 主机，Docker 部署看板容器
-    rerouter_cm4:
-      description: Linux host running the network server or dashboard in Docker
-      description_i18n:
-        zh: 跑网络服务器或看板的 Linux 主机，Docker 部署
     generic_arm64_host:
       name: Linux Host
       name_i18n:
@@ -144,6 +135,7 @@ intro:
           name: Sensor Nodes
           name_i18n:
             zh: 传感节点
+          role: sensor
           type: quantity
           required: true
           device_ref: sensecap_s21xx_sensor
@@ -154,6 +146,7 @@ intro:
           name: LoRaWAN Gateway
           name_i18n:
             zh: LoRaWAN 网关
+          role: gateway
           type: single
           required: true
           options:
@@ -163,6 +156,7 @@ intro:
           name: Dashboard Host
           name_i18n:
             zh: 看板主机
+          role: primary_host
           type: single
           required: true
           options:
@@ -181,6 +175,7 @@ intro:
           name: Dashboard Host
           name_i18n:
             zh: 看板主机
+          role: primary_host
           type: single
           required: true
           description: Any Linux host with Docker; the reComputer R1000 Series works as a kiosk
@@ -203,6 +198,7 @@ intro:
           name: Sensor Nodes
           name_i18n:
             zh: 传感节点
+          role: sensor
           type: quantity
           required: true
           device_ref: sensecap_s21xx_sensor
@@ -213,6 +209,7 @@ intro:
           name: Network Server
           name_i18n:
             zh: 网络服务器
+          role: gateway
           type: single
           required: true
           description: ChirpStack (runs on M2 or R12 in Docker) or The Things Stack (runs on R12 in Docker)
@@ -226,6 +223,7 @@ intro:
           name: Dashboard Host
           name_i18n:
             zh: 看板主机
+          role: primary_host
           type: single
           required: true
           options:

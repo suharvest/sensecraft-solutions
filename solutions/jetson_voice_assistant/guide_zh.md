@@ -14,7 +14,7 @@
 
 将语音服务部署到你的边缘设备，模型在首次启动时自动下载。
 
-### 部署目标 {#jetson_remote type=remote device=jetson device_name="Jetson" config=devices/jetson_deploy.yaml default=true}
+### 部署目标 {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml default=true}
 
 通过 SSH 部署到 Jetson Orin，用 GPU 推理，支持多语言和声音克隆。需要至少 7.5 GB 可用磁盘。
 
@@ -50,7 +50,7 @@ curl -X POST http://<设备 IP>:8621/tts \
 | 内存不足 | 确保 Jetson 有 8GB+ 内存，且没有其他 GPU 任务在运行 |
 | 未找到 NVIDIA 运行时 | 安装：`sudo apt install nvidia-container-toolkit && sudo systemctl restart docker` |
 
-### 部署目标 {#jetson_local type=local device=jetson device_name="Jetson（本地）" config=devices/jetson_deploy.yaml}
+### 部署目标 {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml}
 
 直接部署到当前机器（需要本机是 Jetson，并已安装 NVIDIA Container Toolkit）。需要至少 7.5 GB 可用磁盘。
 
@@ -79,7 +79,7 @@ curl http://localhost:8621/health
 | 健康检查失败 | 首次启动需约 40 秒预热模型，稍等后重试 |
 | 内存不足 | 确保 Jetson 有 8GB+ 内存，且没有其他 GPU 任务在运行 |
 
-### 部署目标 {#rk3576_remote type=remote device=rk3576 device_name="RK3576" config=devices/rk3576_deploy.yaml}
+### 部署目标 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_deploy.yaml}
 
 通过 SSH 部署到 RK3576，用 NPU 推理。需要至少 4.4 GB 可用磁盘。
 
@@ -109,7 +109,11 @@ curl http://<设备 IP>:8621/health
 | 健康检查失败 | 首次启动需约 60 秒初始化模型 |
 | 内存不足 | RK3576 需要 4GB+ 可用内存 |
 
-### 部署目标 {#rk3588_remote type=remote device=rk3588 device_name="RK3588" config=devices/rk3588_deploy.yaml}
+### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_deploy.yaml}
+
+直接部署到当前这台 RK3576 设备，用 NPU 推理，需要至少 15 GB 可用磁盘。
+
+### 部署目标 {#rk3588_remote type=remote device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_deploy.yaml}
 
 通过 SSH 部署到 RK3588，用 NPU 推理。需要至少 4.4 GB 可用磁盘。
 
@@ -139,7 +143,11 @@ curl http://<设备 IP>:8621/health
 | 健康检查失败 | 首次启动需约 60 秒初始化模型 |
 | 内存不足 | RK3588 需要 6GB+ 可用内存 |
 
-### 部署目标 {#rpi_remote type=remote device=rpi device_name="Raspberry Pi" config=devices/rpi_deploy.yaml}
+### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_deploy.yaml}
+
+直接部署到当前这台 RK3588 设备，用 NPU 推理，需要至少 15 GB 可用磁盘。
+
+### 部署目标 {#rpi_remote type=remote device=external_raspberry_pi device_name="Raspberry Pi" config=devices/rpi_deploy.yaml}
 
 通过 SSH 部署到第五代树莓派，用 CPU 推理，支持中英文。需要至少 2.8 GB 可用磁盘。
 
@@ -167,6 +175,10 @@ curl http://<设备 IP>:8621/health
 | 服务未启动 | 检查 Docker 是否已安装：`docker --version` |
 | 健康检查失败 | 首次启动需约 30 秒预热模型 |
 | ASR 不工作 | 第四代树莓派 ASR-only 配置无 TTS。第五代树莓派建议用 `rpi5-default` |
+
+### 部署目标 {#rpi_local type=local device=external_raspberry_pi device_name="Raspberry Pi" config=devices/rpi_deploy.yaml}
+
+直接部署到当前这台第五代树莓派设备，用 CPU 推理，需要至少 10 GB 可用磁盘。
 
 ## 步骤 2: 语音演示 {#voice_demo type=voice_chat required=false config=devices/voice_demo.yaml}
 

@@ -10,7 +10,7 @@
 
 准备设备配置、拉取固定镜像、执行真实 CUDA 与 GPU NMS 检查，然后启动网页与训练服务。尚未配置摄像头不影响部署。
 
-### 部署目标 {#jetson_remote type=remote device=jetson device_name="Jetson Orin" config=devices/jetson_deploy.yaml default=true}
+### 部署目标 {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml default=true}
 
 通过 SSH 部署到远程 Jetson。填写目标设备地址、SSH 用户及密码或密钥。选择空闲网页端口（默认 8088），编码方式保留自动，然后开始部署。
 
@@ -33,7 +33,7 @@
 | 担心已有数据被覆盖 | 持久化文件位于目标设备 `~/.sensecraft/deployments/jetson_worktime/persistent/`（实际以引擎显示的部署目录为准）；请定期备份整个目录并保护配置文件 |
 | 恢复用镜像被清理 | 成功发布后将恢复用镜像固定为本地内容 ID，最多保留两份发布恢复点；请勿清理恢复使用的镜像 |
 
-### 部署目标 {#jetson_local type=local device=jetson device_name="Jetson Orin" config=devices/jetson_deploy.yaml}
+### 部署目标 {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml}
 
 直接在当前运行本工具的 Jetson 本机上部署。选择空闲网页端口（默认 8088），编码方式保留自动，点击 **部署**。
 
@@ -55,6 +55,14 @@
 | 缺少 NVIDIA 运行时 | 安装 NVIDIA Container Toolkit 并重启 Docker 后重试 |
 
 方案 ID 为 `workstation_monitoring`；内部设备／步骤 ID 和 Compose 项目名称沿用 `jetson_worktime`，以继续使用原部署目录和已有数据。
+
+### 部署目标 {#j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_deploy.yaml}
+
+通过 SSH 部署到远程 reComputer J30（Jetson Orin Nano 8GB，JetPack 6.2）。填写设备地址、SSH 用户及密码或密钥，选择空闲网页端口（默认 8088），然后开始部署。
+
+### 部署目标 {#j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_deploy.yaml}
+
+直接在当前这台 reComputer J30（Jetson Orin Nano 8GB，JetPack 6.2）本机上部署。选择空闲网页端口（默认 8088），点击 **部署**。
 
 ## 步骤 2: 打开监测看板 {#verify_dashboard type=web_dashboard required=false config=devices/dashboard.yaml}
 

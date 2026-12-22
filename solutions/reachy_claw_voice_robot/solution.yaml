@@ -45,6 +45,13 @@ intro:
       description: Desktop robot with arms, head, antennas, and camera
       description_i18n:
         zh: 带双臂、头部、天线和摄像头的桌面机器人
+    generic_usb_camera:
+      name: USB Camera
+      name_i18n:
+        zh: USB 摄像头
+      description: USB camera connected to the R21 host for Hailo-8 vision inference
+      description_i18n:
+        zh: 连接到 R21 主机的 USB 摄像头，用于 Hailo-8 视觉推理
   presets:
     - id: jetson
       verify_exempt: true
@@ -53,14 +60,24 @@ intro:
       device_groups:
         - id: jetson
           name: Jetson Device
+          role: primary_host
           type: single
           required: true
           options:
             - device_ref: recomputer_j40
           default: recomputer_j40
-
           name_i18n:
             zh: Jetson 设备
+        - id: robot
+          name: Desktop Robot
+          name_i18n:
+            zh: 桌面机器人
+          role: accessory
+          type: single
+          required: true
+          options:
+            - device_ref: reachy_mini
+          default: reachy_mini
       name_i18n:
         zh: Jetson 一体化部署
       description_i18n:
@@ -72,6 +89,7 @@ intro:
       device_groups:
         - id: hailo_device
           name: reComputer AI Industrial R21 Device (Hailo)
+          role: primary_host
           type: single
           required: true
           options:
@@ -79,6 +97,36 @@ intro:
           default: recomputer_r21_industrial_ai
           name_i18n:
             zh: reComputer AI Industrial R21 设备（Hailo）
+        - id: robot
+          name: Desktop Robot
+          name_i18n:
+            zh: 桌面机器人
+          role: accessory
+          type: single
+          required: true
+          options:
+            - device_ref: reachy_mini
+          default: reachy_mini
+        - id: speech_llm_host
+          name: Remote Jetson Host (Speech & LLM)
+          name_i18n:
+            zh: 远程 Jetson 主机（语音与大模型）
+          role: hub
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+          default: recomputer_j40
+        - id: camera
+          name: USB Camera
+          name_i18n:
+            zh: USB 摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: generic_usb_camera
+          default: generic_usb_camera
       name_i18n:
         zh: reComputer AI Industrial R21 + Hailo-8（NPU 视觉）
       description_i18n:
@@ -90,6 +138,7 @@ intro:
       device_groups:
         - id: cm4_device
           name: CM4 Device
+          role: primary_host
           type: single
           required: true
           options:
@@ -97,6 +146,16 @@ intro:
           default: reachy_mini
           name_i18n:
             zh: CM4 设备
+        - id: speech_llm_host
+          name: Remote Jetson Host (Speech & LLM)
+          name_i18n:
+            zh: 远程 Jetson 主机（语音与大模型）
+          role: hub
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+          default: recomputer_j40
       name_i18n:
         zh: Reachy Mini Wireless（CM4 版）
       description_i18n:

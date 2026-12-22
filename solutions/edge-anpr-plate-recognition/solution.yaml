@@ -34,8 +34,6 @@ name_i18n:
   ja: エッジナンバープレート認識
 
 intro:
-  # 见文件头注释：非 spec 字段，仅作草稿状态记录。
-  visibility: production
   summary: >-
     Read license plates from your existing gate cameras with one on-site
     recognition host, and open the barrier automatically for whitelisted
@@ -145,10 +143,16 @@ intro:
       description: Reads plates from your gate camera; Jetson Orin Nano with JetPack 6.2
       description_i18n:
         zh: 读取出入口摄像头画面并识别车牌；Jetson Orin Nano + JetPack 6.2
+      purchase:
+        require:
+          module: [orin_nano_8]
     recomputer_j40:
       description: Reads plates from your gate camera; Jetson Orin NX with JetPack 6.2
       description_i18n:
         zh: 读取出入口摄像头画面并识别车牌；Jetson Orin NX + JetPack 6.2
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
     recomputer_rk3588:
       description: Reads plates from your gate camera on its built-in AI processor
       description_i18n:
@@ -209,6 +213,7 @@ intro:
           name: Recognition Host
           name_i18n:
             zh: 识别主机
+          role: primary_host
           type: single
           required: true
           description: The device that reads plates from your camera. Jetson supports the Orin Nano and Orin NX modules (reComputer J30 / J40).
@@ -216,6 +221,7 @@ intro:
             zh: 读取摄像头画面、识别车牌的设备。Jetson 支持 Orin Nano 和 Orin NX 模组（reComputer J30 / J40）。
           options:
             - device_ref: recomputer_j30
+              verified: [hardware]
             - device_ref: recomputer_j40
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_rk3576
@@ -224,6 +230,7 @@ intro:
           name: IP Camera
           name_i18n:
             zh: IP 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
@@ -233,6 +240,7 @@ intro:
           name: Gate Controller (optional)
           name_i18n:
             zh: 道闸控制器（可选）
+          role: gateway
           type: single
           required: false
           description: Add a reComputer R1100 Series gate controller to open the barrier automatically for whitelisted vehicles, through an interposing relay.

@@ -13,7 +13,6 @@ id: retail_voice
 # package went, not an alias: nothing redirects smart_retail_voice_ai to this
 # id. The retirement itself is recorded in solutions/.deprecated.json, which
 # generate_solution_manifest.py copies into the manifest's `deprecated` array.
-replaces: smart_retail_voice_ai
 name: Retail Voice
 name_i18n:
   zh: 零售语音
@@ -177,23 +176,31 @@ intro:
     recomputer_j30:
       description: Runs Jetson SenseVoice profile; Whisper optional English backend
       description_i18n: {zh: 跑 Jetson SenseVoice，可选 Whisper}
+      purchase:
+        require:
+          module: [orin_nano_8]
     recomputer_j40:
       description: Runs Jetson SenseVoice profile; Whisper optional English backend
       description_i18n: {zh: 跑 Jetson SenseVoice，可选 Whisper}
+      purchase:
+        require:
+          module: [orin_nx_16]
     recomputer_r20_industrial:
-      description: Hailo-8 box; runs SenseVoice on CPU or Whisper on Hailo-8
-      description_i18n: {zh: Hailo-8 整机，SenseVoice/Whisper}
+      description: R2000 industrial box; runs SenseVoice on CPU, or Whisper on Hailo-8 if equipped
+      description_i18n: {zh: R2000 工业整机；CPU 跑 SenseVoice，配备 Hailo-8 时可跑 Whisper}
+    recomputer_r21_industrial_ai:
+      description: R2100 Hailo-8 AI box; runs Whisper on Hailo-8 NPU
+      description_i18n: {zh: R2100 Hailo-8 整机，NPU 跑 Whisper}
     respeaker_xvf3800:
       description: 4-mic array with DSP AEC, beamforming, noise suppression; USB audio
       description_i18n:
         zh: 4 麦阵列，DSP 回声消除、波束成形、降噪，USB 音频
+      purchase:
+        require:
+          mcu: [none]
     respeaker_clip:
       description: Capture device; sends recordings via gateway to voice-service/OVS
       description_i18n: {zh: 采集设备，转发录音到 voice-service}
-    generic_linux_host:
-      description: Any arm64 Docker host; bundled ASR image targets RK3576 NPU
-      description_i18n:
-        zh: arm64 主机，自带 RK3576 ASR 镜像
     external_mobile_app:
       description: Your existing mobile app; preset only exposes the ASR endpoint
       description_i18n:
@@ -212,6 +219,7 @@ intro:
           name: Edge Device
           name_i18n:
             zh: 边缘设备
+          role: primary_host
           type: single
           required: true
           options:
@@ -220,16 +228,19 @@ intro:
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
             - device_ref: recomputer_r20_industrial
+            - device_ref: recomputer_r21_industrial_ai
             - device_ref: rerouter_cm4
           default: recomputer_rk3576
         - id: microphone
           name: Microphone Array
           name_i18n:
             zh: 麦克风阵列
+          role: sensor
           type: single
           required: true
           options:
             - device_ref: respeaker_xvf3800
+          default: respeaker_xvf3800
 
     - id: cloud_stack
       name: Clip and phone, server transcription
@@ -243,6 +254,7 @@ intro:
           name: Stack Host
           name_i18n:
             zh: 栈主机
+          role: primary_host
           type: single
           required: true
           options:
@@ -250,28 +262,20 @@ intro:
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
+            - device_ref: recomputer_r21_industrial_ai
             - device_ref: recomputer_r20_industrial
-            - device_ref: generic_linux_host
           default: recomputer_rk3576
         - id: capture
           name: Capture Source
           name_i18n:
             zh: 采集来源
+          role: sensor
           type: single
           required: true
           options:
             - device_ref: respeaker_clip
             - device_ref: external_mobile_app
           default: external_mobile_app
-        - id: microphone
-          name: Microphone Array
-          name_i18n:
-            zh: 麦克风阵列
-          type: single
-          required: false
-          options:
-            - device_ref: respeaker_clip
-          default: respeaker_clip
 
   stats:
     difficulty: intermediate
@@ -287,7 +291,6 @@ intro:
     wiki: https://wiki.seeedstudio.com/solutions/retail-voice/
     wiki_i18n:
       zh: https://wiki.seeedstudio.com/cn/solutions/retail-voice/
-    purchase: https://www.seeedstudio.com.cn/solutions/voicecollectionanalysis-zh-hans
 
 deployment:
   auto_detect: false

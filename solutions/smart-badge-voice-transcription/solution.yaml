@@ -49,7 +49,6 @@ name_i18n:
   ja: 録音バッジ ローカル文字起こし・話者分離
 enabled: true
 intro:
-  visibility: production
   summary: Sync reSpeaker Clip recordings to your own reComputer (Jetson Orin NX or RK3576) and get speaker-labelled transcripts without uploading anything to the cloud.
   summary_i18n: {zh: 把 reSpeaker Clip 的录音同步到你自己的 reComputer（Jetson Orin NX 或 RK3576）上转写，分出说话人，录音不上传云端。}
   description_file: description.md
@@ -99,6 +98,9 @@ intro:
     recomputer_j40:
       description: Syncs recordings from the Clip, transcribes them and serves the results page. Jetson Orin NX with JetPack 6.2; choose the wireless module (Wi-Fi + Bluetooth).
       description_i18n: {zh: 从 Clip 同步录音、转写并提供结果页。需 Jetson Orin NX 与 JetPack 6.2；选购时加无线网卡模块（Wi-Fi + 蓝牙）。}
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
     recomputer_rk3576:
       description: Syncs recordings from the Clip, transcribes them and serves the results page. 8 GB RAM version; needs Bluetooth.
       description_i18n: {zh: 从 Clip 同步录音、转写并提供结果页。选 8 GB 内存版本；需要蓝牙。}
@@ -121,9 +123,9 @@ intro:
         zh: 录音经蓝牙从 Clip 同步到 reComputer J40（Jetson Orin NX）或 reComputer RK3576，在主机上转写并分出说话人。可选 Wi-Fi 加速同步和 AI 摘要。
         ja: 録音は Bluetooth で Clip から reComputer J40（Jetson Orin NX）または reComputer RK3576 に同期され、そこで話者ごとに文字起こしされます。Wi-Fi による高速同期と AI 要約はオプションです。
       device_groups:
-        - {id: host, name: Host, name_i18n: {zh: 主机}, type: single, required: true, description: "Jetson Orin NX with JetPack 6.2, or RK3576 with 8 GB RAM; Bluetooth is required.", description_i18n: {zh: Jetson Orin NX（JetPack 6.2）或 RK3576（8 GB 内存）；需要蓝牙。}, options: [{device_ref: recomputer_j40}, {device_ref: recomputer_rk3576}], default: recomputer_j40}
-        - {id: recorder, name: Clip, name_i18n: {zh: Clip}, type: single, required: true, options: [{device_ref: respeaker_clip}], default: respeaker_clip}
-        - {id: wireless, name: Wi-Fi adapter (optional), name_i18n: {zh: USB 无线网卡（可选）}, type: single, required: false, description: Only for faster Wi-Fi sync when the host uses its built-in Wi-Fi for its network. Bluetooth sync works without it., description_i18n: {zh: 只在主机用自带 Wi-Fi 上网、又要开启 Wi-Fi 加速同步时需要。不加也能经蓝牙同步。}, options: [{device_ref: generic_usb_wifi_adapter}], default: generic_usb_wifi_adapter}
+        - {id: host, name: Host, name_i18n: {zh: 主机}, role: primary_host, type: single, required: true, description: "Jetson Orin NX with JetPack 6.2, or RK3576 with 8 GB RAM; Bluetooth is required.", description_i18n: {zh: Jetson Orin NX（JetPack 6.2）或 RK3576（8 GB 内存）；需要蓝牙。}, options: [{device_ref: recomputer_j40}, {device_ref: recomputer_rk3576}], default: recomputer_j40}
+        - {id: recorder, name: Clip, name_i18n: {zh: Clip}, role: sensor, type: single, required: true, options: [{device_ref: respeaker_clip}], default: respeaker_clip}
+        - {id: wireless, name: Wi-Fi adapter (optional), name_i18n: {zh: USB 无线网卡（可选）}, role: accessory, type: single, required: false, description: Only for faster Wi-Fi sync when the host uses its built-in Wi-Fi for its network. Bluetooth sync works without it., description_i18n: {zh: 只在主机用自带 Wi-Fi 上网、又要开启 Wi-Fi 加速同步时需要。不加也能经蓝牙同步。}, options: [{device_ref: generic_usb_wifi_adapter}], default: generic_usb_wifi_adapter}
   stats: {difficulty: advanced, estimated_time: 90min}
   links: {}
 deployment:

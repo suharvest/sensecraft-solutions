@@ -19,7 +19,7 @@ Recordings sync from the Clip to a reComputer, are transcribed and split by spea
 
 Install the transcription service on the reComputer and register your Clip.
 
-### Target: reComputer J40 remote deployment {#jetson_remote type=remote device=jetson device_name="Jetson" config=devices/jetson_stack.yaml default=true}
+### Target: reComputer J40 remote deployment {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_stack.yaml default=true}
 
 Deploy from this computer to a reComputer J40 over SSH.
 
@@ -55,7 +55,7 @@ The first deploy downloads the speech models (about 1.8 GB) and starts the servi
 | AI summary is missing the service address | Fill in the service address and model name, or turn AI summary off |
 | Port 8631, 8621, 8622 or 1883 in use | Stop the other service using that port on the host and deploy again |
 
-### Target: reComputer J40 on this computer {#jetson_local type=local device=jetson device_name="Jetson" config=devices/jetson_stack.yaml}
+### Target: reComputer J40 on this computer {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_stack.yaml}
 
 Run SenseCraft Solution on the reComputer J40 itself and deploy there.
 
@@ -88,7 +88,7 @@ The first deploy downloads the speech models (about 1.8 GB) and starts the servi
 | Not enough disk space | Free up at least 15 GB |
 | Port 8631, 8621, 8622 or 1883 in use | Stop the other service using that port and deploy again |
 
-### Target: reComputer RK3576 remote deployment {#rk3576_remote type=remote device=rk3576 device_name="RK3576" config=devices/rk3576_stack.yaml}
+### Target: reComputer RK3576 remote deployment {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_stack.yaml}
 
 Deploy from this computer to a reComputer RK3576 over SSH.
 
@@ -126,7 +126,7 @@ The first deploy downloads the speech models (about 460 MB) and the speech servi
 | AI summary is missing the service address | Fill in the service address and model name, or turn AI summary off |
 | Port 8631, 8621 or 1883 in use | Stop the other service using that port on the host and deploy again |
 
-### Target: reComputer RK3576 on this computer {#rk3576_local type=local device=rk3576 device_name="RK3576" config=devices/rk3576_stack.yaml}
+### Target: reComputer RK3576 on this computer {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_stack.yaml}
 
 Run SenseCraft Solution on the reComputer RK3576 itself and deploy there.
 

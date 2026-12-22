@@ -41,11 +41,11 @@ Deployment starts three services — `rebot-arm` (arm control), `seeed-voice` (s
 | Arm serial device is missing | Confirm `ls /dev/ttyACM*` on the Jetson and update the Arm Serial Device field. |
 | `edge-llm` stays unhealthy on first boot | The TensorRT engine is still downloading or warming up; watch `docker logs edge-llm`. |
 
-### Target {#rebot_stack_remote type=remote device=jetson device_name="Jetson" config=devices/rebot_stack.yaml default=true}
+### Target {#rebot_stack_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/rebot_stack.yaml default=true}
 
 Deploy to a Jetson over SSH. Enter the Jetson IP address and SSH credentials, then set the arm serial device, audio user id and HuggingFace endpoint below.
 
-### Target {#rebot_stack_local type=local device=jetson device_name="Jetson (Local)" config=devices/rebot_stack.yaml}
+### Target {#rebot_stack_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/rebot_stack.yaml}
 
 Deploy directly on the current machine; use this only when the app or CLI is running on the Jetson itself. Fill in the arm serial device, audio user id and HuggingFace endpoint.
 

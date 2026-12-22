@@ -78,6 +78,9 @@ intro:
       description: USB mic array with hardware AEC, noise suppression, beamforming
       description_i18n:
         zh: USB 麦克风阵列，硬件回声消除、降噪、波束成形
+      purchase:
+        require:
+          mcu: [none]
   presets:
     - id: cloud_llm
       name: Cloud or OpenAI-Compatible LLM
@@ -90,6 +93,7 @@ intro:
         - id: cloud_compute
           name: Compute Device
           name_i18n: {zh: 运行设备}
+          role: primary_host
           type: single
           required: true
           options:
@@ -102,6 +106,7 @@ intro:
         - id: cloud_mic
           name: AEC Microphone
           name_i18n: {zh: AEC 麦克风}
+          role: sensor
           type: single
           required: true
           options:
@@ -117,6 +122,7 @@ intro:
         - id: local_compute
           name: Local AI Device
           name_i18n: {zh: 本地 AI 设备}
+          role: primary_host
           type: single
           required: true
           options:
@@ -126,6 +132,7 @@ intro:
         - id: local_mic
           name: AEC Microphone
           name_i18n: {zh: AEC 麦克风}
+          role: sensor
           type: single
           required: true
           options:

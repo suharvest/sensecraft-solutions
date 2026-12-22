@@ -8,7 +8,6 @@ intro:
   summary: Say "Hey Jarvis, grab the water bottle" and a reBot B601-DM arm finds the object with an RGB-D wrist camera and picks it up in ~11 s. Grasps boxes, bottles, bananas, cups and oranges via an open-vocabulary detector (YOLOE on TensorRT GPU) + 3D shape-descriptor grasp planner. Fully on-device voice stack — Qwen3 streaming ASR + MOSS-TTS-Nano speech synthesis + Qwen3.5-4B-AWQ with MTP speculative decoding on TensorRT-Edge-LLM — on Jetson Orin NX.
   description_file: description.md
   cover_image: gallery/cover.webp
-  repo_url: https://github.com/suharvest/openvoicestream
   category: acoustic_audio_ai
   solution_type: technical
   tags: [voice, robot, grasping, rebot, jetson, orbbec, rgbd, yoloe, local-llm, qwen3, edge-llm, asr, tts, moss, offline]
@@ -76,6 +75,9 @@ intro:
       description: USB microphone array for far-field voice capture
       description_i18n:
         zh: USB 麦克风阵列，远场语音采集
+      purchase:
+        require:
+          mcu: [none]
     recomputer_j40:
       description: NVIDIA Jetson Orin NX 16GB edge AI computer (JetPack 6)
       description_i18n:
@@ -91,6 +93,7 @@ intro:
       device_groups:
         - id: arm
           name: Robotic Arm
+          role: accessory
           type: single
           required: true
           options:
@@ -100,6 +103,7 @@ intro:
             zh: 机械臂
         - id: camera
           name: Depth Camera
+          role: edge_camera
           type: single
           required: true
           options:
@@ -109,6 +113,7 @@ intro:
             zh: 深度相机
         - id: microphone
           name: Microphone
+          role: sensor
           type: single
           required: true
           options:
@@ -118,6 +123,7 @@ intro:
             zh: 麦克风
         - id: rebot_stack
           name: Compute Unit
+          role: primary_host
           type: single
           required: true
           options:
@@ -137,7 +143,7 @@ intro:
     likes_count: 0
 
   links:
-    repository: https://github.com/suharvest/openvoicestream
+    github: https://github.com/suharvest/openvoicestream
 
   summary_i18n:
     zh: 对着麦克风说 "Hey Jarvis, grab the water bottle"，reBot B601-DM 机械臂用腕部 RGB-D 相机找到目标并在约 11 秒内抓起来。开放词表检测器（YOLOE，TensorRT GPU 推理）+ 3D 形状描述子抓取规划，可抓纸盒、瓶子、香蕉、水杯与橙子。语音链路完全本地化 —— Qwen3 流式语音识别 + MOSS-TTS-Nano 语音合成 + Qwen3.5-4B-AWQ（带 MTP 投机解码，TensorRT-Edge-LLM）—— 跑在 Jetson Orin NX。

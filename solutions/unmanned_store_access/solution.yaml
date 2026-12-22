@@ -271,10 +271,16 @@ intro:
       description: Compute host for the MQTT-relay preset; no local door wiring
       description_i18n:
         zh: MQTT 继电器套餐主机，本机无门控接线
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
     recomputer_j30:
       description: Smaller Orin Nano option for the same MQTT-relay role
       description_i18n:
         zh: 同一角色下更小的 Orin Nano 选项
+      purchase:
+        require:
+          module: [orin_nano_8]
     recomputer_r10:
       description: Relay option for the MQTT preset; unlock is a point write on gateway
       description_i18n:
@@ -283,6 +289,10 @@ intro:
       description: MQTT relay node; drives a dry contact, pulse timed by firmware
       description_i18n:
         zh: MQTT 继电器节点，驱动干接点，脉冲由固件计时
+      purchase:
+        require:
+          edition: [standard]
+          pack: [single]
     generic_relay_module:
       name: Grove Relay
       name_i18n:

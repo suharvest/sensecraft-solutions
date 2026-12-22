@@ -228,6 +228,12 @@ def duration_findings(sol: Path, data: dict[str, Any], root: Path) -> list[Findi
 # ---------------------------------------------------------------------------
 
 INDUSTRIAL_CLAIM = re.compile(r"industrial|fanless|工业|无风扇", re.IGNORECASE)
+# Proper family names whose "Industrial" token belongs exclusively to the
+# inherently-industrial R2x product line (no multi-form `form` axis), not an
+# enclosure claim on an auxiliary host in the same preset.
+_INHERENT_INDUSTRIAL_PRODUCT_NAME = re.compile(
+    r"\breComputer\s+(?:AI\s+)?Industrial\s+R2\d+\b", re.IGNORECASE
+)
 
 
 def load_form_families(root: Path) -> set[str]:
@@ -298,7 +304,7 @@ def preset_findings(sol: Path, data: dict[str, Any], root: Path, form_families: 
         title = " ".join(
             [str(preset.get("name") or "")] + [str(v) for v in _as_dict(preset.get("name_i18n")).values()]
         )
-        claim = INDUSTRIAL_CLAIM.search(title)
+        claim = INDUSTRIAL_CLAIM.search(_INHERENT_INDUSTRIAL_PRODUCT_NAME.sub("", title))
         if not claim:
             continue
         refs: list[str] = []

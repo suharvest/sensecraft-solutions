@@ -31,9 +31,9 @@
 
 部署最后一步会等识别服务就绪，日志显示部署成功即表示服务已在运行。在浏览器打开 `http://<主机IP>:8080/preview`（端口按表单里填的预览页端口）（本机部署时主机 IP 为 127.0.0.1），能看到实时画面；也可以在步骤 2 直接打开。
 
-### 部署目标 {#jetson_remote type=remote device=jetson device_name="reComputer J30 / J40" config=devices/jetson_plate.yaml default=true}
+### 部署目标 {#jetson_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_plate.yaml default=true}
 
-从这台电脑通过网络部署到 reComputer J30 / J40（Jetson Orin Nano / Orin NX，JetPack 6.2）。
+从这台电脑通过网络部署到 reComputer J30（Jetson Orin Nano，JetPack 6.2）。
 
 ### 接线
 
@@ -52,9 +52,9 @@
 | 摄像头没有画面 | 先用 VLC 打开 RTSP 地址；地址路径或用户名密码写错最常见 |
 | 下载识别模型失败 | 确认 Jetson 能访问互联网后重新部署 |
 
-### 部署目标 {#jetson_local type=local device=jetson device_name="reComputer J30 / J40" config=devices/jetson_plate.yaml}
+### 部署目标 {#jetson_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_plate.yaml}
 
-直接在这台 reComputer J30 / J40（Jetson Orin Nano / Orin NX，JetPack 6.2）上部署。
+直接在这台 reComputer J30（Jetson Orin Nano，JetPack 6.2）上部署。
 
 ### 接线
 
@@ -70,7 +70,15 @@
 | 部署最后一步等待服务就绪超时 | 把「状态端口」改成一个空闲端口后重新部署 |
 | 摄像头没有画面 | 先用 VLC 打开 RTSP 地址，检查路径和用户名密码 |
 
-### 部署目标 {#rk3588_remote type=remote device=rk3588 device_name="RK3588" config=devices/rk3588_plate.yaml}
+### 部署目标 {#j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_plate.yaml}
+
+从这台电脑通过网络部署到 reComputer J40（Jetson Orin NX，JetPack 6.2）。
+
+### 部署目标 {#j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_plate.yaml}
+
+直接在这台 reComputer J40（Jetson Orin NX，JetPack 6.2）上部署。
+
+### 部署目标 {#rk3588_remote type=remote device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_plate.yaml}
 
 从这台电脑通过网络部署到 reComputer RK3588 系列，需要至少 2 GB 可用磁盘。
 
@@ -90,7 +98,7 @@
 | 摄像头没有画面 | 先用 VLC 打开 RTSP 地址；地址路径或用户名密码写错最常见 |
 | 下载识别模型失败 | 确认设备能访问互联网后重新部署 |
 
-### 部署目标 {#rk3588_local type=local device=rk3588 device_name="RK3588" config=devices/rk3588_plate.yaml}
+### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_plate.yaml}
 
 直接在这台 reComputer RK3588 系列上部署，需要至少 2 GB 可用磁盘。
 
@@ -108,7 +116,7 @@
 | 服务起不来，8080 或 8099 端口被占用 | 在表单里换一个空闲的预览页端口，或停掉占用这两个端口的程序，然后重新部署 |
 | 摄像头没有画面 | 先用 VLC 打开 RTSP 地址，检查路径和用户名密码 |
 
-### 部署目标 {#rk3576_remote type=remote device=rk3576 device_name="RK3576" config=devices/rk3576_plate.yaml}
+### 部署目标 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_plate.yaml}
 
 从这台电脑通过网络部署到 reComputer RK3576 系列，需要至少 2 GB 可用磁盘。
 
@@ -128,7 +136,7 @@
 | 摄像头没有画面 | 先用 VLC 打开 RTSP 地址；地址路径或用户名密码写错最常见 |
 | 下载识别模型失败 | 确认设备能访问互联网后重新部署 |
 
-### 部署目标 {#rk3576_local type=local device=rk3576 device_name="RK3576" config=devices/rk3576_plate.yaml}
+### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_plate.yaml}
 
 直接在这台 reComputer RK3576 系列上部署，需要至少 2 GB 可用磁盘。
 

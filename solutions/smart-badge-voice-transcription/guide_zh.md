@@ -19,7 +19,7 @@
 
 在 reComputer 上安装转写服务，并把你的 Clip 写入配置。
 
-### 部署目标: reComputer J40 远程部署 {#jetson_remote type=remote device=jetson device_name="Jetson" config=devices/jetson_stack.yaml default=true}
+### 部署目标: reComputer J40 远程部署 {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_stack.yaml default=true}
 
 从这台电脑通过 SSH 部署到 reComputer J40。
 
@@ -55,7 +55,7 @@
 | 提示 AI 摘要缺少服务地址 | 填写服务地址和模型名称，或关闭 AI 摘要 |
 | 端口 8631、8621、8622 或 1883 被占用 | 停止主机上占用这些端口的其他服务后重新部署 |
 
-### 部署目标: reComputer J40 本机部署 {#jetson_local type=local device=jetson device_name="Jetson" config=devices/jetson_stack.yaml}
+### 部署目标: reComputer J40 本机部署 {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_stack.yaml}
 
 在 reComputer J40 本机上运行 SenseCraft Solution 并部署。
 
@@ -88,7 +88,7 @@
 | 磁盘空间不足 | 清理磁盘，留出至少 15 GB |
 | 端口 8631、8621、8622 或 1883 被占用 | 停止占用这些端口的其他服务后重新部署 |
 
-### 部署目标: reComputer RK3576 远程部署 {#rk3576_remote type=remote device=rk3576 device_name="RK3576" config=devices/rk3576_stack.yaml}
+### 部署目标: reComputer RK3576 远程部署 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_stack.yaml}
 
 从这台电脑通过 SSH 部署到 reComputer RK3576。
 
@@ -126,7 +126,7 @@
 | 提示 AI 摘要缺少服务地址 | 填写服务地址和模型名称，或关闭 AI 摘要 |
 | 端口 8631、8621 或 1883 被占用 | 停止主机上占用这些端口的其他服务后重新部署 |
 
-### 部署目标: reComputer RK3576 本机部署 {#rk3576_local type=local device=rk3576 device_name="RK3576" config=devices/rk3576_stack.yaml}
+### 部署目标: reComputer RK3576 本机部署 {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_stack.yaml}
 
 在 reComputer RK3576 本机上运行 SenseCraft Solution 并部署。
 

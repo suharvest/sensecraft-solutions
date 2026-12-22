@@ -10,7 +10,6 @@ name_i18n:
   zh: 边缘停车场车辆进出计数
 enabled: true
 intro:
-  visibility: production
   summary: Count vehicles in and out at a car park entrance with the existing IP camera, and publish vehicles inside and free spaces over MQTT.
   summary_i18n:
     zh: 用出入口现有的网络摄像头统计车辆进出，并通过 MQTT 实时发布场内车辆数和剩余车位。
@@ -67,10 +66,16 @@ intro:
       description: Analyses the camera picture and counts vehicles, 30 frames per second measured. Jetson Orin Nano module with JetPack 6.2.
       description_i18n:
         zh: 分析摄像头画面并统计进出车辆，实测每秒处理 30 帧。Jetson Orin Nano 模组，需 JetPack 6.2。
+      purchase:
+        require:
+          module: [orin_nano_8]
     recomputer_j40:
       description: Analyses the camera picture and counts vehicles. Jetson Orin NX module with JetPack 6.2.
       description_i18n:
         zh: 分析摄像头画面并统计进出车辆。Jetson Orin NX 模组，需 JetPack 6.2。
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
     recomputer_rk3588:
       description: Analyses the camera picture and counts vehicles, about 3 frames per second; suited to barrier entrances where vehicles slow down.
       description_i18n: {zh: 分析摄像头画面并统计进出车辆，每秒处理约 3 帧，适合车辆减速通过的道闸出入口。}
@@ -137,6 +142,7 @@ intro:
           name: Counting Device
           name_i18n:
             zh: 计数设备
+          role: primary_host
           type: single
           required: true
           description: The device that analyses the camera picture. reComputer J30 / J40 (Jetson Orin Nano / Orin NX) or RK3576 for entrances where vehicles drive through; RK3588 for barrier entrances where they slow down.
@@ -144,6 +150,7 @@ intro:
             zh: 分析摄像头画面的设备。车辆直接驶过的出入口选 reComputer J30 / J40（Jetson Orin Nano / Orin NX）或 RK3576；车辆减速通过的道闸出入口可选 RK3588。
           options:
             - device_ref: recomputer_j30
+              verified: [hardware]
             - device_ref: recomputer_j40
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_rk3576
@@ -152,6 +159,7 @@ intro:
           name: Entrance Camera
           name_i18n:
             zh: 出入口摄像头
+          role: edge_camera
           type: single
           required: true
           options:

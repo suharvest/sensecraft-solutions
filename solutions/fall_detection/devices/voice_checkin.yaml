@@ -3,7 +3,7 @@ id: voice_checkin
 name: Voice Check-in (optional)
 type: manual
 
-# Optional across all three presets: it changes nothing about the alarm path
+# Optional across all five presets: it changes nothing about the alarm path
 # when left off, and `voice_checkin.enabled` defaults to false.
 required: false
 
@@ -13,15 +13,16 @@ required: false
 # already inside the alarm image and points it at an OpenVoiceStream instance
 # the site provides — the same LAN compute box, with a USB microphone and
 # speaker attached to it. Which box that is differs per preset (the Jetson, the
-# reComputer R2000, or the panel host on the reCamera presets), and the audio hardware
-# is not part of this solution's BOM, so there is nothing to place and nothing
-# to bring up automatically.
+# reComputer RK3576 / RK3588, the reComputer R2000, or the panel host on the
+# reCamera / reCamera Pro presets), and the audio hardware is not part of this
+# solution's BOM, so there is nothing to place and nothing to bring up
+# automatically.
 #
-# Audio baseline: USB microphone and speaker on the LAN compute box. The
-# reCamera on-board microphone is NOT a supported input — neither the
-# reCamera One nor the reCamera Pro onboarding runs confirmed that a usable
-# microphone or speaker exists on the camera, and reCamera 2002 (SG2002) is
-# out of scope for local ASR entirely: the OVS support matrix covers Orin,
+# Audio baseline: this OVS `voice_checkin` module uses a USB microphone and
+# speaker attached to the LAN compute box (note: reCamera Pro does ship an
+# integrated onboard microphone array, hardware-verified in `eldercare_safety`,
+# but this module does not capture from it). reCamera 2002 (SG2002) is out of
+# scope for OVS local ASR entirely: the OVS support matrix covers Orin,
 # RK3576/RK3588 and RPi5 only.
 
 depends_on:
