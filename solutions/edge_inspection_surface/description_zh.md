@@ -2,15 +2,15 @@
 
 ## 这个方案做什么
 
-固定相机对着钢带或工件，设备逐帧识别六类表面缺陷（crazing、inclusion、patches、pitted_surface、rolled-in_scale、scratches），把 OK/NG 判定同时通过 Modbus TCP 线圈和 MQTT 交给产线。全部在设备本地完成，图像不出设备。
+固定相机对着钢带或工件，设备逐帧识别六类表面缺陷（crazing、inclusion、patches、pitted_surface、rolled-in_scale、scratches），把 OK/NG 判定通过 Modbus TCP 线圈交给产线（边缘 AI 主机套餐同步输出 MQTT，reCamera Pro 套餐支持可选外部 MQTT）。推理全程在设备本地完成，不上传云端；边缘 AI 主机可选的 HTTP 预览与抓图接口仅运行在厂区局域网内。
 
 ## 你会得到什么
 
 - **PLC 直接可用的判定**：线圈 0 为 NG、线圈 1 为 OK，寄存器里带缺陷类别、数量和位置。
-- **每帧一条 MQTT 结果**：判定、理由和全部检测框。
-- **本地调试页**：带框实时画面、耗时与计数、最近判定。
-- **一台主机多路相机**：10 FPS 下稳定 8 路。
-- **可选异常检测**：只用无缺陷图训练，标出未学过的缺陷区域。
+- **每帧一条 MQTT 结果**：判定、理由和全部检测框（边缘 AI 主机随包提供本地调试 broker；reCamera Pro 可选外接 broker）。
+- **本地调试页（边缘 AI 主机套餐）**：带框实时画面、耗时与计数、最近判定。
+- **一台主机多路相机（边缘 AI 主机套餐）**：Jetson Orin 在 10 FPS 下稳定 8 路。
+- **可选异常检测（边缘 AI 主机套餐）**：只用无缺陷图训练，标出未学过的缺陷区域。
 
 ## 适合接到哪里
 
@@ -49,29 +49,31 @@ EfficientAD-S 只用无缺陷参考图训练，标出与参考图不像的区域
 
 | 接口 | 内容 |
 |---|---|
-| Modbus TCP 502，线圈 0-1 | NG / OK 判定 |
-| Modbus TCP 502，HR 0-7 | 缺陷类别、数量、主缺陷位置、心跳 |
-| MQTT 「<设备名>/inspection/<流编号>/results」 | 每帧判定、理由与检测框 |
-| HTTP 8080 「/preview.mjpg」、「/healthz」、「/events」、「/snapshot.jpg」 | 实时画面、健康计数、最近判定 |
+| Modbus TCP 502，线圈 0-1 | NG / OK 判定（两类套餐均支持） |
+| Modbus TCP 502，HR 0-7 | 缺陷类别、数量、主缺陷位置、心跳（两类套餐均支持） |
+| MQTT 「<设备名>/inspection/<流编号>/results」（边缘 AI 主机）/ 「inspection/<设备名>/results」（reCamera Pro，配置外部 broker 时可选） | 每帧判定、理由与检测框 |
+| HTTP 8080 「/preview.mjpg」、「/healthz」、「/events」、「/snapshot.jpg」（仅边缘 AI 主机套餐） | 实时画面、健康计数、最近判定 |
 
 ## 部署方式对比
 
-| | IP 摄像头 + reComputer J30 / J40 | IP 摄像头 + reComputer R2000（Hailo-8） |
-|---|---|---|
-| 线圈时延 P50 | **9.298 ms**（J40）/ **10.56 ms**（J30） | **11.61 ms** |
-| mAP50 | **0.7577** | **0.7091** |
-| 可选 DETR 检测器 | 支持 | 不支持 |
-| 部署前提 | 设备上构建 TensorRT engine | 需通过三项 Hailo 版本检查 |
+| | IP 摄像头 + reComputer J30 / J40 | IP 摄像头 + reComputer R2000（Hailo-8） | IP 摄像头 + reComputer RK3588 / RK3576（RKNN） | reCamera Pro（RV1126B） |
+|---|---|---|---|---|
+| 端到端线圈时延 P50 | **9.298 ms**（J40）/ **10.56 ms**（J30） | **11.61 ms** | 按目标板卡现场实测 | 按目标相机现场实测 |
+| NPU / 检测器推理 | TensorRT FP16 | Hailo-8 **106.75 FPS** | RKNN INT8 中位数 **23.77 ms**（RK3588）/ **29.49 ms**（RK3576） | RV1126B RKNN INT8 |
+| mAP50 | **0.7577** | **0.7091** | —（同款 NEU-DET YOLOX-Tiny 基础权重，以目标板实测为准） | —（同款 NEU-DET YOLOX-Tiny 基础权重，以目标相机实测为准） |
+| 可选 DETR 检测器 | 支持 | 不支持 | 不支持 | 不支持 |
+| 可选异常检测 / HTTP 8080 / 多路 | 支持 | 支持 | 支持 | 不支持（内置单路，Modbus 502 + 可选 MQTT） |
+| 部署前提 | 设备上构建 TensorRT engine | 需通过三项 Hailo 版本检查 | `rknpu2` 2.3.x、`rknn_toolkit_lite2`、已准备 RKNN 模型与共享镜像 | 已安装签名 `inspection-surface` 应用包与 RV1126B 模型 |
 
 ## 使用须知
 
 - 阈值需按业务定：从 0.35 提到 0.6，精确率 0.765→0.865，整帧漏检从 7 帧增到 39 帧。
 - 验证集每张图都有缺陷，误报率需用自己的产线图像测。
-- 部署步骤只配置一路相机，其余路加到设备上的 「streams」 列表后重启容器。
+- 在「边缘 AI 主机」套餐下，部署步骤只配置一路相机，其余路加到设备 `config/config.json` 的 `sources` 列表后重启容器。
 - 多路共用同一组 Modbus 寄存器，最后一次判定生效；逐路结果从 MQTT 取。
 - 实测输入是合成视频，定路数前用自己的视频源压测。
-- 随包 MQTT broker 为匿名调试用，生产环境改用带凭据的 broker。
+- 边缘 AI 主机随包 MQTT broker 为本地调试用（RK3588 / RK3576 仅绑定回环 `127.0.0.1`），生产环境请把 `mqtt.host` 改为带凭据的外部 broker；reCamera Pro 如需 MQTT 请配置外部带认证 broker。
 
 ## 许可说明
 
-运行时代码与全部模型（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重，部署时直接从 CDN 下载。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（MIT）。商用可基于你的产线图像重新训练，联系我们。
+运行时代码与全部模型（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。Jetson 与 Hailo-8 目标部署时直接从 CDN 下载 ONNX/HEF 模型，RK3588 / RK3576 与 reCamera Pro 则使用本地暂存的 `.rknn` 权重与安装包。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（MIT）。商用可基于你的产线图像重新训练，联系我们。

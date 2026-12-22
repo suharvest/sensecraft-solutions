@@ -1,19 +1,20 @@
 ## 套餐: IP 摄像头 + 边缘 AI 主机 {#ip_camera_box}
 
-边缘 AI 主机（运行 TensorRT FP16 的 `reComputer J40` / `reComputer J30`，或运行预编译 INT8 HEF 的 `reComputer R2000` Hailo-8）拉取摄像头的 RTSP 流做表面缺陷检测，判定输出到 Modbus TCP 与 MQTT，PLC 可选接入。
+边缘 AI 主机（运行 TensorRT FP16 的 `reComputer J40` / `reComputer J30`、运行预编译 YOLOX-Tiny INT8 RKNN 的 `reComputer RK3588` / `reComputer RK3576`，或运行预编译 INT8 HEF 的 `reComputer R2000` Hailo-8）拉取摄像头的 RTSP 流做表面缺陷检测，判定输出到 Modbus TCP 与 MQTT，PLC 可选接入。
 
 - **摄像头：** 任意对着钢带或工件取景的 RTSP 摄像头，准备好带用户名密码的 RTSP 地址并先用 VLC 测过。
 - **模型许可：** 开源模型（Apache-2.0），可直接部署。训练数据为公开数据集 NEU-DET，原始发布未附正式许可声明；商用可基于你的产线图像重新训练，联系我们。crazing 类精度在六类中最低，调阈值无法改善；帧级误报须用自己的产线图像测。
-- **网络：** PLC 或 MES 能访问设备的 502（Modbus）和 1883（MQTT）端口。
+- **网络：** PLC 能访问设备的 502（Modbus）端口。RK3588 / RK3576 随包 Mosquitto 默认仅绑定 `127.0.0.1:1883` 用于本机联调；需要远程 MES 订阅时，请把 `config/config.json` 的 `mqtt.host` 指向带认证的外部 broker。
 
 ## 步骤 1: 部署表面质检 {#deploy_inspection type=docker_deploy required=true config=devices/jetson_inspection.yaml}
 
-将检测器部署到你的边缘 AI 主机。Jetson Orin 首次部署需在设备上构建 TensorRT engine，预留约 10 分钟；reComputer R2000（Hailo-8）直接下载预编译 HEF 并校验，无需设备上构建。
+将检测器部署到你的边缘 AI 主机。Jetson Orin 首次部署需在设备上构建 TensorRT engine，预留约 10 分钟；Rockchip RK3588/RK3576 与 reComputer R2000（Hailo-8）直接校验预编译模型，无需设备上构建。
 
 ### 前置条件
 
 1. **Jetson（reComputer J40 / J30）：** 部署时从 CDN 下载所选检测器的 ONNX（默认 `yolox_tiny_neu6.onnx`）并校验 sha256（离线设备可预先放到 `~/edge-inspection-surface/jetson_inspection/models/`）。判定阈值默认 `0.35`（按 `yolox` 标定，切换 `dfine`/`rtdetrv2` 后需按产线图像微调）。
-2. **Hailo-8（reComputer R2000）：** 部署时从 CDN 下载预编译 HEF（默认 `yolox_tiny_neu6_o1.hef`，仅支持 `yolox`；离线设备可预先放到 `~/edge-inspection-surface/hailo_inspection/models/`）。部署前先配置驱动参数 `echo 'options hailo_pci force_desc_page_size=4096' | sudo tee /etc/modprobe.d/hailo.conf` 并重启。
+2. **Rockchip NPU（reComputer RK3588 / RK3576）：** 通过共享运行镜像 `edge-inspection-rknn:0.1.0-local`（`INSPECTION_MODE=surface`，可通过 `INSPECTION_RKNN_IMAGE` 覆盖）运行默认 `yolox_tiny_neu6` INT8 RKNN 模型。请先安装 Rockchip `rknpu2`（2.3.x）与系统 `python3` 下的 `rknn_toolkit_lite2`，在板卡加载 `edge-inspection-rknn:0.1.0-local`，并将对应板卡模型文件（`yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn`，sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`；或 `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn`，sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`）预先放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`，或通过可选参数 `model_url` 提供该模型文件的 HTTP(S) 下载地址。
+3. **Hailo-8（reComputer R2000）：** 部署时从 CDN 下载预编译 HEF（默认 `yolox_tiny_neu6_o1.hef`，仅支持 `yolox`；离线设备可预先放到 `~/edge-inspection-surface/hailo_inspection/models/`）。部署前先配置驱动参数 `echo 'options hailo_pci force_desc_page_size=4096' | sudo tee /etc/modprobe.d/hailo.conf` 并重启。
 
 ### 故障排查
 
@@ -22,7 +23,9 @@
 | engine 构建报 `Static model does not take explicit shapes`（Jetson） | 用上游 `build_engine.sh` 手工构建时设 `TRT_STATIC_SHAPE=true` |
 | engine 构建失败或中途停下（Jetson） | 确认 `/usr/src/tensorrt/bin/trtexec` 存在、磁盘有 10 GB 可用；删掉残留的 `.part` 文件后重试 |
 | 容器里 `numpy.core.multiarray` 或 `cv2` 导入失败（Jetson） | 只挂载宿主的 `/usr/lib/python3.10/dist-packages/tensorrt`，不要挂整个 `dist-packages` |
-| 部署停在 `libhailort.so.4.21.0 not found` 或 `force_desc_page_size`（Hailo） | 安装 HailoRT 4.21.x（`apt-mark hold hailort hailort-pcie-driver`），按前置条件第 2 条加 modprobe 参数并重启 |
+| 部署停在 `libhailort.so.4.21.0 not found` 或 `force_desc_page_size`（Hailo） | 安装 HailoRT 4.21.x（`apt-mark hold hailort hailort-pcie-driver`），按前置条件第 3 条加 modprobe 参数并重启 |
+| `librknnrt.so not found` 或 `rknnlite is not importable`（RK3588 / RK3576） | 安装 Rockchip `rknpu2` 运行时（2.3.x）并在系统 `python3` 下安装 `rknn_toolkit_lite2` 后重试 |
+| 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 加载镜像 `edge-inspection-rknn:0.1.0-local`（或设置 `INSPECTION_RKNN_IMAGE`），并将与 sha256 匹配的板卡 `.rknn` 放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`（或填写 `model_url`） |
 | 容器因 `_pyhailort` 导入错误退出（Hailo） | 宿主系统须为 Pi OS bookworm（Python 3.11）；宿主是 3.13 时用 `--build-arg RUNTIME_IMAGE=...trixie-slim` 重建镜像 |
 | 日志出现 `AssembleError` 或召回偏低（Hailo） | 核对 `yolox_tiny_neu6_o1.hef` 的 sha256 与 `assets/models/hef_o1.manifest.json` 一致 |
 | `docker compose` 读 `._docker-compose.yml` 报错 | 在 compose 目录执行 `find . -name '._*' -delete` |
@@ -46,6 +49,22 @@
 
 直接部署到当前这台 reComputer J30（Jetson Orin Nano 8GB）。须为 JetPack 6.x 且 NVIDIA container runtime 可用，至少 10 GB 可用磁盘。
 
+### 部署目标 {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_inspection.yaml}
+
+通过 SSH 部署到 reComputer RK3588（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）、`rknn_toolkit_lite2`、镜像 `edge-inspection-rknn:0.1.0-local`（或 `INSPECTION_RKNN_IMAGE`）、放到 `/home/<用户名>/edge-inspection-surface-rk3588/rk3588_inspection/models/` 的 `yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn`（sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`，或填 `model_url`），至少 3 GB 可用磁盘。
+
+### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_inspection.yaml}
+
+直接部署到当前这台 reComputer RK3588（6 TOPS RKNN NPU）。将 `yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn` 放到 `assets/rk/models/`（或填 `model_url`）；其余要求同远程部署。
+
+### 部署目标 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_inspection.yaml}
+
+通过 SSH 部署到 reComputer RK3576（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）、`rknn_toolkit_lite2`、镜像 `edge-inspection-rknn:0.1.0-local`（或 `INSPECTION_RKNN_IMAGE`）、放到 `/home/<用户名>/edge-inspection-surface-rk3576/rk3576_inspection/models/` 的 `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn`（sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`，或填 `model_url`），至少 3 GB 可用磁盘。
+
+### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_inspection.yaml}
+
+直接部署到当前这台 reComputer RK3576（6 TOPS RKNN NPU）。将 `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn` 放到 `assets/rk/models/`（或填 `model_url`）；其余要求同远程部署。
+
 ### 部署目标 {#hailo_remote type=remote device=recomputer_r20_industrial device_name="reComputer R2000（Hailo-8）" config=devices/hailo_inspection.yaml}
 
 通过 SSH 部署到带 Hailo-8 的 reComputer R2000。设备须装 HailoRT 4.21.x（执行 `apt-mark hold hailort hailort-pcie-driver` 锁定版本），至少 4 GB 可用磁盘。
@@ -62,14 +81,14 @@
 
 ### 部署完成
 
-结果发到 MQTT 1883 端口的 `<设备名>/inspection/<流编号>/results`，判定同时写到 Modbus TCP 502 端口、unit 1 的线圈 0 与 1。
+结果发到 MQTT 1883 端口的 `<设备名>/inspection/<流编号>/results`（RK3588 / RK3576 仅监听 `127.0.0.1:1883`），判定同时写到 Modbus TCP 502 端口你配置的从站号（默认 unit 1）的线圈 0 与 1。
 
 #### 快速验证
 
 1. 打开 `http://<设备 IP>:8080/`，MJPEG 预览在动。
-2. 打开 `http://<设备 IP>:8080/healthz`：`inference_time_ms` 为几毫秒，10 FPS 下 `frames_dropped` 为 0，`mqtt.rejected` 为 0。
+2. 打开 `http://<设备 IP>:8080/healthz`：`frames_processed` 持续递增，`inference_time_ms` 在当前硬件档位下保持稳定（仅推理耗时：Hailo-8 约 9.4 ms / 106.75 FPS、RK3588 NPU 中位数约 23.77 ms、RK3576 NPU 中位数约 29.49 ms；Jetson / Hailo-8 公布的 9.3–11.6 ms 为取帧到线圈端到端 P50，RK 平台端到端耗时需上板另测），10 FPS 下 `frames_dropped` 为 0，`mqtt.rejected` 为 0。
 3. 把一件有缺陷的样品放到相机前，出现带类别名与分数的检测框。
-4. 在另一台机器执行 `mosquitto_sub -h <设备 IP> -t '<设备名>/inspection/#' -v`，能收到消息。
+4. 在另一台机器执行 `mosquitto_sub -h <设备 IP> -t '<设备名>/inspection/#' -v`（RK3588 / RK3576 随包 broker 仅监听 `127.0.0.1:1883`，请在板卡本机执行 `mosquitto_sub -h 127.0.0.1 ...` 或经 SSH 隧道订阅；远程 MES 消费请在部署后把 `config/config.json` 的 `mqtt.host` 改为带认证的外部 broker——再次部署会保留非回环 `mqtt` 配置含 `host`、`port`、自定义 `topic`、认证与 TLS，使用随包 broker 时主题由部署参数写入 `<设备名>/inspection/<流编号>/results`）。
 
 #### MQTT 消息
 
@@ -99,11 +118,11 @@
 ### 前置条件
 
 1. 一台同网段、能做 Modbus TCP 主站的机器。
-2. 设备 IP 和部署时填的从站号（下表按 unit 1）。
+2. 设备 IP 和部署时配置的从站号（默认 1）。
 
 ### 部署完成
 
-寄存器表，502 端口上的 unit 1：
+寄存器表，502 端口上你配置的从站号（默认 unit 1）：
 
 | 地址 | 含义 |
 |---|---|
@@ -120,7 +139,7 @@
 
 #### 快速验证
 
-1. 读 unit 1、端口 502 的线圈 0-1 与 HR 0-7，可用上游仓库的 `python evaluation/read_modbus.py --host <设备 IP> --port 502 --unit 1`。
+1. 读端口 502、你配置的从站号（默认 unit 1）的线圈 0-1 与 HR 0-7，可用上游仓库的 `python evaluation/read_modbus.py --host <设备 IP> --port 502 --unit <从站号>`。
 2. 让有缺陷的样品经过相机时连续采样，线圈对随之翻转。
 3. 同一次采样里两个线圈不能同时为 1；读到 `(1,1)` 时停用并排查。
 4. NG 帧上 HR 2-5 在 0-10000 内，与 MQTT 消息里的框一致；OK 帧上 HR 0-5 全为 0。
@@ -159,6 +178,64 @@
 | MQTT 事件里没有 `anomaly_score` | 确认 `anomaly.enabled: true` 已保存且容器已重启，查看容器日志里 `anomaly.path` 模型加载错误 |
 | `anomaly_score` 对任何样品都接近同一个值 | 用自己相机的 OK 集重新标定 `anomaly.threshold` |
 | 按单帧 `anomaly_score` 判异常结果不稳定 | 单帧分数接近随机，改用像素/区域级信号（`heatmap_ref` 加分数） |
+
+### 后续步骤
+
+- [查看完整工程 Wiki 与二次开发指南](https://wiki.seeedstudio.com/cn/solutions/edge-surface-defect-inspection/)
+
+## 套餐: reCamera Pro {#recamera_pro}
+
+表面缺陷检测（`yolox_tiny_neu6` INT8）、OK/NG 判定与 Modbus TCP（以及配置外部 broker 时的可选 MQTT 转发）全部跑在 reCamera Pro（RV1126B NPU）上，不需要外部主机。
+
+- **已知限制：** 本套餐仅运行 `yolox_tiny_neu6` 检测器（不含可选的 EfficientAD-S 无监督异常检测）。相机同一时刻只运行一个应用中心应用，激活本应用会停掉正在运行的应用。
+- **账号：** 相机 Web 控制台的管理员凭据。
+- **网络：** PLC 能访问相机的 502 端口；需要 MQTT 时准备一个 broker 地址。
+
+## 步骤 1: 在 reCamera Pro 上部署质检节点 {#deploy_recamera_pro_inspection type=recamera_pro_app required=true config=devices/recamera_pro_inspection.yaml}
+
+运行本步骤前，先在相机上完成两项本地准备（应用中心目录分发在目录发布后启用）：
+
+1. 在相机 Web 控制台的**应用中心 → 本地上传**中上传并安装签名的 `inspection-surface` `.tar.gz` 发布包。
+2. 单独将 RV1126B 模型 `yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn`（sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`）放入 `/userdata/local/models/inspection-surface/`（应用包内不含模型权重）。
+
+这一步套用设置并把 `inspection-surface` 设为活动应用。`/userdata` 需要约 20 MB 空间。
+
+填写设备名称；需要把判定发到 broker 时再填 broker 地址，留空时判定仍通过 Modbus TCP 输出。
+
+### 接线
+
+填了 broker 时，每处理一帧向 `inspection/<设备名称>/results` 发一条 JSON 记录（QoS 0），内含判定、缺陷数、检测框与推理耗时。（HTTP 8080 调试页面由「IP 摄像头 + 边缘 AI 主机」套餐提供；reCamera Pro 套餐请使用相机应用中心状态面板与 Modbus TCP 502。）
+
+#### PLC 读到的内容
+
+Modbus TCP 端口 502、从站 1：线圈 0 是 NG、线圈 1 是 OK，保持寄存器 0–7 为主缺陷类别、缺陷数、主框与心跳。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 应用中心里没有这个应用 | 先在应用中心本地上传并安装签名 `inspection-surface` `.tar.gz` 发布包，再单独将 `yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn`（sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`）放到 `/userdata/local/models/inspection-surface/` |
+| 激活后另一个应用停了 | 属正常，应用中心同一时刻只运行一个应用 |
+| broker 上收不到事件，但面板显示在处理帧 | 检查 broker 地址和凭据，查看状态面板的 `mqtt.last_error` |
+| Modbus 502 上什么都没有 | 确认本应用是活动应用，且相机上没有别的进程占用 502 |
+
+## 步骤 2: 确认判定真的出了设备 {#verify_recamera_pro_inspection type=manual required=true verify=true config=devices/verify_recamera_pro_inspection.yaml}
+
+从网络上读 Modbus TCP，确认判定已输出。
+
+1. 把相机对准检测工位，让钢带或工件落在画面内
+2. 在网络上任意一台机器读端口 502、从站 1 的线圈 0/1 与保持寄存器 0–7
+3. 一秒后再读一次
+
+两次读之间 HR 6/7 的心跳递增，且线圈 0 与线圈 1 恰有一个为 1，即通过。画面里是有缺陷样品时线圈 0 为 1、HR 1 是缺陷数；合格样品时线圈 1 为 1、HR 1 为 0。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 502 连接被拒 | 确认本应用是活动应用，且没有别的进程占用该端口 |
+| 心跳不递增 | 应用从相机自带 `rkipc` 的 RTSP 子码流取图，确认 `rkipc` 在运行 |
+| 两个线圈都读到 0 | 第一帧尚未处理完，再读一次 |
 
 ### 后续步骤
 

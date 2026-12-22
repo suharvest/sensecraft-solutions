@@ -91,7 +91,7 @@ steps:
       threshold you entered>, "queue_size": 2, "join_timeout_ms": 500,
       "heatmap_enabled": true, "heatmap_dir": "/tmp/anomaly-heatmaps",
       "heatmap_max_files": 200}. Restart the inspection container
-      (docker compose restart inspection) to pick up the change. Leaving
+      (docker restart edge-inspection-app) to pick up the change. Leaving
       "enabled" at its default false is always safe — the anomaly section is
       optional and additive in the schema, and every measured figure on the
       intro page holds with it left off.
@@ -102,7 +102,7 @@ steps:
         "input_size": [256, 256], "threshold": <你填的阈值>, "queue_size": 2,
         "join_timeout_ms": 500, "heatmap_enabled": true,
         "heatmap_dir": "/tmp/anomaly-heatmaps", "heatmap_max_files": 200}。
-        改完重启质检容器（docker compose restart inspection）让配置生效。
+        改完重启质检容器（docker restart edge-inspection-app）让配置生效。
         保持 "enabled" 为默认的 false 永远是安全的——anomaly 段在 schema 里
         是可选 additive 字段，介绍页上的每一个实测数字关掉它都照样成立。
     optional: false
@@ -112,21 +112,34 @@ steps:
     name_i18n:
       zh: 验证——results 事件里看到 anomaly_score 字段
     description: >-
-      Subscribe with "mosquitto_sub -h <device-ip> -t
-      '<device-name>/inspection/+/results' -v" and confirm each JSON payload
-      now carries anomaly_score, anomaly_latency_ms and heatmap_ref (the
-      anomaly_score/anomaly_latency_ms/heatmap_ref group appears together or
-      not at all — a missing group means that frame's anomaly worker dropped
-      or timed out, not a score of zero). Treat anomaly_score as a
-      pixel/region-level signal, not an image/frame-level normal-vs-abnormal
-      decision — the solution page's measured image-level AUROC (0.52, near
-      random) is why. If nothing appears, confirm "enabled": true was saved
-      and the container restarted, and check the container logs for a model
-      load error at the path you set.
+      Subscribe to "<device-name>/inspection/+/results" (or your configured
+      external mqtt.topic) on your active broker: on Jetson / Hailo with the
+      local debug broker, run "mosquitto_sub -h <device-ip> -t '<device-name>/inspection/+/results' -v";
+      when pointing at an external authenticated broker, use a preconfigured
+      authenticated MQTT client with that broker's configured port, credential
+      source, and TLS settings (do not pass broker passwords inline on the
+      command line); on RK3588 / RK3576 with the loopback-only bundled broker,
+      run it on the board (or over SSH) via
+      "docker exec edge-inspection-mosquitto mosquitto_sub -h 127.0.0.1 -t '<device-name>/inspection/+/results' -v".
+      Confirm each JSON payload now carries anomaly_score, anomaly_latency_ms
+      and heatmap_ref (the anomaly_score/anomaly_latency_ms/heatmap_ref group
+      appears together or not at all — a missing group means that frame's
+      anomaly worker dropped or timed out, not a score of zero). Treat
+      anomaly_score as a pixel/region-level signal, not an image/frame-level
+      normal-vs-abnormal decision — the solution page's measured image-level
+      AUROC (0.52, near random) is why. If nothing appears, confirm "enabled":
+      true was saved and the container restarted, and check the container logs
+      for a model load error at the path you set.
     description_i18n:
       zh: >-
-        用 "mosquitto_sub -h <设备IP> -t '<设备名>/inspection/+/results' -v"
-        订阅，确认每条 JSON payload 里出现了 anomaly_score、
+        在当前生效的 broker 上订阅 "<设备名>/inspection/+/results"（或你自定义的外部
+        mqtt.topic）：Jetson / Hailo 使用本地调试 broker 时，执行
+        "mosquitto_sub -h <设备 IP> -t '<设备名>/inspection/+/results' -v"；
+        已配置外部带认证 broker 时，使用预先配置好该 broker 端口、凭据源与 TLS 设置的
+        认证 MQTT 客户端订阅（不要在命令行中明文传入密码）；
+        RK3588 / RK3576 使用仅绑定回环地址的随包 broker 时，在板卡本机（或通过 SSH）执行
+        "docker exec edge-inspection-mosquitto mosquitto_sub -h 127.0.0.1 -t '<设备名>/inspection/+/results' -v"。
+        确认每条 JSON payload 里出现了 anomaly_score、
         anomaly_latency_ms 与 heatmap_ref（这三个字段要么一起出现要么一起
         缺席——缺席表示那一帧的异常 worker 丢帧或超时了，不代表分数是 0）。
         把 anomaly_score 当成像素/区域级信号来用，不要当成图像/帧级的
