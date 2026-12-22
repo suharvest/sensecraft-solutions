@@ -44,14 +44,6 @@ intro:
     caption_i18n:
       zh: reCamera Pro 官方硬件图：24.0 FPS INT8 运动学分析与双重视角临床度量
   - type: image
-    src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-2002-hardware-de1246f4.png
-    src_i18n:
-      zh: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-2002-hardware-zh-d3a76983.png
-    caption: reCamera 2002 (SG2002) official gallery card with 13.3 FPS hardware-fused
-      INT8 tracking
-    caption_i18n:
-      zh: reCamera 2002 官方硬件图：13.3 FPS 硬件首层融合 INT8 跟踪与 OSD 字符叠加
-  - type: image
     src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/live-demo-abdc6cbb.gif
     src_i18n:
       zh: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/live-demo-zh-734bccc4.gif
@@ -93,19 +85,14 @@ intro:
         RKNN with Result Hub v2 geometry overlay.
       description_i18n:
         zh: 内置 3 TOPS NPU 的智能边缘相机，运行 33 点 INT8 RKNN 姿态模型与 Result Hub v2 矢量叠加。
-    recamera_2002:
-      description: Ultra-compact RISC-V 1GHz TPU camera running YOLO11n-Pose 33kpt
-        INT8 cvimodel with lightweight OSD.
-      description_i18n:
-        zh: 紧凑型 RISC-V 1GHz TPU 边缘相机，运行 33 点 INT8 cvimodel 与轻量 OSD/Web 叠加。
   presets:
   - id: ai_camera
     name: Smart AI Camera
     name_i18n:
       zh: 边缘 AI 摄像头
-    description: All-in-one rehabilitation kinematics camera — choose reCamera Pro (RKNN INT8 33-point skeleton overlay and interactive HUD dashboard) or reCamera 2002 (SG2002 CVI TPU INT8 model with lightweight streaming OSD).
+    description: All-in-one rehabilitation kinematics camera on reCamera Pro (RV1126B RKNN INT8 33-point skeleton overlay and interactive HUD dashboard).
     description_i18n:
-      zh: 一体化边缘康复姿态监测相机——可选 reCamera Pro（RKNN INT8 硬件加速、33 点矢量骨架与交互式 HUD 看板）或 reCamera 2002（SG2002 CVI TPU INT8 与轻量化视频流 OSD）。
+      zh: 一体化边缘康复姿态监测相机，运行于 reCamera Pro（RV1126B RKNN INT8 硬件加速、33 点矢量骨架与交互式 HUD 看板）。
     device_groups:
     - id: camera
       name: AI Camera
@@ -119,11 +106,11 @@ intro:
         label: reCamera Pro (RKNN INT8 + HUD)
         label_i18n:
           zh: reCamera Pro（RKNN INT8 + 交互看板）
-      - device_ref: recamera_2002
-        label: reCamera 2002 (CVI TPU + OSD)
-        label_i18n:
-          zh: reCamera 2002（CVI TPU + 轻量 OSD）
       default: recamera_pro
+      # reCamera 2002 option withheld until rep counting and compensation alerts
+      # are ported to SG2002 (the shipped 2002 binary shows elbow/knee angles only).
+      # devices/recamera_2002.yaml, devices/verify_recamera_2002.yaml and the
+      # packaging/recamera-deb build stay in place so the port can re-enable it.
   stats:
     difficulty: beginner
     estimated_time: 5min

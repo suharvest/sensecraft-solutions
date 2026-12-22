@@ -13,7 +13,6 @@ keywords:
   - solution-cli
   - reCamera Pro
   - RV1126B RKNN
-  - SG2002
   - 零视频泄露
 image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-zh-49df730f.png
 slug: /solutions/rehab-posture-analysis
@@ -109,7 +108,6 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
 | | 设备选型 | 算力与配置 | 什么时候选它 |
 |---|---|---|---|
 | <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png" alt="reCamera Pro" width="110" /> | [reCamera Pro (2GB)](https://www.seeedstudio.com/reCamera-Pro-2GB.html)<br/>4K 大底传感器 + 3 TOPS NPU | 瑞芯微 RV1126B · 3 TOPS NPU<br/>2GB LPDDR4 | **推荐首选**。门诊康复室、机构评定室；追求 24 FPS 高帧率与 33 点全量平滑跟踪 |
-| <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/_/1/_1_5_5.png" alt="reCamera 2002" width="110" /> | [reCamera 2002 (8GB)](https://www.seeedstudio.com/reCamera-2002-8GB-p-6251.html)<br/>1/2.8" 紧凑机身 + 1 TOPS TPU | 算能 SG2002 · 1 TOPS TPU<br/>512MB DDR3 | **高性价比档**。社区日间照料中心、居家康复角；超低功耗 PoE 供电部署 |
 
 ---
 
@@ -234,7 +232,6 @@ solution-cli deploy --solution rehab_posture_analysis --target recamera --host 1
 | 硬件平台 | 模型与运行时 | 输入分辨率 | 推理延迟 | 端到端 FPS | NPU/TPU 占用率 |
 |---|---|---|---|---|---|
 | **reCamera Pro** | YOLO11n-Pose 33kpt INT8 (RKNN) | 640×640 | 38.2 ms | **24.0 FPS** | ~65% |
-| **reCamera 2002** | YOLO11n-Pose 33kpt INT8 (CVI TPU) | 512×512 | 62.5 ms | **14.2 FPS** | ~82% |
 
 ### 2. 运动学评估准确率
 - **活动度 (ROM) 量测误差**：与金标准双目光学动捕（VICON）对比，外展角度平均绝对误差 (MAE) 为 **±2.1°**；

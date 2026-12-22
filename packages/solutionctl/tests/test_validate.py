@@ -1973,14 +1973,16 @@ def test_wave2_batch2_mode_cross_deployer_merge():
                 "deploy_crayfish": [("recamera_pro", "recamera_pro"), ("recamera_2002", "recamera_2002")],
             },
         },
+        # recamera_2002 is temporarily withdrawn pending SG2002 rep-counting /
+        # compensation-alert port; keep unified ai_camera preset with recamera_pro only.
         "rehab_posture_analysis": {
             "preset_id": "ai_camera",
             "primary_group": "camera",
             "primary_role": "edge_camera",
-            "primary_devices": ["recamera_pro", "recamera_2002"],
+            "primary_devices": ["recamera_pro"],
             "mode_steps": {
-                "deploy_rehab": [("recamera_pro", "recamera_pro"), ("recamera_2002", "recamera_2002")],
-                "verify_rehab": [("recamera_pro", "recamera_pro"), ("recamera_2002", "recamera_2002")],
+                "deploy_rehab": [],
+                "verify_rehab": [],
             },
         },
         "reterminal_e1003_ha": {
