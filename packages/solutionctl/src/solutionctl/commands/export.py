@@ -12,6 +12,7 @@ the current working directory (same logic the engine-driven commands use).
 
 from __future__ import annotations
 
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -21,16 +22,54 @@ import yaml
 
 from .._env import _find_repo_solutions_dir
 
-_JUNK_NAMES = {".DS_Store", "Thumbs.db", "__pycache__"}
+_JUNK_NAMES = {
+    ".DS_Store",
+    "Thumbs.db",
+    "__pycache__",
+    ".staged",
+    "calibration.state.json",
+    "deployment.state.json",
+}
 
 
-def _keep(p: Path) -> bool:
-    return p.is_file() and not any(part in _JUNK_NAMES for part in p.parts)
+_PARTIAL_RE = re.compile(r"\.part(?:\.\d+)?$")
+_RUNTIME_ASSET_PREFIXES = ("assets/rk/models/", "assets/rk/data/")
+_RUNTIME_GENERATED_EXACT_PATHS = {
+    "assets/rk/.env",
+    "assets/rk3576/.env",
+    "assets/rk3588/.env",
+}
+_RK_GENERATED_CONFIG_SOLUTIONS = {"edge_inspection_assembly", "edge_inspection_surface"}
+
+
+def _keep(p: Path, solution_dir: Optional[Path] = None) -> bool:
+    if not p.is_file():
+        return False
+    rel_path = p.relative_to(solution_dir) if solution_dir is not None else Path(p.name)
+    if any(part in _JUNK_NAMES or part.startswith(".tmp.") for part in rel_path.parts):
+        return False
+    # Runtime config.json generated alongside an immutable config.template.json,
+    # or at assets/rk/config/config.json in the RK inspection solutions, can contain
+    # operator RTSP/MQTT credentials and must never enter exports.
+    if p.name == "config.json" and (p.parent / "config.template.json").is_file():
+        return False
+    if p.suffix == ".rknn" or _PARTIAL_RE.search(p.name):
+        return False
+    if solution_dir is not None:
+        rel_posix = rel_path.as_posix()
+        if rel_posix.startswith(_RUNTIME_ASSET_PREFIXES) or rel_posix in _RUNTIME_GENERATED_EXACT_PATHS:
+            return False
+        if solution_dir.name in _RK_GENERATED_CONFIG_SOLUTIONS and rel_posix == "assets/rk/config/config.json":
+            return False
+    return True
 
 
 def _create_zip(solution_dir: Path, output_path: Path) -> None:
     """Zip *solution_dir* with paths relative to it (solution.yaml at root)."""
-    files = sorted(p for p in solution_dir.rglob("*") if _keep(p))
+    files = sorted(p for p in solution_dir.rglob("*") if _keep(p, solution_dir))
+    rel_names = {f.relative_to(solution_dir).as_posix() for f in files}
+    if "solution.yaml" not in rel_names:
+        raise ValueError(f"Export archive for {solution_dir} is missing root solution.yaml")
     with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for f in files:
             zf.write(f, f.relative_to(solution_dir).as_posix())
