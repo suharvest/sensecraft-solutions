@@ -38,7 +38,9 @@ Every `##` (H2) heading in `guide.md` / `guide_zh.md` **must** be either a Prese
    - **`Target.device === device_ref` contract**: whenever `device=` is declared, it must match a key in `intro.device_catalog` (same `family_id` / `generic_*` / `external_*` key used in `device_groups[].options[].device_ref`).
    - `docker_deploy` steps **must not** define `### Mode`.
 2. **`### Mode` (`### 模式`)**:
-   - Used on non-Docker steps (`recamera_console_app`, `recamera_pro_app`, `web_dashboard`, verify steps, etc.) for single-select hardware/app/UI variants.
-   - Supported attributes: `config=devices/<file>.yaml`, `default=true` (at most one default; IDs cannot be `target` or `mode`).
+   - Used on non-Docker steps (`recamera_console_app`, `recamera_pro_app`, `esp32_usb`, `ha_integration`, `web_dashboard`, verify steps, etc.) for single-select hardware/app/UI variants.
+   - Supported attributes: `device=<device_ref>`, `device_name="<product/chip>"`, `config=devices/<file>.yaml`, `default=true` (at most one default; IDs cannot be `target` or `mode`).
+   - **`Mode.device === device_ref` contract**: whenever `device=` is declared on a mode, it must match a key in `intro.device_catalog`. Note: `sensecraft-solution-spec` / `solutionctl` parse and validate `Mode.device` / `Mode.device_name`, while older `sensecraft-engine` binaries (`<= 0.0.20`) omit these attributes from `spec` output and rely on explicit `mode_id` selection — guide prose must still instruct users to pick the matching mode.
+   - Keep a shared step-level `### Troubleshooting` / `### 故障排查` section before the first `### Mode` (required by `sensecraft-engine package validate`) alongside per-mode troubleshooting.
 3. **Strict mutual exclusion**: a single step **must never** define both `### Target` and `### Mode`.
-4. **EN/ZH parity**: `guide.md` and `guide_zh.md` must match in preset IDs, step IDs/types/required/config/`target_inherit_from`, target count/IDs/types/devices/configs/defaults, and mode count/IDs/configs/defaults.
+4. **EN/ZH parity**: `guide.md` and `guide_zh.md` must match in preset IDs, step IDs/types/required/config/`target_inherit_from`, target count/IDs/types/devices/configs/defaults, and mode count/IDs/devices/configs/defaults.

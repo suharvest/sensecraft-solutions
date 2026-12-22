@@ -1880,3 +1880,191 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
             for g in pr.get("device_groups") or []:
                 assert g.get("role") in valid_roles, (sol_id, pr["id"], g["id"])
 
+
+def test_validate_mode_device_not_in_catalog_rejected():
+    """Target.device and Mode.device must match intro.device_catalog and reject malformed values."""
+    from sensecraft_solution_spec import markdown_parser as mp
+
+    prev_provider = mp._STEP_TYPE_PROVIDER
+    mp.register_step_type_provider(lambda: {"recamera_pro_app", "recamera_cpp", "docker_deploy"})
+    try:
+        sol_data = {"intro": {"device_catalog": {"recamera_pro": {"description": "Pro"}}}}
+        bad_attr_cases = (
+            ("device=unknown_cam config=devices/pro.yaml default=true", "unknown_cam"),
+            ("device=false config=devices/pro.yaml default=true", "false"),
+            ('device="" config=devices/pro.yaml default=true', "empty quoted"),
+            ('device="   " config=devices/pro.yaml default=true', "blank quoted"),
+            ('device=" recamera_pro " config=devices/pro.yaml default=true', "padded"),
+            ("device= config=devices/pro.yaml default=true", "empty unquoted before attr"),
+            ("config=devices/pro.yaml default=true device=", "empty unquoted at end"),
+        )
+        for attrs, label in bad_attr_cases:
+            mode_guide = parse_single_language_guide(
+                "## Preset: AI Camera {#ai_camera}\n\n"
+                "## Step 1: Deploy {#deploy type=recamera_pro_app required=true config=devices/pro.yaml}\n\n"
+                f"### Mode: Bad Device {{#bad {attrs}}}\n\n"
+                "Deploy.\n",
+                "en",
+            )
+            m_errs = validate._check_target_device_in_catalog(mode_guide, "guide.md", "demo_sol", sol_data)
+            assert len(m_errs) == 1, (label, m_errs)
+            assert "mode '#bad'" in m_errs[0], (label, m_errs)
+
+            target_guide = parse_single_language_guide(
+                "## Preset: AI Camera {#ai_camera}\n\n"
+                "## Step 1: Deploy {#deploy type=docker_deploy required=true config=devices/pro.yaml}\n\n"
+                f"### Target {{#bad_t type=local {attrs}}}\n\n"
+                "Deploy.\n",
+                "en",
+            )
+            t_errs = validate._check_target_device_in_catalog(target_guide, "guide.md", "demo_sol", sol_data)
+            assert len(t_errs) == 1, (label, t_errs)
+            assert "target '#bad_t'" in t_errs[0], (label, t_errs)
+    finally:
+        mp.register_step_type_provider(prev_provider)
+
+
+def test_duplicate_step_id_with_different_mode_device_rejected():
+    """Two presets sharing a step ID whose modes differ only by device= must be rejected."""
+    from sensecraft_solution_spec import markdown_parser as mp
+
+    prev_provider = mp._STEP_TYPE_PROVIDER
+    mp.register_step_type_provider(lambda: {"recamera_pro_app"})
+    try:
+        guide = parse_single_language_guide(
+            "## Preset: A {#preset_a}\n\n"
+            "## Step 1: Deploy {#deploy type=recamera_pro_app required=true config=devices/pro.yaml}\n\n"
+            "### Mode: Cam {#cam device=recamera_pro config=devices/pro.yaml default=true}\n\n"
+            "Deploy.\n\n"
+            "## Preset: B {#preset_b}\n\n"
+            "## Step 1: Deploy {#deploy type=recamera_pro_app required=true config=devices/pro.yaml}\n\n"
+            "### Mode: Cam {#cam device=recamera_2002 config=devices/pro.yaml default=true}\n\n"
+            "Deploy.\n",
+            "en",
+        )
+    finally:
+        mp.register_step_type_provider(prev_provider)
+
+    errs = validate._check_duplicate_step_ids(guide, "guide.md", "en")
+    assert len(errs) == 1 and "#deploy" in errs[0]
+
+
+def test_wave2_batch2_mode_cross_deployer_merge():
+    """Wave 2 Batch 2: 3 cross-deployer ### Mode solutions merged with Mode.device === device_ref and EN/ZH parity."""
+    import json
+    import yaml
+    from sensecraft_solution_spec import markdown_parser as mp
+
+    schema = json.loads((SPEC_DIR / "solution.schema.json").read_text(encoding="utf-8"))
+    valid_roles = set(schema["$defs"]["DeviceGroup"]["properties"]["role"]["anyOf"][0]["enum"])
+    caps = json.loads((SPEC_DIR / "capabilities.json").read_text(encoding="utf-8"))
+    valid_step_types = set((caps.get("deployers") or {}).keys())
+
+    expected = {
+        "crayfish_behavior_recognition": {
+            "preset_id": "ai_camera",
+            "primary_group": "camera",
+            "primary_role": "edge_camera",
+            "primary_devices": ["recamera_pro", "recamera_2002"],
+            "mode_steps": {
+                "deploy_crayfish": [("recamera_pro", "recamera_pro"), ("recamera_2002", "recamera_2002")],
+            },
+        },
+        "rehab_posture_analysis": {
+            "preset_id": "ai_camera",
+            "primary_group": "camera",
+            "primary_role": "edge_camera",
+            "primary_devices": ["recamera_pro", "recamera_2002"],
+            "mode_steps": {
+                "deploy_rehab": [("recamera_pro", "recamera_pro"), ("recamera_2002", "recamera_2002")],
+                "verify_rehab": [("recamera_pro", "recamera_pro"), ("recamera_2002", "recamera_2002")],
+            },
+        },
+        "reterminal_e1003_ha": {
+            "preset_id": "smart_home_panel",
+            "primary_group": "panel",
+            "primary_role": "display_terminal",
+            "primary_devices": ["reterminal_e_series", "sensecap_indicator", "reterminal_d1001"],
+            "mode_steps": {
+                "flash_panel": [
+                    ("e1003_usb", "reterminal_e_series"),
+                    ("indicator_usb", "sensecap_indicator"),
+                    ("d1001_usb", "reterminal_d1001"),
+                ],
+                "connect_ha": [
+                    ("e1003_ha", "reterminal_e_series"),
+                    ("indicator_ha", "sensecap_indicator"),
+                ],
+            },
+        },
+    }
+
+    def _sig(guide):
+        return [
+            (
+                pr.id,
+                [
+                    (
+                        st.id,
+                        st.type,
+                        bool(st.required),
+                        st.config_file,
+                        bool(st.verify_override),
+                        st.target_inherit_from,
+                        [(t.id, t.target_type, t.device, t.config_file, bool(t.default)) for t in (st.targets or [])],
+                        [(m.id, m.device, m.config_file, bool(m.default)) for m in (st.modes or [])],
+                    )
+                    for st in pr.steps
+                ],
+            )
+            for pr in guide.presets
+        ]
+
+    prev_provider = mp._STEP_TYPE_PROVIDER
+    mp.register_step_type_provider(lambda: valid_step_types)
+    try:
+        for sol_id, spec_cfg in expected.items():
+            sol_dir = REPO_ROOT / "solutions" / sol_id
+            assert validate.run(str(sol_dir), spec_dir=str(SPEC_DIR)) == 0, sol_id
+            meta = yaml.safe_load((sol_dir / "solution.yaml").read_text(encoding="utf-8"))
+            catalog = set(meta["intro"]["device_catalog"].keys())
+            presets = meta["intro"]["presets"]
+            assert [p["id"] for p in presets] == [spec_cfg["preset_id"]], sol_id
+
+            pr_meta = presets[0]
+            assert not pr_meta.get("verified"), f"{sol_id} must not fabricate hardware verification"
+            groups_by_id = {g["id"]: g for g in pr_meta["device_groups"]}
+            for g in pr_meta["device_groups"]:
+                assert g.get("role") in valid_roles, (sol_id, g["id"], g.get("role"))
+                for o in g.get("options") or []:
+                    assert not o.get("verified"), (sol_id, g["id"], o["device_ref"])
+
+            primary = groups_by_id[spec_cfg["primary_group"]]
+            assert primary["role"] == spec_cfg["primary_role"]
+            assert [o["device_ref"] for o in primary["options"]] == spec_cfg["primary_devices"]
+
+            en_text = (sol_dir / "guide.md").read_text(encoding="utf-8")
+            zh_text = (sol_dir / "guide_zh.md").read_text(encoding="utf-8")
+            en_g = parse_single_language_guide(en_text, "en")
+            zh_g = parse_single_language_guide(zh_text, "zh")
+            assert not en_g.errors and not zh_g.errors
+            assert _sig(en_g) == _sig(zh_g), (sol_id, "EN/ZH structure mismatch")
+
+            merged, validation = mp.parse_guide_multilang({"en": en_text, "zh": zh_text})
+            assert not merged.errors and validation.valid and not validation.errors
+            steps_by_id = {s.id: s for s in merged.presets[0].steps}
+            for step_id, expected_modes in spec_cfg["mode_steps"].items():
+                step = steps_by_id[step_id]
+                actual_modes = [(m.id, m.device) for m in (step.modes or [])]
+                assert actual_modes == expected_modes, (sol_id, step_id, actual_modes, expected_modes)
+                for m in step.modes or []:
+                    assert m.device in catalog, (sol_id, step_id, m.id, m.device)
+                    assert m.config_file and (sol_dir / m.config_file).is_file(), (sol_id, step_id, m.id, m.config_file)
+    finally:
+        mp.register_step_type_provider(prev_provider)
+
+    # Verify rehab_posture_analysis verify dashboards inherit host from unified deploy_rehab step
+    for fname in ("verify_recamera_pro.yaml", "verify_recamera_2002.yaml"):
+        vdata = yaml.safe_load((REPO_ROOT / "solutions/rehab_posture_analysis/devices" / fname).read_text(encoding="utf-8"))
+        assert vdata.get("inherit_host_from") == "deploy_rehab", fname
+

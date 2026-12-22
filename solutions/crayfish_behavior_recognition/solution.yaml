@@ -63,13 +63,13 @@ intro:
         zh: 实时打斗/骚扰状态变更事件与跟踪螯虾坐标。
     - type: websocket
       port: 8124
-      path: /ws
+      endpoint: /ws
       description: Event trigger stream with cropped interaction ROI screenshots and metadata.
       description_i18n:
         zh: 事件触发流，包含交互区域截帧与行为置信度元数据。
     - type: rtsp
       port: 8554
-      path: /live0
+      endpoint: /live0
       description: H.264 camera video stream with hardware OSD bounding boxes.
       description_i18n:
         zh: H.264 摄像头实时视频流，支持硬件 OSD 边框烧录。
@@ -93,40 +93,31 @@ intro:
         require:
           model: [2002_hq_poe]
   presets:
-    - id: recamera_pro
-      name: reCamera Pro (High-Res)
+    - id: ai_camera
+      name: Smart AI Camera
       name_i18n:
-        zh: reCamera Pro（高清）
-      description: 1/1.8" large-sensor 4K/1080p capture with 3 TOPS NPU. Covers wide breeding tanks with clear details, running full 4-stage funnel with 8-frame mosaic temporal confirmation and sex voting.
+        zh: 边缘 AI 摄像头
+      description: All-in-one edge camera monitoring aquaculture tanks — choose reCamera Pro (3 TOPS NPU full 4-stage funnel with 8-frame temporal verification and sex voting) or reCamera 2002 HQ PoE (1 TOPS TPU lightweight detection and proximity aggression triage).
       description_i18n:
-        zh: 搭载 1/1.8" 大底高清传感器与 3 TOPS NPU。大视野水槽画面更清晰、低照度噪点更低，端侧跑通多目标 8 帧时序拼图与公母鉴别全流水线，适合宽水槽与高精度科研。
+        zh: 一体化边缘 AI 摄像头监测养殖水槽——可选 reCamera Pro（3 TOPS NPU 完整 4 级漏斗、8 帧时序拼图与公母鉴别）或 reCamera 2002 HQ PoE（1 TOPS TPU 轻量检测与靠近打斗初筛报警）。
       device_groups:
         - id: camera
           name: AI Camera
           name_i18n:
             zh: AI 摄像头
+          role: edge_camera
           type: single
           required: true
           options:
             - device_ref: recamera_pro
-          default: recamera_pro
-    - id: recamera_2002
-      name: reCamera 2002 (Standard)
-      name_i18n:
-        zh: reCamera 2002（标准）
-      description: 1/2.8" compact PoE camera with 1 TOPS TPU. Ideal for high-density standard tanks requiring lightweight object detection and proximity aggression triage.
-      description_i18n:
-        zh: 搭载 1/2.8" 紧凑型传感器与 1 TOPS TPU。适用于标准水槽高密度铺设，PoE 供电，原生 C++ 运行 640² 目标检测与靠近打斗初筛报警，功耗低且极具性价比。
-      device_groups:
-        - id: camera
-          name: AI Camera
-          name_i18n:
-            zh: AI 摄像头
-          type: single
-          required: true
-          options:
+              label: reCamera Pro (High-Res 4-Stage Funnel)
+              label_i18n:
+                zh: reCamera Pro（高清 4 级漏斗）
             - device_ref: recamera_2002
-          default: recamera_2002
+              label: reCamera 2002 HQ PoE (Standard Detection)
+              label_i18n:
+                zh: reCamera 2002 HQ PoE（标准检测）
+          default: recamera_pro
   stats:
     difficulty: beginner
     estimated_time: 10min

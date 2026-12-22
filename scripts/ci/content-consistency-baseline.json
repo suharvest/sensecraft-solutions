@@ -5,7 +5,6 @@
       "solutions/edge_command_workbench/solution.yaml|estimated_time",
       "solutions/eldercare_safety/solution.yaml|estimated_time",
       "solutions/industrial_modbus_esphome/solution.yaml|estimated_time",
-      "solutions/reterminal_e1003_ha/solution.yaml|estimated_time",
       "solutions/wio_weather_station/solution.yaml|estimated_time"
     ],
     "duration-claim": [

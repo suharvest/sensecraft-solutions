@@ -140,8 +140,27 @@ def _step_fingerprint(step, lang: str) -> tuple:
         _localized_text(sec.troubleshoot, lang),
         _localized_text(sec.post_deploy, lang),
         wiring,
-        tuple(t.id for t in (step.targets or [])),
-        tuple((m.id, m.config_file or "", getattr(m, "default", False)) for m in (step.modes or [])),
+        tuple(
+            (
+                t.id,
+                getattr(t, "target_type", ""),
+                t.config_file or "",
+                bool(getattr(t, "default", False)),
+                getattr(t, "device", None) or "",
+                getattr(t, "device_name", None) or "",
+            )
+            for t in (step.targets or [])
+        ),
+        tuple(
+            (
+                m.id,
+                m.config_file or "",
+                bool(getattr(m, "default", False)),
+                getattr(m, "device", None) or "",
+                getattr(m, "device_name", None) or "",
+            )
+            for m in (step.modes or [])
+        ),
     )
 
 
@@ -375,8 +394,8 @@ def _check_target_and_mode_exclusivity(result, fname: str) -> list[str]:
     reserved_ids = {"target", "mode"}
     for preset in result.presets:
         for step in preset.steps:
-            has_targets = bool(step.targets)
-            has_modes = bool(step.modes)
+            has_targets = bool(step.targets) or bool(getattr(step, "has_target_heading", False))
+            has_modes = bool(step.modes) or bool(getattr(step, "has_mode_heading", False))
             if step.type == "docker_deploy" and has_modes:
                 errors.append(
                     f"{fname}: step '#{step.id}' (type 'docker_deploy', preset '{preset.id}') "
@@ -459,6 +478,13 @@ def _check_en_zh_modes_parity(en_result, zh_result) -> list[str]:
                     errors.append(
                         f"EN/ZH mode default flag mismatch in step '#{sid}', mode '{em.id}': "
                         f"EN has default={getattr(em, 'default', False)}, ZH has default={getattr(zm, 'default', False)}"
+                    )
+                en_dev = str(getattr(em, "device", "") or "").strip()
+                zh_dev = str(getattr(zm, "device", "") or "").strip()
+                if en_dev != zh_dev:
+                    errors.append(
+                        f"EN/ZH mode device mismatch in step '#{sid}', mode '{em.id}': "
+                        f"EN has device={en_dev!r}, ZH has device={zh_dev!r}"
                     )
     return errors
 
@@ -582,28 +608,56 @@ def _check_target_device_in_catalog(
     sol_data: dict | None,
     allowed_legacy: set[str] | None = None,
 ) -> list[str]:
-    """Require ``Target.device`` to match a key in ``intro.device_catalog``.
+    """Require ``Target.device`` and ``Mode.device`` to match ``intro.device_catalog``.
 
-    Uses a ratchet baseline for historical ad-hoc device slugs so existing
-    solutions stay green while every new/edited target must align directly to
-    its ``device_catalog`` key (``device_ref``).
+    Uses a ratchet baseline for historical ad-hoc target device slugs so existing
+    solutions stay green while every new/edited target or mode must align directly
+    to its ``device_catalog`` key (``device_ref``).
     """
     catalog = set((((sol_data or {}).get("intro") or {}).get("device_catalog") or {}).keys())
     errors: list[str] = []
     for preset in result.presets:
         for step in preset.steps:
             for target in step.targets or []:
-                dev = str(getattr(target, "device", "") or "").strip()
-                if not dev or dev in catalog:
+                raw_dev = getattr(target, "device", None)
+                if raw_dev is None:
                     continue
-                fp = f"{sol_id}|{preset.id}|{step.id}|{target.id}|{dev}"
+                if not isinstance(raw_dev, str) or not raw_dev.strip() or raw_dev != raw_dev.strip():
+                    errors.append(
+                        f"{fname}: target '#{target.id}' in step '#{step.id}' "
+                        f"(preset '{preset.id}') declares malformed device={raw_dev!r}. "
+                        f"Use a non-empty, whitespace-free device_catalog key ({sorted(catalog)})."
+                    )
+                    continue
+                if raw_dev in catalog:
+                    continue
+                fp = f"{sol_id}|{preset.id}|{step.id}|{target.id}|{raw_dev}"
                 if allowed_legacy is not None and fp in allowed_legacy:
                     continue
                 errors.append(
                     f"{fname}: target '#{target.id}' in step '#{step.id}' "
-                    f"(preset '{preset.id}') declares device='{dev}', which is "
+                    f"(preset '{preset.id}') declares device='{raw_dev}', which is "
                     f"not in intro.device_catalog ({sorted(catalog)}). "
                     f"Align Target.device to the matching device_catalog key (device_ref)."
+                )
+            for mode in step.modes or []:
+                raw_dev = getattr(mode, "device", None)
+                if raw_dev is None:
+                    continue
+                if not isinstance(raw_dev, str) or not raw_dev.strip() or raw_dev != raw_dev.strip():
+                    errors.append(
+                        f"{fname}: mode '#{mode.id}' in step '#{step.id}' "
+                        f"(preset '{preset.id}') declares malformed device={raw_dev!r}. "
+                        f"Use a non-empty, whitespace-free device_catalog key ({sorted(catalog)})."
+                    )
+                    continue
+                if raw_dev in catalog:
+                    continue
+                errors.append(
+                    f"{fname}: mode '#{mode.id}' in step '#{step.id}' "
+                    f"(preset '{preset.id}') declares device='{raw_dev}', which is "
+                    f"not in intro.device_catalog ({sorted(catalog)}). "
+                    f"Align Mode.device to the matching device_catalog key (device_ref)."
                 )
     return errors
 

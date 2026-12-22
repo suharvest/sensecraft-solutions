@@ -49,6 +49,7 @@ class ParseErrorType(Enum):
     STEP_TYPE_MISMATCH = "step_type_mismatch"
     STEP_REQUIRED_MISMATCH = "step_required_mismatch"
     STEP_CONFIG_MISMATCH = "step_config_mismatch"
+    STEP_MODE_MISMATCH = "step_mode_mismatch"
 
 
 @dataclass
@@ -116,7 +117,7 @@ class TargetInfo:
 
 @dataclass
 class ModeInfo:
-    """Mode information for verify type steps with multi-mode switching."""
+    """Mode information for non-Docker steps with multi-mode switching."""
 
     id: str
     name: Localized[str] = field(default_factory=lambda: Localized())
@@ -126,6 +127,9 @@ class ModeInfo:
     description_html: Localized[str] = field(default_factory=lambda: Localized())
     prerequisites: Localized[str] = field(default_factory=lambda: Localized())
     troubleshoot: Localized[str] = field(default_factory=lambda: Localized())
+    # Optional device-mode linkage fields (Option A+: Mode.device === device_ref)
+    device: Optional[str] = None
+    device_name: Optional[str] = None
 
 
 @dataclass
@@ -176,6 +180,10 @@ class DeploymentStep:
     # steps target the same machine — avoids re-picking local/remote on
     # every step. Set via `target_inherit_from=<step_id>` in step attrs.
     target_inherit_from: Optional[str] = None
+    # Structural heading flags detected via AST regardless of step type or
+    # Target/Mode heading order, used by offline exclusivity checks.
+    has_target_heading: bool = False
+    has_mode_heading: bool = False
 
 
 @dataclass
@@ -322,6 +330,9 @@ SUBSECTION_PATTERNS = {
 ORDERED_LIST_PATTERN = re.compile(r"^\d+\.\s+(.+)$")
 
 
+_BOOLEAN_STEP_ATTRS = frozenset({"required", "default", "verify"})
+
+
 def parse_step_attributes(attr_string: str) -> dict:
     """Parse step attributes from the header metadata string.
 
@@ -329,16 +340,17 @@ def parse_step_attributes(attr_string: str) -> dict:
     Returns: {"type": "docker_deploy", "required": True, "config": "devices/docker.yaml"}
     """
     attrs = {}
-    # Match key=value pairs, where value can be quoted or unquoted
-    pattern = re.compile(r'(\w+)=(?:"([^"]+)"|([^\s]+))')
+    # Match key=value pairs: quoted (including empty "") or unquoted (including empty key=)
+    pattern = re.compile(r'(\w+)=(?:"([^"]*)"|([^\s]*))')
     for match in pattern.finditer(attr_string):
         key = match.group(1)
-        value = match.group(2) if match.group(2) else match.group(3)
-        # Convert boolean strings
-        if value.lower() == "true":
-            value = True
-        elif value.lower() == "false":
-            value = False
+        value = match.group(2) if match.group(2) is not None else match.group(3)
+        # Only coerce known boolean flags so string keys like `device=false` stay strings.
+        if key in _BOOLEAN_STEP_ATTRS:
+            if value.lower() == "true":
+                value = True
+            elif value.lower() == "false":
+                value = False
         attrs[key] = value
     return attrs
 
@@ -902,6 +914,14 @@ def parse_deployment_step(
         target_inherit_from=(attrs.get("target_inherit_from") or None),
     )
 
+    # Detect Target / Mode headings independently via AST (order- and step-type-agnostic)
+    has_target_en, has_mode_en = _detect_target_mode_headings(content_en)
+    has_target_zh, has_mode_zh = (
+        _detect_target_mode_headings(content_zh) if content_zh else (False, False)
+    )
+    step.has_target_heading = has_target_en or has_target_zh
+    step.has_mode_heading = has_mode_en or has_mode_zh
+
     # Parse targets (for docker_deploy and recamera_cpp types)
     if step_type in ("docker_deploy", "recamera_cpp"):
         targets = parse_targets(content_en, content_zh)
@@ -914,6 +934,26 @@ def parse_deployment_step(
         step.modes = modes
 
     return step, errors, warnings
+
+
+def _detect_target_mode_headings(content: str) -> tuple[bool, bool]:
+    """Return ``(has_target_heading, has_mode_heading)`` using fence-aware AST."""
+    if not content:
+        return False, False
+    tokens = md_ast.parse(content)
+    sections = md_ast.split_by_heading(content, tokens, levels={3})
+    has_target = False
+    has_mode = False
+    for sec in sections:
+        heading = sec.heading_text
+        if heading is None:
+            continue
+        line = f"### {heading}"
+        if TARGET_HEADER_PATTERN.match(line):
+            has_target = True
+        elif MODE_HEADER_PATTERN.match(line):
+            has_mode = True
+    return has_target, has_mode
 
 
 def _parse_target_content(
@@ -998,18 +1038,20 @@ def _parse_targets_single_lang(content: str, lang: str) -> list[TargetInfo]:
     sections = md_ast.split_by_heading(content, tokens, levels={3})
 
     groups: list[tuple[re.Match, list[str]]] = []
+    in_target = False
     for sec in sections:
         heading = sec.heading_text
-        match = (
-            TARGET_HEADER_PATTERN.match(f"### {heading}")
-            if heading is not None
-            else None
-        )
+        line = f"### {heading}" if heading is not None else ""
+        match = TARGET_HEADER_PATTERN.match(line) if heading is not None else None
         if match:
             # Start a new target group; its body begins with this section's
             # post-heading lines.
             groups.append((match, [_strip_leading_heading_line(sec.raw_md)]))
-        elif groups:
+            in_target = True
+        elif heading is not None and MODE_HEADER_PATTERN.match(line):
+            # Stop accumulating into the previous target when a Mode heading starts.
+            in_target = False
+        elif in_target and groups:
             # Non-Target section after a target heading -> nested subsection
             # belonging to the current target; keep verbatim (heading + body)
             # so parse_subsections can re-classify it.
@@ -1112,44 +1154,36 @@ def parse_targets(content_en: str, content_zh: str) -> list[TargetInfo]:
 
 
 def _parse_modes_single_lang(content: str, lang: str) -> list[ModeInfo]:
-    """Parse modes from single-language content."""
-    modes = []
-    lines = content.split("\n")
-    current_mode_id = None
-    current_mode_name = ""
-    current_attrs = {}
-    current_content: list[str] = []
+    """Parse modes from single-language content using fence-aware AST.
 
-    for line in lines:
-        stripped = line.strip()
-        if TARGET_HEADER_PATTERN.match(stripped):
-            break
-        match = MODE_HEADER_PATTERN.match(stripped)
+    A ``### Target`` heading closes the current mode body without aborting
+    discovery of later ``### Mode`` headings, so mixed Target/Mode declarations
+    are detected regardless of heading order.
+    """
+    tokens = md_ast.parse(content)
+    sections = md_ast.split_by_heading(content, tokens, levels={3})
+
+    groups: list[tuple[re.Match, list[str]]] = []
+    in_mode = False
+    for sec in sections:
+        heading = sec.heading_text
+        line = f"### {heading}" if heading is not None else ""
+        match = MODE_HEADER_PATTERN.match(line) if heading is not None else None
         if match:
-            if current_mode_id:
-                modes.append(
-                    _build_mode(
-                        current_mode_id,
-                        current_mode_name,
-                        current_attrs,
-                        current_content,
-                        lang,
-                    )
-                )
-            current_mode_name = match.group(1).strip()
-            current_mode_id = match.group(2)
-            current_attrs = parse_step_attributes(match.group(3))
-            current_content = []
-        else:
-            if current_mode_id:
-                current_content.append(line)
+            groups.append((match, [_strip_leading_heading_line(sec.raw_md)]))
+            in_mode = True
+        elif heading is not None and TARGET_HEADER_PATTERN.match(line):
+            in_mode = False
+        elif in_mode and groups:
+            groups[-1][1].append(sec.raw_md)
 
-    if current_mode_id:
-        modes.append(
-            _build_mode(
-                current_mode_id, current_mode_name, current_attrs, current_content, lang
-            )
-        )
+    modes: list[ModeInfo] = []
+    for match, raw_parts in groups:
+        mode_name = match.group(1).strip()
+        mode_id = match.group(2)
+        attrs = parse_step_attributes(match.group(3))
+        content_lines = "".join(raw_parts).splitlines()
+        modes.append(_build_mode(mode_id, mode_name, attrs, content_lines, lang))
 
     return modes
 
@@ -1177,6 +1211,8 @@ def _build_mode(mode_id, name, attrs, content_lines, lang):
         troubleshoot=Localized(
             {lang: md_to_html(troubleshoot) if troubleshoot else ""}
         ),
+        device=attrs.get("device"),
+        device_name=attrs.get("device_name"),
     )
 
 
@@ -1193,6 +1229,7 @@ def parse_modes(content_en: str, content_zh: str) -> list[ModeInfo]:
                 mode.name.set("zh", zh_mode.name.get("zh"))
                 mode.description.set("zh", zh_mode.description.get("zh"))
                 mode.description_html.set("zh", zh_mode.description_html.get("zh"))
+                mode.prerequisites.set("zh", zh_mode.prerequisites.get("zh"))
                 mode.troubleshoot.set("zh", zh_mode.troubleshoot.get("zh"))
 
     return modes
@@ -1523,6 +1560,64 @@ def validate_structure_consistency(
                     )
                 )
 
+            # Check mode parity (count, IDs, config_file, default, device)
+            en_preset_obj = next(
+                (p for p in en_result.presets if p.id == preset_id), None
+            )
+            zh_preset_obj = next(
+                (p for p in zh_result.presets if p.id == preset_id), None
+            )
+            if en_preset_obj and zh_preset_obj and j < len(en_preset_obj.steps) and j < len(zh_preset_obj.steps):
+                en_modes = en_preset_obj.steps[j].modes or []
+                zh_modes = zh_preset_obj.steps[j].modes or []
+                if len(en_modes) != len(zh_modes):
+                    validation.valid = False
+                    validation.errors.append(
+                        ParseError(
+                            error_type=ParseErrorType.STEP_MODE_MISMATCH,
+                            message=f"Mode count mismatch for step '{en_id}' in preset '{preset_id}': EN has {len(en_modes)}, ZH has {len(zh_modes)}",
+                            suggestion="Ensure both guide files define the same ### Mode subsections",
+                        )
+                    )
+                else:
+                    for m_idx, (em, zm) in enumerate(zip(en_modes, zh_modes)):
+                        if em.id != zm.id:
+                            validation.valid = False
+                            validation.errors.append(
+                                ParseError(
+                                    error_type=ParseErrorType.STEP_MODE_MISMATCH,
+                                    message=f"Mode ID mismatch for step '{en_id}' (preset '{preset_id}') at index {m_idx}: EN has '{em.id}', ZH has '{zm.id}'",
+                                    suggestion=f"Ensure mode ID {{#{em.id}}} matches in both files",
+                                )
+                            )
+                        if em.config_file != zm.config_file:
+                            validation.valid = False
+                            validation.errors.append(
+                                ParseError(
+                                    error_type=ParseErrorType.STEP_MODE_MISMATCH,
+                                    message=f"Mode config mismatch for step '{en_id}', mode '{em.id}' (preset '{preset_id}'): EN has config={em.config_file}, ZH has config={zm.config_file}",
+                                    suggestion=f"Ensure config={em.config_file} matches in both files",
+                                )
+                            )
+                        if bool(em.default) != bool(zm.default):
+                            validation.valid = False
+                            validation.errors.append(
+                                ParseError(
+                                    error_type=ParseErrorType.STEP_MODE_MISMATCH,
+                                    message=f"Mode default mismatch for step '{en_id}', mode '{em.id}' (preset '{preset_id}'): EN has default={bool(em.default)}, ZH has default={bool(zm.default)}",
+                                    suggestion="Ensure default=true is set on the same mode in both files",
+                                )
+                            )
+                        if em.device != zm.device:
+                            validation.valid = False
+                            validation.errors.append(
+                                ParseError(
+                                    error_type=ParseErrorType.STEP_MODE_MISMATCH,
+                                    message=f"Mode device mismatch for step '{en_id}', mode '{em.id}' (preset '{preset_id}'): EN has device={em.device!r}, ZH has device={zm.device!r}",
+                                    suggestion=f"Ensure device={em.device} matches in both files",
+                                )
+                            )
+
     return validation
 
 
@@ -1612,6 +1707,8 @@ def parse_guide_multilang(
                 config_file=base_step.config_file,
                 verify_override=base_step.verify_override,
                 target_inherit_from=base_step.target_inherit_from,
+                has_target_heading=base_step.has_target_heading,
+                has_mode_heading=base_step.has_mode_heading,
                 section=SectionContent(
                     title=Localized(),
                     subtitle=Localized(),
@@ -1780,6 +1877,8 @@ def parse_guide_multilang(
                         description_html=Localized(),
                         prerequisites=Localized(),
                         troubleshoot=Localized(),
+                        device=base_mode.device,
+                        device_name=base_mode.device_name,
                     )
 
                     for lang, result in results.items():
