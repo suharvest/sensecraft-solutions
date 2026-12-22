@@ -364,11 +364,11 @@ One-line description.
 > - 本地部署 ID 可叫 `local` 或加前缀（`backend_local`）
 > - 远程部署 ID 用具体设备/服务名（如 `rk3576`），不要笼统叫 `remote`
 
-> **Target 与 Mode 架构正交互斥规范（强制）**：
+> **Target 与 Mode 架构正交互斥规范（强制，与 `spec/CONTRACT.md` / `docs/guide-heading-keywords.md` 一致）**：
 >
 > 步骤如果提供不同分支选择，分为两类互斥机制，**单个步骤内严禁混用**：
-> - **`### Target`（部署目标）**：专用于 `docker_deploy` 的本地 vs 远程容器部署分流（`type=local` 或 `type=remote`）。`docker_deploy` 步骤**严禁定义 `### Mode`**。
-> - **`### Mode` / `### 模式`（型号/应用变体）**：专用于同一业务逻辑下不同硬件型号或应用配置的单选（例如 reCamera SG2002 单板应用 vs reCamera Pro RK3576 视觉应用，或不同验证端点）。**拥有 Modes 的步骤严禁定义 `### Target`**。
+> - **`### Target` / `### 部署目标`（部署目标）**：解析器仅对 `docker_deploy`（主力：本地 vs 远程容器部署及多硬件目标选择）与 `recamera_cpp` 步骤解析 Target。`docker_deploy` 步骤**严禁定义 `### Mode`**；当 Target 声明 `device=` 时，值必须直接等于 `intro.device_catalog` 的键名（即 **`Target.device === device_ref`**）。
+> - **`### Mode` / `### 模式`（型号/应用变体）**：用于非 Docker 步骤下同一业务逻辑的不同硬件型号、应用或验证端点的单选（例如 reCamera SG2002 单板应用 vs reCamera Pro RK3576 视觉应用，或不同验证模式）。**拥有 Modes 的步骤严禁定义 `### Target`**。
 >
 > 前端会将带 Modes 的步骤渲染为**下拉选择框**（同一折叠卡片内统一选择，避免出现多个分离的独立部署按钮）。
 >
