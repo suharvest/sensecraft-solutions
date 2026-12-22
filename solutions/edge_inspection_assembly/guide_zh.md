@@ -1,14 +1,14 @@
 ## 套餐: 摄像头 + 边缘 AI 主机 {#ip_camera_box}
 
-检测、缺件比对、尺寸测量、Modbus TCP 与 MQTT 都跑在一台边缘 AI 主机（运行 TensorRT 的 `reComputer J30` / `reComputer J40`，或运行预编译 INT8 HEF 的 `reComputer R2000` Hailo-8）上，摄像头用任意 RTSP / ONVIF 摄像头、USB 摄像头或录制文件。
+检测、缺件比对、尺寸测量、Modbus TCP 与 MQTT 都跑在一台边缘 AI 主机（运行 TensorRT 的 `reComputer J30` / `reComputer J40`、运行预编译 INT8 RKNN 的 `reComputer RK3588` / `reComputer RK3576`，或运行预编译 INT8 HEF 的 `reComputer R2000` Hailo-8）上。Jetson 与 Hailo 目标支持 RTSP / ONVIF 摄像头、USB 摄像头（需透传设备）或录制文件；RK3588 / RK3576 目标支持 RTSP / RTSPS 摄像头或放在 `data/` 下的录制文件（`/data/<文件名>`）。
 
 - **模型：** 随包模型训练在 DeepPCB（裸板铜箔缺陷数据集）上，只用于跑通链路；真实工位需要用自己的图像重训。
 - **已知限制：** 期望件 ROI 是画面坐标，摄像头移动后模板失效；零件倾斜或标定物与被测面不共面会让测量偏差；所有摄像头共享一份 Modbus 寄存器，逐路结果只能从 MQTT 取。
-- **网络：** 摄像头对质检主机可达，PLC 能访问主机的 502 端口。
+- **网络：** 摄像头对质检主机可达，PLC 能访问主机的 502 端口。RK3588 / RK3576 随包 Mosquitto 默认仅绑定 `127.0.0.1:1883` 用于本机联调；需要远程 MES 订阅时，请把 `config/config.json` 的 `mqtt.host` 指向带认证的外部 broker。
 
 ## 步骤 1: 部署质检运行时 {#deploy_assembly type=docker_deploy required=true config=devices/jetson_assembly.yaml}
 
-下载模型、准备运行时（Jetson 首次部署在设备上构建 TensorRT engine 约需五分钟；Hailo-8 检查运行环境并下载预编译 HEF），然后启动运行时与 MQTT broker。
+下载或校验模型、准备运行时（Jetson 首次部署在设备上构建 TensorRT engine 约需五分钟；RK3588/RK3576 暂存宿主 `rknnlite` 并校验预编译 RKNN 模型；Hailo-8 检查运行环境并下载预编译 HEF），然后启动运行时与 MQTT broker。
 
 ### 前置条件
 
@@ -26,6 +26,8 @@
 | `Image ... is not on this device` | 确认设备能访问 `sensecraft-missionpack.seeed.cn` 后重新部署 |
 | engine 构建失败（Jetson） | 确认 `/usr/src/tensorrt/bin/trtexec` 存在、磁盘有 10 GB 可用；删掉上次中断留下的 `*.engine.part` 后重试 |
 | `No /dev/hailo0` 或 `libhailort.so.4.21.0 not found`（Hailo） | 检查加速卡是否插好（`lspci`/`dmesg`），把驱动、库与绑定装成 HailoRT 4.21.x（`apt-mark hold hailort hailort-pcie-driver`），且宿主 Python 为 3.11（Pi OS bookworm） |
+| `librknnrt.so not found` 或 `rknnlite is not importable`（RK3588 / RK3576） | 安装 Rockchip `rknpu2` 运行时（2.3.x）并在系统 `python3` 下安装 `rknn_toolkit_lite2` 后重试 |
+| 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 加载镜像 `edge-inspection-rknn:0.1.0-local`（或设置 `INSPECTION_RKNN_IMAGE`），并将 `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`（sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`）或 `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`（sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`）放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`（或填写 `model_url`） |
 | identify 正常但 `configure(hef)` 崩（Hailo） | 在 `/etc/modprobe.d/` 里给 `hailo_pci` 加 `force_desc_page_size=4096` 并重启 |
 | ONNX / HEF 校验和不符 | 删掉模型文件，重新部署让它重新下载 |
 | 摄像头没有画面 | 用 VLC 测 RTSP 地址，检查路径和用户名密码 |
@@ -48,6 +50,22 @@
 ### 部署目标 {#j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_assembly.yaml}
 
 直接部署到当前这台 reComputer J40（Orin NX 16GB）。要求同远程部署：JetPack 6.x 并装有 TensorRT dev 包、Docker 已配 NVIDIA runtime，至少 10 GB 可用磁盘。
+
+### 部署目标 {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
+
+通过 SSH 部署到 reComputer RK3588（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）、`rknn_toolkit_lite2`、镜像 `edge-inspection-rknn:0.1.0-local`（或 `INSPECTION_RKNN_IMAGE`）、放到 `/home/<用户名>/edge-inspection-assembly-rk3588/rk3588_assembly/models/` 的 `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`（sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`，或填 `model_url`），输入为 RTSP 或 `/data/<文件名>`，至少 3 GB 可用磁盘。
+
+### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
+
+直接部署到当前这台 reComputer RK3588（6 TOPS RKNN NPU）。将 `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` 放到 `assets/rk/models/`（或填 `model_url`）；其余要求同远程部署。
+
+### 部署目标 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
+
+通过 SSH 部署到 reComputer RK3576（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）、`rknn_toolkit_lite2`、镜像 `edge-inspection-rknn:0.1.0-local`（或 `INSPECTION_RKNN_IMAGE`）、放到 `/home/<用户名>/edge-inspection-assembly-rk3576/rk3576_assembly/models/` 的 `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`（sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`，或填 `model_url`），输入为 RTSP 或 `/data/<文件名>`，至少 3 GB 可用磁盘。
+
+### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
+
+直接部署到当前这台 reComputer RK3576（6 TOPS RKNN NPU）。将 `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` 放到 `assets/rk/models/`（或填 `model_url`）；其余要求同远程部署。
 
 ### 部署目标 {#hailo_remote type=remote device=recomputer_r20_industrial device_name="reComputer R2000（Hailo-8）" config=devices/hailo_assembly.yaml}
 
@@ -90,7 +108,7 @@
 #### 快速验证
 
 1. 打开 `http://<设备IP>:8080/healthz`，`frames_processed` 在增长、`mqtt_rejected` 为 0。
-2. 执行 `mosquitto_sub -h <设备IP> -t '<工位名>/inspection/#' -C 5`，每条事件带 `assembly`、`dimension` 段和 `verdict_reasons`。
+2. 执行 `mosquitto_sub -h <设备IP> -t '<工位名>/inspection/#' -C 5`（RK3588 / RK3576 随包 Mosquitto 仅监听 `127.0.0.1:1883`，请在板卡本机或通过 SSH 隧道执行 `mosquitto_sub -h 127.0.0.1 -t '<工位名>/inspection/#' -C 5`），每条事件带 `assembly`、`dimension` 段和 `verdict_reasons`。
 3. 从工装上拿走一个期望件：`missing_count` 上升，`verdict` 变成 `NG`。
 4. 用 Modbus 客户端连 502 端口、unit 1：Coil 0（NG）与 Coil 1（OK）互斥，HR 8 等于缺件数。
 
@@ -121,7 +139,7 @@ Modbus TCP，unit 1，端口 502：
 #### 下一步
 
 - 把示例期望清单换成自己的装配位，并用自己的图像重训模型。
-- 把 `mqtt.host` 指到带凭据的 broker，随包的 mosquitto 为本机匿名访问。
+- 生产环境接远程 MES 时，部署后把 `config/config.json` 里的 `mqtt.host` 改为带认证的外部 broker（RK3588 / RK3576 再次部署会保留非回环 `mqtt` 配置，含 `host`、`port`、自定义 `topic`、认证与 TLS；使用仅绑定本机回环地址的随包 mosquitto 时主题由部署参数写入 `<工位名>/inspection/<流编号>/results`；Jetson 与 Hailo 的随包 broker 运行在宿主机网络上用于本地调试）。
 - 加摄像头就往 `sources[]` 里追加。reComputer J30 系列（Orin Nano 8GB）在关闭 MQTT 与 Modbus 时最多稳定运行 8 路 × 10 fps，带完整 I/O 时按更少路数规划；Hailo-8 加路数前先测一路。
 
 ### 故障排查

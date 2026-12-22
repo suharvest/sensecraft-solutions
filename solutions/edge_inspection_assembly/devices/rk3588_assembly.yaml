@@ -1,0 +1,1922 @@
+version: "1.0"
+id: rk3588_assembly
+name: reComputer RK3588
+name_i18n:
+  zh: reComputer RK3588
+type: docker_deploy
+device_class: rk3588
+
+# Shared YOLOX-Tiny RKNN + Modbus TCP 502 + MQTT runtime (INSPECTION_MODE=assembly).
+#
+# Model artifact (converted with rknn-toolkit2 2.3.2 from yolox_tiny_deeppcb6.onnx
+# sha256 1149b92e6d627f9ed6e50357c84f150c00d3e567263de32f81b135896a739e5e):
+#   INT8 calib64 normal (default): yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn
+#     6,616,847 B, sha256 7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60
+#     NPU smoke-tested on radxa (RK3588, librknnrt 2.3.2): p50 30.32 ms / p95 31.13 ms.
+#   FP16 (optional): yolox_tiny_deeppcb6.rk3588.fp16.rknn
+#     11,805,237 B, sha256 2b86cbe7d357173691c96b0b2128cf879a715425d04998627f0b65483f6e9f4b
+#     NPU smoke-tested on radxa (RK3588, librknnrt 2.3.2): p50 57.12 ms / p95 60.87 ms.
+#
+# Pre-publish staging: remote OSS model URL and registry image tag are pending
+# release publication, so this config intentionally carries NO placeholder remote
+# URL. Place the verified .rknn under models/ (or supply model_url once published)
+# and load/build `edge-inspection-rknn:0.1.0-local` (or set INSPECTION_RKNN_IMAGE).
+# Full containerized E2E on a reComputer RK3588 chassis is pending, so
+# verified: [hardware] is withheld.
+
+docker:
+  compose_file: assets/rk/docker-compose.yml
+  compose_dir: assets/rk
+  options:
+    project_name: edge_inspection_assembly_rk3588
+    remove_orphans: true
+  services:
+    - name: inspection
+      required: true
+    - name: mosquitto
+      port: 1883
+      required: true
+
+ssh:
+  port: 22
+  default_user: recomputer
+  auth_methods:
+    - password
+  connection_timeout: 30
+  command_timeout: 1800
+
+pre_checks:
+  - type: disk_space
+    min_gb: 3
+    description: Shared RKNN runtime image, precompiled YOLOX-Tiny RKNN model (~6.6 MB) and mosquitto live on the device
+
+deploy_timeout: 1800
+
+post_deployment:
+  open_browser: false
+
+actions:
+  before:
+    - name: Validate the RKNN runtime and NPU device
+      name_i18n:
+        zh: 校验 RKNN 运行环境与 NPU 设备
+      run: |
+        set -e
+        for reserved_var in DEVICE_NAME RKNNSITE_DIR CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+          if printenv "$reserved_var" >/dev/null 2>&1; then
+            echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
+            exit 1
+          fi
+        done
+        if [ ! -e /dev/dri ]; then
+          echo "No /dev/dri — Rockchip NPU device node not found" >&2
+          exit 1
+        fi
+        if [ ! -f /usr/lib/librknnrt.so ]; then
+          echo "/usr/lib/librknnrt.so not found — install Rockchip rknpu2 runtime (2.3.x) first." >&2
+          exit 1
+        fi
+        strings /usr/lib/librknnrt.so 2>/dev/null | grep -m1 "librknnrt version" || true
+        python3 - <<'PY'
+        import importlib.util, os, sys
+        spec = importlib.util.find_spec("rknnlite")
+        if spec is None or not spec.origin:
+            sys.stderr.write("rknnlite (rknn_toolkit_lite2) is not importable by system python3.\n")
+            sys.exit(1)
+        print("rknnlite site-packages:", os.path.dirname(os.path.dirname(spec.origin)))
+        PY
+        echo "RKNN runtime OK"
+
+    - name: Ensure docker compose command
+      name_i18n:
+        zh: 确保 docker compose 可用
+      run: |
+        set -e
+        if ! docker info >/dev/null 2>&1; then
+          echo "User $(id -un) cannot reach the Docker daemon." >&2
+          exit 1
+        fi
+        if ! docker compose version >/dev/null 2>&1; then
+          echo "Docker Compose v2 plugin ('docker compose') is required. Install docker-compose-plugin first." >&2
+          exit 1
+        fi
+        docker compose version
+
+    - name: Check ports 502, 8080 and 1883 are free
+      name_i18n:
+        zh: 检查 502、8080 与 1883 端口是否空闲
+      run: |
+        set -e
+        python3 - <<'PY'
+        from __future__ import annotations
+        import os, re, shutil, subprocess, sys
+
+        PROJECT = "edge_inspection_assembly_rk3588"
+        PORTS = (502, 8080, 1883)
+        PROC_TCP_PATHS = ("/proc/net/tcp", "/proc/net/tcp6")
+
+        def listening_ports() -> set[int]:
+            ports: set[int] = set()
+            found_proc = False
+            for proc_path in PROC_TCP_PATHS:
+                if not os.path.isfile(proc_path):
+                    continue
+                found_proc = True
+                with open(proc_path, encoding="utf-8") as fh:
+                    next(fh, None)
+                    for line in fh:
+                        parts = line.split()
+                        if len(parts) >= 4 and parts[3] == "0A":
+                            ports.add(int(parts[1].split(":")[1], 16))
+            if not found_proc:
+                if not shutil.which("ss"):
+                    sys.stderr.write("Cannot inspect listening ports: neither /proc/net/tcp nor ss is available.\n")
+                    sys.exit(1)
+                out = subprocess.check_output(["ss", "-ltnH"], text=True)
+                for line in out.splitlines():
+                    cols = line.split()
+                    if len(cols) >= 4:
+                        m = re.search(r":(\d+)$", cols[3])
+                        if m:
+                            ports.add(int(m.group(1)))
+            return ports
+
+        def own_published_ports() -> set[int]:
+            res = subprocess.run(
+                ["docker", "ps", "--filter", f"label=com.docker.compose.project={PROJECT}", "--format", "{{.Ports}}"],
+                capture_output=True, text=True,
+            )
+            if res.returncode != 0:
+                return set()
+            owned: set[int] = set()
+            for line in res.stdout.splitlines():
+                for m in re.finditer(r"(?:^|,| )(?:[0-9a-fA-F.:]+:)?(\d+)->", line):
+                    owned.add(int(m.group(1)))
+            return owned
+
+        busy = listening_ports()
+        owned = own_published_ports()
+        conflicts = []
+        for p in PORTS:
+            if p in busy:
+                if p in owned:
+                    print(f"Port {p} is published by {PROJECT}'s own container; redeploy will replace it.")
+                else:
+                    conflicts.append(p)
+        if conflicts:
+            sys.stderr.write(
+                f"Required port(s) already in use by another process or stack: {', '.join(map(str, conflicts))}. "
+                "Stop the conflicting service before deploying.\n"
+            )
+            sys.exit(1)
+        print("port check done")
+        PY
+
+    - name: Verify the RKNN model file
+      name_i18n:
+        zh: 校验 RKNN 模型文件
+      timeout: 660
+      env:
+        INPUT_MODEL_URL: "{{model_url}}"
+      run: |
+        set -e
+        if [ -f "assets/rk/docker-compose.yml" ]; then
+          WORKDIR="assets/rk"
+        elif [ -f "./docker-compose.yml" ]; then
+          WORKDIR="."
+        else
+          echo "Expected assets/rk/docker-compose.yml or ./docker-compose.yml in working directory $(pwd)" >&2
+          exit 1
+        fi
+        MODELS_DIR="$WORKDIR/models"
+        MODEL_NAME="yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn"
+        SHA="7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60"
+        MODEL="$MODELS_DIR/$MODEL_NAME"
+        mkdir -p "$MODELS_DIR" "$WORKDIR/data"
+        if [ -d "$MODEL" ]; then
+          echo "Expected regular file at $MODEL, but found a directory." >&2
+          exit 1
+        fi
+        if [ -f "$MODEL" ] && [ -s "$MODEL" ] && echo "$SHA  $MODEL" | sha256sum -c - >/dev/null 2>&1; then
+          echo "RKNN model verified: $MODEL"
+          exit 0
+        fi
+        if [ -n "$INPUT_MODEL_URL" ]; then
+          case "$INPUT_MODEL_URL" in
+            http://*|https://*) ;;
+            *)
+              echo "model_url must start with http:// or https://" >&2
+              exit 1
+              ;;
+          esac
+          PART="$MODEL.part.$$"
+          trap 'rm -f "$PART"' EXIT INT TERM
+          download_and_verify() {
+            CURL_RC=0
+            curl -fsSL --globoff --proto '=http,https' --proto-redir '=http,https' \
+              --connect-timeout 15 --max-time 180 --retry 0 \
+              -o "$PART" -- "$INPUT_MODEL_URL" >/dev/null 2>&1 || CURL_RC=$?
+            if [ "$CURL_RC" -ne 0 ]; then
+              echo "RKNN model download failed (curl exit $CURL_RC; URL redacted)." >&2
+              return 1
+            fi
+            if ! echo "$SHA  $PART" | sha256sum -c - >/dev/null 2>&1; then
+              echo "Downloaded RKNN model failed SHA-256 checksum verification." >&2
+              return 1
+            fi
+            return 0
+          }
+          rm -f "$PART"
+          if ! download_and_verify; then
+            echo "Checksum or download failed; removing partial file and retrying once cleanly ..." >&2
+            rm -f "$PART"
+            if ! download_and_verify; then
+              rm -f "$PART"
+              echo "RKNN model download/checksum verification failed after retry." >&2
+              exit 1
+            fi
+          fi
+          mv -f "$PART" "$MODEL"
+          if [ ! -f "$MODEL" ] || [ -d "$MODEL" ] || ! echo "$SHA  $MODEL" | sha256sum -c - >/dev/null 2>&1; then
+            echo "Failed to install verified regular file at $MODEL." >&2
+            exit 1
+          fi
+          echo "RKNN model downloaded and verified: $MODEL"
+          exit 0
+        fi
+        echo "Missing RKNN model at $MODEL (expected sha256 $SHA)." >&2
+        echo "Stage the converted model file under $MODELS_DIR/ or provide model_url." >&2
+        exit 1
+
+    - name: Configure and stage RKNN inspection runtime
+      name_i18n:
+        zh: 校验配置并暂存 RKNN 质检运行依赖
+      env:
+        INPUT_STREAM_ID: "{{stream_id}}"
+        INPUT_SOURCE_URI: "{{source_uri}}"
+        INPUT_DIMENSION_SOURCE_URI: "{{dimension_source_uri}}"
+        INPUT_DEVICE_NAME: "{{device_name}}"
+      run: |
+        set -e
+        if [ -f "assets/rk/docker-compose.yml" ]; then
+          WORKDIR="assets/rk"
+        elif [ -f "./docker-compose.yml" ]; then
+          WORKDIR="."
+        else
+          echo "Expected assets/rk/docker-compose.yml or ./docker-compose.yml in working directory $(pwd)" >&2
+          exit 1
+        fi
+        ABS_WORKDIR=$(cd "$WORKDIR" && pwd)
+        python3 - "$ABS_WORKDIR" "yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn" <<'PY'
+        from __future__ import annotations
+        import copy, hashlib, importlib.util, json, os, posixpath, re, shutil, signal, subprocess, sys, tempfile, unicodedata
+        from urllib.parse import urlsplit
+
+        workdir, model_name = sys.argv[1:3]
+        template_path = os.path.join(workdir, "config", "config.template.json")
+        config_path = os.path.join(workdir, "config", "config.json")
+        state_path = os.path.join(workdir, "config", "calibration.state.json")
+        env_path = os.path.join(workdir, ".env")
+        staged_root = os.path.join(workdir, ".staged")
+        COMMIT_SIGNALS = {signal.SIGTERM, signal.SIGINT, signal.SIGHUP}
+
+        def has_control_or_space(val: str) -> bool:
+            return any(ch.isspace() or unicodedata.category(ch)[0] == "C" for ch in val)
+
+        def write_secure_bytes(target: str, data: bytes, mode: int = 0o600) -> None:
+            fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(target), prefix=".tmp.")
+            try:
+                os.chmod(tmp_path, mode)
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(tmp_path, target)
+            except Exception:
+                if os.path.exists(tmp_path):
+                    os.unlink(tmp_path)
+                raise
+
+        def parse_env_bytes(existing: bytes | None) -> tuple[dict[str, str], list[bytes], bytes]:
+            if existing is None:
+                return {}, [], b"\n"
+            line_sep = b"\r\n" if b"\r\n" in existing else b"\n"
+            env_map: dict[str, str] = {}
+            raw_lines = existing.splitlines()
+            for idx, raw in enumerate(raw_lines, 1):
+                stripped = raw.strip()
+                if not stripped or stripped.startswith(b"#"):
+                    continue
+                if re.match(rb"^export\s+", stripped):
+                    raise ValueError(f"Unsupported 'export' syntax in .env line {idx}")
+                m = re.match(rb"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", raw)
+                if not m:
+                    raise ValueError(f"Unsupported or malformed .env entry at line {idx}")
+                key = m.group(1).decode("ascii")
+                val_raw = m.group(2).decode("utf-8")
+                if val_raw.startswith(('"', "'")):
+                    qm = re.match(r'^"([^"\\$`\t]*)"(?: +#.*)?$', val_raw) if val_raw[0] == '"' else re.match(r"^'([^'\\$`\t]*)'(?: +#.*)?$", val_raw)
+                    if not qm:
+                        raise ValueError(f"Unsupported quoting, escape, tab, interpolation, or multiline value in .env line {idx}")
+                    val_str = qm.group(1)
+                else:
+                    if any(ch in val_raw for ch in ('"', "'", "$", "`", "\\", "\t")):
+                        raise ValueError(f"Unsupported quotes, escape, tab, or interpolation in .env line {idx}")
+                    val_str = val_raw.split(" #", 1)[0].strip()
+                env_map[key] = val_str
+            return env_map, raw_lines, line_sep
+
+        def render_merged_env(raw_lines: list[bytes], line_sep: bytes, updates: dict[str, str]) -> bytes:
+            seen: set[str] = set()
+            out_lines: list[bytes] = []
+            for raw in raw_lines:
+                m = re.match(rb"^([A-Za-z_][A-Za-z0-9_]*)=", raw)
+                if m:
+                    key = m.group(1).decode("ascii")
+                    if key in updates:
+                        if key not in seen:
+                            out_lines.append(f"{key}={updates[key]}".encode("utf-8"))
+                            seen.add(key)
+                        continue
+                out_lines.append(raw)
+            for key, val in updates.items():
+                if key not in seen:
+                    out_lines.append(f"{key}={val}".encode("utf-8"))
+            return line_sep.join(out_lines) + line_sep
+
+        def tree_digest(root: str) -> str:
+            h = hashlib.sha256()
+            for dirpath, dirnames, filenames in os.walk(root):
+                dirnames.sort()
+                filenames.sort()
+                h.update(os.path.relpath(dirpath, root).encode("utf-8") + b"\0")
+                for fname in filenames:
+                    fpath = os.path.join(dirpath, fname)
+                    h.update(fname.encode("utf-8") + b"\0")
+                    if os.path.islink(fpath):
+                        h.update(b"L:" + os.readlink(fpath).encode("utf-8") + b"\0")
+                    else:
+                        with open(fpath, "rb") as fh:
+                            while chunk := fh.read(65536):
+                                h.update(chunk)
+                        h.update(b"\0")
+            return h.hexdigest()[:12]
+
+        # Phase 1: Pure read-only validation, strict .env parsing, operator-preserving config merge, image check.
+        for reserved_var in ("DEVICE_NAME", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES"):
+            if reserved_var in os.environ:
+                sys.stderr.write(f"Conflicting deployment environment variable {reserved_var} is set in process environment; unset it before deploying.\n")
+                sys.exit(1)
+
+        device_name = os.environ["INPUT_DEVICE_NAME"]
+        stream_id = os.environ["INPUT_STREAM_ID"]
+        source_uri = os.environ["INPUT_SOURCE_URI"]
+        dimension_uri = os.environ["INPUT_DIMENSION_SOURCE_URI"]
+
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", device_name):
+            sys.stderr.write(f"Invalid device_name: {device_name!r}\n")
+            sys.exit(1)
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", stream_id):
+            sys.stderr.write(f"Invalid stream_id: {stream_id!r}\n")
+            sys.exit(1)
+
+        def validate_and_kind(uri: str, label: str) -> str:
+            if not uri or has_control_or_space(uri):
+                sys.stderr.write(f"{label} must not contain whitespace or control characters.\n")
+                sys.exit(1)
+            if uri.startswith(("rtsp://", "rtsps://")):
+                try:
+                    parsed = urlsplit(uri)
+                    _ = parsed.port
+                except ValueError:
+                    sys.stderr.write(f"{label} has an invalid RTSP port.\n")
+                    sys.exit(1)
+                if not parsed.hostname:
+                    sys.stderr.write(f"{label} must include a valid hostname after rtsp:// or rtsps://.\n")
+                    sys.exit(1)
+                return "rtsp"
+            if uri.startswith("/dev/video"):
+                sys.stderr.write(
+                    f"{label} references a USB video device, which is not mounted by default in assets/rk/docker-compose.yml. "
+                    "Use an rtsp:// or rtsps:// URL, or a recording path under /data/<filename>.\n"
+                )
+                sys.exit(1)
+            norm = posixpath.normpath(uri)
+            if norm.startswith("/data/") and norm != "/data":
+                return "file"
+            sys.stderr.write(
+                f"{label} must be an rtsp:// or rtsps:// URL, or a container recording path under /data/<filename>.\n"
+            )
+            sys.exit(1)
+
+        source_kind = validate_and_kind(source_uri, "source_uri")
+        dimension_kind = validate_and_kind(dimension_uri, "dimension_source_uri") if dimension_uri != "" else None
+
+        existing_env = open(env_path, "rb").read() if os.path.isfile(env_path) else None
+        try:
+            env_map, env_raw_lines, env_sep = parse_env_bytes(existing_env)
+        except Exception as exc:
+            sys.stderr.write(f"Failed to parse existing {env_path}: {exc}\n")
+            sys.exit(1)
+
+        # Resolve effective image with exact Compose precedence:
+        # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
+        if "INSPECTION_RKNN_IMAGE" in os.environ:
+            image = os.environ["INSPECTION_RKNN_IMAGE"] or "edge-inspection-rknn:0.1.0-local"
+        else:
+            image = env_map.get("INSPECTION_RKNN_IMAGE") or "edge-inspection-rknn:0.1.0-local"
+
+        with open(template_path, encoding="utf-8") as handle:
+            template_cfg = json.load(handle)
+
+        def _strip_owned_source_keys(src_obj: dict) -> dict:
+            return {k: copy.deepcopy(v) for k, v in src_obj.items() if k not in ("uri", "kind", "stream_id")}
+
+        state = {}
+        if os.path.isfile(state_path):
+            try:
+                with open(state_path, encoding="utf-8") as handle:
+                    loaded_state = json.load(handle)
+                if not isinstance(loaded_state, dict):
+                    raise ValueError("state file must contain a JSON object")
+                state = loaded_state
+            except Exception as exc:
+                sys.stderr.write(f"Failed to parse existing calibration state at {state_path}: {exc}\n")
+                sys.exit(1)
+        state.pop("mqtt", None)
+        if isinstance(state.get("dimension_source"), dict):
+            state["dimension_source"] = _strip_owned_source_keys(state["dimension_source"])
+
+        tpl_sources = template_cfg["sources"]
+        has_existing_config = os.path.isfile(config_path)
+
+        # Distinguish pristine template initialization / lost-config recovery from merging an existing runtime config.json.
+        if has_existing_config:
+            try:
+                with open(config_path, encoding="utf-8") as handle:
+                    config = json.load(handle)
+                if not isinstance(config, dict):
+                    raise ValueError("config.json must contain a JSON object")
+            except Exception as exc:
+                sys.stderr.write(f"Failed to parse existing config at {config_path}: {exc}\n")
+                sys.exit(1)
+            raw_sources = config.get("sources")
+            if not isinstance(raw_sources, list) or any(not isinstance(s, dict) for s in raw_sources):
+                sys.stderr.write(f"Malformed 'sources' list in {config_path}: expected a list of JSON objects.\n")
+                sys.exit(1)
+            existing_sources = [copy.deepcopy(s) for s in raw_sources]
+            if any("assembly" in s and "dimension" in s for s in existing_sources):
+                sys.stderr.write(
+                    "Combined assembly+dimension source detected in existing config.json; "
+                    "refusing to rewrite or remove a combined source.\n"
+                )
+                sys.exit(1)
+            # Validate managed_dimension_stream_id across ALL existing_sources BEFORE selecting asm_idx
+            # so a repurposed gauge source (even as the sole/first assembly source) cannot be overwritten.
+            if "managed_dimension_stream_id" in state:
+                managed_dim_id = state["managed_dimension_stream_id"]
+                if managed_dim_id is None:
+                    dim_idx = None
+                elif isinstance(managed_dim_id, str) and managed_dim_id:
+                    dim_matches = [i for i, s in enumerate(existing_sources) if s.get("stream_id") == managed_dim_id]
+                    if len(dim_matches) > 1:
+                        sys.stderr.write(f"Duplicate managed_dimension_stream_id {managed_dim_id!r} in config.json.\n")
+                        sys.exit(1)
+                    dim_idx = dim_matches[0] if dim_matches else None
+                    if dim_idx is not None and ("dimension" not in existing_sources[dim_idx] or "assembly" in existing_sources[dim_idx]):
+                        sys.stderr.write(
+                            f"Managed dimension stream_id {managed_dim_id!r} in config.json no longer carries a pure dimension role; "
+                            "refusing to overwrite or remove an operator-repurposed camera.\n"
+                        )
+                        sys.exit(1)
+                else:
+                    sys.stderr.write(f"Invalid managed_dimension_stream_id in {state_path}\n")
+                    sys.exit(1)
+            else:
+                dim_candidates = [i for i, s in enumerate(existing_sources) if "dimension" in s]
+                if not dim_candidates:
+                    dim_idx = None
+                else:
+                    sys.stderr.write(
+                        "Ambiguous dimension-capable source(s) in existing config.json without managed_dimension_stream_id state; "
+                        "cannot safely distinguish deployment-managed vs operator-owned dimension cameras.\n"
+                    )
+                    sys.exit(1)
+            if "managed_primary_stream_id" in state:
+                managed_primary_id = state["managed_primary_stream_id"]
+                if not isinstance(managed_primary_id, str) or not managed_primary_id:
+                    sys.stderr.write(f"Invalid managed_primary_stream_id in {state_path}\n")
+                    sys.exit(1)
+                prim_matches = [i for i, s in enumerate(existing_sources) if s.get("stream_id") == managed_primary_id]
+                if len(prim_matches) > 1:
+                    sys.stderr.write(f"Duplicate managed_primary_stream_id {managed_primary_id!r} in config.json.\n")
+                    sys.exit(1)
+                if not prim_matches:
+                    sys.stderr.write(
+                        f"Managed primary stream_id {managed_primary_id!r} is missing from config.json; "
+                        "refusing to overwrite operator-owned cameras.\n"
+                    )
+                    sys.exit(1)
+                asm_idx = prim_matches[0]
+                if asm_idx == dim_idx or "assembly" not in existing_sources[asm_idx] or "dimension" in existing_sources[asm_idx]:
+                    sys.stderr.write(
+                        f"Managed primary stream_id {managed_primary_id!r} in config.json no longer carries a pure assembly role; "
+                        "refusing to overwrite an operator-repurposed camera.\n"
+                    )
+                    sys.exit(1)
+            else:
+                asm_candidates = [i for i, s in enumerate(existing_sources) if i != dim_idx and "assembly" in s]
+                exact_asm = [i for i in asm_candidates if existing_sources[i].get("stream_id") == stream_id]
+                if len(exact_asm) > 1:
+                    sys.stderr.write(f"Duplicate stream_id {stream_id!r} in existing config.json.\n")
+                    sys.exit(1)
+                elif len(exact_asm) == 1:
+                    asm_idx = exact_asm[0]
+                elif not asm_candidates:
+                    asm_idx = None
+                else:
+                    sys.stderr.write(
+                        "Ambiguous assembly-capable source(s) in existing config.json without managed_primary_stream_id state; "
+                        "specify the matching stream_id or reset config.json before redeploying.\n"
+                    )
+                    sys.exit(1)
+            if asm_idx is not None:
+                assembly_src = existing_sources[asm_idx]
+                state["assembly"] = copy.deepcopy(assembly_src["assembly"])
+            else:
+                assembly_src = copy.deepcopy(tpl_sources[0])
+                if "assembly" in state:
+                    assembly_src["assembly"] = copy.deepcopy(state["assembly"])
+            if dim_idx is not None:
+                if "dimension" in existing_sources[dim_idx]:
+                    state["dimension"] = copy.deepcopy(existing_sources[dim_idx]["dimension"])
+                state["dimension_source"] = _strip_owned_source_keys(existing_sources[dim_idx])
+            extra_sources = [s for i, s in enumerate(existing_sources) if i not in (asm_idx, dim_idx)]
+        else:
+            config = copy.deepcopy(template_cfg)
+            assembly_src = copy.deepcopy(tpl_sources[0])
+            if "assembly" in state:
+                assembly_src["assembly"] = copy.deepcopy(state["assembly"])
+            dim_idx = None
+            existing_sources = []
+            extra_sources = []
+
+        assembly_src["stream_id"] = stream_id
+        assembly_src["uri"] = source_uri
+        assembly_src["kind"] = source_kind
+        state["managed_primary_stream_id"] = stream_id
+
+        new_sources = [assembly_src]
+        if dimension_uri != "":
+            if dim_idx is not None:
+                dimension_src = existing_sources[dim_idx]
+            elif isinstance(state.get("dimension_source"), dict):
+                dimension_src = _strip_owned_source_keys(state["dimension_source"])
+            else:
+                dimension_src = copy.deepcopy(tpl_sources[1])
+                if "dimension" in state:
+                    dimension_src["dimension"] = copy.deepcopy(state["dimension"])
+            dim_sid = stream_id + "-gauge"
+            dimension_src["stream_id"] = dim_sid
+            dimension_src["uri"] = dimension_uri
+            dimension_src["kind"] = dimension_kind
+            state["managed_dimension_stream_id"] = dim_sid
+            state["dimension_source"] = _strip_owned_source_keys(dimension_src)
+            new_sources.append(dimension_src)
+        else:
+            state["managed_dimension_stream_id"] = None
+        new_sources.extend(extra_sources)
+
+        seen_sids: set[str] = set()
+        for src in new_sources:
+            sid = src.get("stream_id")
+            if not isinstance(sid, str) or not sid.strip():
+                sys.stderr.write("Every source in config.json must have a non-empty string stream_id.\n")
+                sys.exit(1)
+            if sid in seen_sids:
+                sys.stderr.write(f"Duplicate stream_id in merged sources: {sid!r}. Choose a distinct stream_id or rename the existing source.\n")
+                sys.exit(1)
+            seen_sids.add(sid)
+
+        config["sources"] = new_sources
+        config.setdefault("model", {})["path"] = "/models/" + model_name
+        config["model"]["accelerator"] = "rknn"
+        mqtt_cfg = config.get("mqtt")
+        if not isinstance(mqtt_cfg, dict):
+            mqtt_cfg = copy.deepcopy(template_cfg.get("mqtt") or {})
+        is_bundled_mqtt = mqtt_cfg.get("host") in ("mosquitto", "127.0.0.1", "localhost", "::1", None, "")
+        if is_bundled_mqtt:
+            mqtt_cfg["host"] = "mosquitto"
+            mqtt_cfg["topic"] = device_name + "/inspection/{stream_id}/results"
+        elif not isinstance(mqtt_cfg.get("topic"), str) or not mqtt_cfg["topic"].strip():
+            mqtt_cfg["topic"] = device_name + "/inspection/{stream_id}/results"
+        config["mqtt"] = mqtt_cfg
+
+        if subprocess.run(["docker", "image", "inspect", image], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+            sys.stderr.write(f"Image not loaded locally: {image} — load/build edge-inspection-rknn:0.1.0-local or set INSPECTION_RKNN_IMAGE.\n")
+            sys.exit(1)
+
+        spec = importlib.util.find_spec("rknnlite")
+        if spec is None or not spec.origin:
+            sys.stderr.write("rknnlite not importable\n")
+            sys.exit(1)
+        site_dir = os.path.dirname(os.path.dirname(spec.origin))
+
+        os.makedirs(staged_root, exist_ok=True)
+
+        # Phase 2: Stage and probe into an isolated temp dir, then publish to an immutable
+        # content-addressed directory under .staged/ (verifying digest on reuse; never mutating live mounts).
+        stage_dir = None
+        try:
+            stage_dir = tempfile.mkdtemp(dir=staged_root, prefix=".tmp.rknnsite.")
+            shutil.copytree(os.path.join(site_dir, "rknnlite"), os.path.join(stage_dir, "rknnlite"), symlinks=True)
+            for pkg in ("ruamel", "ruamel.yaml", "psutil"):
+                src_pkg = os.path.join(site_dir, pkg)
+                if os.path.isdir(src_pkg):
+                    shutil.copytree(src_pkg, os.path.join(stage_dir, pkg), symlinks=True)
+                elif os.path.isfile(src_pkg):
+                    shutil.copy2(src_pkg, os.path.join(stage_dir, pkg))
+
+            probe = subprocess.run(
+                [
+                    "docker", "run", "--rm", "--entrypoint", "python3",
+                    "-e", "PYTHONPATH=/rknnsite:/app",
+                    "-v", f"{stage_dir}:/rknnsite:ro",
+                    "-v", "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                    image, "-c",
+                    "import sys, rknnlite; from rknnlite.api import RKNNLite; print('container RKNNLite OK:', sys.version.split()[0], rknnlite.__file__, RKNNLite.__name__)",
+                ]
+            )
+            if probe.returncode != 0:
+                sys.exit(probe.returncode)
+
+            rknn_hash = tree_digest(stage_dir)
+            rknn_immutable = os.path.join(staged_root, f"rknnsite-{rknn_hash}")
+            if os.path.isdir(rknn_immutable):
+                if tree_digest(rknn_immutable) != rknn_hash:
+                    sys.stderr.write(f"Existing staged directory integrity mismatch: {rknn_immutable}\n")
+                    sys.exit(1)
+            else:
+                try:
+                    os.rename(stage_dir, rknn_immutable)
+                    stage_dir = None
+                except OSError:
+                    if not os.path.isdir(rknn_immutable) or tree_digest(rknn_immutable) != rknn_hash:
+                        raise
+        finally:
+            if stage_dir and os.path.exists(stage_dir):
+                shutil.rmtree(stage_dir, ignore_errors=True)
+
+        # Phase 3: Atomic config commit with SIGTERM/SIGINT/SIGHUP kernel-blocked across
+        # the write-or-restore critical section (uncatchable SIGKILL / power loss excluded).
+        new_state_bytes = (json.dumps(state, indent=2) + "\n").encode("utf-8")
+        new_config_bytes = (json.dumps(config, indent=2) + "\n").encode("utf-8")
+        config_rev = hashlib.sha256(new_config_bytes + rknn_hash.encode()).hexdigest()[:12]
+        new_env_bytes = render_merged_env(
+            env_raw_lines,
+            env_sep,
+            {
+                "DEVICE_NAME": device_name,
+                "RKNNSITE_DIR": f"./.staged/rknnsite-{rknn_hash}",
+                "CONFIG_REV": config_rev,
+            },
+        )
+
+        file_backups: dict[str, tuple[bytes, int] | None] = {}
+        for target in (state_path, config_path, env_path):
+            if os.path.isfile(target):
+                st_mode = os.stat(target).st_mode & 0o777
+                with open(target, "rb") as fh:
+                    file_backups[target] = (fh.read(), st_mode)
+            else:
+                file_backups[target] = None
+
+        written: list[str] = []
+        signal.pthread_sigmask(signal.SIG_BLOCK, COMMIT_SIGNALS)
+        try:
+            for target, payload in (
+                (state_path, new_state_bytes),
+                (config_path, new_config_bytes),
+                (env_path, new_env_bytes),
+            ):
+                written.append(target)
+                write_secure_bytes(target, payload)
+        except BaseException as exc:
+            restore_errors: list[str] = []
+            for target in reversed(written):
+                snap = file_backups.get(target)
+                try:
+                    if snap is None:
+                        if os.path.exists(target):
+                            os.unlink(target)
+                    else:
+                        orig_bytes, orig_mode = snap
+                        if os.path.isfile(target) and open(target, "rb").read() == orig_bytes and (os.stat(target).st_mode & 0o777) == orig_mode:
+                            continue
+                        write_secure_bytes(target, orig_bytes, mode=orig_mode)
+                except OSError as r_exc:
+                    restore_errors.append(f"{target}: {r_exc}")
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, COMMIT_SIGNALS)
+            if restore_errors:
+                sys.stderr.write(f"ERROR: config commit failed ({exc}) and rollback incomplete: {'; '.join(restore_errors)}\n")
+                sys.exit(1)
+            sys.stderr.write(f"Config commit failed and previous files were restored: {exc}\n")
+            sys.exit(1)
+        finally:
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, COMMIT_SIGNALS)
+
+        print("Staged RKNN runtime and updated configuration cleanly.")
+        PY
+
+  after:
+    - name: Wait for the first verdict
+      name_i18n:
+        zh: 等待首次判定
+      timeout: 240
+      env:
+        INPUT_DEVICE_NAME: "{{device_name}}"
+        INPUT_STREAM_ID: "{{stream_id}}"
+      run: |
+        set -e
+        BROKER="edge-inspection-assembly-mosquitto"
+        APP="edge-inspection-assembly-app"
+        TOPIC="${INPUT_DEVICE_NAME}/inspection/${INPUT_STREAM_ID}/results"
+        if [ -f "assets/rk/docker-compose.yml" ]; then WORKDIR="assets/rk"; else WORKDIR="."; fi
+        CFG_FILE="$WORKDIR/config/config.json"
+        MQTT_HOST="mosquitto"
+        CFG_SINGLE_SOURCE="0"
+        if [ -f "$CFG_FILE" ]; then
+          MQTT_HOST=$(python3 - "$CFG_FILE" <<'PY'
+        import json, sys
+        host = "mosquitto"
+        try:
+            d = json.load(open(sys.argv[1], encoding="utf-8"))
+            mqtt = d.get("mqtt") or {}
+            if isinstance(mqtt.get("host"), str) and mqtt["host"].strip() and "\n" not in mqtt["host"] and "\r" not in mqtt["host"]:
+                host = mqtt["host"].strip()
+        except Exception:
+            pass
+        print(host)
+        PY
+          )
+          TOPIC=$(python3 - "$CFG_FILE" "$INPUT_STREAM_ID" "$TOPIC" <<'PY'
+        import json, sys
+        cfg_path, sid, fallback_topic = sys.argv[1:4]
+        topic = fallback_topic
+        try:
+            d = json.load(open(cfg_path, encoding="utf-8"))
+            mqtt = d.get("mqtt") or {}
+            raw_topic = mqtt.get("topic")
+            if isinstance(raw_topic, str) and raw_topic.strip() and "\n" not in raw_topic and "\r" not in raw_topic:
+                topic = raw_topic.replace("{stream_id}", sid)
+        except Exception:
+            pass
+        sys.stdout.write(topic)
+        PY
+          )
+          CFG_SINGLE_SOURCE=$(python3 - "$CFG_FILE" "$INPUT_STREAM_ID" <<'PY'
+        import json, sys
+        cfg_path, sid = sys.argv[1:3]
+        try:
+            d = json.load(open(cfg_path, encoding="utf-8"))
+            sources = d.get("sources")
+            if (
+                isinstance(sources, list)
+                and len(sources) == 1
+                and isinstance(sources[0], dict)
+                and sources[0].get("stream_id") == sid
+            ):
+                print("1")
+            else:
+                print("0")
+        except Exception:
+            print("0")
+        PY
+          )
+        fi
+        DEADLINE=$(( $(date +%s) + 150 ))
+        FIRST_FP=""
+        FIRST_PUB=""
+        FIRST_SRC_FC=""
+        FIRST_SRC_KEY=""
+        FIRST_SRC_PROC=""
+        while [ "$(date +%s)" -lt "$DEADLINE" ]; do
+          HEALTH=""
+          if ! HEALTH=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
+            HEALTH=""
+          fi
+          FP=""
+          if [ -n "$HEALTH" ]; then
+            if ! FP=$(printf '%s' "$HEALTH" | python3 -c '
+        import json, sys
+        try:
+            data = json.load(sys.stdin)
+        except Exception:
+            sys.exit(1)
+        if not isinstance(data, dict):
+            sys.exit(1)
+        fp = data.get("frames_processed")
+        if type(fp) is int and fp > 0:
+            print(fp)
+            sys.exit(0)
+        sys.exit(1)
+        ' 2>/dev/null); then
+              FP=""
+            fi
+          fi
+          if [ -n "$FP" ]; then
+            if [ "$MQTT_HOST" = "mosquitto" ]; then
+              if [ -z "$FIRST_FP" ]; then
+                FIRST_FP="$FP"
+              elif [ "$FP" -gt "$FIRST_FP" ]; then
+                MSG=""
+                if MSG=$(docker exec "$BROKER" mosquitto_sub -h 127.0.0.1 -R -t "$TOPIC" -C 1 -W 5 2>/dev/null); then
+                  if [ -n "$MSG" ] && printf '%s' "$MSG" | python3 -c '
+        import json, os, sys
+        msg = json.load(sys.stdin)
+        ok = (
+            isinstance(msg, dict)
+            and msg.get("verdict") in ("OK", "NG")
+            and msg.get("stream_id") == os.environ["INPUT_STREAM_ID"]
+        )
+        sys.exit(0 if ok else 1)
+        ' 2>/dev/null; then
+                    printf '%s\n' "Runtime advancing ($FIRST_FP -> $FP frames) and publishing fresh verdicts on '$TOPIC'"
+                    exit 0
+                  fi
+                fi
+              fi
+            else
+              EXT_METRICS=""
+              if ! EXT_METRICS=$(printf '%s' "$HEALTH" | CFG_SINGLE_SOURCE="$CFG_SINGLE_SOURCE" python3 -c '
+        import json, os, sys
+        try:
+            data = json.load(sys.stdin)
+        except Exception:
+            sys.exit(1)
+        if not isinstance(data, dict):
+            sys.exit(1)
+        mqtt = data.get("mqtt")
+        if not (
+            isinstance(mqtt, dict)
+            and mqtt.get("connected") is True
+            and mqtt.get("type") != "NullPublisher"
+            and type(mqtt.get("published")) is int and mqtt["published"] >= 0
+            and type(mqtt.get("rejected")) is int and mqtt["rejected"] == 0
+            and type(mqtt.get("failed")) is int and mqtt["failed"] == 0
+        ):
+            sys.exit(1)
+        sources = data.get("sources")
+        if not isinstance(sources, list):
+            sys.exit(1)
+        target_sid = os.environ["INPUT_STREAM_ID"]
+        src = next((s for s in sources if isinstance(s, dict) and s.get("stream_id") == target_sid), None)
+        if not src or src.get("down") is True:
+            sys.exit(1)
+        fc = src.get("frames_captured")
+        if type(fc) is not int or fc <= 0:
+            sys.exit(1)
+        per_stream_key = None
+        per_stream_val = None
+        for key in ("verdicts_published", "mqtt_published"):
+            val = src.get(key)
+            if type(val) is int and val >= 0:
+                per_stream_key = key
+                per_stream_val = val
+                break
+        pub = mqtt["published"]
+        if per_stream_key is not None:
+            print("OK", pub, fc, per_stream_key, per_stream_val)
+            sys.exit(0)
+        if os.environ.get("CFG_SINGLE_SOURCE") == "1" and len(sources) == 1:
+            print("OK", pub, fc, "aggregate_single_source", data["frames_processed"])
+            sys.exit(0)
+        print("AMBIGUOUS", len(sources))
+        sys.exit(0)
+        ' 2>/dev/null); then
+                EXT_METRICS=""
+              fi
+              if [ -n "$EXT_METRICS" ]; then
+                STATUS=$(printf '%s' "$EXT_METRICS" | awk '{print $1}')
+                if [ "$STATUS" = "AMBIGUOUS" ]; then
+                  SRC_COUNT=$(printf '%s' "$EXT_METRICS" | awk '{print $2}')
+                  printf '%s\n' "Manual verification required: external broker ($MQTT_HOST) with $SRC_COUNT active sources cannot prove primary stream $INPUT_STREAM_ID publication without a per-stream publication counter." >&2
+                  printf '%s\n' "Subscribe to '$TOPIC' on $MQTT_HOST using a preconfigured authenticated MQTT client to confirm live verdicts for $INPUT_STREAM_ID." >&2
+                  exit 1
+                fi
+                PUB=$(printf '%s' "$EXT_METRICS" | awk '{print $2}')
+                SRC_FC=$(printf '%s' "$EXT_METRICS" | awk '{print $3}')
+                SRC_KEY=$(printf '%s' "$EXT_METRICS" | awk '{print $4}')
+                SRC_PROC=$(printf '%s' "$EXT_METRICS" | awk '{print $5}')
+                if [ -z "$FIRST_FP" ] || [ "$SRC_KEY" != "$FIRST_SRC_KEY" ]; then
+                  FIRST_FP="$FP"
+                  FIRST_PUB="$PUB"
+                  FIRST_SRC_FC="$SRC_FC"
+                  FIRST_SRC_KEY="$SRC_KEY"
+                  FIRST_SRC_PROC="$SRC_PROC"
+                elif [ "$FP" -gt "$FIRST_FP" ] && [ "$PUB" -gt "$FIRST_PUB" ] && [ "$SRC_FC" -gt "$FIRST_SRC_FC" ] && [ "$SRC_PROC" -gt "$FIRST_SRC_PROC" ]; then
+                  printf '%s\n' "Primary stream $INPUT_STREAM_ID advancing ($FIRST_SRC_FC -> $SRC_FC captured, $SRC_KEY $FIRST_SRC_PROC -> $SRC_PROC) with external MQTT publisher progress ($FIRST_PUB -> $PUB published toward $MQTT_HOST on '$TOPIC')"
+                  exit 0
+                fi
+              fi
+            fi
+          fi
+          sleep 5
+        done
+        printf '%s\n' "Timed out waiting for primary stream $INPUT_STREAM_ID capture progress and verified MQTT publisher progress on '$TOPIC'." >&2
+        printf '%s\n' "Inspect container logs over an authenticated session: docker logs --tail 40 $APP" >&2
+        exit 1
+
+user_inputs:
+  - id: device_name
+    name: Station Name
+    name_i18n:
+      zh: 工位名称
+    type: text
+    default: "line1"
+    required: true
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+  - id: stream_id
+    name: Stream ID
+    name_i18n:
+      zh: 流编号
+    type: text
+    default: "line1-pcb"
+    required: true
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+  - id: source_uri
+    name: Inspection Camera URI
+    name_i18n:
+      zh: 质检摄像头地址
+    type: text
+    required: true
+    placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
+    description: RTSP/RTSPS camera URL or recorded file staged under /data/<filename>.
+    description_i18n:
+      zh: RTSP/RTSPS 摄像头地址，或放在 data/ 下的录屏文件（写为 /data/<文件名>）。
+  - id: dimension_source_uri
+    name: Dimension Camera URI
+    name_i18n:
+      zh: 尺寸测量摄像头地址
+    type: text
+    required: false
+    placeholder: "rtsp://admin:password@192.168.1.65:554/Streaming/Channels/101"
+    description: Optional second RTSP/RTSPS camera URL or /data/<filename> recording for dimension measurement.
+    description_i18n:
+      zh: 可选的第二路尺寸测量 RTSP/RTSPS 摄像头地址或 /data/<文件名> 录屏。
+  - id: model_url
+    name: RKNN Model URL (optional)
+    name_i18n:
+      zh: RKNN 模型下载地址（可选）
+    type: text
+    required: false
+    description: Optional HTTP(S) URL for yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn. Leave empty when the verified model is pre-staged under models/.
+    description_i18n:
+      zh: 可选的 yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn 下载地址；模型已预先放到 models/ 下时留空即可。
+
+remote_overrides:
+  remote_path: /home/{{username}}/edge-inspection-assembly-rk3588
+  compose_dir: assets/rk
+  detection:
+    method: network_scan
+    manual_entry: true
+  actions:
+    before:
+      - name: Validate the RKNN runtime and NPU device
+        name_i18n:
+          zh: 校验 RKNN 运行环境与 NPU 设备
+        run: |
+          set -e
+          for reserved_var in DEVICE_NAME RKNNSITE_DIR CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+            if printenv "$reserved_var" >/dev/null 2>&1; then
+              echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
+              exit 1
+            fi
+          done
+          if [ ! -e /dev/dri ]; then
+            echo "No /dev/dri — Rockchip NPU device node not found" >&2
+            exit 1
+          fi
+          if [ ! -f /usr/lib/librknnrt.so ]; then
+            echo "/usr/lib/librknnrt.so not found — install Rockchip rknpu2 runtime (2.3.x) first." >&2
+            exit 1
+          fi
+          strings /usr/lib/librknnrt.so 2>/dev/null | grep -m1 "librknnrt version" || true
+          python3 - <<'PY'
+          import importlib.util, os, sys
+          spec = importlib.util.find_spec("rknnlite")
+          if spec is None or not spec.origin:
+              sys.stderr.write("rknnlite (rknn_toolkit_lite2) is not importable by system python3.\n")
+              sys.exit(1)
+          print("rknnlite site-packages:", os.path.dirname(os.path.dirname(spec.origin)))
+          PY
+          echo "RKNN runtime OK"
+
+      - name: Ensure docker compose command
+        name_i18n:
+          zh: 确保 docker compose 可用
+        run: |
+          set -e
+          if ! docker info >/dev/null 2>&1; then
+            echo "User $(id -un) cannot reach the Docker daemon." >&2
+            exit 1
+          fi
+          if ! docker compose version >/dev/null 2>&1; then
+            echo "Docker Compose v2 plugin ('docker compose') is required. Install docker-compose-plugin first." >&2
+            exit 1
+          fi
+          docker compose version
+
+      - name: Check ports 502, 8080 and 1883 are free
+        name_i18n:
+          zh: 检查 502、8080 与 1883 端口是否空闲
+        run: |
+          set -e
+          python3 - <<'PY'
+          from __future__ import annotations
+          import os, re, shutil, subprocess, sys
+
+          PROJECT = "edge_inspection_assembly_rk3588"
+          PORTS = (502, 8080, 1883)
+          PROC_TCP_PATHS = ("/proc/net/tcp", "/proc/net/tcp6")
+
+          def listening_ports() -> set[int]:
+              ports: set[int] = set()
+              found_proc = False
+              for proc_path in PROC_TCP_PATHS:
+                  if not os.path.isfile(proc_path):
+                      continue
+                  found_proc = True
+                  with open(proc_path, encoding="utf-8") as fh:
+                      next(fh, None)
+                      for line in fh:
+                          parts = line.split()
+                          if len(parts) >= 4 and parts[3] == "0A":
+                              ports.add(int(parts[1].split(":")[1], 16))
+              if not found_proc:
+                  if not shutil.which("ss"):
+                      sys.stderr.write("Cannot inspect listening ports: neither /proc/net/tcp nor ss is available.\n")
+                      sys.exit(1)
+                  out = subprocess.check_output(["ss", "-ltnH"], text=True)
+                  for line in out.splitlines():
+                      cols = line.split()
+                      if len(cols) >= 4:
+                          m = re.search(r":(\d+)$", cols[3])
+                          if m:
+                              ports.add(int(m.group(1)))
+              return ports
+
+          def own_published_ports() -> set[int]:
+              res = subprocess.run(
+                  ["docker", "ps", "--filter", f"label=com.docker.compose.project={PROJECT}", "--format", "{{.Ports}}"],
+                  capture_output=True, text=True,
+              )
+              if res.returncode != 0:
+                  return set()
+              owned: set[int] = set()
+              for line in res.stdout.splitlines():
+                  for m in re.finditer(r"(?:^|,| )(?:[0-9a-fA-F.:]+:)?(\d+)->", line):
+                      owned.add(int(m.group(1)))
+              return owned
+
+          busy = listening_ports()
+          owned = own_published_ports()
+          conflicts = []
+          for p in PORTS:
+              if p in busy:
+                  if p in owned:
+                      print(f"Port {p} is published by {PROJECT}'s own container; redeploy will replace it.")
+                  else:
+                      conflicts.append(p)
+          if conflicts:
+              sys.stderr.write(
+                  f"Required port(s) already in use by another process or stack: {', '.join(map(str, conflicts))}. "
+                  "Stop the conflicting service before deploying.\n"
+              )
+              sys.exit(1)
+          print("port check done")
+          PY
+
+    after_upload:
+      - name: Verify the RKNN model file
+        name_i18n:
+          zh: 校验 RKNN 模型文件
+        timeout: 660
+        env:
+          INPUT_MODEL_URL: "{{model_url}}"
+        run: |
+          set -e
+          WORKDIR="/home/{{username}}/edge-inspection-assembly-rk3588/rk3588_assembly"
+          if [ ! -f "$WORKDIR/docker-compose.yml" ]; then
+            echo "Expected deployment workspace not found: $WORKDIR/docker-compose.yml" >&2
+            exit 1
+          fi
+          MODELS_DIR="$WORKDIR/models"
+          MODEL_NAME="yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn"
+          SHA="7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60"
+          MODEL="$MODELS_DIR/$MODEL_NAME"
+          mkdir -p "$MODELS_DIR" "$WORKDIR/data"
+          if [ -d "$MODEL" ]; then
+            echo "Expected regular file at $MODEL, but found a directory." >&2
+            exit 1
+          fi
+          if [ -f "$MODEL" ] && [ -s "$MODEL" ] && echo "$SHA  $MODEL" | sha256sum -c - >/dev/null 2>&1; then
+            echo "RKNN model verified: $MODEL"
+            exit 0
+          fi
+          if [ -n "$INPUT_MODEL_URL" ]; then
+            case "$INPUT_MODEL_URL" in
+              http://*|https://*) ;;
+              *)
+                echo "model_url must start with http:// or https://" >&2
+                exit 1
+                ;;
+            esac
+            PART="$MODEL.part.$$"
+            trap 'rm -f "$PART"' EXIT INT TERM
+            download_and_verify() {
+              CURL_RC=0
+              curl -fsSL --globoff --proto '=http,https' --proto-redir '=http,https' \
+                --connect-timeout 15 --max-time 180 --retry 0 \
+                -o "$PART" -- "$INPUT_MODEL_URL" >/dev/null 2>&1 || CURL_RC=$?
+              if [ "$CURL_RC" -ne 0 ]; then
+                echo "RKNN model download failed (curl exit $CURL_RC; URL redacted)." >&2
+                return 1
+              fi
+              if ! echo "$SHA  $PART" | sha256sum -c - >/dev/null 2>&1; then
+                echo "Downloaded RKNN model failed SHA-256 checksum verification." >&2
+                return 1
+              fi
+              return 0
+            }
+            rm -f "$PART"
+            if ! download_and_verify; then
+              echo "Checksum or download failed; removing partial file and retrying once cleanly ..." >&2
+              rm -f "$PART"
+              if ! download_and_verify; then
+                rm -f "$PART"
+                echo "RKNN model download/checksum verification failed after retry." >&2
+                exit 1
+              fi
+            fi
+            mv -f "$PART" "$MODEL"
+            if [ ! -f "$MODEL" ] || [ -d "$MODEL" ] || ! echo "$SHA  $MODEL" | sha256sum -c - >/dev/null 2>&1; then
+              echo "Failed to install verified regular file at $MODEL." >&2
+              exit 1
+            fi
+            echo "RKNN model downloaded and verified: $MODEL"
+            exit 0
+          fi
+          echo "Missing RKNN model at $MODEL (expected sha256 $SHA)." >&2
+          echo "Stage the converted model file under $MODELS_DIR/ or provide model_url." >&2
+          exit 1
+
+      - name: Configure and stage RKNN inspection runtime
+        name_i18n:
+          zh: 校验配置并暂存 RKNN 质检运行依赖
+        env:
+          INPUT_STREAM_ID: "{{stream_id}}"
+          INPUT_SOURCE_URI: "{{source_uri}}"
+          INPUT_DIMENSION_SOURCE_URI: "{{dimension_source_uri}}"
+          INPUT_DEVICE_NAME: "{{device_name}}"
+        run: |
+          set -e
+          WORKDIR="/home/{{username}}/edge-inspection-assembly-rk3588/rk3588_assembly"
+          if [ ! -f "$WORKDIR/docker-compose.yml" ]; then
+            echo "Expected deployment workspace not found: $WORKDIR/docker-compose.yml" >&2
+            exit 1
+          fi
+          ABS_WORKDIR=$(cd "$WORKDIR" && pwd)
+          python3 - "$ABS_WORKDIR" "yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn" <<'PY'
+          from __future__ import annotations
+          import copy, hashlib, importlib.util, json, os, posixpath, re, shutil, signal, subprocess, sys, tempfile, unicodedata
+          from urllib.parse import urlsplit
+
+          workdir, model_name = sys.argv[1:3]
+          template_path = os.path.join(workdir, "config", "config.template.json")
+          config_path = os.path.join(workdir, "config", "config.json")
+          state_path = os.path.join(workdir, "config", "calibration.state.json")
+          env_path = os.path.join(workdir, ".env")
+          staged_root = os.path.join(workdir, ".staged")
+          COMMIT_SIGNALS = {signal.SIGTERM, signal.SIGINT, signal.SIGHUP}
+
+          def has_control_or_space(val: str) -> bool:
+              return any(ch.isspace() or unicodedata.category(ch)[0] == "C" for ch in val)
+
+          def write_secure_bytes(target: str, data: bytes, mode: int = 0o600) -> None:
+              fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(target), prefix=".tmp.")
+              try:
+                  os.chmod(tmp_path, mode)
+                  with os.fdopen(fd, "wb") as handle:
+                      handle.write(data)
+                      handle.flush()
+                      os.fsync(handle.fileno())
+                  os.replace(tmp_path, target)
+              except Exception:
+                  if os.path.exists(tmp_path):
+                      os.unlink(tmp_path)
+                  raise
+
+          def parse_env_bytes(existing: bytes | None) -> tuple[dict[str, str], list[bytes], bytes]:
+              if existing is None:
+                  return {}, [], b"\n"
+              line_sep = b"\r\n" if b"\r\n" in existing else b"\n"
+              env_map: dict[str, str] = {}
+              raw_lines = existing.splitlines()
+              for idx, raw in enumerate(raw_lines, 1):
+                  stripped = raw.strip()
+                  if not stripped or stripped.startswith(b"#"):
+                      continue
+                  if re.match(rb"^export\s+", stripped):
+                      raise ValueError(f"Unsupported 'export' syntax in .env line {idx}")
+                  m = re.match(rb"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", raw)
+                  if not m:
+                      raise ValueError(f"Unsupported or malformed .env entry at line {idx}")
+                  key = m.group(1).decode("ascii")
+                  val_raw = m.group(2).decode("utf-8")
+                  if val_raw.startswith(('"', "'")):
+                      qm = re.match(r'^"([^"\\$`\t]*)"(?: +#.*)?$', val_raw) if val_raw[0] == '"' else re.match(r"^'([^'\\$`\t]*)'(?: +#.*)?$", val_raw)
+                      if not qm:
+                          raise ValueError(f"Unsupported quoting, escape, tab, interpolation, or multiline value in .env line {idx}")
+                      val_str = qm.group(1)
+                  else:
+                      if any(ch in val_raw for ch in ('"', "'", "$", "`", "\\", "\t")):
+                          raise ValueError(f"Unsupported quotes, escape, tab, or interpolation in .env line {idx}")
+                      val_str = val_raw.split(" #", 1)[0].strip()
+                  env_map[key] = val_str
+              return env_map, raw_lines, line_sep
+
+          def render_merged_env(raw_lines: list[bytes], line_sep: bytes, updates: dict[str, str]) -> bytes:
+              seen: set[str] = set()
+              out_lines: list[bytes] = []
+              for raw in raw_lines:
+                  m = re.match(rb"^([A-Za-z_][A-Za-z0-9_]*)=", raw)
+                  if m:
+                      key = m.group(1).decode("ascii")
+                      if key in updates:
+                          if key not in seen:
+                              out_lines.append(f"{key}={updates[key]}".encode("utf-8"))
+                              seen.add(key)
+                          continue
+                  out_lines.append(raw)
+              for key, val in updates.items():
+                  if key not in seen:
+                      out_lines.append(f"{key}={val}".encode("utf-8"))
+              return line_sep.join(out_lines) + line_sep
+
+          def tree_digest(root: str) -> str:
+              h = hashlib.sha256()
+              for dirpath, dirnames, filenames in os.walk(root):
+                  dirnames.sort()
+                  filenames.sort()
+                  h.update(os.path.relpath(dirpath, root).encode("utf-8") + b"\0")
+                  for fname in filenames:
+                      fpath = os.path.join(dirpath, fname)
+                      h.update(fname.encode("utf-8") + b"\0")
+                      if os.path.islink(fpath):
+                          h.update(b"L:" + os.readlink(fpath).encode("utf-8") + b"\0")
+                      else:
+                          with open(fpath, "rb") as fh:
+                              while chunk := fh.read(65536):
+                                  h.update(chunk)
+                          h.update(b"\0")
+              return h.hexdigest()[:12]
+
+          # Phase 1: Pure read-only validation, strict .env parsing, operator-preserving config merge, image check.
+          for reserved_var in ("DEVICE_NAME", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES"):
+              if reserved_var in os.environ:
+                  sys.stderr.write(f"Conflicting deployment environment variable {reserved_var} is set in process environment; unset it before deploying.\n")
+                  sys.exit(1)
+
+          device_name = os.environ["INPUT_DEVICE_NAME"]
+          stream_id = os.environ["INPUT_STREAM_ID"]
+          source_uri = os.environ["INPUT_SOURCE_URI"]
+          dimension_uri = os.environ["INPUT_DIMENSION_SOURCE_URI"]
+
+          if not re.fullmatch(r"[A-Za-z0-9_-]+", device_name):
+              sys.stderr.write(f"Invalid device_name: {device_name!r}\n")
+              sys.exit(1)
+          if not re.fullmatch(r"[A-Za-z0-9_-]+", stream_id):
+              sys.stderr.write(f"Invalid stream_id: {stream_id!r}\n")
+              sys.exit(1)
+
+          def validate_and_kind(uri: str, label: str) -> str:
+              if not uri or has_control_or_space(uri):
+                  sys.stderr.write(f"{label} must not contain whitespace or control characters.\n")
+                  sys.exit(1)
+              if uri.startswith(("rtsp://", "rtsps://")):
+                  try:
+                      parsed = urlsplit(uri)
+                      _ = parsed.port
+                  except ValueError:
+                      sys.stderr.write(f"{label} has an invalid RTSP port.\n")
+                      sys.exit(1)
+                  if not parsed.hostname:
+                      sys.stderr.write(f"{label} must include a valid hostname after rtsp:// or rtsps://.\n")
+                      sys.exit(1)
+                  return "rtsp"
+              if uri.startswith("/dev/video"):
+                  sys.stderr.write(
+                      f"{label} references a USB video device, which is not mounted by default in assets/rk/docker-compose.yml. "
+                      "Use an rtsp:// or rtsps:// URL, or a recording path under /data/<filename>.\n"
+                  )
+                  sys.exit(1)
+              norm = posixpath.normpath(uri)
+              if norm.startswith("/data/") and norm != "/data":
+                  return "file"
+              sys.stderr.write(
+                  f"{label} must be an rtsp:// or rtsps:// URL, or a container recording path under /data/<filename>.\n"
+              )
+              sys.exit(1)
+
+          source_kind = validate_and_kind(source_uri, "source_uri")
+          dimension_kind = validate_and_kind(dimension_uri, "dimension_source_uri") if dimension_uri != "" else None
+
+          existing_env = open(env_path, "rb").read() if os.path.isfile(env_path) else None
+          try:
+              env_map, env_raw_lines, env_sep = parse_env_bytes(existing_env)
+          except Exception as exc:
+              sys.stderr.write(f"Failed to parse existing {env_path}: {exc}\n")
+              sys.exit(1)
+
+          # Resolve effective image with exact Compose precedence:
+          # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
+          if "INSPECTION_RKNN_IMAGE" in os.environ:
+              image = os.environ["INSPECTION_RKNN_IMAGE"] or "edge-inspection-rknn:0.1.0-local"
+          else:
+              image = env_map.get("INSPECTION_RKNN_IMAGE") or "edge-inspection-rknn:0.1.0-local"
+
+          with open(template_path, encoding="utf-8") as handle:
+              template_cfg = json.load(handle)
+
+          def _strip_owned_source_keys(src_obj: dict) -> dict:
+              return {k: copy.deepcopy(v) for k, v in src_obj.items() if k not in ("uri", "kind", "stream_id")}
+
+          state = {}
+          if os.path.isfile(state_path):
+              try:
+                  with open(state_path, encoding="utf-8") as handle:
+                      loaded_state = json.load(handle)
+                  if not isinstance(loaded_state, dict):
+                      raise ValueError("state file must contain a JSON object")
+                  state = loaded_state
+              except Exception as exc:
+                  sys.stderr.write(f"Failed to parse existing calibration state at {state_path}: {exc}\n")
+                  sys.exit(1)
+          state.pop("mqtt", None)
+          if isinstance(state.get("dimension_source"), dict):
+              state["dimension_source"] = _strip_owned_source_keys(state["dimension_source"])
+
+          tpl_sources = template_cfg["sources"]
+          has_existing_config = os.path.isfile(config_path)
+
+          # Distinguish pristine template initialization / lost-config recovery from merging an existing runtime config.json.
+          if has_existing_config:
+              try:
+                  with open(config_path, encoding="utf-8") as handle:
+                      config = json.load(handle)
+                  if not isinstance(config, dict):
+                      raise ValueError("config.json must contain a JSON object")
+              except Exception as exc:
+                  sys.stderr.write(f"Failed to parse existing config at {config_path}: {exc}\n")
+                  sys.exit(1)
+              raw_sources = config.get("sources")
+              if not isinstance(raw_sources, list) or any(not isinstance(s, dict) for s in raw_sources):
+                  sys.stderr.write(f"Malformed 'sources' list in {config_path}: expected a list of JSON objects.\n")
+                  sys.exit(1)
+              existing_sources = [copy.deepcopy(s) for s in raw_sources]
+              if any("assembly" in s and "dimension" in s for s in existing_sources):
+                  sys.stderr.write(
+                      "Combined assembly+dimension source detected in existing config.json; "
+                      "refusing to rewrite or remove a combined source.\n"
+                  )
+                  sys.exit(1)
+              # Validate managed_dimension_stream_id across ALL existing_sources BEFORE selecting asm_idx
+              # so a repurposed gauge source (even as the sole/first assembly source) cannot be overwritten.
+              if "managed_dimension_stream_id" in state:
+                  managed_dim_id = state["managed_dimension_stream_id"]
+                  if managed_dim_id is None:
+                      dim_idx = None
+                  elif isinstance(managed_dim_id, str) and managed_dim_id:
+                      dim_matches = [i for i, s in enumerate(existing_sources) if s.get("stream_id") == managed_dim_id]
+                      if len(dim_matches) > 1:
+                          sys.stderr.write(f"Duplicate managed_dimension_stream_id {managed_dim_id!r} in config.json.\n")
+                          sys.exit(1)
+                      dim_idx = dim_matches[0] if dim_matches else None
+                      if dim_idx is not None and ("dimension" not in existing_sources[dim_idx] or "assembly" in existing_sources[dim_idx]):
+                          sys.stderr.write(
+                              f"Managed dimension stream_id {managed_dim_id!r} in config.json no longer carries a pure dimension role; "
+                              "refusing to overwrite or remove an operator-repurposed camera.\n"
+                          )
+                          sys.exit(1)
+                  else:
+                      sys.stderr.write(f"Invalid managed_dimension_stream_id in {state_path}\n")
+                      sys.exit(1)
+              else:
+                  dim_candidates = [i for i, s in enumerate(existing_sources) if "dimension" in s]
+                  if not dim_candidates:
+                      dim_idx = None
+                  else:
+                      sys.stderr.write(
+                          "Ambiguous dimension-capable source(s) in existing config.json without managed_dimension_stream_id state; "
+                          "cannot safely distinguish deployment-managed vs operator-owned dimension cameras.\n"
+                      )
+                      sys.exit(1)
+              if "managed_primary_stream_id" in state:
+                  managed_primary_id = state["managed_primary_stream_id"]
+                  if not isinstance(managed_primary_id, str) or not managed_primary_id:
+                      sys.stderr.write(f"Invalid managed_primary_stream_id in {state_path}\n")
+                      sys.exit(1)
+                  prim_matches = [i for i, s in enumerate(existing_sources) if s.get("stream_id") == managed_primary_id]
+                  if len(prim_matches) > 1:
+                      sys.stderr.write(f"Duplicate managed_primary_stream_id {managed_primary_id!r} in config.json.\n")
+                      sys.exit(1)
+                  if not prim_matches:
+                      sys.stderr.write(
+                          f"Managed primary stream_id {managed_primary_id!r} is missing from config.json; "
+                          "refusing to overwrite operator-owned cameras.\n"
+                      )
+                      sys.exit(1)
+                  asm_idx = prim_matches[0]
+                  if asm_idx == dim_idx or "assembly" not in existing_sources[asm_idx] or "dimension" in existing_sources[asm_idx]:
+                      sys.stderr.write(
+                          f"Managed primary stream_id {managed_primary_id!r} in config.json no longer carries a pure assembly role; "
+                          "refusing to overwrite an operator-repurposed camera.\n"
+                      )
+                      sys.exit(1)
+              else:
+                  asm_candidates = [i for i, s in enumerate(existing_sources) if i != dim_idx and "assembly" in s]
+                  exact_asm = [i for i in asm_candidates if existing_sources[i].get("stream_id") == stream_id]
+                  if len(exact_asm) > 1:
+                      sys.stderr.write(f"Duplicate stream_id {stream_id!r} in existing config.json.\n")
+                      sys.exit(1)
+                  elif len(exact_asm) == 1:
+                      asm_idx = exact_asm[0]
+                  elif not asm_candidates:
+                      asm_idx = None
+                  else:
+                      sys.stderr.write(
+                          "Ambiguous assembly-capable source(s) in existing config.json without managed_primary_stream_id state; "
+                          "specify the matching stream_id or reset config.json before redeploying.\n"
+                      )
+                      sys.exit(1)
+              if asm_idx is not None:
+                  assembly_src = existing_sources[asm_idx]
+                  state["assembly"] = copy.deepcopy(assembly_src["assembly"])
+              else:
+                  assembly_src = copy.deepcopy(tpl_sources[0])
+                  if "assembly" in state:
+                      assembly_src["assembly"] = copy.deepcopy(state["assembly"])
+              if dim_idx is not None:
+                  if "dimension" in existing_sources[dim_idx]:
+                      state["dimension"] = copy.deepcopy(existing_sources[dim_idx]["dimension"])
+                  state["dimension_source"] = _strip_owned_source_keys(existing_sources[dim_idx])
+              extra_sources = [s for i, s in enumerate(existing_sources) if i not in (asm_idx, dim_idx)]
+          else:
+              config = copy.deepcopy(template_cfg)
+              assembly_src = copy.deepcopy(tpl_sources[0])
+              if "assembly" in state:
+                  assembly_src["assembly"] = copy.deepcopy(state["assembly"])
+              dim_idx = None
+              existing_sources = []
+              extra_sources = []
+
+          assembly_src["stream_id"] = stream_id
+          assembly_src["uri"] = source_uri
+          assembly_src["kind"] = source_kind
+          state["managed_primary_stream_id"] = stream_id
+
+          new_sources = [assembly_src]
+          if dimension_uri != "":
+              if dim_idx is not None:
+                  dimension_src = existing_sources[dim_idx]
+              elif isinstance(state.get("dimension_source"), dict):
+                  dimension_src = _strip_owned_source_keys(state["dimension_source"])
+              else:
+                  dimension_src = copy.deepcopy(tpl_sources[1])
+                  if "dimension" in state:
+                      dimension_src["dimension"] = copy.deepcopy(state["dimension"])
+              dim_sid = stream_id + "-gauge"
+              dimension_src["stream_id"] = dim_sid
+              dimension_src["uri"] = dimension_uri
+              dimension_src["kind"] = dimension_kind
+              state["managed_dimension_stream_id"] = dim_sid
+              state["dimension_source"] = _strip_owned_source_keys(dimension_src)
+              new_sources.append(dimension_src)
+          else:
+              state["managed_dimension_stream_id"] = None
+          new_sources.extend(extra_sources)
+
+          seen_sids: set[str] = set()
+          for src in new_sources:
+              sid = src.get("stream_id")
+              if not isinstance(sid, str) or not sid.strip():
+                  sys.stderr.write("Every source in config.json must have a non-empty string stream_id.\n")
+                  sys.exit(1)
+              if sid in seen_sids:
+                  sys.stderr.write(f"Duplicate stream_id in merged sources: {sid!r}. Choose a distinct stream_id or rename the existing source.\n")
+                  sys.exit(1)
+              seen_sids.add(sid)
+
+          config["sources"] = new_sources
+          config.setdefault("model", {})["path"] = "/models/" + model_name
+          config["model"]["accelerator"] = "rknn"
+          mqtt_cfg = config.get("mqtt")
+          if not isinstance(mqtt_cfg, dict):
+              mqtt_cfg = copy.deepcopy(template_cfg.get("mqtt") or {})
+          is_bundled_mqtt = mqtt_cfg.get("host") in ("mosquitto", "127.0.0.1", "localhost", "::1", None, "")
+          if is_bundled_mqtt:
+              mqtt_cfg["host"] = "mosquitto"
+              mqtt_cfg["topic"] = device_name + "/inspection/{stream_id}/results"
+          elif not isinstance(mqtt_cfg.get("topic"), str) or not mqtt_cfg["topic"].strip():
+              mqtt_cfg["topic"] = device_name + "/inspection/{stream_id}/results"
+          config["mqtt"] = mqtt_cfg
+
+          if subprocess.run(["docker", "image", "inspect", image], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+              sys.stderr.write(f"Image not loaded locally: {image} — load/build edge-inspection-rknn:0.1.0-local or set INSPECTION_RKNN_IMAGE.\n")
+              sys.exit(1)
+
+          spec = importlib.util.find_spec("rknnlite")
+          if spec is None or not spec.origin:
+              sys.stderr.write("rknnlite not importable\n")
+              sys.exit(1)
+          site_dir = os.path.dirname(os.path.dirname(spec.origin))
+
+          os.makedirs(staged_root, exist_ok=True)
+
+          # Phase 2: Stage and probe into an isolated temp dir, then publish to an immutable
+          # content-addressed directory under .staged/ (verifying digest on reuse; never mutating live mounts).
+          stage_dir = None
+          try:
+              stage_dir = tempfile.mkdtemp(dir=staged_root, prefix=".tmp.rknnsite.")
+              shutil.copytree(os.path.join(site_dir, "rknnlite"), os.path.join(stage_dir, "rknnlite"), symlinks=True)
+              for pkg in ("ruamel", "ruamel.yaml", "psutil"):
+                  src_pkg = os.path.join(site_dir, pkg)
+                  if os.path.isdir(src_pkg):
+                      shutil.copytree(src_pkg, os.path.join(stage_dir, pkg), symlinks=True)
+                  elif os.path.isfile(src_pkg):
+                      shutil.copy2(src_pkg, os.path.join(stage_dir, pkg))
+
+              probe = subprocess.run(
+                  [
+                      "docker", "run", "--rm", "--entrypoint", "python3",
+                      "-e", "PYTHONPATH=/rknnsite:/app",
+                      "-v", f"{stage_dir}:/rknnsite:ro",
+                      "-v", "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                      image, "-c",
+                      "import sys, rknnlite; from rknnlite.api import RKNNLite; print('container RKNNLite OK:', sys.version.split()[0], rknnlite.__file__, RKNNLite.__name__)",
+                  ]
+              )
+              if probe.returncode != 0:
+                  sys.exit(probe.returncode)
+
+              rknn_hash = tree_digest(stage_dir)
+              rknn_immutable = os.path.join(staged_root, f"rknnsite-{rknn_hash}")
+              if os.path.isdir(rknn_immutable):
+                  if tree_digest(rknn_immutable) != rknn_hash:
+                      sys.stderr.write(f"Existing staged directory integrity mismatch: {rknn_immutable}\n")
+                      sys.exit(1)
+              else:
+                  try:
+                      os.rename(stage_dir, rknn_immutable)
+                      stage_dir = None
+                  except OSError:
+                      if not os.path.isdir(rknn_immutable) or tree_digest(rknn_immutable) != rknn_hash:
+                          raise
+          finally:
+              if stage_dir and os.path.exists(stage_dir):
+                  shutil.rmtree(stage_dir, ignore_errors=True)
+
+          # Phase 3: Atomic config commit with SIGTERM/SIGINT/SIGHUP kernel-blocked across
+          # the write-or-restore critical section (uncatchable SIGKILL / power loss excluded).
+          new_state_bytes = (json.dumps(state, indent=2) + "\n").encode("utf-8")
+          new_config_bytes = (json.dumps(config, indent=2) + "\n").encode("utf-8")
+          config_rev = hashlib.sha256(new_config_bytes + rknn_hash.encode()).hexdigest()[:12]
+          new_env_bytes = render_merged_env(
+              env_raw_lines,
+              env_sep,
+              {
+                  "DEVICE_NAME": device_name,
+                  "RKNNSITE_DIR": f"./.staged/rknnsite-{rknn_hash}",
+                  "CONFIG_REV": config_rev,
+              },
+          )
+
+          file_backups: dict[str, tuple[bytes, int] | None] = {}
+          for target in (state_path, config_path, env_path):
+              if os.path.isfile(target):
+                  st_mode = os.stat(target).st_mode & 0o777
+                  with open(target, "rb") as fh:
+                      file_backups[target] = (fh.read(), st_mode)
+              else:
+                  file_backups[target] = None
+
+          written: list[str] = []
+          signal.pthread_sigmask(signal.SIG_BLOCK, COMMIT_SIGNALS)
+          try:
+              for target, payload in (
+                  (state_path, new_state_bytes),
+                  (config_path, new_config_bytes),
+                  (env_path, new_env_bytes),
+              ):
+                  written.append(target)
+                  write_secure_bytes(target, payload)
+          except BaseException as exc:
+              restore_errors: list[str] = []
+              for target in reversed(written):
+                  snap = file_backups.get(target)
+                  try:
+                      if snap is None:
+                          if os.path.exists(target):
+                              os.unlink(target)
+                      else:
+                          orig_bytes, orig_mode = snap
+                          if os.path.isfile(target) and open(target, "rb").read() == orig_bytes and (os.stat(target).st_mode & 0o777) == orig_mode:
+                              continue
+                          write_secure_bytes(target, orig_bytes, mode=orig_mode)
+                  except OSError as r_exc:
+                      restore_errors.append(f"{target}: {r_exc}")
+              signal.pthread_sigmask(signal.SIG_UNBLOCK, COMMIT_SIGNALS)
+              if restore_errors:
+                  sys.stderr.write(f"ERROR: config commit failed ({exc}) and rollback incomplete: {'; '.join(restore_errors)}\n")
+                  sys.exit(1)
+              sys.stderr.write(f"Config commit failed and previous files were restored: {exc}\n")
+              sys.exit(1)
+          finally:
+              signal.pthread_sigmask(signal.SIG_UNBLOCK, COMMIT_SIGNALS)
+
+          print("Staged RKNN runtime and updated configuration cleanly.")
+          PY
+
+    after:
+      - name: Wait for the first verdict
+        name_i18n:
+          zh: 等待首次判定
+        timeout: 240
+        env:
+          INPUT_DEVICE_NAME: "{{device_name}}"
+          INPUT_STREAM_ID: "{{stream_id}}"
+        run: |
+          set -e
+          BROKER="edge-inspection-assembly-mosquitto"
+          APP="edge-inspection-assembly-app"
+          TOPIC="${INPUT_DEVICE_NAME}/inspection/${INPUT_STREAM_ID}/results"
+          WORKDIR="/home/{{username}}/edge-inspection-assembly-rk3588/rk3588_assembly"
+          CFG_FILE="$WORKDIR/config/config.json"
+          MQTT_HOST="mosquitto"
+          CFG_SINGLE_SOURCE="0"
+          if [ -f "$CFG_FILE" ]; then
+            MQTT_HOST=$(python3 - "$CFG_FILE" <<'PY'
+          import json, sys
+          host = "mosquitto"
+          try:
+              d = json.load(open(sys.argv[1], encoding="utf-8"))
+              mqtt = d.get("mqtt") or {}
+              if isinstance(mqtt.get("host"), str) and mqtt["host"].strip() and "\n" not in mqtt["host"] and "\r" not in mqtt["host"]:
+                  host = mqtt["host"].strip()
+          except Exception:
+              pass
+          print(host)
+          PY
+            )
+            TOPIC=$(python3 - "$CFG_FILE" "$INPUT_STREAM_ID" "$TOPIC" <<'PY'
+          import json, sys
+          cfg_path, sid, fallback_topic = sys.argv[1:4]
+          topic = fallback_topic
+          try:
+              d = json.load(open(cfg_path, encoding="utf-8"))
+              mqtt = d.get("mqtt") or {}
+              raw_topic = mqtt.get("topic")
+              if isinstance(raw_topic, str) and raw_topic.strip() and "\n" not in raw_topic and "\r" not in raw_topic:
+                  topic = raw_topic.replace("{stream_id}", sid)
+          except Exception:
+              pass
+          sys.stdout.write(topic)
+          PY
+            )
+            CFG_SINGLE_SOURCE=$(python3 - "$CFG_FILE" "$INPUT_STREAM_ID" <<'PY'
+          import json, sys
+          cfg_path, sid = sys.argv[1:3]
+          try:
+              d = json.load(open(cfg_path, encoding="utf-8"))
+              sources = d.get("sources")
+              if (
+                  isinstance(sources, list)
+                  and len(sources) == 1
+                  and isinstance(sources[0], dict)
+                  and sources[0].get("stream_id") == sid
+              ):
+                  print("1")
+              else:
+                  print("0")
+          except Exception:
+              print("0")
+          PY
+            )
+          fi
+          DEADLINE=$(( $(date +%s) + 150 ))
+          FIRST_FP=""
+          FIRST_PUB=""
+          FIRST_SRC_FC=""
+          FIRST_SRC_KEY=""
+          FIRST_SRC_PROC=""
+          while [ "$(date +%s)" -lt "$DEADLINE" ]; do
+            HEALTH=""
+            if ! HEALTH=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
+              HEALTH=""
+            fi
+            FP=""
+            if [ -n "$HEALTH" ]; then
+              if ! FP=$(printf '%s' "$HEALTH" | python3 -c '
+          import json, sys
+          try:
+              data = json.load(sys.stdin)
+          except Exception:
+              sys.exit(1)
+          if not isinstance(data, dict):
+              sys.exit(1)
+          fp = data.get("frames_processed")
+          if type(fp) is int and fp > 0:
+              print(fp)
+              sys.exit(0)
+          sys.exit(1)
+          ' 2>/dev/null); then
+                FP=""
+              fi
+            fi
+            if [ -n "$FP" ]; then
+              if [ "$MQTT_HOST" = "mosquitto" ]; then
+                if [ -z "$FIRST_FP" ]; then
+                  FIRST_FP="$FP"
+                elif [ "$FP" -gt "$FIRST_FP" ]; then
+                  MSG=""
+                  if MSG=$(docker exec "$BROKER" mosquitto_sub -h 127.0.0.1 -R -t "$TOPIC" -C 1 -W 5 2>/dev/null); then
+                    if [ -n "$MSG" ] && printf '%s' "$MSG" | python3 -c '
+          import json, os, sys
+          msg = json.load(sys.stdin)
+          ok = (
+              isinstance(msg, dict)
+              and msg.get("verdict") in ("OK", "NG")
+              and msg.get("stream_id") == os.environ["INPUT_STREAM_ID"]
+          )
+          sys.exit(0 if ok else 1)
+          ' 2>/dev/null; then
+                      printf '%s\n' "Runtime advancing ($FIRST_FP -> $FP frames) and publishing fresh verdicts on '$TOPIC'"
+                      exit 0
+                    fi
+                  fi
+                fi
+              else
+                EXT_METRICS=""
+                if ! EXT_METRICS=$(printf '%s' "$HEALTH" | CFG_SINGLE_SOURCE="$CFG_SINGLE_SOURCE" python3 -c '
+          import json, os, sys
+          try:
+              data = json.load(sys.stdin)
+          except Exception:
+              sys.exit(1)
+          if not isinstance(data, dict):
+              sys.exit(1)
+          mqtt = data.get("mqtt")
+          if not (
+              isinstance(mqtt, dict)
+              and mqtt.get("connected") is True
+              and mqtt.get("type") != "NullPublisher"
+              and type(mqtt.get("published")) is int and mqtt["published"] >= 0
+              and type(mqtt.get("rejected")) is int and mqtt["rejected"] == 0
+              and type(mqtt.get("failed")) is int and mqtt["failed"] == 0
+          ):
+              sys.exit(1)
+          sources = data.get("sources")
+          if not isinstance(sources, list):
+              sys.exit(1)
+          target_sid = os.environ["INPUT_STREAM_ID"]
+          src = next((s for s in sources if isinstance(s, dict) and s.get("stream_id") == target_sid), None)
+          if not src or src.get("down") is True:
+              sys.exit(1)
+          fc = src.get("frames_captured")
+          if type(fc) is not int or fc <= 0:
+              sys.exit(1)
+          per_stream_key = None
+          per_stream_val = None
+          for key in ("verdicts_published", "mqtt_published"):
+              val = src.get(key)
+              if type(val) is int and val >= 0:
+                  per_stream_key = key
+                  per_stream_val = val
+                  break
+          pub = mqtt["published"]
+          if per_stream_key is not None:
+              print("OK", pub, fc, per_stream_key, per_stream_val)
+              sys.exit(0)
+          if os.environ.get("CFG_SINGLE_SOURCE") == "1" and len(sources) == 1:
+              print("OK", pub, fc, "aggregate_single_source", data["frames_processed"])
+              sys.exit(0)
+          print("AMBIGUOUS", len(sources))
+          sys.exit(0)
+          ' 2>/dev/null); then
+                  EXT_METRICS=""
+                fi
+                if [ -n "$EXT_METRICS" ]; then
+                  STATUS=$(printf '%s' "$EXT_METRICS" | awk '{print $1}')
+                  if [ "$STATUS" = "AMBIGUOUS" ]; then
+                    SRC_COUNT=$(printf '%s' "$EXT_METRICS" | awk '{print $2}')
+                    printf '%s\n' "Manual verification required: external broker ($MQTT_HOST) with $SRC_COUNT active sources cannot prove primary stream $INPUT_STREAM_ID publication without a per-stream publication counter." >&2
+                    printf '%s\n' "Subscribe to '$TOPIC' on $MQTT_HOST using a preconfigured authenticated MQTT client to confirm live verdicts for $INPUT_STREAM_ID." >&2
+                    exit 1
+                  fi
+                  PUB=$(printf '%s' "$EXT_METRICS" | awk '{print $2}')
+                  SRC_FC=$(printf '%s' "$EXT_METRICS" | awk '{print $3}')
+                  SRC_KEY=$(printf '%s' "$EXT_METRICS" | awk '{print $4}')
+                  SRC_PROC=$(printf '%s' "$EXT_METRICS" | awk '{print $5}')
+                  if [ -z "$FIRST_FP" ] || [ "$SRC_KEY" != "$FIRST_SRC_KEY" ]; then
+                    FIRST_FP="$FP"
+                    FIRST_PUB="$PUB"
+                    FIRST_SRC_FC="$SRC_FC"
+                    FIRST_SRC_KEY="$SRC_KEY"
+                    FIRST_SRC_PROC="$SRC_PROC"
+                  elif [ "$FP" -gt "$FIRST_FP" ] && [ "$PUB" -gt "$FIRST_PUB" ] && [ "$SRC_FC" -gt "$FIRST_SRC_FC" ] && [ "$SRC_PROC" -gt "$FIRST_SRC_PROC" ]; then
+                    printf '%s\n' "Primary stream $INPUT_STREAM_ID advancing ($FIRST_SRC_FC -> $SRC_FC captured, $SRC_KEY $FIRST_SRC_PROC -> $SRC_PROC) with external MQTT publisher progress ($FIRST_PUB -> $PUB published toward $MQTT_HOST on '$TOPIC')"
+                    exit 0
+                  fi
+                fi
+              fi
+            fi
+            sleep 5
+          done
+          printf '%s\n' "Timed out waiting for primary stream $INPUT_STREAM_ID capture progress and verified MQTT publisher progress on '$TOPIC'." >&2
+          printf '%s\n' "Inspect container logs over an authenticated session: docker logs --tail 40 $APP" >&2
+          exit 1
+
+  user_inputs:
+    - id: host
+      name: Device IP
+      name_i18n:
+        zh: 设备 IP
+      type: text
+      required: true
+      placeholder: "192.168.1.100"
+    - id: username
+      name: SSH Username
+      name_i18n:
+        zh: SSH 用户名
+      type: text
+      default: recomputer
+      required: true
+      description: "Depends on the board image — commonly recomputer, cat or ubuntu."
+      description_i18n:
+        zh: "取决于板卡镜像，常见的是 recomputer、cat 或 ubuntu。"
+    - id: password
+      name: SSH Password
+      name_i18n:
+        zh: SSH 密码
+      type: password
+      required: true
+    - id: device_name
+      name: Station Name
+      name_i18n:
+        zh: 工位名称
+      type: text
+      default: "line1"
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_-]+$"
+    - id: stream_id
+      name: Stream ID
+      name_i18n:
+        zh: 流编号
+      type: text
+      default: "line1-pcb"
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_-]+$"
+    - id: source_uri
+      name: Inspection Camera URI
+      name_i18n:
+        zh: 质检摄像头地址
+      type: text
+      required: true
+      placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
+      description: RTSP/RTSPS camera URL or recorded file staged under /data/<filename>.
+      description_i18n:
+        zh: RTSP/RTSPS 摄像头地址，或放在 data/ 下的录屏文件（写为 /data/<文件名>）。
+    - id: dimension_source_uri
+      name: Dimension Camera URI
+      name_i18n:
+        zh: 尺寸测量摄像头地址
+      type: text
+      required: false
+      placeholder: "rtsp://admin:password@192.168.1.65:554/Streaming/Channels/101"
+      description: Optional second RTSP/RTSPS camera URL or /data/<filename> recording for dimension measurement.
+      description_i18n:
+        zh: 可选的第二路尺寸测量 RTSP/RTSPS 摄像头地址或 /data/<文件名> 录屏。
+    - id: model_url
+      name: RKNN Model URL (optional)
+      name_i18n:
+        zh: RKNN 模型下载地址（可选）
+      type: text
+      required: false
+      description: Optional HTTP(S) URL for yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn. Leave empty when the verified model is pre-staged under models/.
+      description_i18n:
+        zh: 可选的 yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn 下载地址；模型已预先放到 models/ 下时留空即可。

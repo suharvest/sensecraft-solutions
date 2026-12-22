@@ -76,9 +76,11 @@ steps:
     name_i18n:
       zh: 在运行镜像里跑一次 ArUco 自检
     description: >-
-      Run "docker run --rm --entrypoint python3
-      sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.1.0-dev /app/tools/check_aruco.py" on
-      the device (use the -rpi-hailo tag on the Hailo-8 host). It synthesises a
+      Run the ArUco self-check inside the running inspection container on the
+      device: "docker exec edge-inspection-assembly-app python3 /app/tools/check_aruco.py"
+      (or standalone via "docker run --rm --entrypoint python3 <deployed-image> /app/tools/check_aruco.py"
+      using your target's image: edge-inspection-assembly-jetson:0.1.0-dev on Jetson,
+      the -rpi-hailo tag on Hailo-8, or your active RKNN image on RK3588 / RK3576). It synthesises a
       scene with a known millimetres-per-pixel, detects the marker and measures
       the target, then prints the relative errors and a verdict. Exit code 0
       with "verdict": "ok" is a pass; on the evaluation device it reported
@@ -89,9 +91,11 @@ steps:
       validates that the ArUco path in the image works at all.
     description_i18n:
       zh: >-
-        在设备上执行 "docker run --rm --entrypoint python3
-        sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.1.0-dev /app/tools/check_aruco.py"
-        （树莓派上换成 -rpi-hailo 那个 tag）。它会合成一张已知 mm/px 的场景图，
+        在设备上对当前运行的质检容器执行 ArUco 自检：
+        "docker exec edge-inspection-assembly-app python3 /app/tools/check_aruco.py"
+        （也可按目标镜像单独运行 "docker run --rm --entrypoint python3 <已部署镜像> /app/tools/check_aruco.py"，
+        Jetson 用 edge-inspection-assembly-jetson:0.1.0-dev、Hailo-8 用 -rpi-hailo 标签、
+        RK3588 / RK3576 用当前部署的 RKNN 镜像）。它会合成一张已知 mm/px 的场景图，
         检测标记并测量目标，然后打印相对误差与结论。退出码 0 且 "verdict": "ok"
         算过；评测设备上的输出是 cv2 4.10.0、has_aruco true、最差误差 0.65%
         （预算 1%）。非零退出说明这套 OpenCV 没有 aruco 模块，镜像要换成

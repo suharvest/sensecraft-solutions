@@ -1,14 +1,14 @@
 ## Preset: IP Camera + Edge AI Box {#ip_camera_box}
 
-Detection, assembly comparison, dimension measurement, Modbus TCP and MQTT all run on one edge AI host (`reComputer J30` / `reComputer J40` running TensorRT on Orin GPU, or `reComputer R2000` running precompiled INT8 HEF on Hailo-8). The camera can be any RTSP or ONVIF camera, a USB camera or a recorded file.
+Detection, assembly comparison, dimension measurement, Modbus TCP and MQTT all run on one edge AI host (`reComputer J30` / `reComputer J40` running TensorRT on Orin GPU, `reComputer RK3588` / `reComputer RK3576` running precompiled INT8 RKNN on Rockchip NPU, or `reComputer R2000` running precompiled INT8 HEF on Hailo-8). Jetson and Hailo targets accept RTSP/ONVIF cameras, USB cameras (with device pass-through) or recorded files; RK3588 / RK3576 targets accept RTSP/RTSPS cameras or recorded files staged under `data/` (`/data/<filename>`).
 
 - **Model:** The shipped model is trained on DeepPCB, a bare-board copper-defect dataset, and only proves the chain end to end; a real station needs a model trained on your own images.
 - **Known limits:** Expected-item ROIs are picture coordinates, so moving the camera invalidates the template; a tilted part or a calibration reference outside the measured plane biases measurements; all cameras share one Modbus register bank, so per-stream results come from MQTT only.
-- **Network:** The camera is reachable from the inspection host, and the PLC can reach port 502 on the host.
+- **Network:** The camera is reachable from the inspection host, and the PLC can reach port 502 on the host. On RK3588 / RK3576, the bundled Mosquitto broker binds `127.0.0.1:1883` for local commissioning; point `mqtt.host` in `config/config.json` at an authenticated external broker for remote MES consumers.
 
 ## Step 1: Deploy the Inspection Runtime {#deploy_assembly type=docker_deploy required=true config=devices/jetson_assembly.yaml}
 
-Downloads the model, prepares the runtime (builds the TensorRT engine on first deploy on Jetson in about five minutes, or checks HailoRT and downloads the precompiled HEF on Hailo-8), then starts the runtime and its MQTT broker.
+Downloads or verifies the model, prepares the runtime (builds the TensorRT engine on first deploy on Jetson in about five minutes, stages host `rknnlite` on RK3588/RK3576, or checks HailoRT and downloads the precompiled HEF on Hailo-8), then starts the runtime and its MQTT broker.
 
 ### Prerequisites
 
@@ -26,6 +26,8 @@ Downloads the model, prepares the runtime (builds the TensorRT engine on first d
 | `Image ... is not on this device` | Confirm the device can reach `sensecraft-missionpack.seeed.cn`, then deploy again |
 | Engine build fails (Jetson) | Confirm `/usr/src/tensorrt/bin/trtexec` exists and 10 GB is free; delete a half-built `*.engine.part` before retrying |
 | `No /dev/hailo0` or `libhailort.so.4.21.0 not found` (Hailo) | Check the accelerator is seated (`lspci`/`dmesg`), install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), and match host Python 3.11 (Pi OS bookworm) |
+| `librknnrt.so not found` or `rknnlite is not importable` (RK3588 / RK3576) | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy |
+| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Load `edge-inspection-rknn:0.1.0-local` (or set `INSPECTION_RKNN_IMAGE`) and stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` (sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`) or `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` (sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`) under `assets/rk/models/` (local) or `/home/<user>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/` (SSH), or provide `model_url` |
 | `configure(hef)` crashes after clean identify (Hailo) | Add `force_desc_page_size=4096` for `hailo_pci` in `/etc/modprobe.d/` and reboot |
 | ONNX / HEF checksum mismatch | Delete the model file and deploy again so it is downloaded again |
 | No video from the camera | Test the RTSP URL in VLC and check the path and credentials |
@@ -48,6 +50,22 @@ Deploy over SSH to a reComputer J40 (Orin NX 16GB). Needs JetPack 6.x with Tenso
 ### Target {#j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_assembly.yaml}
 
 Deploy directly on this reComputer J40 (Orin NX 16GB). Same requirements as the remote target: JetPack 6.x with TensorRT dev packages, Docker with NVIDIA runtime, and at least 10 GB free disk.
+
+### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
+
+Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, image `edge-inspection-rknn:0.1.0-local` (or `INSPECTION_RKNN_IMAGE`), `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` (sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`) under `/home/<user>/edge-inspection-assembly-rk3588/rk3588_assembly/models/` (or `model_url`), RTSP or `/data/<file>` input, and at least 3 GB free disk.
+
+### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
+
+Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU). Stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` under `assets/rk/models/` (or supply `model_url`); other requirements match the remote target.
+
+### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
+
+Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, image `edge-inspection-rknn:0.1.0-local` (or `INSPECTION_RKNN_IMAGE`), `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` (sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`) under `/home/<user>/edge-inspection-assembly-rk3576/rk3576_assembly/models/` (or `model_url`), RTSP or `/data/<file>` input, and at least 3 GB free disk.
+
+### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
+
+Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU). Stage `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` under `assets/rk/models/` (or supply `model_url`); other requirements match the remote target.
 
 ### Target {#hailo_remote type=remote device=recomputer_r20_industrial device_name="reComputer R2000 (Hailo-8)" config=devices/hailo_assembly.yaml}
 
@@ -90,7 +108,7 @@ The station publishes one MQTT event per frame and keeps the Modbus registers an
 #### Quick verification
 
 1. Open `http://<device-ip>:8080/healthz`: `frames_processed` increases and `mqtt_rejected` stays at 0.
-2. Run `mosquitto_sub -h <device-ip> -t '<station-name>/inspection/#' -C 5`: each event carries `assembly`, `dimension` and `verdict_reasons`.
+2. Run `mosquitto_sub -h <device-ip> -t '<station-name>/inspection/#' -C 5` (on RK3588 / RK3576 the bundled Mosquitto binds `127.0.0.1:1883` only, so run `mosquitto_sub -h 127.0.0.1 -t '<station-name>/inspection/#' -C 5` directly on the board or via an SSH tunnel): each event carries `assembly`, `dimension` and `verdict_reasons`.
 3. Take one expected part off the fixture: `missing_count` rises and `verdict` becomes `NG`.
 4. Connect a Modbus client to port 502, unit 1: Coil 0 (NG) and Coil 1 (OK) are mutually exclusive, and HR 8 equals the missing count.
 
@@ -121,7 +139,7 @@ When `HR 10 = 0`, read HR 11 first. MQTT publishes on `<station-name>/inspection
 #### Next steps
 
 - Replace the example expected list with your own slots and retrain the model on your own images.
-- Point `mqtt.host` at a broker with credentials; the bundled mosquitto allows anonymous local access.
+- Point `mqtt.host` at an authenticated external broker as a post-deployment step for remote MES consumers (on RK3588 / RK3576, non-loopback `mqtt` settings in `config/config.json` — including `host`, `port`, custom `topic`, credentials, and TLS — are preserved across redeploys, while the bundled loopback-only Mosquitto uses `<station-name>/inspection/<stream-id>/results`; Jetson and Hailo expose their bundled broker on the host network for local debugging).
 - Add cameras by appending to `sources[]`. A reComputer J30 series unit (Orin Nano 8GB) ran 8 streams at 10 fps stably with MQTT and Modbus disabled; plan for fewer with the full I/O path, and measure one stream on Hailo-8 before adding more.
 
 ### Troubleshooting
