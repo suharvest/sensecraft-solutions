@@ -158,18 +158,22 @@ def test_relative_link_targets(repo: pathlib.Path) -> None:
     write(repo, "README.md", "root readme\n")
     write(repo, "solutions/demo/gallery/ok.png", "")
     write(repo, "solutions/demo/gallery/setup guide.png", "")
+    write(repo, "solutions/demo/gallery/image(1).png", "")
     write(repo, "solutions/demo/assets/evidence/log.txt", "ok")
     write(
         repo,
         "solutions/demo/description.md",
         "![ok](gallery/ok.png) ![encoded](gallery/setup%20guide.png) "
+        "[![badge](gallery/image\\(1\\).png)](guide\\.md) "
+        "[chart](https://wiki.seeedstudio.com/a?label=[foo](bar)) "
         "[dir](assets/evidence/) ![dir-img](assets/evidence/) "
         "[![badge](https://cdn.seeed.cc/a)](missing.md) "
-        "[file-slash](guide.md/) [escape](../../README.md) ![gone](gallery/gone.png) "
+        "[file-slash](guide.md/) [escape](../../README.md) [esc-escape](\\.\\./\\.\\./README.md) ![gone](gallery/gone.png) "
         "[site](/solutions/x) [web](https://a.test/b.png)\n"
         "```\n[not a link](gallery/in-code.png)\n```\n",
     )
     assert sorted(rules(repo)["relative-link-target"]) == [
+        "link:../../README.md",
         "link:../../README.md",
         "link:assets/evidence/",
         "link:gallery/gone.png",
@@ -266,12 +270,13 @@ def test_ratchet_steps_multiplicity_and_reintroduction(repo: pathlib.Path, capsy
 
 def test_malformed_inputs_report_clean_error(repo: pathlib.Path, capsys: pytest.CaptureFixture[str]) -> None:
     bad_baseline = repo / "bad_baseline.json"
-    for bad_payload in (
-        {"rules": {"tool-name": None}},
-        {"rules": None},
-        {"rules": {"tool-nam": []}},
+    for bad_text in (
+        json.dumps({"rules": {"tool-name": None}}),
+        json.dumps({"rules": None}),
+        json.dumps({"rules": {"tool-nam": []}}),
+        '{"rules":{"tool-name":null,"tool-name":[]}}',
     ):
-        bad_baseline.write_text(json.dumps(bad_payload), encoding="utf-8")
+        bad_baseline.write_text(bad_text, encoding="utf-8")
         assert MODULE.main([str(repo), "--baseline", str(bad_baseline)]) == 2
         assert "invalid baseline JSON" in capsys.readouterr().err
 

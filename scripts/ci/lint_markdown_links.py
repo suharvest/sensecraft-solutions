@@ -26,13 +26,14 @@ import socket
 import ssl
 import sys
 import threading
+import time
 import urllib.parse
 from pathlib import Path
 from typing import Iterator
 
 BARE_SCHEME = re.compile(r"https?://", re.IGNORECASE)
 MD_ESCAPED_PUNCT = re.compile(r"""\\([!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])""")
-HTML_ENTITY = re.compile(r"&(?:#(\d{1,7})|#x([0-9A-Fa-f]{1,6})|([A-Za-z][A-Za-z0-9]{1,31}));")
+HTML_ENTITY = re.compile(r"&(?:#(\d{1,7})|#[xX]([0-9A-Fa-f]{1,6})|([A-Za-z][A-Za-z0-9]{1,31}));")
 BARE_STOP_CHARS = set(" \t\r\n\"'<>{}`|，。（）【】；、\\")
 PLACEHOLDER_IPV4 = re.compile(r"^(?:\d{1,3}|[xX*]{1,3})(?:\.(?:\d{1,3}|[xX*]{1,3})){3}$")
 RESERVED_SUFFIXES = (
@@ -108,48 +109,56 @@ def _is_placeholder_host(host: str) -> bool:
     return False
 
 
-def _unescape_entities(text: str) -> str:
-    """Decode only valid, bounded, non-surrogate semicolon-terminated HTML entities."""
+def _unescape_entities(text: str) -> str | None:
+    """Decode only valid, bounded, non-surrogate semicolon-terminated HTML entities.
+
+    Returns ``None`` if a numeric entity encodes an invalid or surrogate scalar.
+    """
+    invalid = False
+
     def _replace(match: re.Match[str]) -> str:
+        nonlocal invalid
         dec, hx, named = match.group(1), match.group(2), match.group(3)
         if dec is not None:
             code = int(dec)
             if 0 <= code <= 0x10FFFF and not (0xD800 <= code <= 0xDFFF):
                 return chr(code)
+            invalid = True
             return match.group(0)
         if hx is not None:
             code = int(hx, 16)
             if 0 <= code <= 0x10FFFF and not (0xD800 <= code <= 0xDFFF):
                 return chr(code)
+            invalid = True
             return match.group(0)
         assert named is not None
         return html.entities.html5.get(f"{named};", match.group(0))
 
-    return HTML_ENTITY.sub(_replace, text)
+    result = HTML_ENTITY.sub(_replace, text)
+    return None if invalid else result
 
 
-def _iter_urls_on_line(line: str) -> Iterator[str]:
-    """Extract Markdown link/image HTTP(S) destinations (including nested linked images) and bare HTTP(S) URLs."""
-    consumed: list[tuple[int, int]] = []
-    pos = 0
-    length = len(line)
-    while pos < length:
-        if line[pos] == "\\" and pos + 1 < length:
+def _scan_markdown_urls(
+    line: str, start_pos: int, end_pos: int, consumed: list[tuple[int, int]] | None
+) -> Iterator[str]:
+    """Scan Markdown link/image HTTP(S) destinations within ``line[start_pos:end_pos]``."""
+    pos = start_pos
+    while pos < end_pos:
+        if line[pos] == "\\" and pos + 1 < end_pos:
             pos += 2
             continue
         link_start = pos
         bracket = pos
-        if line[pos] == "!" and pos + 1 < length and line[pos + 1] == "[":
+        if line[pos] == "!" and pos + 1 < end_pos and line[pos + 1] == "[":
             bracket = pos + 1
         elif line[pos] != "[":
             pos += 1
             continue
-        # Match balanced nested brackets [...]
         bdepth = 1
         idx = bracket + 1
-        while idx < length and bdepth > 0:
+        while idx < end_pos and bdepth > 0:
             ch = line[idx]
-            if ch == "\\" and idx + 1 < length:
+            if ch == "\\" and idx + 1 < end_pos:
                 idx += 2
                 continue
             if ch == "[":
@@ -157,24 +166,25 @@ def _iter_urls_on_line(line: str) -> Iterator[str]:
             elif ch == "]":
                 bdepth -= 1
             idx += 1
-        if bdepth == 0 and idx < length and line[idx] == "(":
+        close_bracket = idx - 1
+        if bdepth == 0 and idx < end_pos and line[idx] == "(":
             dest_idx = idx + 1
-            while dest_idx < length and line[dest_idx].isspace():
+            while dest_idx < end_pos and line[dest_idx].isspace():
                 dest_idx += 1
             dest = ""
             span_end = dest_idx
-            if dest_idx < length and line[dest_idx] == "<":
-                end = line.find(">", dest_idx + 1)
+            if dest_idx < end_pos and line[dest_idx] == "<":
+                end = line.find(">", dest_idx + 1, end_pos)
                 if end != -1:
                     dest = line[dest_idx + 1:end].strip()
-                    close_paren = line.find(")", end + 1)
+                    close_paren = line.find(")", end + 1, end_pos)
                     span_end = close_paren + 1 if close_paren != -1 else end + 1
             else:
                 pdepth = 0
                 start = dest_idx
-                while dest_idx < length:
+                while dest_idx < end_pos:
                     ch = line[dest_idx]
-                    if ch == "\\" and dest_idx + 1 < length:
+                    if ch == "\\" and dest_idx + 1 < end_pos:
                         dest_idx += 2
                         continue
                     if ch == "(":
@@ -188,18 +198,31 @@ def _iter_urls_on_line(line: str) -> Iterator[str]:
                     dest_idx += 1
                 dest = line[start:dest_idx]
                 close_idx = dest_idx
-                while close_idx < length and line[close_idx] != ")":
-                    if line[close_idx] == "\\" and close_idx + 1 < length:
+                while close_idx < end_pos and line[close_idx] != ")":
+                    if line[close_idx] == "\\" and close_idx + 1 < end_pos:
                         close_idx += 2
                         continue
                     close_idx += 1
-                span_end = close_idx + 1 if close_idx < length and line[close_idx] == ")" else close_idx
-            consumed.append((link_start, span_end))
+                span_end = close_idx + 1 if close_idx < end_pos and line[close_idx] == ")" else close_idx
+            if consumed is not None:
+                consumed.append((link_start, span_end))
             if BARE_SCHEME.match(dest):
                 unescaped = MD_ESCAPED_PUNCT.sub(r"\1", dest.strip())
-                yield _unescape_entities(unescaped)
-        # Advance past the opening '[' so inner images inside [![img](url1)](url2) are also visited
+                decoded = _unescape_entities(unescaped)
+                if decoded is not None:
+                    yield decoded
+            # Recursively scan ONLY the label span (never the destination) for nested images/links
+            yield from _scan_markdown_urls(line, bracket + 1, close_bracket, None)
+            pos = max(span_end, bracket + 1)
+            continue
         pos = bracket + 1
+
+
+def _iter_urls_on_line(line: str) -> Iterator[str]:
+    """Extract Markdown link/image HTTP(S) destinations (including nested linked images) and bare HTTP(S) URLs."""
+    consumed: list[tuple[int, int]] = []
+    length = len(line)
+    yield from _scan_markdown_urls(line, 0, length, consumed)
 
     # Merge overlapping consumed spans and scan bare URLs outside Markdown links
     merged: list[tuple[int, int]] = []
@@ -236,6 +259,8 @@ def _iter_urls_on_line(line: str) -> Iterator[str]:
                 ch = seg[idx]
                 if ch in BARE_STOP_CHARS or ch in "[]":
                     break
+                if ch == "," and BARE_SCHEME.match(seg, idx + 1):
+                    break
                 if ch == "(":
                     depth += 1
                 elif ch == ")":
@@ -243,12 +268,13 @@ def _iter_urls_on_line(line: str) -> Iterator[str]:
                         break
                     depth -= 1
                 idx += 1
-            raw = seg[m.start():idx]
-            raw = _unescape_entities(raw).rstrip(".;:*_,")
-            while raw.endswith(")") and raw.count(")") > raw.count("("):
-                raw = raw[:-1]
-            if raw:
-                yield raw
+            decoded = _unescape_entities(seg[m.start():idx])
+            if decoded is not None:
+                raw = decoded.rstrip(".;:*_,")
+                while raw.endswith(")") and raw.count(")") > raw.count("("):
+                    raw = raw[:-1]
+                if raw:
+                    yield raw
             s_pos = max(idx, m.end())
 
 
@@ -329,18 +355,23 @@ def is_dead(status: int | None) -> bool:
     return status is not None and 400 <= status < 500 and status not in GATED
 
 
-def _resolve_public_ip(host: str, port: int) -> str:
-    """Resolve ``host`` and verify every returned IP is globally routable."""
+def _resolve_public_ips(host: str, port: int) -> list[str]:
+    """Resolve ``host``, verify every returned IP is globally routable, and return
+    the deduplicated list of validated IPs in DNS order."""
     infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     if not infos:
         raise OSError(f"DNS returned no addresses for {host}")
     ips: list[str] = []
+    seen: set[str] = set()
     for info in infos:
         addr = info[4][0]
         if not _is_public_ip(addr):
             raise BlockedURLError(f"non-public destination {host} -> {addr}")
-        ips.append(addr)
-    return ips[0]
+        canonical = str(ipaddress.ip_address(addr.split("%", 1)[0]))
+        if canonical not in seen:
+            seen.add(canonical)
+            ips.append(canonical)
+    return ips
 
 
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
@@ -362,7 +393,8 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 def _request_once(
     url: str, method: str, timeout: float, limiter: _HostLimiter | None = None
 ) -> tuple[int, str | None]:
-    """Perform one HTTP(S) request without auto-redirecting, pinned to a public IP."""
+    """Perform one HTTP(S) request without auto-redirecting, pinned to validated
+    public IPs with dual-stack/multi-address fallback within ``timeout``."""
     normalized = normalize_url(url)
     if normalized is None:
         raise BlockedURLError(f"blocked or invalid URL: {url}")
@@ -385,21 +417,32 @@ def _request_once(
     if sem is not None:
         sem.acquire()
     try:
-        connect_ip = _resolve_public_ip(host, port)
-        conn: http.client.HTTPConnection
-        if parts.scheme == "https":
-            conn = _PinnedHTTPSConnection(connect_ip, host, port, timeout, ssl.create_default_context())
-        else:
-            conn = http.client.HTTPConnection(connect_ip, port, timeout=timeout)
-        try:
-            conn.request(method, target, headers=headers)
-            resp = conn.getresponse()
-            status = resp.status
-            location = resp.getheader("Location")
-            resp.read(0)
-            return status, location
-        finally:
-            conn.close()
+        ips = _resolve_public_ips(host, port)
+        deadline = time.monotonic() + timeout
+        last_exc: BaseException | None = None
+        for connect_ip in ips:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"timed out connecting to {host}")
+            conn: http.client.HTTPConnection
+            if parts.scheme == "https":
+                conn = _PinnedHTTPSConnection(connect_ip, host, port, remaining, ssl.create_default_context())
+            else:
+                conn = http.client.HTTPConnection(connect_ip, port, timeout=remaining)
+            try:
+                conn.request(method, target, headers=headers)
+                resp = conn.getresponse()
+                status = resp.status
+                location = resp.getheader("Location")
+                resp.read(0)
+                return status, location
+            except (OSError, TimeoutError) as exc:
+                last_exc = exc
+                continue
+            finally:
+                conn.close()
+        assert last_exc is not None
+        raise last_exc
     finally:
         if sem is not None:
             sem.release()

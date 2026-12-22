@@ -48,6 +48,7 @@ def test_collects_reader_links_and_skips_placeholders(tmp_path: pathlib.Path) ->
         "Also HTTPS://docs.zip/x, https://example.seeedstudio.com/docs, https://wiki.seeedstudio.com/releases/$latest,\n"
         "http://[2001:4860:4860:0000:0000:0000:0000:8888]/a, and https://wiki.seeedstudio.com/?x=1&copy=2&copycat;v=3&amp;y=4.\n"
         "Escaped/nested: [esc](https://wiki.seeedstudio.com/edge\\(a\\)) and [![img](a.png)](https://wiki.seeedstudio.com/path_).\n"
+        "Entities & comma: [hi](https://wiki.seeedstudio.com/&#X4E2D;) [lo](https://wiki.seeedstudio.com/&#x4E2D;) https://a.seeedstudio.com/1,https://b.seeedstudio.com/2\n"
         "Malformed entity: https://wiki.seeedstudio.com/?n=&#" + ("9" * 4305) + ";\n"
         "Surrogates: [s1](https://wiki.seeedstudio.com/&#55296;) [s2](https://wiki.seeedstudio.com/&#xD800;) [ok](https://wiki.seeedstudio.com/after)\n"
         "Open http://localhost:8080, http://<host-ip>:8123, http://&lt;host-ip&gt;:8123**, http://server-ip:2125,\n"
@@ -56,7 +57,8 @@ def test_collects_reader_links_and_skips_placeholders(tmp_path: pathlib.Path) ->
         "https://wiki.seeedstudio.com:0/a, https://example.org/a and curl http://\\\n",
         encoding="utf-8",
     )
-    assert MODULE.collect(tmp_path) == {
+    collected = MODULE.collect(tmp_path)
+    assert collected == {
         "https://wiki.seeedstudio.com/x/": ["solutions/demo/guide.md:1"],
         "https://en.wikipedia.org/wiki/Edge_(computing)": ["solutions/demo/guide.md:1"],
         "https://docs.zip/x": ["solutions/demo/guide.md:2"],
@@ -66,10 +68,13 @@ def test_collects_reader_links_and_skips_placeholders(tmp_path: pathlib.Path) ->
         "https://wiki.seeedstudio.com/?x=1&copy=2&copycat;v=3&y=4": ["solutions/demo/guide.md:3"],
         "https://wiki.seeedstudio.com/edge(a)": ["solutions/demo/guide.md:4"],
         "https://wiki.seeedstudio.com/path_": ["solutions/demo/guide.md:4"],
-        "https://wiki.seeedstudio.com/?n=&": ["solutions/demo/guide.md:5"],
-        "https://wiki.seeedstudio.com/&": ["solutions/demo/guide.md:6"],
-        "https://wiki.seeedstudio.com/after": ["solutions/demo/guide.md:6"],
+        "https://wiki.seeedstudio.com/%E4%B8%AD": ["solutions/demo/guide.md:5"],
+        "https://a.seeedstudio.com/1": ["solutions/demo/guide.md:5"],
+        "https://b.seeedstudio.com/2": ["solutions/demo/guide.md:5"],
+        "https://wiki.seeedstudio.com/?n=&": ["solutions/demo/guide.md:6"],
+        "https://wiki.seeedstudio.com/after": ["solutions/demo/guide.md:7"],
     }
+    assert "https://wiki.seeedstudio.com/&" not in collected
     assert MODULE.normalize_url("https://wiki.seeedstudio.com/\ud800") is None
     assert MODULE.normalize_url("http://[fec0::1]/admin") is None
 
@@ -405,3 +410,32 @@ def test_pinned_https_connection_pins_ip_sni_and_closes_socket_on_tls_error(monk
     assert created == [(("93.184.216.34", 443), 5.0)]
     assert wrapped == ["wiki.seeedstudio.com"]
     assert closed == 1
+
+
+def test_dual_stack_falls_back_to_next_validated_public_ip(monkeypatch: pytest.MonkeyPatch) -> None:
+    attempted: list[str] = []
+
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda h, p, type=0: _addrinfo(["2001:4860:4860::8888", "93.184.216.34"]),
+    )
+
+    class FallbackHTTPS:
+        def __init__(self, connect_ip: str, sni_host: str, port: int, timeout: float, context) -> None:
+            self.connect_ip = connect_ip
+
+        def request(self, method: str, target: str, headers: dict[str, str]) -> None:
+            attempted.append(self.connect_ip)
+            if self.connect_ip == "2001:4860:4860::8888":
+                raise OSError("Network is unreachable")
+
+        def getresponse(self) -> _FakeResponse:
+            return _FakeResponse(404)
+
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(MODULE, "_PinnedHTTPSConnection", FallbackHTTPS)
+    assert MODULE.check_url("https://dualstack.seeedstudio.com/missing") == 404
+    assert attempted == ["2001:4860:4860::8888", "93.184.216.34"]

@@ -331,6 +331,7 @@ def preset_findings(sol: Path, data: dict[str, Any], root: Path, form_families: 
 # ---------------------------------------------------------------------------
 
 EXTERNAL_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+MD_ESCAPED_PUNCT = re.compile(r"""\\([!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~])""")
 TOOL_NAMES = re.compile(r"(?<![A-Za-z0-9_])solutionctl(?![A-Za-z0-9_])|sensecraft-engine|SenseCraft 技能工具|技能工具")
 ZH_TERMS = re.compile(
     r"参考设计|(?<![A-Za-z])Preset(?![A-Za-z])|套餐预设"
@@ -338,18 +339,17 @@ ZH_TERMS = re.compile(
 )
 
 
-def _iter_markdown_links(line: str) -> Iterator[tuple[bool, str]]:
-    """Yield ``(is_image, destination)`` for markdown links/images on ``line``,
-    including nested linked images such as ``[![alt](img.png)](target.md)``."""
-    length = len(line)
-    pos = 0
-    while pos < length:
-        if line[pos] == "\\" and pos + 1 < length:
+def _scan_markdown_links(line: str, start_pos: int, end_pos: int) -> Iterator[tuple[bool, str]]:
+    """Scan markdown links/images within ``line[start_pos:end_pos]``, recursing
+    only into link labels so destinations are never re-parsed as links."""
+    pos = start_pos
+    while pos < end_pos:
+        if line[pos] == "\\" and pos + 1 < end_pos:
             pos += 2
             continue
         is_image = False
         bracket = pos
-        if line[pos] == "!" and pos + 1 < length and line[pos + 1] == "[":
+        if line[pos] == "!" and pos + 1 < end_pos and line[pos + 1] == "[":
             is_image = True
             bracket = pos + 1
         elif line[pos] != "[":
@@ -358,9 +358,9 @@ def _iter_markdown_links(line: str) -> Iterator[tuple[bool, str]]:
         # Find matching closing ']' with balanced nested brackets
         depth = 1
         idx = bracket + 1
-        while idx < length and depth > 0:
+        while idx < end_pos and depth > 0:
             ch = line[idx]
-            if ch == "\\" and idx + 1 < length:
+            if ch == "\\" and idx + 1 < end_pos:
                 idx += 2
                 continue
             if ch == "[":
@@ -368,21 +368,25 @@ def _iter_markdown_links(line: str) -> Iterator[tuple[bool, str]]:
             elif ch == "]":
                 depth -= 1
             idx += 1
-        if depth == 0 and idx < length and line[idx] == "(":
+        close_bracket = idx - 1
+        if depth == 0 and idx < end_pos and line[idx] == "(":
             dest_idx = idx + 1
-            while dest_idx < length and line[dest_idx].isspace():
+            while dest_idx < end_pos and line[dest_idx].isspace():
                 dest_idx += 1
             dest = ""
-            if dest_idx < length and line[dest_idx] == "<":
-                end = line.find(">", dest_idx + 1)
+            span_end = dest_idx
+            if dest_idx < end_pos and line[dest_idx] == "<":
+                end = line.find(">", dest_idx + 1, end_pos)
                 if end != -1:
                     dest = line[dest_idx + 1:end].strip()
+                    close_paren = line.find(")", end + 1, end_pos)
+                    span_end = close_paren + 1 if close_paren != -1 else end + 1
             else:
                 pdepth = 0
                 start = dest_idx
-                while dest_idx < length:
+                while dest_idx < end_pos:
                     ch = line[dest_idx]
-                    if ch == "\\" and dest_idx + 1 < length:
+                    if ch == "\\" and dest_idx + 1 < end_pos:
                         dest_idx += 2
                         continue
                     if ch == "(":
@@ -395,10 +399,26 @@ def _iter_markdown_links(line: str) -> Iterator[tuple[bool, str]]:
                         break
                     dest_idx += 1
                 dest = line[start:dest_idx]
+                close_idx = dest_idx
+                while close_idx < end_pos and line[close_idx] != ")":
+                    if line[close_idx] == "\\" and close_idx + 1 < end_pos:
+                        close_idx += 2
+                        continue
+                    close_idx += 1
+                span_end = close_idx + 1 if close_idx < end_pos and line[close_idx] == ")" else close_idx
             if dest:
-                yield is_image, dest
-        # Advance past the opening marker so inner images/links inside [...] are also visited
+                yield is_image, MD_ESCAPED_PUNCT.sub(r"\1", dest)
+            # Recursively scan ONLY the label span for nested images/links
+            yield from _scan_markdown_links(line, bracket + 1, close_bracket)
+            pos = max(span_end, bracket + 1)
+            continue
         pos = bracket + 1
+
+
+def _iter_markdown_links(line: str) -> Iterator[tuple[bool, str]]:
+    """Yield ``(is_image, destination)`` for markdown links/images on ``line``,
+    including nested linked images such as ``[![alt](img.png)](target.md)``."""
+    yield from _scan_markdown_links(line, 0, len(line))
 
 
 def _check_relative_target(sol: Path, sol_resolved: Path, is_image: bool, dest: str) -> tuple[bool, str | None]:
@@ -511,12 +531,21 @@ def collect(root: Path) -> list[Finding]:
     return _assign_occurrences(findings)
 
 
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate key '{key}'")
+        obj[key] = value
+    return obj
+
+
 def load_baseline(path: Path) -> dict[str, list[str]]:
     if not path.exists():
         return {}
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        raw = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_keys)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
         raise ValueError(f"invalid baseline JSON {path}: {exc}") from exc
     if not isinstance(raw, dict):
         raise ValueError(f"invalid baseline JSON {path}: root must be an object")
