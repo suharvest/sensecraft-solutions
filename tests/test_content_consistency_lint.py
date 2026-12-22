@@ -85,6 +85,12 @@ def test_industrial_preset_ignores_families_without_industrial_form(repo: pathli
     assert "industrial-preset-form" not in rules(repo)
 
 
+def test_industrial_preset_ignores_inherent_r2x_product_name_for_auxiliary_host(repo: pathlib.Path) -> None:
+    text = SOLUTION.replace("name: reComputer Industrial J (Orin NX 16GB)", "name: reComputer AI Industrial R21 + Hailo-8")
+    write(repo, "solutions/demo/solution.yaml", text)
+    assert "industrial-preset-form" not in rules(repo)
+
+
 @pytest.mark.parametrize(
     "line",
     [

@@ -1316,5 +1316,154 @@ def test_four_m0_repaired_solutions_are_clean():
     assert len(wio["intro"]["presets"][0]["device_groups"]) == 3
 
 
+def test_device_group_role_and_option_verified_schema(tmp_path, capsys):
+    """Option A+ optional DeviceGroup.role and DeviceGroupOption.verified validate cleanly."""
+    import json
 
+    schema = json.loads((SPEC_DIR / "solution.schema.json").read_text(encoding="utf-8"))
+    defs = schema["$defs"]
+    assert "role" in defs["DeviceGroup"]["properties"]
+    assert "verified" in defs["DeviceGroupOption"]["properties"]
+    assert "role" not in defs["DeviceRef"]["properties"]
+    assert "verified" not in defs["DeviceRef"]["properties"]
+
+    base = tmp_path / "option_a_plus_fields"
+    _write_docker_solution(
+        base,
+        targets_md=(
+            "### Target {#local type=local device=recomputer_j40 config=devices/deploy.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#remote type=remote device=recomputer_j40 config=devices/deploy.yaml}\n\nRemote.\n"
+        ),
+    )
+    valid_yaml = (
+        'version: "1.0"\n'
+        f"id: {base.name}\n"
+        "name: Test Solution\n"
+        "intro:\n"
+        "  summary: A test solution.\n"
+        "  description_file: description.md\n"
+        "  device_catalog:\n"
+        "    recomputer_j40:\n"
+        "      description: Edge host\n"
+        "  presets:\n"
+        "    - id: default\n"
+        "      name: Default\n"
+        "      verified: [hardware]\n"
+        "      device_groups:\n"
+        "        - id: compute\n"
+        "          name: Host\n"
+        "          role: primary_host\n"
+        "          type: single\n"
+        "          required: true\n"
+        "          options:\n"
+        "            - device_ref: recomputer_j40\n"
+        "              verified: [hardware]\n"
+        "          default: recomputer_j40\n"
+        "deployment:\n"
+        "  guide_file: guide.md\n"
+    )
+    (base / "solution.yaml").write_text(valid_yaml, encoding="utf-8")
+    assert validate.run(str(base), spec_dir=str(SPEC_DIR)) == 0
+
+    # Null values and omitted optional fields must both pass
+    (base / "solution.yaml").write_text(
+        valid_yaml.replace("role: primary_host", "role: null").replace(
+            "verified: [hardware]\n          default:", "verified: null\n          default:"
+        ),
+        encoding="utf-8",
+    )
+    assert validate.run(str(base), spec_dir=str(SPEC_DIR)) == 0
+
+    (base / "solution.yaml").write_text(
+        valid_yaml.replace("          role: primary_host\n", "").replace(
+            "              verified: [hardware]\n", ""
+        ),
+        encoding="utf-8",
+    )
+    assert validate.run(str(base), spec_dir=str(SPEC_DIR)) == 0
+
+    # Invalid role enum value must fail JSON Schema validation
+    (base / "solution.yaml").write_text(
+        valid_yaml.replace("role: primary_host", "role: invalid_role"),
+        encoding="utf-8",
+    )
+    assert validate.run(str(base), spec_dir=str(SPEC_DIR)) == 1
+    assert "invalid_role" in capsys.readouterr().err
+
+    # Scalar and non-string verified values must fail JSON Schema validation
+    (base / "solution.yaml").write_text(
+        valid_yaml.replace("              verified: [hardware]", "              verified: hardware"),
+        encoding="utf-8",
+    )
+    assert validate.run(str(base), spec_dir=str(SPEC_DIR)) == 1
+    capsys.readouterr()
+
+    (base / "solution.yaml").write_text(
+        valid_yaml.replace("              verified: [hardware]", "              verified: [hardware, 123]"),
+        encoding="utf-8",
+    )
+    assert validate.run(str(base), spec_dir=str(SPEC_DIR)) == 1
+    capsys.readouterr()
+
+
+def test_conversational_voice_ai_local_targets_define_all_env_inputs():
+    """Every local target in conversational_voice_ai must expose all mandatory and {{VAR}} base env inputs."""
+    import re
+    import yaml
+
+    sol_dir = REPO_ROOT / "solutions" / "conversational_voice_ai"
+    guide_text = (sol_dir / "guide.md").read_text(encoding="utf-8")
+    local_configs = sorted(
+        set(re.findall(r"type=local\b[^}]*config=([^\s}]+)", guide_text))
+    )
+    expected_cloud = {
+        "devices/cloud_jetson.yaml",
+        "devices/cloud_rk3576.yaml",
+        "devices/cloud_rk3588.yaml",
+        "devices/cloud_rpi5.yaml",
+    }
+    expected_local = {
+        "devices/local_orin_nx.yaml",
+        "devices/local_rk3588_rk1828.yaml",
+    }
+    assert set(local_configs) == expected_cloud | expected_local
+
+    for rel_cfg in local_configs:
+        cfg = yaml.safe_load((sol_dir / rel_cfg).read_text(encoding="utf-8"))
+        env = (cfg.get("docker") or {}).get("environment") or {}
+        env_vars: set[str] = set()
+        for val in env.values():
+            env_vars.update(re.findall(r"\{\{(\w+)\}\}", str(val)))
+        input_ids = {u["id"] for u in (cfg.get("user_inputs") or [])}
+        missing = sorted(env_vars - input_ids)
+        assert not missing, f"{rel_cfg} local view missing base user_inputs for: {missing}"
+
+        mandatory = (
+            {"LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "SYSTEM_PROMPT"}
+            if rel_cfg in expected_cloud
+            else {"SYSTEM_PROMPT"}
+        )
+        for var in sorted(mandatory):
+            assert env.get(var) == f"{{{{{var}}}}}", f"{rel_cfg} must bind {var} dynamically in local env"
+            assert var in input_ids, f"{rel_cfg} must declare {var} in local user_inputs"
+
+
+def test_workstation_monitoring_jetson_local_preserves_instructions():
+    """Appending J30 targets must not strip Wiring / Deployment Complete / Troubleshooting from jetson_local."""
+    from sensecraft_solution_spec.markdown_parser import parse_guide_multilang
+
+    sol_dir = REPO_ROOT / "solutions" / "workstation_monitoring"
+    parsed, _ = parse_guide_multilang(
+        {
+            "en": (sol_dir / "guide.md").read_text(encoding="utf-8"),
+            "zh": (sol_dir / "guide_zh.md").read_text(encoding="utf-8"),
+        }
+    )
+    step = parsed.presets[0].steps[0]
+    by_id = {t.id: t for t in step.targets}
+    assert {"jetson_remote", "jetson_local", "j30_remote", "j30_local"} <= set(by_id)
+    local_j40 = by_id["jetson_local"]
+    assert local_j40.wiring and local_j40.wiring.steps.get("en") and local_j40.wiring.steps.get("zh")
+    assert local_j40.post_deploy.get("en") and local_j40.post_deploy.get("zh")
+    assert local_j40.troubleshoot.get("en") and local_j40.troubleshoot.get("zh")
 
