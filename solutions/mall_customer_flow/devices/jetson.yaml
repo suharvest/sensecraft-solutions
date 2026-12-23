@@ -14,6 +14,13 @@ docker:
     project_name: mall_customer_flow
     remove_orphans: true
     build: false
+  environment:
+    BOARD: jetson_orin_compliant
+    CAMERAS_CONFIG: configs/cameras_demo.yaml
+    FLOOR_LAYOUT_CONFIG: configs/floor_layout_demo.yaml
+    REID_BACKEND: model
+    TRT_OPT_LEVEL: "0"
+    TRT_WORKSPACE_MB: "256"
   services:
     - name: mallflow
       port: 8000
@@ -30,7 +37,7 @@ ssh:
 pre_checks:
   - type: disk_space
     min_gb: 4
-    description: Slim TensorRT runtime container and engine files
+    description: Slim TensorRT runtime container, ONNX/TRT models, and CC0/PD demo clips
   - type: nvidia_runtime
     description: Check NVIDIA container runtime is available on JetPack 6
 
@@ -39,6 +46,32 @@ deploy_timeout: 1800
 post_deployment:
   open_browser: true
   url: "http://localhost:8000/"
+
+files:
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/models/yolox_tiny_coco_640.onnx
+    remote_path: /home/{{username}}/mall_customer_flow/models/yolox_tiny_coco_640.onnx
+    checksum:
+      sha256: 6066fa79efe783a554a6f7e13792e0ee9246bc0c7b27d6eddad3f43bdd000a61
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/models/person_reid_retail_0287.onnx
+    remote_path: /home/{{username}}/mall_customer_flow/models/reid/person_reid_retail_0287.onnx
+    checksum:
+      sha256: 80a1489c2e04ca90d935511a380b2383aa7cb49d2ead2264f7cba826259a72de
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/demo-videos/demo_entrance_foodcourt.mp4
+    remote_path: /home/{{username}}/mall_customer_flow/data/demo/demo_entrance_foodcourt.mp4
+    checksum:
+      sha256: b29b781a66e37bc57cea7b9501ee827196ad5832e84e1364597c251496cb4b5a
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/demo-videos/demo_corridor_market.mp4
+    remote_path: /home/{{username}}/mall_customer_flow/data/demo/demo_corridor_market.mp4
+    checksum:
+      sha256: 0c923fc4f795d7ed8cfe60bc0de32fefe460d40ae5c9023021198bdc658ca340
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/demo-videos/demo_promenade_street.mp4
+    remote_path: /home/{{username}}/mall_customer_flow/data/demo/demo_promenade_street.mp4
+    checksum:
+      sha256: 64fbb81239db427429e45f1081c08cab0922cd59390e9d5fc5aee5c3f387f7c1
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/demo-videos/SOURCES.csv
+    remote_path: /home/{{username}}/mall_customer_flow/data/demo/SOURCES.csv
+    checksum:
+      sha256: c7625f64e9accb0aa3377668a98549201869047505352f830b8e1d40eb196c8a
 
 remote_overrides:
   remote_path: /home/{{username}}/mall_customer_flow

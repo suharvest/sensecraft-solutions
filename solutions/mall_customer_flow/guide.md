@@ -4,13 +4,13 @@ Deploy MallFlow on an edge AI host (`reComputer J40` / `reComputer J30` with Ten
 
 ## Step 1: Deploy MallFlow Stack {#deploy_host type=docker_deploy required=true config=devices/jetson.yaml}
 
-Starts `mallflow-jetson` (`jetson-v1.0.0`, host CUDA/TensorRT mounts) or `mallflow-rk` (`rk-v1.0.0`, `/dev/dri` and `/usr/lib/librknnrt.so` mounts) on port `8000`.
+Starts `mallflow-jetson` (`jetson-v1.0.1`, host CUDA/TensorRT mounts) or `mallflow-rk` (`rk-v1.0.1`, `/dev/dri` and `/usr/lib/librknnrt.so` mounts) on port `8000` with Apache-2.0 **YOLOX-Tiny** detection, **OpenVINO `person-reidentification-retail-0287`** Re-ID (default; set `REID_BACKEND=histogram` for zero-weight MIT color-histogram fallback), and 3 CC0/Public-Domain demo streams auto-downloaded with SHA256 verification.
 
 ### Troubleshooting
 
-- **Jetson (reComputer J40 / J30)**: Ensure `models/` (including `models/reid/osnet_x0_5_256x128.engine` or static-shape `.onnx` for first-boot `trtexec`) and `configs/cameras_enhanced.yaml` in the deployment directory are populated with your RTSP streams and homography matrices.
-- **RK3588 / RK3576**: Ensure `models/` contains the board's `.rknn` detector and `models/reid/osnet_x0_5_rk3588.rknn` (or `osnet_x0_5_rk3576.rknn`), and `configs/cameras_enhanced.yaml` points to your RTSP streams.
-- The console binds `0.0.0.0:8000` by default for LAN browser access; set `API_HOST=127.0.0.1` in the deployment environment if you want localhost-only access.
+- **Jetson (reComputer J40 / J30)**: On first boot, the entrypoint automatically builds TensorRT FP16 engines (`yolox_tiny_coco_640.engine` and `models/reid/person_reid_retail_0287_fp16.engine`) from the downloaded ONNX files (~1 minute). To switch from the bundled CC0/PD demo streams to your own RTSP cameras, mount a custom `configs/` directory with your `cameras_enhanced.yaml` and homography matrices.
+- **RK3588 / RK3576**: Prebuilt FP16 RKNN models (`yolox_tiny_coco_640_rk3588/rk3576.rknn` and `models/reid/person_reid_retail_0287_rk3588/rk3576.rknn`) are downloaded automatically during deployment. Set `REID_BACKEND=histogram` if you prefer zero-weight appearance matching.
+- The console binds `127.0.0.1:8000` by default for security; set `API_HOST=0.0.0.0` in the deployment environment on a trusted LAN (or behind a reverse proxy) for remote browser access.
 
 ### Target {#j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml default=true}
 
