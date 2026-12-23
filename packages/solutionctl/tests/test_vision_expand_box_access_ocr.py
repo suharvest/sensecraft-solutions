@@ -150,10 +150,12 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         dev_data = yaml.safe_load(dev_path.read_text(encoding="utf-8"))
         assert dev_data["device_class"] == soc
         assert not dev_data.get("files")
-        # M1: pulse_ms must not carry a default; m1: username regex rejects '.' and '..'
+        # M1: pulse_ms must not carry a default; M2: rtsp_url/facedb_url must not carry fabricated defaults; m1: username regex rejects '.' and '..'
         rem_inputs = {i["id"]: i for i in dev_data["remote_overrides"]["user_inputs"]}
         assert "default" not in rem_inputs["pulse_ms"]
         assert rem_inputs["pulse_ms"]["required"] is True
+        assert "default" not in rem_inputs["rtsp_url"] and "default_template" not in rem_inputs["rtsp_url"]
+        assert "default" not in rem_inputs["facedb_url"] and "default_template" not in rem_inputs["facedb_url"]
         user_pat = re.compile(rem_inputs["username"]["validation"]["pattern"])
         assert not user_pat.fullmatch(".") and not user_pat.fullmatch("..") and not user_pat.fullmatch("-bad")
         assert user_pat.fullmatch("recomputer") and user_pat.fullmatch("seeed_user.1")
@@ -211,7 +213,10 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         dev_data = yaml.safe_load(dev_path.read_text(encoding="utf-8"))
         assert dev_data["device_class"] == soc
         assert not dev_data.get("files")
+        loc_inputs = {i["id"]: i for i in dev_data["user_inputs"]}
         rem_inputs = {i["id"]: i for i in dev_data["remote_overrides"]["user_inputs"]}
+        assert "default" not in loc_inputs["rtsp_url"] and "default_template" not in loc_inputs["rtsp_url"]
+        assert "default" not in rem_inputs["rtsp_url"] and "default_template" not in rem_inputs["rtsp_url"]
         user_pat = re.compile(rem_inputs["username"]["validation"]["pattern"])
         assert not user_pat.fullmatch(".") and not user_pat.fullmatch("..") and not user_pat.fullmatch("-bad")
         assert user_pat.fullmatch("recomputer")
@@ -232,7 +237,10 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     jetson_dev_path = ocr_dir / "devices/jetson_ocr.yaml"
     jetson_data = yaml.safe_load(jetson_dev_path.read_text(encoding="utf-8"))
     assert jetson_data["device_class"] == "jetson"
+    j_loc_inputs = {i["id"]: i for i in jetson_data["user_inputs"]}
     j_rem_inputs = {i["id"]: i for i in jetson_data["remote_overrides"]["user_inputs"]}
+    assert "default" not in j_loc_inputs["rtsp_url"] and "default_template" not in j_loc_inputs["rtsp_url"]
+    assert "default" not in j_rem_inputs["rtsp_url"] and "default_template" not in j_rem_inputs["rtsp_url"]
     j_user_pat = re.compile(j_rem_inputs["username"]["validation"]["pattern"])
     assert not j_user_pat.fullmatch(".") and not j_user_pat.fullmatch("..") and not j_user_pat.fullmatch("-bad")
     assert j_user_pat.fullmatch("recomputer")
@@ -385,6 +393,39 @@ def test_usa_rk_config_writer_interlocks_validation_and_hygiene(tmp_path: Path, 
         assert res_bad.returncode != 0, f"Expected failure for {label}"
         assert expected_err.lower() in res_bad.stderr.lower(), f"{label}: expected {expected_err!r} in stderr {res_bad.stderr!r}"
 
+    # M1 fail-closed GPIO metadata checks: missing, malformed, and zero/empty board metadata MUST fail
+    # 1. libgpiod missing ngpio
+    (fake_bus_gpio / "gpiochip0/ngpio").unlink()
+    r_missing_ngpio = subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={**base_env, "INPUT_GPIO_BACKEND": "libgpiod", "INPUT_GPIOCHIP": "gpiochip0", "INPUT_GPIO_LINE": "12", "INPUT_DO_GPIO": ""},
+        capture_output=True,
+        text=True,
+    )
+    assert r_missing_ngpio.returncode != 0 and "cannot determine valid line count" in r_missing_ngpio.stderr.lower()
+
+    # 2. libgpiod malformed ngpio
+    (fake_bus_gpio / "gpiochip0/ngpio").write_text("not-an-int\n", encoding="utf-8")
+    r_bad_ngpio = subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={**base_env, "INPUT_GPIO_BACKEND": "libgpiod", "INPUT_GPIOCHIP": "gpiochip0", "INPUT_GPIO_LINE": "12", "INPUT_DO_GPIO": ""},
+        capture_output=True,
+        text=True,
+    )
+    assert r_bad_ngpio.returncode != 0 and "cannot determine valid line count" in r_bad_ngpio.stderr.lower()
+
+    # 3. sysfs empty / unreadable gpiochip ranges MUST fail closed
+    shutil.rmtree(fake_sysfs / "gpiochip450")
+    r_no_sysfs = subprocess.run(["/bin/sh", "-c", script], env=base_env, capture_output=True, text=True)
+    assert r_no_sysfs.returncode != 0 and "cannot determine valid sysfs gpio ranges" in r_no_sysfs.stderr.lower()
+
+    # 4. sysfs malformed ngpio MUST fail closed
+    (fake_sysfs / "gpiochip450").mkdir()
+    (fake_sysfs / "gpiochip450/base").write_text("450\n", encoding="utf-8")
+    (fake_sysfs / "gpiochip450/ngpio").write_text("bad\n", encoding="utf-8")
+    r_bad_sysfs = subprocess.run(["/bin/sh", "-c", script], env=base_env, capture_output=True, text=True)
+    assert r_bad_sysfs.returncode != 0 and "cannot determine valid sysfs gpio ranges" in r_bad_sysfs.stderr.lower()
+
 
 @pytest.mark.parametrize("soc", ["rk3576", "rk3588"])
 def test_usa_rk_health_gate_rejects_degraded_or_unready_stack(tmp_path: Path, soc: str):
@@ -498,7 +539,10 @@ def test_ocr_rk_config_writer_language_enhance_and_external_mqtt_topic(tmp_path:
     cfg3 = json.loads(cfg_file.read_text(encoding="utf-8"))
     assert cfg3["mqtt"]["topic"] == "custom/factory/topic"
 
-    # M2: ambient Compose vars rejected
+    # M2: ambient Compose vars rejected; m1: malformed RTSP ports/whitespace rejected
+    for bad_rtsp in ("rtsp://camera:bad/live", "rtsp://camera:65536/live", "rtsp://camera:554/live stream"):
+        bad_url = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**base_env, "INPUT_RTSP_URL": bad_rtsp}, capture_output=True, text=True)
+        assert bad_url.returncode != 0, bad_rtsp
     for var in ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_ENV_FILES"):
         bad = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**base_env, var: "override"}, capture_output=True, text=True)
         assert bad.returncode != 0, var
@@ -547,8 +591,8 @@ def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
     assert stat.S_IMODE(cfg_file.stat().st_mode) == 0o600
     assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
 
-    bad_env = {**env, "INPUT_RTSP_URL": "http://not-rtsp.local/feed"}
-    assert subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env=bad_env, capture_output=True, text=True).returncode != 0
+    for bad_rtsp in ("http://not-rtsp.local/feed", "rtsp://camera:bad/live", "rtsp://camera:65536/live", "rtsp://camera:554/a b"):
+        assert subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**env, "INPUT_RTSP_URL": bad_rtsp}, capture_output=True, text=True).returncode != 0
 
     for var in ("OCR_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV"):
         assert subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**env, var: "override"}, capture_output=True, text=True).returncode != 0
@@ -788,7 +832,14 @@ def test_export_excludes_track_a_runtime_secrets_and_artifacts(tmp_path: Path):
     for soc in ("rk3576", "rk3588"):
         soc_work = tmp_path / f"deploy_{soc}"
         shutil.copytree(extracted / "assets/edge-rk", soc_work)
-        act = _find_action(f"solutions/unmanned_store_access/devices/p2_{soc}.yaml", "Write the door configuration and stage RKNN runtime", remote=True)
+        # m3: load deployment action directly from the extracted archive (not REPO_ROOT)
+        ext_dev_data = yaml.safe_load((extracted / f"devices/p2_{soc}.yaml").read_text(encoding="utf-8"))
+        act = next(
+            a
+            for phase_items in ext_dev_data["remote_overrides"]["actions"].values()
+            for a in (phase_items or [])
+            if a.get("name") == "Write the door configuration and stage RKNN runtime"
+        )
         script = (
             act["run"]
             .replace(f"/home/$INPUT_USERNAME/unmanned-store-access-{soc}/p2_{soc}", str(soc_work))

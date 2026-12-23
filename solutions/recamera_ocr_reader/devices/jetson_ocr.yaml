@@ -369,7 +369,7 @@ actions:
         ABS_WORKDIR=$(cd "$WORKDIR" && pwd)
         python3 - "$ABS_WORKDIR" <<'PY'
         from __future__ import annotations
-        import hashlib, json, os, re, subprocess, sys, tempfile
+        import hashlib, json, os, re, subprocess, sys, tempfile, unicodedata
         from urllib.parse import urlsplit
 
         workdir = sys.argv[1]
@@ -418,7 +418,14 @@ actions:
             sys.stderr.write(f"Invalid device_name: {device_name!r}\n"); sys.exit(1)
         if not re.fullmatch(r"[A-Za-z0-9_-]+", stream_id):
             sys.stderr.write(f"Invalid stream_id: {stream_id!r}\n"); sys.exit(1)
-        if not rtsp_url.startswith(("rtsp://", "rtsps://")) or not urlsplit(rtsp_url).hostname:
+        if not rtsp_url or any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in rtsp_url):
+            sys.stderr.write("rtsp_url must not contain whitespace or control characters.\n"); sys.exit(1)
+        try:
+            parsed_rtsp = urlsplit(rtsp_url)
+            _ = parsed_rtsp.port
+        except ValueError:
+            sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+        if parsed_rtsp.scheme.lower() not in ("rtsp", "rtsps") or not parsed_rtsp.hostname:
             sys.stderr.write("rtsp_url must be a valid rtsp:// or rtsps:// URL.\n"); sys.exit(1)
         if not (1 <= fps <= 15):
             sys.stderr.write(f"source_fps must be between 1 and 15 (got {fps}).\n"); sys.exit(1)
@@ -522,7 +529,6 @@ user_inputs:
     name: Camera RTSP URL
     type: text
     required: true
-    default_template: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
     placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
     name_i18n:
       zh: 摄像头 RTSP 地址
@@ -917,7 +923,7 @@ remote_overrides:
           find "$WORKDIR" -name '.DS_Store' -delete 2>/dev/null || true
           python3 - "$WORKDIR" <<'PY'
           from __future__ import annotations
-          import hashlib, json, os, re, subprocess, sys, tempfile
+          import hashlib, json, os, re, subprocess, sys, tempfile, unicodedata
           from urllib.parse import urlsplit
 
           workdir = sys.argv[1]
@@ -966,7 +972,14 @@ remote_overrides:
               sys.stderr.write(f"Invalid device_name: {device_name!r}\n"); sys.exit(1)
           if not re.fullmatch(r"[A-Za-z0-9_-]+", stream_id):
               sys.stderr.write(f"Invalid stream_id: {stream_id!r}\n"); sys.exit(1)
-          if not rtsp_url.startswith(("rtsp://", "rtsps://")) or not urlsplit(rtsp_url).hostname:
+          if not rtsp_url or any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in rtsp_url):
+              sys.stderr.write("rtsp_url must not contain whitespace or control characters.\n"); sys.exit(1)
+          try:
+              parsed_rtsp = urlsplit(rtsp_url)
+              _ = parsed_rtsp.port
+          except ValueError:
+              sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+          if parsed_rtsp.scheme.lower() not in ("rtsp", "rtsps") or not parsed_rtsp.hostname:
               sys.stderr.write("rtsp_url must be a valid rtsp:// or rtsps:// URL.\n"); sys.exit(1)
           if not (1 <= fps <= 15):
               sys.stderr.write(f"source_fps must be between 1 and 15 (got {fps}).\n"); sys.exit(1)
@@ -1092,7 +1105,6 @@ remote_overrides:
       name: Camera RTSP URL
       type: text
       required: true
-      default_template: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
       placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
       name_i18n:
         zh: 摄像头 RTSP 地址

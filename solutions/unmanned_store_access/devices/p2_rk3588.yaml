@@ -104,7 +104,7 @@ remote_overrides:
       - name: Verify RK3588 RKNN face models
         name_i18n:
           zh: 校验 RK3588 RKNN 人脸模型
-        timeout: 600
+        timeout: 1200
         env:
           INPUT_USERNAME: "{{username}}"
           INPUT_MODEL_BASE_URL: "{{model_base_url}}"
@@ -358,14 +358,20 @@ remote_overrides:
               if not os.path.exists(chardev):
                   sys.stderr.write(f"{chardev} does not exist on this board; run gpioinfo.\n"); sys.exit(1)
               ngpio_path = f"/sys/bus/gpio/devices/{gpiochip}/ngpio"
+              ngpio = None
               if os.path.isfile(ngpio_path):
                   try:
                       with open(ngpio_path, encoding="utf-8") as nfh:
-                          ngpio = int(nfh.read().strip())
+                          val = int(nfh.read().strip())
+                      if val > 0:
+                          ngpio = val
                   except (OSError, ValueError):
                       ngpio = None
-                  if ngpio is not None and gpio_line_int >= ngpio:
-                      sys.stderr.write(f"gpio_line {gpio_line_int} is out of range for {gpiochip} (valid lines: 0..{ngpio - 1}).\n"); sys.exit(1)
+              if ngpio is None:
+                  sys.stderr.write(f"Cannot determine valid line count for {chardev} (missing, unreadable, or malformed {ngpio_path}).\n")
+                  sys.exit(1)
+              if gpio_line_int >= ngpio:
+                  sys.stderr.write(f"gpio_line {gpio_line_int} is out of range for {gpiochip} (valid lines: 0..{ngpio - 1}).\n"); sys.exit(1)
               gpio_sysfs_dir = os.path.join(workdir, "no-sysfs-gpio")
               os.makedirs(gpio_sysfs_dir, exist_ok=True)
           elif gpio_backend == "sysfs":
@@ -374,8 +380,8 @@ remote_overrides:
               do_gpio_int = int(do_gpio)
               chardev = "/dev/null"
               gpio_sysfs_dir = "/sys/class/gpio"
+              ranges = []
               if os.path.isdir(gpio_sysfs_dir):
-                  ranges = []
                   for entry in sorted(os.listdir(gpio_sysfs_dir)):
                       if entry.startswith("gpiochip"):
                           base_p = os.path.join(gpio_sysfs_dir, entry, "base")
@@ -386,13 +392,16 @@ remote_overrides:
                                       b = int(bfh.read().strip())
                                   with open(ngpio_p, encoding="utf-8") as nfh:
                                       n = int(nfh.read().strip())
-                                  if n > 0:
+                                  if b >= 0 and n > 0:
                                       ranges.append((b, b + n))
                               except (OSError, ValueError):
                                   pass
-                  if ranges and not any(lo <= do_gpio_int < hi for lo, hi in ranges):
-                      desc = ", ".join(f"{lo}..{hi - 1}" for lo, hi in ranges)
-                      sys.stderr.write(f"do_gpio {do_gpio_int} is not within any available sysfs gpiochip range ({desc}).\n"); sys.exit(1)
+              if not ranges:
+                  sys.stderr.write(f"Cannot determine valid sysfs GPIO ranges under {gpio_sysfs_dir}; verify sysfs GPIO support or switch to libgpiod.\n")
+                  sys.exit(1)
+              if not any(lo <= do_gpio_int < hi for lo, hi in ranges):
+                  desc = ", ".join(f"{lo}..{hi - 1}" for lo, hi in ranges)
+                  sys.stderr.write(f"do_gpio {do_gpio_int} is not within any available sysfs gpiochip range ({desc}).\n"); sys.exit(1)
           else:
               sys.stderr.write(f"Unsupported gpio_backend: {gpio_backend!r}\n"); sys.exit(1)
 
@@ -601,7 +610,6 @@ remote_overrides:
       name: Camera RTSP URL
       type: text
       required: true
-      default_template: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
       placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
       name_i18n:
         zh: 摄像头 RTSP 地址
@@ -745,7 +753,6 @@ remote_overrides:
       name: Face Library URL
       type: text
       required: true
-      default_template: "http://192.168.1.50:8080"
       placeholder: "http://192.168.1.50:8080"
       name_i18n:
         zh: 人脸库地址
