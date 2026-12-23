@@ -264,7 +264,7 @@ Preflights inputs and device prerequisites, installs `vision-edge_0.1.0_riscv64.
 
 1. Connect reCamera 2002 to the same LAN/VLAN as the Shared Hub (or USB `192.168.42.1` during initial setup).
 2. Have SSH user `recamera`, device password, and the Shared Hub IP (`mqtt_host`) ready.
-3. Authenticated MQTT broker (optional): to avoid passing secrets in remote command arguments or overwriting an existing password file before deployment, stage a separate root-owned exact `0600` candidate file directly on the camera over SSH (with terminal echo off, explicit ancestor symlink rejection, and cleanup trap) before filling in `mqtt_username`: `sudo sh -c 'set -eu; tmp=""; trap '\''stty echo 2>/dev/null || true; rm -f "${tmp:-}"'\'' EXIT; for d in /userdata /userdata/local /userdata/local/apps; do [ ! -L "$d" ] || exit 1; if [ -e "$d" ]; then [ -d "$d" ] || exit 1; else mkdir "$d"; chmod 755 "$d"; fi; done; dst=/userdata/local/apps/vision-edge.mqtt.password.new; [ ! -L "$dst" ] && [ ! -d "$dst" ] || exit 1; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); stty -echo 2>/dev/null || true; IFS= read -r pw; stty echo 2>/dev/null || true; printf "\n"; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" "$dst"; tmp=""'`.
+3. Authenticated MQTT broker (optional): to avoid passing secrets in remote command arguments or overwriting an existing password file before deployment, stage a separate root-owned exact `0600` candidate file interactively on a TTY over SSH (requiring `stty -echo` before reading, saving/restoring terminal settings on exit or interrupt, and refusing symlink ancestors) before filling in `mqtt_username`: `sudo sh -c 'set -eu; tmp=""; saved=$(stty -g); trap '\''stty "$saved" 2>/dev/null || true; rm -f "${tmp:-}"'\'' EXIT; trap '\''exit 129'\'' HUP; trap '\''exit 130'\'' INT; trap '\''exit 143'\'' TERM; for d in /userdata /userdata/local /userdata/local/apps; do [ ! -L "$d" ] || exit 1; if [ -e "$d" ]; then [ -d "$d" ] || exit 1; else mkdir "$d"; chmod 755 "$d"; fi; done; dst=/userdata/local/apps/vision-edge.mqtt.password.new; [ ! -L "$dst" ] && [ ! -d "$dst" ] || exit 1; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); stty -echo; IFS= read -r pw; stty "$saved"; printf "\n"; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" "$dst"; tmp=""'`.
 4. Optional Hub preview backdrop: set `preview_advertise_host` to the camera's LAN IP (camera VLAN recommended) so the Shared Hub rule editor can proxy `/preview/<stream_id>.jpg` on port `8099`; leave empty to keep HTTP preview bound to loopback `127.0.0.1`. Separately, keep `debug_stream=disabled` (default) to keep unauthenticated WebSocket port `8001` closed.
 
 ### Troubleshooting
@@ -277,6 +277,9 @@ Preflights inputs and device prerequisites, installs `vision-edge_0.1.0_riscv64.
 ## Step 2: Verify Camera on Shared Hub Workbench {#dashboard_edge_security_ai_camera type=web_dashboard required=true config=devices/ai_camera_dashboard.yaml}
 
 Open the Shared Hub Alert Workbench to verify the AI camera node is online, draw rules, and trigger your first alert.
+
+- **Desktop App:** Auto-fills `hub_host` from Step 1's `mqtt_host`.
+- **Headless CLI:** Supply `hub_host` explicitly under `device_connections.dashboard_edge_security_ai_camera` in `--params` (do not substitute the camera's SSH IP): `{"device_connections": {"dashboard_edge_security_ai_camera": {"hub_host": "<shared-hub-host>"}}}`.
 
 ### Deployment Complete
 

@@ -167,9 +167,10 @@ def test_fire_smoke_j30_and_ai_camera_contract():
             assert "VE_MQTT_PASSWORD" not in (act.get("env") or {})
     assert inputs_by_id["debug_stream"]["default"] == "disabled"
 
-    # Hostname regex bounds total length <= 253 and rejects malformed labels/octets
+    # Hostname regex bounds total length <= 253, supports multi-label FQDNs, rejects malformed labels/octets
     mh_re = re.compile(inputs_by_id["mqtt_host"]["validation"]["pattern"])
-    assert mh_re.fullmatch("") and mh_re.fullmatch("broker.local") and mh_re.fullmatch("192.168.1.50")
+    for ok in ("", "broker.local", "broker.site.region.example.com", "192.168.1.50"):
+        assert mh_re.fullmatch(ok)
     oversized = ".".join(["a" * 60] * 5)
     for bad in ("hub..local", "hub-", "999.1.1.1", oversized):
         assert not mh_re.fullmatch(bad)
@@ -259,15 +260,20 @@ def test_edge_security_ai_camera_contract():
     assert len(c2002["actions"]["before"]) == 1 and len(c2002["actions"]["after"]) == 1
     assert "mqtt_password" not in {i["id"] for i in c2002["user_inputs"]}
 
-    # R4-01: dashboard works on BOTH desktop (default_template from Step 1 mqtt_host) and CLI (hub_host user_input)
+    # R4-01 + M-R5-01: dashboard works on desktop (default_template from Step 1 mqtt_host) and CLI
+    # (explicit device_connections.dashboard_edge_security_ai_camera.hub_host; never substitutes camera host)
     dash = _load_yaml("solutions/edge_security/devices/ai_camera_dashboard.yaml")
     assert dash["inherit_host_from"] == "deploy_edge_security_ai_camera"
     assert dash["web_dashboard"]["url"] == "http://{{hub_host}}:8090"
+    assert "{{host}}" not in dash["web_dashboard"]["url"]
     hub_in = next(i for i in dash["user_inputs"] if i["id"] == "hub_host")
     assert "default" not in hub_in and hub_in["required"] is True
     assert hub_in["default_template"] == "{{deploy_edge_security_ai_camera.mqtt_host}}"
     assert "mqtt_host" in {i["id"] for i in pro["user_inputs"]}
     assert "mqtt_host" in {i["id"] for i in c2002["user_inputs"]}
+    for gname in ("guide.md", "guide_zh.md"):
+        gtxt = (REPO_ROOT / "solutions/edge_security" / gname).read_text(encoding="utf-8")
+        assert '"dashboard_edge_security_ai_camera"' in gtxt and '"hub_host"' in gtxt
 
 
 @pytest.mark.parametrize("shell_cmd", SHELLS)
@@ -441,15 +447,39 @@ def test_preflight_and_secrets_fail_closed(tmp_path, rel, pre_name, act_name, ba
         assert res_m.returncode != 0
     pw_cand.unlink()
 
-    # R4-05: injected awk I/O failure on vision-edge.secrets fails closed without overwriting secrets or config
-    bin_dir = tmp_path / "fail_awk"
-    bin_dir.mkdir()
-    bad_awk = bin_dir / "awk"
-    bad_awk.write_text("#!/bin/sh\necho 'injected awk read error' >&2\nexit 2\n", encoding="utf-8")
-    bad_awk.chmod(0o755)
+    # B-01 + m-02: injected awk silently writing truncated output with exit 0 (BusyBox /dev/full behavior)
+    # must fail closed without touching vision-edge.secrets or vision-edge.config.json
+    real_awk = shutil.which("awk")
+    assert real_awk
+    trunc_dir = tmp_path / "trunc_awk"
+    trunc_dir.mkdir()
+    trunc_awk = trunc_dir / "awk"
+    trunc_awk.write_text(
+        f"""#!/bin/sh
+if [ "$1" = "!/^VE_MQTT_PASSWORD=/" ]; then
+  # Simulate BusyBox awk returning 0 after truncated write on /dev/full
+  exit 0
+fi
+exec "{real_awk}" "$@"
+""",
+        encoding="utf-8",
+    )
+    trunc_awk.chmod(0o755)
     orig_sec = sec.read_text(encoding="utf-8")
-    res_io, _, _, _ = _run_hook(rel, "after", act_name, base, tmp_path, extra_path=bin_dir)
-    assert res_io.returncode != 0
+    res_trunc, _, _, _ = _run_hook(rel, "after", act_name, base, tmp_path, extra_path=trunc_dir)
+    assert res_trunc.returncode != 0
+    assert sec.read_text(encoding="utf-8") == orig_sec
+    assert not (apps_dir / "vision-edge.config.json").exists()
+    assert not list(etc_dir.glob(".ve_sec.*"))
+
+    # B-01 + m-02: injected cmp exit 2 (I/O error) must fail closed without replacing live secrets
+    cmp_dir = tmp_path / "fail_cmp"
+    cmp_dir.mkdir()
+    bad_cmp = cmp_dir / "cmp"
+    bad_cmp.write_text("#!/bin/sh\necho 'injected cmp error' >&2\nexit 2\n", encoding="utf-8")
+    bad_cmp.chmod(0o755)
+    res_cmp, _, _, _ = _run_hook(rel, "after", act_name, base, tmp_path, extra_path=cmp_dir)
+    assert res_cmp.returncode != 0
     assert sec.read_text(encoding="utf-8") == orig_sec
     assert not (apps_dir / "vision-edge.config.json").exists()
     assert not list(etc_dir.glob(".ve_sec.*"))
