@@ -7,7 +7,7 @@ One edge AI box runs everything: the MQTT broker, the alert workbench, and the p
 
 ## Step 1: Deploy the Security Stack {#deploy_edge_security_single_box type=docker_deploy required=true config=devices/jetson_hub_stack.yaml}
 
-Choose your hardware platform, enter the device's address and the camera's RTSP URL; three containers (`mosquitto`, `hub`, `detector`) are started on the device.
+Choose your hardware platform and deployment method (remote SSH or local), enter the camera's RTSP URL (and SSH credentials for remote); three containers (`mosquitto`, `hub`, `detector`) are started on the device.
 
 ### Prerequisites
 
@@ -44,21 +44,41 @@ Choose your hardware platform, enter the device's address and the camera's RTSP 
 
 Deploy over SSH to a reComputer J40 (Jetson Orin NX 16GB, TensorRT + NVDEC).
 
+### Target {#jetson_hub_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_hub_stack.yaml}
+
+Deploy directly on this reComputer J40 (Jetson Orin NX 16GB, TensorRT + NVDEC).
+
 ### Target {#j30_hub_host type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_hub_stack.yaml}
 
 Deploy over SSH to a reComputer J30 (Jetson Orin Nano 8GB, TensorRT + NVDEC).
+
+### Target {#j30_hub_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_hub_stack.yaml}
+
+Deploy directly on this reComputer J30 (Jetson Orin Nano 8GB, TensorRT + NVDEC).
 
 ### Target {#rk3588_board type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_detector.yaml}
 
 Deploy over SSH to a reComputer RK3588 (RKNN NPU + MPP hardware decode).
 
+### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_detector.yaml}
+
+Deploy directly on this reComputer RK3588 (RKNN NPU + MPP hardware decode).
+
 ### Target {#rk3576_board type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_detector.yaml}
 
 Deploy over SSH to a reComputer RK3576 (RKNN NPU + MPP hardware decode). Staging target pending full RTSP-to-alert chassis acceptance; confirm end-to-end container operation on your board during commissioning.
 
+### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_detector.yaml}
+
+Deploy directly on this reComputer RK3576 (RKNN NPU + MPP hardware decode). Staging target pending full RTSP-to-alert chassis acceptance; confirm end-to-end container operation on your board during commissioning.
+
 ### Target {#hailo_board type=remote device=recomputer_r20_industrial device_name="reComputer R2000 (Hailo-8)" config=devices/hailo_detector.yaml}
 
 Deploy over SSH to a reComputer R2000 with Hailo-8 (Hailo-8 NPU + CPU decode).
+
+### Target {#hailo_local type=local device=recomputer_r20_industrial device_name="reComputer R2000 (Hailo-8)" config=devices/hailo_detector.yaml}
+
+Deploy directly on this reComputer R2000 with Hailo-8 (Hailo-8 NPU + CPU decode).
 
 ## Step 2: Open the Alert Workbench {#dashboard_edge_security_single_box type=web_dashboard required=true config=devices/single_box_dashboard.yaml}
 

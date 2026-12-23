@@ -6,6 +6,13 @@ name_i18n:
 type: docker_deploy
 device_class: rk3576
 
+detection:
+  method: local
+  requirements:
+    - docker_installed
+    - docker_running
+    - docker_compose_installed
+
 # Uses the published digest-pinned unified RKNPU2 detector image
 # sensecraft-missionpack.seeed.cn/solution/edge-security-detector-rknpu2:0.2.0
 # (@sha256:18af288a97db7e4b3ecdb2ad3a02ec510a496e1acb3c834995d0016d2e6ef7ba),
@@ -48,6 +55,845 @@ pre_checks:
 
 post_deployment:
   open_browser: false
+
+actions:
+  before:
+    - name: Validate the RKNN and MPP runtime
+      name_i18n:
+        zh: 校验 RKNN 与 MPP 运行环境
+      run: |
+        set -e
+        for reserved_var in RKNNSITE_DIR GSTMPP_DIR CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+          if printenv "$reserved_var" >/dev/null 2>&1; then
+            echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
+            exit 1
+          fi
+        done
+        for dev in /dev/dri /dev/mpp_service /dev/rga /dev/dma_heap; do
+          if [ ! -e "$dev" ]; then
+            echo "Required Rockchip hardware device node missing: $dev" >&2
+            echo "The RK3576 detector requires NPU, MPP hardware decode, RGA and DMA heap; fix this first." >&2
+            exit 1
+          fi
+        done
+        if [ ! -f /usr/lib/librknnrt.so ]; then
+          echo "librknnrt.so not found. Install the board's rknpu2 runtime package first." >&2
+          exit 1
+        fi
+        strings /usr/lib/librknnrt.so 2>/dev/null | grep -m1 "librknnrt version" || true
+        python3 - <<'PY'
+        import importlib.util, os, sys
+        spec = importlib.util.find_spec("rknnlite")
+        if spec is None or not spec.origin:
+            sys.stderr.write("rknnlite (rknn_toolkit_lite2) is not importable by python3 on this board.\n")
+            sys.stderr.write("Install it first, e.g.: pip3 install rknn_toolkit_lite2\n")
+            sys.exit(1)
+        print("rknnlite site-packages:", os.path.dirname(os.path.dirname(spec.origin)))
+        PY
+        echo "RKNN + MPP runtime OK"
+
+    - name: Check ports 8090, 8099 and 1883 are free
+      name_i18n:
+        zh: 检查 8090、8099 与 1883 端口是否空闲
+      run: |
+        set -e
+        python3 - <<'PY'
+        from __future__ import annotations
+        import os, re, shutil, subprocess, sys
+
+        PROJECT = "edge_security_rk3576"
+        PORTS = (8090, 8099, 1883)
+
+        def listening_ports() -> set[int]:
+            ports: set[int] = set()
+            found_source = False
+            for proc_path in ("/proc/net/tcp", "/proc/net/tcp6"):
+                if not os.path.isfile(proc_path):
+                    continue
+                found_source = True
+                with open(proc_path, encoding="utf-8") as fh:
+                    next(fh, None)
+                    for line in fh:
+                        parts = line.split()
+                        if len(parts) >= 4 and parts[3] == "0A":
+                            ports.add(int(parts[1].split(":")[1], 16))
+            if not found_source:
+                if not shutil.which("ss"):
+                    sys.stderr.write("Cannot inspect listening ports: neither /proc/net/tcp nor ss is available.\n")
+                    sys.exit(1)
+                out = subprocess.check_output(["ss", "-ltnH"], text=True)
+                for line in out.splitlines():
+                    cols = line.split()
+                    if len(cols) >= 4:
+                        m = re.search(r":(\d+)$", cols[3])
+                        if m:
+                            ports.add(int(m.group(1)))
+            return ports
+
+        def own_published_ports() -> set[int]:
+            res = subprocess.run(
+                ["docker", "ps", "--filter", f"label=com.docker.compose.project={PROJECT}", "--format", "{{.Ports}}"],
+                capture_output=True, text=True,
+            )
+            if res.returncode != 0:
+                return set()
+            owned: set[int] = set()
+            for line in res.stdout.splitlines():
+                for m in re.finditer(r"(?:^|,| )(?:[0-9a-fA-F.:]+:)?(\d+)->", line):
+                    owned.add(int(m.group(1)))
+            return owned
+
+        busy = listening_ports()
+        owned = own_published_ports()
+        conflicts = []
+        for p in PORTS:
+            if p in busy:
+                if p in owned:
+                    print(f"Port {p} is held by {PROJECT}'s own container; redeploy will replace it.")
+                else:
+                    conflicts.append(p)
+        if conflicts:
+            sys.stderr.write(
+                f"Required port(s) already in use by another process or stack: {', '.join(map(str, conflicts))}. "
+                "Stop the conflicting service before deploying.\n"
+            )
+            sys.exit(1)
+        print("port check done")
+        PY
+
+    - name: Ensure docker compose command
+      name_i18n:
+        zh: 确保 docker compose 可用
+      run: |
+        set -e
+        if ! docker info >/dev/null 2>&1; then
+          echo "User $(id -un) cannot reach the Docker daemon." >&2
+          exit 1
+        fi
+        if ! docker compose version >/dev/null 2>&1; then
+          echo "Docker Compose v2 plugin ('docker compose') is required. Install docker-compose-plugin first." >&2
+          exit 1
+        fi
+        docker compose version
+
+    - name: Configure and stage RK3576 security runtime
+      name_i18n:
+        zh: 校验配置并暂存 RK3576 安防运行依赖
+      env:
+        INPUT_DEVICE_ID: "{{device_id}}"
+        INPUT_STREAM_ID: "{{stream_id}}"
+        INPUT_RTSP_URL: "{{rtsp_url}}"
+      run: |
+        set -e
+        if [ -f "assets/rk3576/docker-compose.yml" ]; then
+          WORKDIR="assets/rk3576"
+        elif [ -f "./docker-compose.yml" ]; then
+          WORKDIR="."
+        else
+          echo "Expected assets/rk3576/docker-compose.yml or ./docker-compose.yml in working directory $(pwd)" >&2
+          exit 1
+        fi
+        ABS_WORKDIR=$(cd "$WORKDIR" && pwd)
+        python3 - "$ABS_WORKDIR" <<'PY'
+        from __future__ import annotations
+        import fnmatch, hashlib, importlib.util, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, unicodedata
+        from urllib.parse import urlsplit
+
+        workdir = sys.argv[1]
+        det_image = (
+            "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-rknpu2:0.2.0"
+            "@sha256:18af288a97db7e4b3ecdb2ad3a02ec510a496e1acb3c834995d0016d2e6ef7ba"
+        )
+        cfg_dir = os.path.join(workdir, "config")
+        cfg_path = os.path.join(cfg_dir, "detector.yaml")
+        env_path = os.path.join(workdir, ".env")
+        staged_root = os.path.join(workdir, ".staged")
+        COMMIT_SIGNALS = {signal.SIGTERM, signal.SIGINT, signal.SIGHUP}
+
+        def detect_local_host() -> str:
+            try:
+                sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                try:
+                    sock.connect(("1.1.1.1", 80))
+                    ip = sock.getsockname()[0]
+                    if ip and not ip.startswith("127."):
+                        return ip
+                finally:
+                    sock.close()
+            except OSError:
+                pass
+            return "127.0.0.1"
+
+        def has_control_or_space(val: str) -> bool:
+            return any(ch.isspace() or unicodedata.category(ch)[0] == "C" for ch in val)
+
+        def write_secure_bytes(target: str, data: bytes, mode: int = 0o600) -> None:
+            fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(target), prefix=".tmp.")
+            try:
+                os.chmod(tmp_path, mode)
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(data)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(tmp_path, target)
+            except Exception:
+                if os.path.exists(tmp_path):
+                    os.unlink(tmp_path)
+                raise
+
+        def parse_env_bytes(existing: bytes | None) -> tuple[dict[str, str], list[bytes], bytes]:
+            if existing is None:
+                return {}, [], b"\n"
+            line_sep = b"\r\n" if b"\r\n" in existing else b"\n"
+            env_map: dict[str, str] = {}
+            raw_lines = existing.splitlines()
+            for idx, raw in enumerate(raw_lines, 1):
+                stripped = raw.strip()
+                if not stripped or stripped.startswith(b"#"):
+                    continue
+                if re.match(rb"^export\s+", stripped):
+                    raise ValueError(f"Unsupported 'export' syntax in .env line {idx}")
+                m = re.match(rb"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", raw)
+                if not m:
+                    raise ValueError(f"Unsupported or malformed .env entry at line {idx}")
+                key = m.group(1).decode("ascii")
+                val_raw = m.group(2).decode("utf-8")
+                if val_raw.startswith(('"', "'")):
+                    qm = re.match(r'^"([^"\\$`\t]*)"(?: +#.*)?$', val_raw) if val_raw[0] == '"' else re.match(r"^'([^'\\$`\t]*)'(?: +#.*)?$", val_raw)
+                    if not qm:
+                        raise ValueError(f"Unsupported quoting, escape, tab, interpolation, or multiline value in .env line {idx}")
+                    val_str = qm.group(1)
+                else:
+                    if any(ch in val_raw for ch in ('"', "'", "$", "`", "\\", "\t")):
+                        raise ValueError(f"Unsupported quotes, escape, tab, or interpolation in .env line {idx}")
+                    val_str = val_raw.split(" #", 1)[0].strip()
+                env_map[key] = val_str
+            return env_map, raw_lines, line_sep
+
+        def render_merged_env(raw_lines: list[bytes], line_sep: bytes, updates: dict[str, str]) -> bytes:
+            seen: set[str] = set()
+            out_lines: list[bytes] = []
+            for raw in raw_lines:
+                m = re.match(rb"^([A-Za-z_][A-Za-z0-9_]*)=", raw)
+                if m:
+                    key = m.group(1).decode("ascii")
+                    if key in updates:
+                        if key not in seen:
+                            out_lines.append(f"{key}={updates[key]}".encode("utf-8"))
+                            seen.add(key)
+                        continue
+                out_lines.append(raw)
+            for key, val in updates.items():
+                if key not in seen:
+                    out_lines.append(f"{key}={val}".encode("utf-8"))
+            return line_sep.join(out_lines) + line_sep
+
+        def _extract_inline_comment(val_part: str) -> str:
+            lead = len(val_part) - len(val_part.lstrip(" \t"))
+            if lead >= len(val_part):
+                return ""
+            if val_part[lead] not in ('"', "'"):
+                m = re.search(r"([ \t]+#.*)$", val_part)
+                return m.group(1) if m else ""
+            q = val_part[lead]
+            end_q = None
+            i = lead + 1
+            while i < len(val_part):
+                ch = val_part[i]
+                if q == '"' and ch == "\\":
+                    i += 2
+                    continue
+                if ch == q:
+                    if q == "'" and i + 1 < len(val_part) and val_part[i + 1] == "'":
+                        i += 2
+                        continue
+                    end_q = i
+                    break
+                i += 1
+            if end_q is None:
+                return ""
+            m = re.match(r"^(\s+#.*)$", val_part[end_q + 1:])
+            return m.group(1) if m else ""
+
+        def merge_detector_yaml(existing: bytes | None, defaults: list[tuple[str, str]], owned: dict[str, str]) -> bytes:
+            if existing is None:
+                lines = [f"{k}: {owned.get(k, v)}" for k, v in defaults]
+                return ("\n".join(lines) + "\n").encode("utf-8")
+            line_sep = "\r\n" if b"\r\n" in existing else "\n"
+            text = existing.decode("utf-8")
+            seen: set[str] = set()
+            out_lines: list[str] = []
+            for idx, line in enumerate(text.splitlines(), 1):
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#"):
+                    out_lines.append(line)
+                    continue
+                m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:(?:([ \t]+.*)|())$", line)
+                if not m:
+                    raise ValueError(f"Unsupported or malformed detector.yaml entry at line {idx}")
+                key = m.group(1)
+                val_part = m.group(2) if m.group(2) is not None else ""
+                if key in owned:
+                    if key not in seen:
+                        comment_suffix = _extract_inline_comment(val_part)
+                        out_lines.append(f"{key}: {owned[key]}{comment_suffix}")
+                        seen.add(key)
+                    continue
+                out_lines.append(line)
+            for key, val in owned.items():
+                if key not in seen:
+                    out_lines.append(f"{key}: {val}")
+            return (line_sep.join(out_lines) + line_sep).encode("utf-8")
+
+        def validate_yaml_mapping(rendered: bytes, image_ref: str) -> None:
+            if importlib.util.find_spec("yaml") is not None:
+                import yaml as _yaml
+                try:
+                    parsed = _yaml.safe_load(rendered.decode("utf-8"))
+                except Exception as y_exc:
+                    mark = getattr(y_exc, "problem_mark", None)
+                    loc = f" (line {mark.line + 1}, col {mark.column + 1})" if mark is not None else ""
+                    raise ValueError(f"Invalid YAML syntax in detector.yaml{loc}: {type(y_exc).__name__}") from None
+                if not isinstance(parsed, dict):
+                    raise ValueError("Rendered detector.yaml did not parse as a YAML mapping")
+                return
+            chk = subprocess.run(
+                [
+                    "docker", "run", "--rm", "-i", "--entrypoint", "python3", image_ref, "-c",
+                    "import sys, yaml\n"
+                    "try:\n"
+                    "    d = yaml.safe_load(sys.stdin.read())\n"
+                    "except Exception:\n"
+                    "    sys.exit(2)\n"
+                    "sys.exit(0 if isinstance(d, dict) else 3)\n",
+                ],
+                input=rendered,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if chk.returncode != 0:
+                raise ValueError(f"Invalid YAML syntax in detector.yaml (container PyYAML exit {chk.returncode})")
+
+        def tree_digest(root: str) -> str:
+            h = hashlib.sha256()
+            for dirpath, dirnames, filenames in os.walk(root):
+                dirnames.sort()
+                filenames.sort()
+                rel_dir = os.path.relpath(dirpath, root)
+                h.update(rel_dir.encode("utf-8") + b"\0")
+                for fname in filenames:
+                    fpath = os.path.join(dirpath, fname)
+                    h.update(fname.encode("utf-8") + b"\0")
+                    if os.path.islink(fpath):
+                        h.update(b"L:" + os.readlink(fpath).encode("utf-8") + b"\0")
+                    else:
+                        with open(fpath, "rb") as fh:
+                            while chunk := fh.read(65536):
+                                h.update(chunk)
+                        h.update(b"\0")
+            return h.hexdigest()[:12]
+
+        def find_files(roots: tuple[str, ...], pattern: str) -> list[str]:
+            hits: list[str] = []
+            for root in roots:
+                if not os.path.isdir(root):
+                    continue
+                for dirpath, _dirs, filenames in os.walk(root):
+                    for fname in filenames:
+                        if fnmatch.fnmatch(fname, pattern):
+                            hits.append(os.path.join(dirpath, fname))
+            return sorted(hits)
+
+        for reserved_var in ("RKNNSITE_DIR", "GSTMPP_DIR", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES"):
+            if reserved_var in os.environ:
+                sys.stderr.write(f"Conflicting deployment environment variable {reserved_var} is set in process environment; unset it before deploying.\n")
+                sys.exit(1)
+
+        fields = {
+            "device_id": os.environ["INPUT_DEVICE_ID"],
+            "stream_id": os.environ["INPUT_STREAM_ID"],
+            "rtsp_url": os.environ["INPUT_RTSP_URL"],
+            "host": detect_local_host(),
+        }
+        for key in ("device_id", "stream_id"):
+            if not re.fullmatch(r"[A-Za-z0-9_-]+", fields[key]):
+                sys.stderr.write(f"Invalid {key}: {fields[key]!r}\n")
+                sys.exit(1)
+        if not fields["rtsp_url"] or has_control_or_space(fields["rtsp_url"]):
+            sys.stderr.write("rtsp_url must not contain whitespace or control characters\n")
+            sys.exit(1)
+        if not fields["rtsp_url"].startswith(("rtsp://", "rtsps://")):
+            sys.stderr.write("rtsp_url must start with rtsp:// or rtsps://\n")
+            sys.exit(1)
+        try:
+            parsed_rtsp = urlsplit(fields["rtsp_url"])
+            _ = parsed_rtsp.port
+        except ValueError:
+            sys.stderr.write("rtsp_url has an invalid RTSP port\n")
+            sys.exit(1)
+        if not parsed_rtsp.hostname:
+            sys.stderr.write("rtsp_url must include a valid hostname after rtsp:// or rtsps://\n")
+            sys.exit(1)
+
+        existing_env = open(env_path, "rb").read() if os.path.isfile(env_path) else None
+        try:
+            _env_map, env_raw_lines, env_sep = parse_env_bytes(existing_env)
+        except Exception as exc:
+            sys.stderr.write(f"Failed to parse existing {env_path}: {exc}\n")
+            sys.exit(1)
+
+        default_cfg = [
+            ("device_id", json.dumps(fields["device_id"], ensure_ascii=False)),
+            ("stream_id", json.dumps(fields["stream_id"], ensure_ascii=False)),
+            ("source", json.dumps(fields["rtsp_url"], ensure_ascii=False)),
+            ("rtsp_transport", "tcp"),
+            ("rtsp_codec", "h264"),
+            ("rtsp_latency_ms", "100"),
+            ("decode_primary", "hw"),
+            ("require_hw_decode", "true"),
+            ("model", "/app/models/yolov8n_zoo_int8.rk3576.rknn"),
+            ("input_size", "640"),
+            ("conf_threshold", "0.35"),
+            ("iou_threshold", "0.45"),
+            ("npu_core_mask", "null"),
+            ("track_iou_threshold", "0.2"),
+            ("track_max_lost_s", "0.75"),
+            ("mqtt_host", "mosquitto"),
+            ("mqtt_port", "1883"),
+            ("topic_prefix", "sensecraft/security"),
+            ("status_interval_s", "30"),
+            ("preview_enabled", "true"),
+            ("preview_bind", "0.0.0.0"),
+            ("preview_port", "8099"),
+            ("preview_advertise_host", json.dumps(fields["host"], ensure_ascii=False)),
+        ]
+        owned_cfg = {
+            "device_id": json.dumps(fields["device_id"], ensure_ascii=False),
+            "stream_id": json.dumps(fields["stream_id"], ensure_ascii=False),
+            "source": json.dumps(fields["rtsp_url"], ensure_ascii=False),
+            "require_hw_decode": "true",
+            "model": "/app/models/yolov8n_zoo_int8.rk3576.rknn",
+            "preview_advertise_host": json.dumps(fields["host"], ensure_ascii=False),
+        }
+        existing_cfg = open(cfg_path, "rb").read() if os.path.isfile(cfg_path) else None
+        try:
+            new_cfg_bytes = merge_detector_yaml(existing_cfg, default_cfg, owned_cfg)
+        except Exception as exc:
+            sys.stderr.write(f"Failed to parse existing {cfg_path}: {exc}\n")
+            sys.exit(1)
+
+        spec = importlib.util.find_spec("rknnlite")
+        if spec is None or not spec.origin:
+            sys.stderr.write("rknnlite not importable\n")
+            sys.exit(1)
+        site_dir = os.path.dirname(os.path.dirname(spec.origin))
+
+        mpp_plugins = find_files(("/usr/lib",), "libgstrockchipmpp.so")
+        parser_plugins = find_files(("/usr/lib",), "libgstvideoparsersbad.so")
+        mpp_libs = find_files(("/usr/lib", "/lib"), "librockchip_mpp.so.*")
+        codec_parsers = find_files(("/usr/lib", "/lib"), "libgstcodecparsers-1.0.so.*")
+        rga_libs = find_files(("/usr/lib", "/lib"), "librga.so.*")
+        for label, found in (
+            ("libgstrockchipmpp.so", mpp_plugins),
+            ("libgstvideoparsersbad.so", parser_plugins),
+            ("librockchip_mpp.so.*", mpp_libs),
+            ("libgstcodecparsers-1.0.so.*", codec_parsers),
+            ("librga.so.*", rga_libs),
+        ):
+            if not found:
+                sys.stderr.write(f"Required Rockchip MPP/GStreamer dependency not found: {label}\n")
+                sys.exit(1)
+
+        if subprocess.run(["docker", "image", "inspect", det_image], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+            pull_res = subprocess.run(["docker", "pull", det_image], stdout=subprocess.DEVNULL)
+            if pull_res.returncode != 0:
+                sys.stderr.write(f"Failed to pull detector image: {det_image}\n")
+                sys.exit(1)
+
+        try:
+            validate_yaml_mapping(new_cfg_bytes, det_image)
+        except Exception as exc:
+            sys.stderr.write(f"Failed to validate {cfg_path}: {exc}\n")
+            sys.exit(1)
+
+        os.makedirs(cfg_dir, exist_ok=True)
+        os.makedirs(os.path.join(workdir, "data"), exist_ok=True)
+        os.makedirs(os.path.join(workdir, "mosquitto-data"), exist_ok=True)
+        os.makedirs(staged_root, exist_ok=True)
+
+        rknn_stage = None
+        mpp_stage = None
+        try:
+            rknn_stage = tempfile.mkdtemp(dir=staged_root, prefix=".tmp.rknnsite.")
+            mpp_stage = tempfile.mkdtemp(dir=staged_root, prefix=".tmp.gstmpp.")
+            shutil.copytree(os.path.join(site_dir, "rknnlite"), os.path.join(rknn_stage, "rknnlite"), symlinks=True)
+            for pkg in ("ruamel", "ruamel.yaml", "psutil"):
+                src_pkg = os.path.join(site_dir, pkg)
+                if os.path.isdir(src_pkg):
+                    shutil.copytree(src_pkg, os.path.join(rknn_stage, pkg), symlinks=True)
+                elif os.path.isfile(src_pkg):
+                    shutil.copy2(src_pkg, os.path.join(rknn_stage, pkg))
+
+            for src_f in [mpp_plugins[0], parser_plugins[0], *mpp_libs, *codec_parsers, *rga_libs]:
+                shutil.copy2(src_f, os.path.join(mpp_stage, os.path.basename(src_f)), follow_symlinks=True)
+
+            probe = subprocess.run(
+                [
+                    "docker", "run", "--rm", "--entrypoint", "sh",
+                    "-e", "PYTHONPATH=/rknnsite:/app",
+                    "-e", "GST_PLUGIN_PATH=/gstmpp",
+                    "-e", "LD_LIBRARY_PATH=/gstmpp:/usr/lib",
+                    "-v", f"{rknn_stage}:/rknnsite:ro",
+                    "-v", f"{mpp_stage}:/gstmpp:ro",
+                    "-v", "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                    det_image, "-c",
+                    "python3 -c 'from rknnlite.api import RKNNLite; print(\"RKNNLite OK\")' && "
+                    "gst-inspect-1.0 mppvideodec >/dev/null && gst-inspect-1.0 h264parse >/dev/null && "
+                    "echo 'RKNNLite + GStreamer MPP plugins verified in detector image'",
+                ]
+            )
+            if probe.returncode != 0:
+                sys.exit(probe.returncode)
+
+            rknn_hash = tree_digest(rknn_stage)
+            mpp_hash = tree_digest(mpp_stage)
+            for stage_p, expected_h, name_prefix in (
+                (rknn_stage, rknn_hash, "rknnsite"),
+                (mpp_stage, mpp_hash, "gstmpp"),
+            ):
+                dest_imm = os.path.join(staged_root, f"{name_prefix}-{expected_h}")
+                if os.path.isdir(dest_imm):
+                    if tree_digest(dest_imm) != expected_h:
+                        sys.stderr.write(f"Existing staged directory integrity mismatch: {dest_imm}\n")
+                        sys.exit(1)
+                else:
+                    try:
+                        os.rename(stage_p, dest_imm)
+                        if name_prefix == "rknnsite":
+                            rknn_stage = None
+                        else:
+                            mpp_stage = None
+                    except OSError:
+                        if not os.path.isdir(dest_imm) or tree_digest(dest_imm) != expected_h:
+                            raise
+        finally:
+            for stg in (rknn_stage, mpp_stage):
+                if stg and os.path.exists(stg):
+                    shutil.rmtree(stg, ignore_errors=True)
+
+        config_rev = hashlib.sha256(new_cfg_bytes + rknn_hash.encode() + mpp_hash.encode()).hexdigest()[:12]
+        new_env_bytes = render_merged_env(
+            env_raw_lines,
+            env_sep,
+            {
+                "RKNNSITE_DIR": f"./.staged/rknnsite-{rknn_hash}",
+                "GSTMPP_DIR": f"./.staged/gstmpp-{mpp_hash}",
+                "CONFIG_REV": config_rev,
+            },
+        )
+
+        file_backups: dict[str, tuple[bytes, int] | None] = {}
+        for target in (cfg_path, env_path):
+            if os.path.isfile(target):
+                st_mode = os.stat(target).st_mode & 0o777
+                with open(target, "rb") as fh:
+                    file_backups[target] = (fh.read(), st_mode)
+            else:
+                file_backups[target] = None
+
+        written: list[str] = []
+        signal.pthread_sigmask(signal.SIG_BLOCK, COMMIT_SIGNALS)
+        try:
+            for target, payload in ((cfg_path, new_cfg_bytes), (env_path, new_env_bytes)):
+                written.append(target)
+                write_secure_bytes(target, payload)
+        except BaseException as exc:
+            restore_errors: list[str] = []
+            for target in reversed(written):
+                snap = file_backups.get(target)
+                try:
+                    if snap is None:
+                        if os.path.exists(target):
+                            os.unlink(target)
+                    else:
+                        orig_bytes, orig_mode = snap
+                        if os.path.isfile(target) and open(target, "rb").read() == orig_bytes and (os.stat(target).st_mode & 0o777) == orig_mode:
+                            continue
+                        write_secure_bytes(target, orig_bytes, mode=orig_mode)
+                except OSError as r_exc:
+                    restore_errors.append(f"{target}: {r_exc}")
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, COMMIT_SIGNALS)
+            if restore_errors:
+                sys.stderr.write(f"ERROR: config commit failed ({exc}) and rollback incomplete: {'; '.join(restore_errors)}\n")
+                sys.exit(1)
+            sys.stderr.write(f"Config commit failed and previous files were restored: {exc}\n")
+            sys.exit(1)
+        finally:
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, COMMIT_SIGNALS)
+
+        print(f"Staged RK3576 detector runtime and updated config/detector.yaml (device_id={fields['device_id']}, stream_id={fields['stream_id']}).")
+        PY
+
+  after:
+    - name: Wait for the hub to answer
+      # Deadline polling loop tolerates transient curl failures until hub comes up; explicit exit 1 on timeout.
+      fail_fast: false
+      name_i18n:
+        zh: 等待 hub 响应
+      timeout: 180
+      run: |
+        echo "Waiting for the hub API ..."
+        body_file=$(mktemp)
+        trap 'rm -f "$body_file"' EXIT
+        deadline=$(( $(date +%s) + 150 ))
+        while [ "$(date +%s)" -lt "$deadline" ]; do
+          http_code=""
+          if http_code=$(curl -sS --connect-timeout 3 --max-time 4 -o "$body_file" -w '%{http_code}' "http://127.0.0.1:8090/api/health" 2>/dev/null) && [ "$http_code" = "200" ]; then
+            if python3 - "$body_file" <<'PY' 2>/dev/null
+        import json, sys
+        with open(sys.argv[1], encoding="utf-8") as fh:
+            data = json.load(fh)
+        sys.exit(0 if isinstance(data, dict) and data.get("ok") is True else 1)
+        PY
+            then
+              echo "Hub API healthy (HTTP 200, ok=true)."
+              exit 0
+            fi
+          fi
+          sleep 5
+        done
+        echo "Hub did not return HTTP 200 with healthy JSON (ok=true) on 8090." >&2
+        echo "Inspect the hub container directly (docker compose -p edge_security_rk3576 logs hub)." >&2
+        exit 1
+
+    - name: Confirm initial admin credential file exists
+      name_i18n:
+        zh: 确认初始管理员凭据文件已生成
+      timeout: 60
+      run: |
+        set -e
+        if [ "$(docker inspect -f '{{.State.Running}}' edge_security_rk3576-hub-1 2>/dev/null || true)" != "true" ]; then
+          echo "Hub container edge_security_rk3576-hub-1 is not running." >&2
+          exit 1
+        fi
+        if docker exec edge_security_rk3576-hub-1 test -s /data/initial-password.txt; then
+          echo "Initial workbench credential generated in container (not printed to deploy logs)."
+          echo "Retrieve via authenticated shell: docker exec edge_security_rk3576-hub-1 cat /data/initial-password.txt"
+          exit 0
+        fi
+        if docker exec edge_security_rk3576-hub-1 test -s /data/hub.db; then
+          echo "Existing hub account database (/data/hub.db) is already initialized."
+          exit 0
+        fi
+        echo "Neither /data/initial-password.txt nor an initialized /data/hub.db was found in edge_security_rk3576-hub-1." >&2
+        exit 1
+
+    - name: Confirm the detector reached the accelerator
+      # Deadline polling loop tolerates transient curl/python failures; explicit exit 1 on failure.
+      fail_fast: false
+      name_i18n:
+        zh: 确认检测器已用上加速器
+      timeout: 360
+      run: |
+        prev_file=$(mktemp)
+        trap 'rm -f "$prev_file"' EXIT
+
+        echo "Waiting for the detector to report its decoder ..."
+        decode_ok=0
+        last_summary=""
+        deadline=$(( $(date +%s) + 200 ))
+        while [ "$(date +%s)" -lt "$deadline" ]; do
+          body=$(curl -fsS --connect-timeout 3 --max-time 4 "http://127.0.0.1:8099/debug/decode" 2>/dev/null) || { sleep 5; continue; }
+          parsed=$(printf '%s' "$body" | python3 -c '
+        import json, sys
+        try:
+            data = json.load(sys.stdin)
+        except Exception:
+            print("INVALID_JSON")
+            sys.exit(2)
+        if not isinstance(data, dict):
+            print("NON_OBJECT_JSON")
+            sys.exit(2)
+        factory = data.get("decoder_factory")
+        path = data.get("decode")
+        if isinstance(path, str) and path == "hw" and isinstance(factory, str) and factory == "mppvideodec":
+            print("DECODE_HW_MPP")
+            sys.exit(0)
+        print("DECODE_NOT_HW_MPP")
+        sys.exit(1)
+        ' 2>/dev/null)
+          rc=$?
+          last_summary="$parsed"
+          if [ "$rc" -eq 0 ]; then
+            echo "decode confirmed on Rockchip hardware decoder (status: $parsed)"
+            decode_ok=1
+            break
+          fi
+          sleep 5
+        done
+        if [ "$decode_ok" != "1" ]; then
+          if [ -z "$last_summary" ]; then
+            echo "No answer on 8099 — inspect detector logs (docker compose -p edge_security_rk3576 logs detector)." >&2
+          else
+            echo "Last decoder status: $last_summary" >&2
+            echo "The detector did not report active Rockchip hardware decode (decode='hw', decoder_factory='mppvideodec')." >&2
+            echo "This preset requires Rockchip hardware decode; check the device mounts in the compose file." >&2
+          fi
+          exit 1
+        fi
+
+        echo "Waiting for the detector to produce a frame ..."
+        ok=0
+        deadline=$(( $(date +%s) + 60 ))
+        while [ "$(date +%s)" -lt "$deadline" ]; do
+          code=""
+          if code=$(curl -fsS --connect-timeout 3 --max-time 4 -o "$prev_file" -w '%{http_code}' "http://127.0.0.1:8099/preview.jpg" 2>/dev/null) && [ "$code" = "200" ]; then
+            dims=""
+            if dims=$(python3 - "$prev_file" <<'PY' 2>/dev/null
+        import io, struct, sys
+
+        data = open(sys.argv[1], "rb").read()
+        if len(data) < 16 or data[:2] != b"\xff\xd8":
+            sys.exit(1)
+        pos = 2
+        n = len(data)
+        width = height = 0
+        saw_sos = False
+        saw_eoi = False
+        sof_markers = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+        while pos < n:
+            if data[pos] != 0xFF:
+                sys.exit(1)
+            while pos < n and data[pos] == 0xFF:
+                pos += 1
+            if pos >= n:
+                sys.exit(1)
+            marker = data[pos]
+            pos += 1
+            if marker == 0xD9:
+                saw_eoi = True
+                break
+            if marker in (0x01, 0xD0, 0xD1, 0xD2, 0xD3, 0xD4, 0xD5, 0xD6, 0xD7, 0xD8):
+                continue
+            if pos + 2 > n:
+                sys.exit(1)
+            seg_len = struct.unpack(">H", data[pos:pos + 2])[0]
+            if seg_len < 2 or pos + seg_len > n:
+                sys.exit(1)
+            if marker in sof_markers:
+                if seg_len < 8:
+                    sys.exit(1)
+                height, width = struct.unpack(">HH", data[pos + 3:pos + 7])
+                comps = data[pos + 7]
+                if width <= 0 or height <= 0 or comps not in (1, 3, 4) or seg_len != 8 + 3 * comps:
+                    sys.exit(1)
+            if marker == 0xDA:
+                if width <= 0 or height <= 0 or seg_len < 6:
+                    sys.exit(1)
+                ns = data[pos + 2]
+                if ns < 1 or seg_len != 6 + 2 * ns:
+                    sys.exit(1)
+                pos += seg_len
+                saw_sos = True
+                entropy_bytes = 0
+                while pos < n - 1:
+                    if data[pos] == 0xFF:
+                        nxt = data[pos + 1]
+                        if nxt == 0x00:
+                            entropy_bytes += 1
+                            pos += 2
+                            continue
+                        if (0xD0 <= nxt <= 0xD7) or nxt == 0xFF:
+                            pos += 2 if nxt != 0xFF else 1
+                            continue
+                        if nxt == 0xD9:
+                            saw_eoi = True
+                            pos += 2
+                            break
+                        break
+                    entropy_bytes += 1
+                    pos += 1
+                if saw_eoi and entropy_bytes > 0:
+                    break
+                sys.exit(1)
+            pos += seg_len
+        if not (width > 0 and height > 0 and saw_sos and saw_eoi):
+            sys.exit(1)
+        try:
+            from PIL import Image
+            im = Image.open(io.BytesIO(data))
+            im.load()
+            w_dec, h_dec = im.size
+            if w_dec <= 0 or h_dec <= 0:
+                sys.exit(1)
+            width, height = w_dec, h_dec
+        except ImportError:
+            pass
+        print(f"{width}x{height}")
+        PY
+            ); then
+              echo "preview.jpg: HTTP 200, valid JPEG (${dims}), $(wc -c < "$prev_file") bytes"
+              ok=1
+              break
+            fi
+            echo "preview.jpg answered 200 but failed JPEG decode validation ($(wc -c < "$prev_file") bytes)" >&2
+          fi
+          sleep 5
+        done
+        r1=$(docker inspect -f '{{.RestartCount}}' edge_security_rk3576-detector-1 2>/dev/null || echo "?")
+        sleep 20
+        r2=$(docker inspect -f '{{.RestartCount}}' edge_security_rk3576-detector-1 2>/dev/null || echo "?")
+        state=$(docker inspect -f '{{.State.Running}}/{{.State.Restarting}}' edge_security_rk3576-detector-1 2>/dev/null || echo "?/?")
+        echo "detector restart count: $r1 -> $r2, state running/restarting: $state"
+        if [ "$ok" = "1" ] && [ "$r1" = "$r2" ] && [ "$r1" != "?" ] && [ "$state" = "true/false" ]; then
+          echo "detector is decoding and inferring"
+          exit 0
+        fi
+        if [ "$state" != "true/false" ]; then
+          echo "The detector container is not running (state $state)." >&2
+        elif [ "$r1" != "$r2" ]; then
+          echo "The detector is crash-looping: restart count rose $r1 -> $r2" >&2
+        else
+          echo "The detector negotiated its decoder but produced no decodable frame." >&2
+        fi
+        echo "Inspect detector logs: docker logs --tail 25 edge_security_rk3576-detector-1" >&2
+        exit 1
+
+user_inputs:
+  - id: device_id
+    name: Detector Name
+    name_i18n:
+      zh: 检测器名称
+    type: text
+    default: "rk3576-01"
+    required: true
+    description: Second segment of the MQTT topic and the name shown in the workbench device list
+    description_i18n:
+      zh: MQTT 主题的第二段，也是工作台设备列表里显示的名字
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+  - id: stream_id
+    name: Stream ID
+    name_i18n:
+      zh: 流编号
+    type: text
+    default: "cam-0"
+    required: true
+    description: Appended to the topic so several cameras on one board stay separable
+    description_i18n:
+      zh: 拼在主题后面，用于区分同一板卡上的多路摄像头
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+  - id: rtsp_url
+    name: Camera RTSP URL
+    name_i18n:
+      zh: 摄像头 RTSP 地址
+    type: text
+    required: true
+    placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
+    description: H.264 only on this board — the hardware decoder path is built for H.264
+    description_i18n:
+      zh: 该板卡仅支持 H.264——硬解路径按 H.264 构建
 
 remote_overrides:
   remote_path: /home/{{username}}/edge-security-rk3576
