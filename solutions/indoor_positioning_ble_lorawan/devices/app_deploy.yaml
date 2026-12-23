@@ -67,7 +67,7 @@ user_inputs:
           zh: 离线 PMTiles 归档
   - id: pmtiles_path
     name: PMTiles archive path on the host
-    type: string
+    type: text
     default: ./data/pmtiles
     placeholder: ./data/pmtiles
     description: Host directory holding the .pmtiles archive, mounted read-only at /app/uploads/pmtiles. Only used when the basemap is Offline PMTiles. Leave the default unless you keep the archive elsewhere.
