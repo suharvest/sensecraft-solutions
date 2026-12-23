@@ -44,6 +44,9 @@ intro:
     - rk3576
     - rk3588
     - jetson
+    - recamera
+    - recamera-pro
+    - recamera-2002
     - cross-platform
   stats:
     difficulty: intermediate
@@ -73,6 +76,21 @@ intro:
       purchase:
         require:
           module: [orin_nx_16, orin_nx_8]
+    recomputer_j30:
+      description: NVIDIA Jetson Orin Nano 8GB running TensorRT FP16 inference via host libcudart
+      description_i18n:
+        zh: NVIDIA Jetson Orin Nano 8GB 边缘主机，直连宿主 libcudart 运行 TensorRT FP16 推理
+      purchase:
+        require:
+          module: [orin_nano_8]
+    recamera_pro:
+      description: All-in-one RV1126B AI camera running the generic vision runtime (`vision-generic`) with INT8 fire & smoke detection, temporal debouncing, and MQTT alerts
+      description_i18n:
+        zh: 一体化 RV1126B AI 摄像头，运行通用视觉基座（`vision-generic`），支持 INT8 明火烟雾检测、滑窗防抖与 MQTT 告警
+    recamera_2002:
+      description: Compact SG2002 AI camera running the generic vision runtime (`vision-edge`) with INT8 fire & smoke detection, temporal debouncing, and MQTT alerts
+      description_i18n:
+        zh: 紧凑型 SG2002 AI 摄像头，运行通用视觉基座（`vision-edge`），支持 INT8 明火烟雾检测、滑窗防抖与 MQTT 告警
     generic_ip_camera:
       name: IP Camera
       name_i18n:
@@ -100,6 +118,7 @@ intro:
             - device_ref: recomputer_rk3576
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_j40
+            - device_ref: recomputer_j30
           default: recomputer_rk3576
         - id: camera
           name: IP Camera
@@ -111,6 +130,25 @@ intro:
           options:
             - device_ref: generic_ip_camera
           default: generic_ip_camera
+    - id: ai_camera
+      name: Smart AI Camera
+      name_i18n:
+        zh: 边缘 AI 摄像头
+      description: Run fire & smoke detection with temporal debouncing directly on a reCamera Pro or reCamera 2002 without an external compute host
+      description_i18n:
+        zh: 直接在 reCamera Pro 或 reCamera 2002 上运行明火烟雾检测与滑窗防抖，无需外接边缘计算主机
+      device_groups:
+        - id: camera
+          name: AI Camera
+          name_i18n:
+            zh: AI 摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: recamera_pro
+            - device_ref: recamera_2002
+          default: recamera_pro
 
 deployment:
   guide_file: guide.md

@@ -1,0 +1,343 @@
+version: "1.0"
+id: recamera_2002_fire_smoke
+name: reCamera 2002 — Fire & Smoke Detection (vision-edge)
+name_i18n:
+  zh: reCamera 2002——明火烟雾检测（vision-edge）
+type: recamera_cpp
+device_class: recamera
+
+detection:
+  method: network_scan
+  manual_entry: true
+  requirements: []
+
+ssh:
+  port: 22
+  default_user: recamera
+  default_host: 192.168.42.1
+  connection_timeout: 30
+  command_timeout: 300
+
+binary:
+  deb_package:
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/vision-edge_0.1.0_riscv64.deb
+    name: vision-edge
+    includes_init_script: true
+    checksum:
+      sha256: 52fe31d9b28bdf90b0ae2fb1ed42454033f59fac4d29e555a47f1870db77f984
+  models:
+    - path: https://sensecraft-statics.seeed.cc/solution-app/fire_smoke_detection/models/fire_smoke_yolo11n_cv181x_int8.cvimodel
+      target_path: /userdata/local/models
+      filename: fire_smoke_yolo11n_cv181x_int8.cvimodel
+      checksum:
+        sha256: 5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b
+  service_name: vision-edge
+  service_priority: 92
+  auto_start: false
+
+actions:
+  after:
+    - name: Configure vision-edge for fire & smoke detection
+      name_i18n:
+        zh: 生成 vision-edge 明火烟雾配置
+      sudo: true
+      env:
+        VE_DEVICE_ID: "{{device_name}}"
+        VE_STREAM_ID: "{{stream_id}}"
+        VE_CONFIDENCE: "{{confidence}}"
+        VE_WINDOW_SIZE: "{{window_size}}"
+        VE_MIN_HITS: "{{min_hits}}"
+        VE_COOLDOWN_S: "{{cooldown_s}}"
+        VE_MQTT_HOST: "{{mqtt_host}}"
+        VE_MQTT_PORT: "{{mqtt_port}}"
+        VE_MQTT_USERNAME: "{{mqtt_username}}"
+        VE_MQTT_PASSWORD: "{{mqtt_password}}"
+      run: |
+        set -eu
+        APPS_DIR="${VE_APPS_DIR:-/userdata/local/apps}"
+        CONF_PATH="${VE_CONF_PATH:-/etc/vision-edge.conf}"
+        MODEL_PATH="${VE_MODEL_PATH:-/userdata/local/models/fire_smoke_yolo11n_cv181x_int8.cvimodel}"
+        MODEL_SHA256="5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b"
+
+        DEVICE_ID="${VE_DEVICE_ID:-}"
+        STREAM_ID="${VE_STREAM_ID:-}"
+        CONFIDENCE="${VE_CONFIDENCE:-0.35}"
+        WINDOW_SIZE="${VE_WINDOW_SIZE:-8}"
+        MIN_HITS="${VE_MIN_HITS:-5}"
+        COOLDOWN_S="${VE_COOLDOWN_S:-5.0}"
+        MQTT_HOST="${VE_MQTT_HOST:-}"
+        MQTT_PORT="${VE_MQTT_PORT:-1883}"
+        MQTT_USER="${VE_MQTT_USERNAME:-}"
+        MQTT_PASS="${VE_MQTT_PASSWORD:-}"
+
+        printf '%s' "$DEVICE_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid device_name" >&2; exit 1; }
+        printf '%s' "$STREAM_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid stream_id" >&2; exit 1; }
+        printf '%s' "$CONFIDENCE" | LC_ALL=C grep -qE '^(0(\.[0-9]+)?|1(\.0+)?)$' || { echo "Invalid confidence: must be in [0, 1]" >&2; exit 1; }
+        printf '%s' "$WINDOW_SIZE" | LC_ALL=C grep -qE '^[1-9][0-9]*$' && [ "$WINDOW_SIZE" -ge 1 ] && [ "$WINDOW_SIZE" -le 128 ] || { echo "Invalid window_size: must be 1..128" >&2; exit 1; }
+        printf '%s' "$MIN_HITS" | LC_ALL=C grep -qE '^[1-9][0-9]*$' && [ "$MIN_HITS" -ge 1 ] && [ "$MIN_HITS" -le "$WINDOW_SIZE" ] || { echo "Invalid min_hits: require 1 <= min_hits <= window_size" >&2; exit 1; }
+        printf '%s' "$COOLDOWN_S" | LC_ALL=C grep -qE '^(0|[1-9][0-9]*)(\.[0-9]+)?$' && awk -v v="$COOLDOWN_S" 'BEGIN{exit !(v >= 0 && v <= 300)}' || { echo "Invalid cooldown_s: must be 0..300" >&2; exit 1; }
+        printf '%s' "$MQTT_PORT" | LC_ALL=C grep -qE '^[1-9][0-9]{0,4}$' && [ "$MQTT_PORT" -ge 1 ] && [ "$MQTT_PORT" -le 65535 ] || { echo "Invalid mqtt_port: must be 1..65535" >&2; exit 1; }
+
+        if [ -n "$MQTT_HOST" ]; then
+          printf '%s' "$MQTT_HOST" | LC_ALL=C grep -qE '^[A-Za-z0-9]([A-Za-z0-9._-]{0,251}[A-Za-z0-9])?$' || { echo "Invalid mqtt_host" >&2; exit 1; }
+          MQTT_ENABLED="true"
+        else
+          MQTT_ENABLED="false"
+        fi
+        if [ -n "$MQTT_USER" ]; then
+          printf '%s' "$MQTT_USER" | LC_ALL=C grep -qE '^[A-Za-z0-9._:@+-]{1,128}$' || { echo "Invalid mqtt_username" >&2; exit 1; }
+        fi
+
+        CR=$(printf '\r')
+        NL='
+        '
+        case "$MQTT_PASS" in
+          *"$CR"*|*"$NL"*) echo "Invalid mqtt_password: CR/LF forbidden" >&2; exit 1 ;;
+        esac
+        PW_BYTES=$(printf '%s' "$MQTT_PASS" | wc -c | tr -d ' ')
+        [ "$PW_BYTES" -le 4096 ] || { echo "Invalid mqtt_password: exceeds 4096 bytes" >&2; exit 1; }
+
+        mkdir -p "$APPS_DIR"
+        CFG_PATH="$APPS_DIR/vision-edge.config.json"
+        PW_PATH="$APPS_DIR/vision-edge.mqtt.password"
+        for p in "$CFG_PATH" "$PW_PATH" "$CONF_PATH"; do
+          if [ -L "$p" ]; then
+            echo "Refusing to write through symlink: $p" >&2
+            exit 1
+          fi
+        done
+
+        HAS_PW=0
+        if [ -n "$MQTT_PASS" ]; then
+          PW_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_pw.XXXXXX")
+          trap 'rm -f "${PW_TMP:-}" "${CFG_TMP:-}" "${CONF_TMP:-}"' EXIT
+          printf '%s' "$MQTT_PASS" > "$PW_TMP"
+          chmod 600 "$PW_TMP"
+          mv -f "$PW_TMP" "$PW_PATH"
+          PW_TMP=""
+          HAS_PW=1
+        elif [ -f "$PW_PATH" ]; then
+          rm -f "$PW_PATH"
+        fi
+
+        CFG_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg.XXXXXX")
+        trap 'rm -f "${PW_TMP:-}" "${CFG_TMP:-}" "${CONF_TMP:-}"' EXIT
+        {
+          printf '{\n'
+          printf '  "schema": "vb.config/1",\n'
+          printf '  "device_id": "%s",\n' "$DEVICE_ID"
+          printf '  "backend": {\n'
+          printf '    "name": "cvi",\n'
+          printf '    "model_path": "%s",\n' "$MODEL_PATH"
+          printf '    "model_sha256": "%s",\n' "$MODEL_SHA256"
+          printf '    "input_size": [640, 640],\n'
+          printf '    "align": "center",\n'
+          printf '    "score_threshold": %s,\n' "$CONFIDENCE"
+          printf '    "nms_threshold": 0.45,\n'
+          printf '    "decoder": {\n'
+          printf '      "type": "yolov8_dfl",\n'
+          printf '      "num_classes": 2,\n'
+          printf '      "reg_max": 16,\n'
+          printf '      "strides": [8, 16, 32]\n'
+          printf '    }\n'
+          printf '  },\n'
+          printf '  "tracker": {\n'
+          printf '    "enabled": false\n'
+          printf '  },\n'
+          printf '  "mqtt": {\n'
+          printf '    "enabled": %s,\n' "$MQTT_ENABLED"
+          printf '    "host": "%s",\n' "$MQTT_HOST"
+          printf '    "port": %s,\n' "$MQTT_PORT"
+          printf '    "topic_root": "vision/fire-smoke/%s",\n' "$DEVICE_ID"
+          printf '    "status_interval_s": 30'
+          if [ -n "$MQTT_USER" ]; then printf ',\n    "username": "%s"' "$MQTT_USER"; fi
+          if [ "$HAS_PW" -eq 1 ]; then printf ',\n    "password_file": "%s"' "$PW_PATH"; fi
+          printf '\n  },\n'
+          printf '  "streams": [\n'
+          printf '    {\n'
+          printf '      "stream_id": "%s",\n' "$STREAM_ID"
+          printf '      "url": "camera://vpss0",\n'
+          printf '      "options": {\n'
+          printf '        "max_fps": 8,\n'
+          printf '        "analyzers": [\n'
+          printf '          {\n'
+          printf '            "name": "temporal_debounce",\n'
+          printf '            "config": {\n'
+          printf '              "window_size": %s,\n' "$WINDOW_SIZE"
+          printf '              "min_hits": %s,\n' "$MIN_HITS"
+          printf '              "min_confidence": %s,\n' "$CONFIDENCE"
+          printf '              "cooldown_s": %s,\n' "$COOLDOWN_S"
+          printf '              "classes": [0, 1]\n'
+          printf '            }\n'
+          printf '          }\n'
+          printf '        ]\n'
+          printf '      }\n'
+          printf '    }\n'
+          printf '  ],\n'
+          printf '  "app": {\n'
+          printf '    "name": "fire-smoke-vision",\n'
+          printf '    "module": "vision_base.apps:GenericVisionApp",\n'
+          printf '    "options": {\n'
+          printf '      "labels": {\n'
+          printf '        "0": "smoke",\n'
+          printf '        "1": "fire"\n'
+          printf '      },\n'
+          printf '      "privacy_blur": {\n'
+          printf '        "enabled": false\n'
+          printf '      },\n'
+          printf '      "output": {\n'
+          printf '        "profile": "fire_smoke_v1",\n'
+          printf '        "publish_hz": 1.0,\n'
+          printf '        "topic_template": "vision/fire-smoke/{device_id}/{stream_id}"\n'
+          printf '      }\n'
+          printf '    }\n'
+          printf '  }\n'
+          printf '}\n'
+        } > "$CFG_TMP"
+        chmod 600 "$CFG_TMP"
+        mv -f "$CFG_TMP" "$CFG_PATH"
+        CFG_TMP=""
+
+        CONF_DIR=$(dirname "$CONF_PATH")
+        mkdir -p "$CONF_DIR"
+        CONF_TMP=$(umask 022 && mktemp "$CONF_DIR/.ve_conf.XXXXXX")
+        cat > "$CONF_TMP" <<'EOF'
+        # Managed by SenseCraft fire_smoke_detection deployment.
+        # Defaults to WebSocket streaming (no unauthenticated RTSP).
+        # To enable RTSP, add VE_RTSP_USER/VE_RTSP_PASS to 0600 /etc/vision-edge.secrets
+        # and switch STREAM_MODE=both.
+        CONFIG_PATH=/userdata/local/apps/vision-edge.config.json
+        STREAM_MODE=ws
+        PREVIEW_ENABLED=1
+        DEBUG_ENABLED=1
+        EOF
+        chmod 644 "$CONF_TMP"
+        mv -f "$CONF_TMP" "$CONF_PATH"
+        CONF_TMP=""
+        trap - EXIT
+    - name: Start and verify vision-edge service
+      name_i18n:
+        zh: 启动并校验 vision-edge 服务
+      sudo: true
+      run: |
+        set -eu
+        /etc/init.d/K92vision-edge restart
+        /etc/init.d/K92vision-edge status
+
+user_inputs:
+  - id: host
+    name: Device IP Address
+    name_i18n:
+      zh: 设备 IP 地址
+    type: text
+    default: "192.168.42.1"
+    placeholder: "192.168.42.1"
+    description: IP address of your reCamera 2002 (USB default 192.168.42.1)
+    description_i18n:
+      zh: reCamera 2002 的 IP 地址（USB 默认 192.168.42.1）
+    required: true
+    validation:
+      pattern: '^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
+  - id: password
+    name: SSH Password
+    name_i18n:
+      zh: SSH 密码
+    type: password
+    required: true
+    description: SSH password for user `recamera` (factory default is usually `recamera` or `recamera.1`)
+    description_i18n:
+      zh: "`recamera` 用户的 SSH 密码（出厂默认通常为 `recamera` 或 `recamera.1`）"
+  - id: device_name
+    name: Device ID
+    name_i18n:
+      zh: 设备 ID
+    type: text
+    default: "recamera-fire-01"
+    required: true
+    validation:
+      pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+    description: Unique MQTT topic segment (start with a letter; letters, digits, - and _)
+    description_i18n:
+      zh: 用于 MQTT 主题的唯一设备标识（字母开头，可用字母、数字、- 和 _）
+  - id: stream_id
+    name: Stream ID
+    name_i18n:
+      zh: 视频流 ID
+    type: text
+    default: "cam-01"
+    required: true
+    validation:
+      pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+    description: Stream identifier appended to `vision/fire-smoke/<device_id>/<stream_id>`
+    description_i18n:
+      zh: 附加到 `vision/fire-smoke/<device_id>/<stream_id>` 末尾的视频流标识
+  - id: confidence
+    name: Detection Confidence Threshold
+    name_i18n:
+      zh: 检测置信度阈值
+    type: text
+    default: "0.35"
+    required: true
+    validation:
+      pattern: "^(0(\\.[0-9]+)?|1(\\.0+)?)$"
+  - id: window_size
+    name: Debounce Window (Frames)
+    name_i18n:
+      zh: 防抖滑窗帧数
+    type: text
+    default: "8"
+    required: true
+    validation:
+      pattern: "^([1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])$"
+  - id: min_hits
+    name: Minimum Hits in Window
+    name_i18n:
+      zh: 窗口内最少命中帧数
+    type: text
+    default: "5"
+    required: true
+    validation:
+      pattern: "^([1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])$"
+  - id: cooldown_s
+    name: Alert Cooldown (Seconds)
+    name_i18n:
+      zh: 告警冷却保持时长（秒）
+    type: text
+    default: "5.0"
+    required: true
+    validation:
+      pattern: "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+  - id: mqtt_host
+    name: MQTT Broker Host (Optional)
+    name_i18n:
+      zh: MQTT 服务器地址（可选）
+    type: text
+    required: false
+    placeholder: "192.168.1.50"
+    description: Leave empty for local WebSocket/preview mode only; fill in to publish `fire_smoke.alert/1` to your broker
+    description_i18n:
+      zh: 留空仅启用本地 WebSocket/预览；填写后向该服务器发布 `fire_smoke.alert/1` 告警
+  - id: mqtt_port
+    name: MQTT Broker Port
+    name_i18n:
+      zh: MQTT 端口
+    type: text
+    default: "1883"
+    required: true
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+  - id: mqtt_username
+    name: MQTT Username (Optional)
+    name_i18n:
+      zh: MQTT 用户名（可选）
+    type: text
+    required: false
+  - id: mqtt_password
+    name: MQTT Password (Optional)
+    name_i18n:
+      zh: MQTT 密码（可选）
+    type: password
+    required: false
+
+post_deployment:
+  open_browser: false
