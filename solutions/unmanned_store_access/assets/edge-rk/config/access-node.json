@@ -1,0 +1,70 @@
+{
+  "_comment": [
+    "Door-side configuration template for Rockchip RK3576 / RK3588 hosts.",
+    "Actuator safety fields remain null until written by the deploy step.",
+    "facedb.model_tag is locked to insightface:scrfd500m+mbf512@onnx-fp32 to",
+    "match cloud_facedb (door_device=ai_host) and prevent cross-model mixing."
+  ],
+
+  "device_id": "REPLACED_BY_DEPLOY",
+  "door_id": "REPLACED_BY_DEPLOY",
+
+  "camera": {
+    "rtsp_url": "REPLACED_BY_DEPLOY",
+    "max_frame_age_ms": 800,
+    "stall_timeout_s": 5.0,
+    "reconnect_min_s": 1.0,
+    "reconnect_max_s": 30.0
+  },
+
+  "recognition": {
+    "base_url": "http://face-rec-api:8080",
+    "require_liveness_loaded": true,
+    "timeout_s": 5.0
+  },
+
+  "policy": {
+    "threshold": 0.40,
+    "require_liveness": true,
+    "debounce_s": 5.0,
+    "schedule": null,
+    "blocklist": []
+  },
+
+  "actuator": {
+    "kind": "sysfs_gpio",
+    "actuator_id": "door-front",
+    "backend": "libgpiod",
+    "gpio": null,
+    "gpiochip": null,
+    "line": null,
+    "active_high": null,
+    "pulse_ms": null,
+    "relay_contact": null,
+    "fail_mode": null,
+    "allow_takeover": false
+  },
+
+  "facedb": {
+    "url": "REPLACED_BY_DEPLOY",
+    "poll_interval_s": 30,
+    "signature_key": null,
+    "signature_key_id": "facedb-key-1",
+    "model_tag": "insightface:scrfd500m+mbf512@onnx-fp32",
+    "local_root": "/var/lib/unmanned-store-access/facedb"
+  },
+
+  "mqtt": {
+    "host": "REPLACED_BY_DEPLOY",
+    "port": 8883,
+    "tls": true,
+    "qos": 1,
+    "status_interval_s": 30,
+    "commands_enabled": true,
+    "command_ttl_max_s": 60
+  },
+
+  "audit": {
+    "path": "/var/lib/unmanned-store-access/audit/access.ndjson"
+  }
+}

@@ -237,9 +237,9 @@ user_inputs:
         label_i18n:
           zh: 标准版 reCamera（2002 / 2002w / 2002 HQ PoE）
       - value: ai_host
-        label: AI host with an existing camera
+        label: AI host with an existing camera (reComputer J30 / J40 / RK3588 / RK3576)
         label_i18n:
-          zh: AI 主机 + 现有摄像头
+          zh: AI 主机 + 现有摄像头（reComputer J30 / J40 / RK3588 / RK3576）
     name_i18n:
       zh: 门口设备
     description_i18n:
@@ -490,9 +490,9 @@ remote_overrides:
           label_i18n:
             zh: 标准版 reCamera（2002 / 2002w / 2002 HQ PoE）
         - value: ai_host
-          label: AI host with an existing camera
+          label: AI host with an existing camera (reComputer J30 / J40 / RK3588 / RK3576)
           label_i18n:
-            zh: AI 主机 + 现有摄像头
+            zh: AI 主机 + 现有摄像头（reComputer J30 / J40 / RK3588 / RK3576）
       name_i18n:
         zh: 门口设备
       description_i18n:

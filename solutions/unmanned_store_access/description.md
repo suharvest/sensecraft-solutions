@@ -5,7 +5,7 @@ A camera at the door recognises a face. Only when the liveness check passes, the
 ## What you get
 
 - **Opens the door offline**: library updates, event reports and remote unlock use the network; opening the door does not.
-- **Rejects photos and screen replays**: liveness is always on (except on the RKNN backend), and the service refuses to start if the liveness model is not loaded.
+- **Rejects photos and screen replays**: passive MiniFASNet liveness is always on across Jetson and Rockchip RKNN hosts, and the service refuses to start if the liveness model is not loaded.
 - **Face library managed in the cloud**: add or remove people once and it reaches every door device; a removed person cannot come back through a rollback.
 - **Remote unlock**: the console or MQTT sends unlock, hold-open and close commands; a repeated command does not open the door twice.
 - **Verifiable access records**: every allow and deny is recorded, and the verification endpoint reports any record that was tampered with.
@@ -49,7 +49,7 @@ over the tested range.
 
 | | A. reCamera Pro at the door | B. reCamera PoE | C. Standard reCamera (2002 / 2002w) | D. AI host + existing cameras |
 |---|---|---|---|---|
-| Device | reCamera Pro | reCamera 2002 HQ PoE | reCamera 2002 / 2002w | reComputer J30 / J40 |
+| Device | reCamera Pro | reCamera 2002 HQ PoE | reCamera 2002 / 2002w | reComputer J30 / J40 / RK3588 / RK3576 |
 | Camera | Built into the device | Built into the device | Built into the device | RTSP cameras already at the door |
 | Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On an R1000 or XIAO ESP32-S3 relay node | On the host's own output, or on an MQTT relay node |
 | Does the unlock path go over the network | No | No | Yes, over MQTT | Not when the relay is wired to the host |
@@ -64,7 +64,7 @@ over the tested range.
 - Active level, pulse width, NO/NC contact and power-loss state have no defaults and must be configured on site.
 - Tune the recognition threshold after testing on site.
 - The bundled MQTT broker is anonymous and plaintext, for testing only; enable TLS and access control for production.
-- The RKNN backend has no liveness check; choose another backend where anti-spoofing matters.
+- On reComputer RK3588 / RK3576 hosts, keep **Door Device = AI host** in Step 1 so the cloud face library signs `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`, matching the on-box SCRFD-500M + ArcFace MBF512 + MiniFASNet FP16 RKNN models.
 - Cloud face enrolment for reCamera Pro does not yet produce a usable face library.
 
 ## Licensing note

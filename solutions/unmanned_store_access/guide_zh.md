@@ -648,6 +648,52 @@ pin 1/17 是 3V3，2/4 是 5V，6/9/14/20/25/30/34/39 是 GND。
 |---|---|
 | 提示 `/dev/gpiochip0 does not exist on this box` | 执行 `gpioinfo`，填写它列出的控制器名。 |
 
+### 部署目标 {#p2_rk3588 type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/p2_rk3588.yaml}
+
+在 reComputer RK3588（6 TOPS NPU）上部署 RKNN FP16 人脸识别栈（`scrfd_500m`、`arcface_mbf512`、`liveness_minifasnet`，锁定 `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`）与 `access-node`。请先在主机系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`，预加载 `localhost/usa-face-rec-rknn:0.1.0`（或覆盖 `face_rec_api_image`），并在 `/home/<user>/unmanned-store-access-rk3588/p2_rk3588/models/` 预置三个已校验 `.rknn` 权重（或填写 `model_base_url`）。
+
+### 接线
+
+> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
+
+![AI 主机继电器接线](gallery/wiring-host-relay.svg)
+
+1. 在 RK3588 主机上执行 `gpioinfo`，选一条空闲 GPIO 线（默认 **GPIO 接口 = libgpiod**、**GPIO 控制器 = gpiochip0**）。
+2. 将所选 GPIO 线 → 继电器 SIG，3.3 V → VCC，GND → GND；正式接继电器前先用 LED 加限流电阻测试。
+3. 继电器 COM、NO 接门禁控制器的开门输入（断电开门的电磁锁接 COM、NC）。
+4. 步骤 1 的**门口设备**保持选择 **AI 主机**，确保签发人脸库携带 `insightface:scrfd500m+mbf512@onnx-fp32`，再执行部署。
+
+### 故障排查
+
+| 现象 | 处理 |
+|---|---|
+| 提示 `librknnrt.so not found` 或 `rknnlite is not importable` | 在系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2` 后重新部署。 |
+| 提示 `Missing or mismatched RKNN weight` | 将三个 SHA-256 校验匹配的 RK3588 `.rknn` 文件预置到 `models/` 或设置 `model_base_url`。 |
+| 提示 `model_tag mismatch` | 重新部署步骤 1 并将**门口设备**选为 **AI 主机**，使 `cloud_facedb` 签发 `insightface:scrfd500m+mbf512@onnx-fp32`。 |
+
+### 部署目标 {#p2_rk3576 type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/p2_rk3576.yaml}
+
+在 reComputer RK3576（6 TOPS NPU）上部署 RKNN FP16 人脸识别栈（`scrfd_500m`、`arcface_mbf512`、`liveness_minifasnet`，锁定 `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`）与 `access-node`。请先在主机系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`，预加载 `localhost/usa-face-rec-rknn:0.1.0`（或覆盖 `face_rec_api_image`），并在 `/home/<user>/unmanned-store-access-rk3576/p2_rk3576/models/` 预置三个已校验 `.rknn` 权重（或填写 `model_base_url`）。
+
+### 接线
+
+> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
+
+![AI 主机继电器接线](gallery/wiring-host-relay.svg)
+
+1. 在 RK3576 主机上执行 `gpioinfo`，选一条空闲 GPIO 线（默认 **GPIO 接口 = libgpiod**、**GPIO 控制器 = gpiochip0**）。
+2. 将所选 GPIO 线 → 继电器 SIG，3.3 V → VCC，GND → GND；正式接继电器前先用 LED 加限流电阻测试。
+3. 继电器 COM、NO 接门禁控制器的开门输入（断电开门的电磁锁接 COM、NC）。
+4. 步骤 1 的**门口设备**保持选择 **AI 主机**，确保签发人脸库携带 `insightface:scrfd500m+mbf512@onnx-fp32`，再执行部署。
+
+### 故障排查
+
+| 现象 | 处理 |
+|---|---|
+| 提示 `librknnrt.so not found` 或 `rknnlite is not importable` | 在系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2` 后重新部署。 |
+| 提示 `Missing or mismatched RKNN weight` | 将三个 SHA-256 校验匹配的 RK3576 `.rknn` 文件预置到 `models/` 或设置 `model_base_url`。 |
+| 提示 `model_tag mismatch` | 重新部署步骤 1 并将**门口设备**选为 **AI 主机**，使 `cloud_facedb` 签发 `insightface:scrfd500m+mbf512@onnx-fp32`。 |
+
 ## 步骤 4: 部署门禁节点（MQTT 继电器模式） {#p3_mqtt_relay type=docker_deploy required=false config=devices/p3_mqtt_relay.yaml}
 
 主机不在门边、或一台主机管多道门时用本步骤替代步骤 3，通过 MQTT 向独立继电器节点（XIAO ESP32-S3 或 reComputer R1000）发送开门指令。
