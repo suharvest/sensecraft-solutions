@@ -55,7 +55,7 @@
 
 ## 步骤 2: 部署 Edge LLM 对话服务 {#edge_llm_service type=docker_deploy required=true config=devices/edge_llm_deploy.yaml target_inherit_from=speech_service}
 
-在同一台 Jetson 上部署 Qwen3.5-4B 对话服务。首次启动约 10 分钟，需要下载约 3 GB 模型并预热，占用约 6 GB 显存。
+在同一台 Jetson 上部署 Qwen3.5-4B-AWQ 对话服务（OpenAI 兼容接口对外暴露的模型 ID 为 `Qwen/Qwen3-4B-AWQ`）。首次启动约 10 分钟，需要下载约 3 GB 模型并预热，占用约 6 GB 显存。
 
 ### 部署目标 {#edge_llm_remote type=remote config=devices/edge_llm_deploy.yaml default=true}
 
@@ -67,7 +67,7 @@
 
 ### 部署完成
 
-访问 `http://<jetson-ip>:11435/v1/models`，返回的模型列表含 `Qwen/Qwen3-4B-AWQ`。
+访问 `http://<jetson-ip>:11435/v1/models`，返回的模型列表含 `Qwen/Qwen3-4B-AWQ`（即 Qwen3.5-4B-AWQ 引擎对外暴露的兼容模型 ID）。
 
 ### 故障排查
 
@@ -87,7 +87,7 @@
 
 ### 部署完成
 
-访问 `http://localhost:11435/v1/models`，返回的模型列表含 `Qwen/Qwen3-4B-AWQ`。
+访问 `http://localhost:11435/v1/models`，返回的模型列表含 `Qwen/Qwen3-4B-AWQ`（即 Qwen3.5-4B-AWQ 引擎对外暴露的兼容模型 ID）。
 
 ### 故障排查
 
@@ -116,7 +116,7 @@
 #### 后续操作
 
 - 打开仪表盘 `http://<jetson-ip>:8042` 查看对话日志、机器人状态并调整设置。
-- 修改人格：编辑当前语音 profile 的 `instructions.txt`。调整麦克风增益 `audio_volume`、VAD 灵敏度 `client_vad_threshold`、`tts_speed`：编辑 `~/reachy-jetson-llm/reachy-voice.yaml`。
+- 修改人格：编辑 `~/reachy-jetson-llm/instructions.txt`（已挂载至当前 `exhibition` 语音 profile）。调整麦克风增益 `audio_volume`、VAD 灵敏度 `client_vad_threshold`、`tts_speed`：编辑 `~/reachy-jetson-llm/reachy-voice.yaml`。
 - 修改上述文件或在仪表盘改设置后，执行 `docker restart reachy-voice` 生效。
 
 ### 部署目标 {#reachy_remote type=remote config=devices/reachy_jetson_deploy.yaml default=true}
@@ -173,7 +173,7 @@
 
 机器人控制、对话和 Hailo-8 视觉部署在 AI Industrial R21 上，语音和大模型由一台远程 Jetson 提供。
 
-- **设备：** 一台 JetPack 6.x 的 Jetson（运行语音和大模型，步骤 1 部署语音服务，大模型服务 `edge-llm-chat-service` 须在该 Jetson 上运行），一台 AI Industrial R21。
+- **设备：** 一台 JetPack 6.x 的 Jetson（步骤 1 部署语音服务，步骤 2 在同一台 Jetson 上部署 Edge LLM 对话服务），一台 AI Industrial R21。
 - **外设：** Reachy Mini 和 USB 摄像头都接在 AI Industrial R21 上。
 - **网络：** 两台设备都可通过 SSH 访问，AI Industrial R21 能访问 Jetson 的 8621 和 11435 端口。
 
@@ -225,9 +225,44 @@
 | 容器不断重启 | 执行 `docker logs reachy-jetson-voice-speech-1` 查看日志 |
 | 健康检查失败 | 首次启动约 40 秒预热模型，稍等后重试 |
 
-## 步骤 2: 部署 Reachy 语音机器人（Hailo） {#reachy_hailo_deploy type=docker_deploy required=true config=devices/reachy_hailo_deploy.yaml target_inherit_from=hailo_speech_service}
+## 步骤 2: 部署 Edge LLM 对话服务 {#hailo_edge_llm_service type=docker_deploy required=true config=devices/edge_llm_deploy.yaml target_inherit_from=hailo_speech_service}
 
-在 AI Industrial R21 上部署机器人控制、对话和 Hailo 视觉服务，缺少 Hailo 驱动时会自动安装。
+在步骤 1 的同一台 Jetson 上部署 Qwen3.5-4B-AWQ 对话服务（OpenAI 兼容接口对外暴露的模型 ID 为 `Qwen/Qwen3-4B-AWQ`）。首次启动约 10 分钟，需要下载约 3 GB 模型并预热，占用约 6 GB 显存。
+
+### 部署目标 {#hailo_edge_llm_remote type=remote config=devices/edge_llm_deploy.yaml default=true}
+
+通过 SSH 部署到步骤 1 的 Jetson，SSH 凭据自动沿用，直接点击 **部署** 即可。
+
+### 部署完成
+
+访问 `http://<jetson-ip>:11435/v1/models`，返回的模型列表含 `Qwen/Qwen3-4B-AWQ`（即 Qwen3.5-4B-AWQ 引擎对外暴露的兼容模型 ID）。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| 健康检查超时 | 在 Jetson 上执行 `docker logs -f edge-llm-chat-service` 查看下载进度 |
+| 预热阶段显存不足 | 关闭 Jetson 上其他占用 GPU 的任务后重新部署 |
+| `/v1/models` 返回 502 | 等日志出现 `Uvicorn running` 后重试 |
+
+### 部署目标 {#hailo_edge_llm_local type=local config=devices/edge_llm_deploy.yaml}
+
+部署到本机，本机须为 JetPack 6.x 的 Jetson，已安装 Docker 和 NVIDIA Container Toolkit，确认后点击 **部署**。
+
+### 部署完成
+
+访问 `http://localhost:11435/v1/models`，返回的模型列表含 `Qwen/Qwen3-4B-AWQ`（即 Qwen3.5-4B-AWQ 引擎对外暴露的兼容模型 ID）。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| 健康检查超时 | 执行 `docker logs -f edge-llm-chat-service` 查看下载进度 |
+| 预热阶段显存不足 | 关闭其他占用 GPU 的任务后重新部署 |
+
+## 步骤 3: 部署 Reachy 语音机器人（Hailo） {#reachy_hailo_deploy type=docker_deploy required=true config=devices/reachy_hailo_deploy.yaml target_inherit_from=hailo_speech_service}
+
+在 AI Industrial R21 上部署机器人控制、对话和 Hailo 视觉服务，缺少 Hailo 驱动时会自动安装。远程 Jetson 上须已运行步骤 1 的语音服务和步骤 2 的 Edge LLM 服务。
 
 
 ### 部署完成
@@ -245,7 +280,7 @@
 #### 后续操作
 
 - 打开仪表盘 `http://<r2000-ip>:8042` 查看对话日志、机器人状态并调整设置。
-- 修改人格：编辑当前语音 profile 的 `instructions.txt`。调整麦克风增益 `audio_volume`、VAD 灵敏度 `client_vad_threshold`、`tts_speed`：编辑 `~/reachy-jetson-llm/reachy-voice.yaml`。
+- 修改人格：编辑 `~/reachy-hailo-vision/instructions.txt`。调整麦克风增益 `audio_volume`、VAD 灵敏度 `client_vad_threshold`、`tts_speed`：编辑 `~/reachy-hailo-vision/reachy-voice.yaml`。
 - 修改上述文件或在仪表盘改设置后，执行 `docker restart reachy-voice` 生效。
 
 ### 部署目标 {#reachy_hailo_remote type=remote config=devices/reachy_hailo_deploy.yaml default=true}
@@ -271,10 +306,10 @@
 | 现象 | 处理 |
 |------|----------|
 | `/dev/hailo0` 找不到 | 重新插紧 M.2 槽位上的 Hailo-8 并重启，用 `lspci \| grep -i hailo` 确认识别 |
-| `hailo-all` 安装失败 | 按 `vision-hailo` 仓库的 `INSTALL.md` 手动添加 Hailo apt 源 |
+| `hailo-all` 安装失败 | 确认已配置 Raspberry Pi 官方 apt 源（`http://archive.raspberrypi.com/debian bookworm main`），执行 `sudo apt-get update && sudo apt-get install -y hailo-all` 并重启后重新部署 |
 | 容器报版本不匹配 | 执行 `sudo apt install --reinstall hailo-all` 后重新部署 |
 | FPS 低于 5 | 把 CPU scaling governor 设为 `performance` |
-| 仪表盘上没有人脸数据 | 访问 `http://localhost:8630/` 检查视觉服务 |
+| 仪表盘上没有人脸数据 | 访问 `http://<r2000-ip>:8630/` 检查视觉服务 |
 | 语音不工作 | 在 R21 上访问 `http://<jetson-ip>:8621/health` 确认 Jetson 可达 |
 | 机器人不动 | 重新插拔 USB 线后执行 `docker restart reachy-daemon` |
 
@@ -303,7 +338,7 @@
 
 机器人控制、对话和 CPU 视觉部署在 Reachy Mini Wireless 自带的 CM4 上，语音和大模型由一台远程 Jetson 提供。
 
-- **设备：** 一台 JetPack 6.x 的 Jetson（运行语音和大模型，步骤 1 部署语音服务，大模型服务 `edge-llm-chat-service` 须在该 Jetson 上运行），一台 Reachy Mini Wireless。
+- **设备：** 一台 JetPack 6.x 的 Jetson（步骤 1 部署语音服务，步骤 2 在同一台 Jetson 上部署 Edge LLM 对话服务），一台 Reachy Mini Wireless。
 - **网络：** 两台设备都可通过 SSH 访问，CM4 能访问 Jetson 的 8621 和 11435 端口。
 
 ## 步骤 1: 部署语音服务 {#cm4_speech_service type=docker_deploy required=true config=devices/speech_deploy.yaml}
@@ -354,9 +389,44 @@
 | 容器不断重启 | 执行 `docker logs reachy-jetson-voice-speech-1` 查看日志 |
 | 健康检查失败 | 首次启动约 40 秒预热模型，稍等后重试 |
 
-## 步骤 2: 部署 Reachy 语音机器人（CM4） {#reachy_cm4_deploy type=docker_deploy required=true config=devices/reachy_cm4_deploy.yaml target_inherit_from=cm4_speech_service}
+## 步骤 2: 部署 Edge LLM 对话服务 {#cm4_edge_llm_service type=docker_deploy required=true config=devices/edge_llm_deploy.yaml target_inherit_from=cm4_speech_service}
 
-在 CM4 上部署机器人控制、对话和视觉服务。
+在步骤 1 的同一台 Jetson 上部署 Qwen3.5-4B-AWQ 对话服务（OpenAI 兼容接口对外暴露的模型 ID 为 `Qwen/Qwen3-4B-AWQ`）。首次启动约 10 分钟，需要下载约 3 GB 模型并预热，占用约 6 GB 显存。
+
+### 部署目标 {#cm4_edge_llm_remote type=remote config=devices/edge_llm_deploy.yaml default=true}
+
+通过 SSH 部署到步骤 1 的 Jetson，SSH 凭据自动沿用，直接点击 **部署** 即可。
+
+### 部署完成
+
+访问 `http://<jetson-ip>:11435/v1/models`，返回的模型列表含 `Qwen/Qwen3-4B-AWQ`（即 Qwen3.5-4B-AWQ 引擎对外暴露的兼容模型 ID）。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| 健康检查超时 | 在 Jetson 上执行 `docker logs -f edge-llm-chat-service` 查看下载进度 |
+| 预热阶段显存不足 | 关闭 Jetson 上其他占用 GPU 的任务后重新部署 |
+| `/v1/models` 返回 502 | 等日志出现 `Uvicorn running` 后重试 |
+
+### 部署目标 {#cm4_edge_llm_local type=local config=devices/edge_llm_deploy.yaml}
+
+部署到本机，本机须为 JetPack 6.x 的 Jetson，已安装 Docker 和 NVIDIA Container Toolkit，确认后点击 **部署**。
+
+### 部署完成
+
+访问 `http://localhost:11435/v1/models`，返回的模型列表含 `Qwen/Qwen3-4B-AWQ`（即 Qwen3.5-4B-AWQ 引擎对外暴露的兼容模型 ID）。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| 健康检查超时 | 执行 `docker logs -f edge-llm-chat-service` 查看下载进度 |
+| 预热阶段显存不足 | 关闭其他占用 GPU 的任务后重新部署 |
+
+## 步骤 3: 部署 Reachy 语音机器人（CM4） {#reachy_cm4_deploy type=docker_deploy required=true config=devices/reachy_cm4_deploy.yaml target_inherit_from=cm4_speech_service}
+
+在 CM4 上部署机器人控制、对话和视觉服务。远程 Jetson 上须已运行步骤 1 的语音服务和步骤 2 的 Edge LLM 服务。
 
 
 ### 部署完成
@@ -374,7 +444,7 @@
 #### 后续操作
 
 - 打开仪表盘 `http://<cm4-ip>:8042` 查看对话日志、机器人状态并调整设置。
-- 修改人格：编辑当前语音 profile 的 `instructions.txt`。调整麦克风增益 `audio_volume`、VAD 灵敏度 `client_vad_threshold`、`tts_speed`：编辑 `~/reachy-jetson-llm/reachy-voice.yaml`。
+- 修改人格：编辑 `~/reachy-cm4/instructions.txt`。调整麦克风增益 `audio_volume`、VAD 灵敏度 `client_vad_threshold`、`tts_speed`：编辑 `~/reachy-cm4/reachy-voice.yaml`。
 - 修改上述文件或在仪表盘改设置后，执行 `docker restart reachy-voice` 生效。
 
 ### 部署目标 {#reachy_cm4_remote type=remote config=devices/reachy_cm4_deploy.yaml default=true}
@@ -401,7 +471,7 @@
 | 语音不工作 | 在 CM4 上访问 `http://<jetson-ip>:8621/health` 确认 Jetson 可达 |
 | 没有摄像头画面 | 执行 `ls /dev/video*`，为空时重新插拔 USB 摄像头 |
 | 机器人不动 | 重新插拔 USB 线后执行 `docker restart reachy-daemon` |
-| 仪表盘打不开 | 等待 30 秒，访问 `http://localhost:8042/health` |
+| 仪表盘打不开 | 等待 30 秒，访问 `http://<cm4-ip>:8042/health` |
 
 ### 部署目标 {#reachy_cm4_local type=local config=devices/reachy_cm4_deploy.yaml}
 

@@ -84,9 +84,7 @@
       "[\"solutions/multi_protocol_gateway/guide.md\",\"standard/gateway/gateway_edge\",\"codeblock:41lines\",1]",
       "[\"solutions/multi_protocol_gateway/guide_zh.md\",\"standard/gateway/gateway_edge\",\"codeblock:41lines\",1]",
       "[\"solutions/smart_hvac_control/guide.md\",\"default/hvac\",\"codeblock:47lines\",1]",
-      "[\"solutions/smart_hvac_control/guide_zh.md\",\"default/hvac\",\"codeblock:47lines\",1]",
-      "[\"solutions/wio_weather_station/guide.md\",\"default/customize_ha_dashboard\",\"codeblock:64lines\",1]",
-      "[\"solutions/wio_weather_station/guide_zh.md\",\"default/customize_ha_dashboard\",\"codeblock:64lines\",1]"
+      "[\"solutions/smart_hvac_control/guide_zh.md\",\"default/hvac\",\"codeblock:47lines\",1]"
     ],
     "inline-sha256": [
       "[\"solutions/edge_inspection_assembly/guide.md\",\"ip_camera_box/deploy_assembly\",\"sha256:7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60\",1]",
@@ -176,16 +174,7 @@
       "[\"solutions/smart_warehouse/guide.md\",\"edge_computing/watcher_config_edge_computing\",\"cjk:开启人脸识别模式\",1]",
       "[\"solutions/smart_warehouse/guide.md\",\"private_cloud_multi/watcher_config_private_cloud_multi\",\"cjk:开启人脸识别模式\",1]"
     ],
-    "ha-local-default": [
-      "[\"solutions/gun_detection_frigate/guide.md\",\"ip_camera_box/deploy_ha\",\"target:ha_local\",1]",
-      "[\"solutions/gun_detection_frigate/guide_zh.md\",\"ip_camera_box/deploy_ha\",\"target:ha_local\",1]",
-      "[\"solutions/recamera_ecosystem/guide.md\",\"object_detection/deploy_ha\",\"target:ha_local\",1]",
-      "[\"solutions/recamera_ecosystem/guide_zh.md\",\"object_detection/deploy_ha\",\"target:ha_local\",1]",
-      "[\"solutions/recamera_onvif_nvr/guide.md\",\"recamera_2002/deploy_ha\",\"target:ha_local\",1]",
-      "[\"solutions/recamera_onvif_nvr/guide_zh.md\",\"recamera_2002/deploy_ha\",\"target:ha_local\",1]",
-      "[\"solutions/recamera_region_motion/guide.md\",\"recamera_2002/deploy_ha\",\"target:ha_local\",1]",
-      "[\"solutions/recamera_region_motion/guide_zh.md\",\"recamera_2002/deploy_ha\",\"target:ha_local\",1]"
-    ],
+    "ha-local-default": [],
     "step-ref-out-of-bounds": [],
     "remote-localhost-ref": [
       "[\"solutions/multi_protocol_gateway/guide.md\",\"standard/gateway/gateway_edge\",\"localhost:localhost:8280/console/\",1]",
@@ -197,11 +186,7 @@
       "[\"solutions/openclaw_deploy/guide_zh.md\",\"openclaw_basic/deploy_openclaw/jetson_remote\",\"localhost:localhost:18789\",1]",
       "[\"solutions/openclaw_deploy/guide_zh.md\",\"openclaw_basic/deploy_openclaw/jetson_remote\",\"localhost:localhost:18789\",2]",
       "[\"solutions/openclaw_deploy/guide_zh.md\",\"openclaw_recomputer_r/deploy_openclaw_r/r_remote\",\"localhost:localhost:18789\",1]",
-      "[\"solutions/openclaw_deploy/guide_zh.md\",\"openclaw_recomputer_r/deploy_openclaw_r/r_remote\",\"localhost:localhost:18789\",2]",
-      "[\"solutions/reachy_claw_voice_robot/guide.md\",\"cm4/reachy_cm4_deploy/reachy_cm4_remote\",\"localhost:localhost:8042/health\",1]",
-      "[\"solutions/reachy_claw_voice_robot/guide.md\",\"r2000_hailo/reachy_hailo_deploy/reachy_hailo_remote\",\"localhost:localhost:8630/\",1]",
-      "[\"solutions/reachy_claw_voice_robot/guide_zh.md\",\"cm4/reachy_cm4_deploy/reachy_cm4_remote\",\"localhost:localhost:8042/health\",1]",
-      "[\"solutions/reachy_claw_voice_robot/guide_zh.md\",\"r2000_hailo/reachy_hailo_deploy/reachy_hailo_remote\",\"localhost:localhost:8630/\",1]"
+      "[\"solutions/openclaw_deploy/guide_zh.md\",\"openclaw_recomputer_r/deploy_openclaw_r/r_remote\",\"localhost:localhost:18789\",2]"
     ]
   }
 }

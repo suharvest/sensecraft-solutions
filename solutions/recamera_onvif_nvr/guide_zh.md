@@ -64,13 +64,13 @@ Home Assistant 中添加 ONVIF 集成，填入摄像头 IP、端口 `8000` 与�
 | 8123 端口上已有 Home Assistant | 本步骤会检测到已运行的实例并跳过安装，直接进入下一步。 |
 | 在 macOS 或 Windows 上本地安装失败 | 容器使用主机网络模式，Docker Desktop 不提供该模式。请选择远程部署目标（Raspberry Pi、reComputer 等 Linux 主机），或使用已有的 Home Assistant。 |
 
-### 部署目标 {#ha_local type=local config=devices/ha_host.yaml default=true}
+### 部署目标 {#ha_remote type=remote config=devices/ha_host.yaml default=true}
 
-在本地机器上部署 Home Assistant。
+通过局域网在远程 Linux 主机（如 Raspberry Pi、reComputer）上部署 Home Assistant（推荐）。
 
-### 部署目标 {#ha_remote type=remote config=devices/ha_host.yaml}
+### 部署目标 {#ha_local type=local config=devices/ha_host.yaml}
 
-通过局域网在远程主机（如 Raspberry Pi、reComputer）上部署 Home Assistant。
+在本地机器上部署 Home Assistant（仅限 Linux 主机；macOS / Windows 请选择远程部署或接入已有的 Home Assistant 实例）。
 
 ---
 

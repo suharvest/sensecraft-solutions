@@ -150,7 +150,7 @@
 
 启动 Home Assistant 和一个 MQTT broker。两者都已在运行就跳过。
 
-### 部署目标 {#ha_local type=local device=recomputer_r11 config=devices/homeassistant_deploy.yaml default=true}
+### 部署目标 {#ha_local type=local device=recomputer_r11 config=devices/homeassistant_deploy.yaml}
 
 在本地电脑上部署 Home Assistant。需要 Docker Desktop 运行且 8123/1883 端口可用。
 
@@ -173,7 +173,7 @@
 | Docker 起不来 | 打开 Docker Desktop 应用 |
 | 容器反复重启 | 确认至少有 2 GB 可用内存 |
 
-### 部署目标 {#ha_remote type=remote device=recomputer_r11 config=devices/homeassistant_deploy.yaml}
+### 部署目标 {#ha_remote type=remote device=recomputer_r11 config=devices/homeassistant_deploy.yaml default=true}
 
 部署到局域网内的远程边缘主机（如 reComputer R1100）。
 

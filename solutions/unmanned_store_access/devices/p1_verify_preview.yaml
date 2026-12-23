@@ -1,0 +1,48 @@
+version: "1.0"
+id: p1_verify_preview
+name: Verify Relay, Remote Unlock, and Library Sync (Preset A)
+name_i18n:
+  zh: 验证继电器、远程开门与人脸库同步（套餐 A）
+type: manual
+
+steps:
+  - id: remote_unlock
+    name: Remote unlock from the console
+    name_i18n:
+      zh: 从管理界面远程开门
+    description: >-
+      On the console's Devices page, signed in with the admin token, click
+      unlock. Expect one relay click (or one LED pulse if using the Step 3
+      test-LED wiring) and a receipt in the executed state.
+    description_i18n:
+      zh: >-
+        用 admin token 登录管理界面，在「设备」页点开门。预期继电器响一次（若按步骤 3 接测试 LED，则 LED 闪亮一次），且回执状态为 executed。
+    optional: false
+
+  - id: deletion_barrier
+    name: Delete a person, then try to roll back
+    name_i18n:
+      zh: 删除一个人后尝试回滚
+    description: >-
+      Delete an enrolled person in the Person Library. Within about 30 s the
+      device activates the new library version without that person, and rolling
+      back to a version that still contains them is refused.
+    description_i18n:
+      zh: >-
+        在人员库中删除一位已注册人员。约 30 s 内设备激活不含此人的新版本，且回滚到仍包含此人的旧版本会被拒绝。
+    optional: false
+
+  - id: enrolled_person_when_model_aligned
+    name: Live face recognition and photo rejection (requires matching on-device model)
+    name_i18n:
+      zh: 现场刷脸与打印照片防伪（需端侧具备匹配识别模型）
+    description: >-
+      Optional on Preset A while cloud-enrolled people are not yet recognised by
+      the reCamera Pro's on-device model. Once a matching model is installed,
+      verify an enrolled person triggers one relay click (with `debounced` on
+      immediate retry) and a printed photo logs `liveness_failed` without
+      opening the door.
+    description_i18n:
+      zh: >-
+        套餐 A 当前为可选项（云端注册人员暂不能被 reCamera Pro 端侧模型识别）。待端侧具备匹配模型后，再验证已注册人员触发继电器响一次（紧接着重复靠近出现 `debounced`），以及打印照片记录 `liveness_failed` 且不开门。
+    optional: true

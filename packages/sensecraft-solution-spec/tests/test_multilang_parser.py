@@ -131,7 +131,9 @@ def test_parse_guide_multilang_real_reachy_solution_preserves_target_inherit_fro
     assert found == {
         ("jetson", "edge_llm_service"): "speech_service",
         ("jetson", "reachy_deploy"): "speech_service",
+        ("r2000_hailo", "hailo_edge_llm_service"): "hailo_speech_service",
         ("r2000_hailo", "reachy_hailo_deploy"): "hailo_speech_service",
+        ("cm4", "cm4_edge_llm_service"): "cm4_speech_service",
         ("cm4", "reachy_cm4_deploy"): "cm4_speech_service",
     }
 

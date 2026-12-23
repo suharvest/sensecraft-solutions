@@ -5,7 +5,7 @@ Count sheep at the gate and see real-time totals on your phone and in a Home Ass
 | Device | Purpose |
 |--------|---------|
 | reCamera 2002 | Runs YOLO sheep detector and gate-crossing counter |
-| XIAO ESP32-S3 + Wio-SX1262 | LoRa transmitter node (Meshtastic firmware) |
+| XIAO ESP32-S3 + Wio-SX1262 (×2) | Pair of Meshtastic LoRa nodes: one transmitter wired to reCamera at the gate, one USB receiver plugged into the gateway |
 | reComputer R1100 / Raspberry Pi | Gateway — bridges LoRa messages to MQTT and Home Assistant |
 
 **What you'll get:**
@@ -14,7 +14,7 @@ Count sheep at the gate and see real-time totals on your phone and in a Home Ass
 - Real-time Home Assistant dashboard with daily totals and trend history
 - Works off-grid — only the gateway computer needs a LAN connection to HA
 
-**Requirements:** reCamera connected via USB or Ethernet · XIAO ESP32-S3 with Wio-SX1262 LoRa board · reComputer or Raspberry Pi running Home Assistant on the local network
+**Requirements:** reCamera connected via USB or Ethernet · 2× XIAO ESP32-S3 with Wio-SX1262 LoRa boards (gate transmitter + gateway USB receiver) · reComputer or Raspberry Pi running Home Assistant on the local network
 
 ---
 
@@ -25,10 +25,11 @@ Deploy the sheep counter to your reCamera; it starts automatically on boot.
 ### Wiring
 
 1. Connect reCamera to your computer via USB-C or Ethernet
-2. Connect the XIAO ESP32-S3 LoRa node to reCamera's UART port (`/dev/ttyS3`):
-   - XIAO TX → reCamera RX
-   - XIAO RX → reCamera TX
+2. Connect the gate XIAO ESP32-S3 LoRa transmitter to reCamera's UART port (`/dev/ttyS3`) after disabling Meshtastic GPS in Step 2 (so GPIO 43/44 are free for Serial Module):
+   - XIAO `D6` (`GPIO 43`, TX) → reCamera RX
+   - XIAO `D7` (`GPIO 44`, RX) → reCamera TX
    - Shared GND
+   - *(Optional for Detection Sensor alerts)* Wire reCamera header pin **D1** (SG2002 Linux sysfs `GPIO 490`, 3.3 V output pulsed for 0.5 s on each crossing) to a free XIAO ESP32-S3 input pin — use **`D1` (`GPIO 2`)**, **`D2` (`GPIO 3`)**, or **`D3` (`GPIO 4`)** (do **not** use `D0`/`GPIO 1`, which Meshtastic's `seeed_xiao_s3` firmware reserves as `PIN_GPS_STANDBY`, nor I2C `D4`/`D5`, UART `D6`/`D7`, or LoRa SPI `D8`–`D10`)
 3. Enter your reCamera IP address (USB default: `192.168.42.1`) and SSH password
 
 ### Deployment Complete
@@ -53,35 +54,36 @@ You should see detection events like `EVT,IN,1,0,1,123` appearing when sheep cro
 
 ---
 
-## Step 2: Configure the XIAO LoRa Transmitter {#configure_xiao type=manual required=true}
+## Step 2: Configure the XIAO LoRa Nodes {#configure_xiao type=manual required=true}
 
-Flash Meshtastic firmware to the XIAO ESP32-S3 and configure it to act as a Serial + Detection Sensor node.
+Flash Meshtastic firmware to both XIAO ESP32-S3 LoRa nodes (the gate transmitter and the gateway receiver) and configure the transmitter as a Serial + Detection Sensor node.
 
 ### Wiring
 
-1. Connect the XIAO ESP32-S3 to your computer via USB-C
+1. Connect the **gate transmitter** XIAO ESP32-S3 to your computer via USB-C
 2. Open the [Meshtastic Web Flasher](https://flasher.meshtastic.org/) in Chrome/Edge
 3. Select **XIAO ESP32-S3** as the target device and flash the latest stable Meshtastic firmware
 4. After flashing, open the [Meshtastic Web Client](https://client.meshtastic.org/) to configure:
-   - **Serial Module** → Enable → Baud Rate: `115200` → Receive mode: passthrough
-   - **Detection Sensor Module** → Enable → Monitor GPIO: `490` → Detection high → Alert message prefix: `SHEEP`
-   - Set a unique **Node name** (e.g. `SheepGate1`) so you can identify it on the mesh
-5. Pair the XIAO with a Meshtastic-compatible LoRa receiver (phone app or local node)
+   - **Position → GPS Mode** → set to **`NOT_PRESENT`** (or **`DISABLED`**) first and save/reboot — the `seeed_xiao_s3` Meshtastic board definition otherwise binds `GPIO 43`/`44` (`D6`/`D7`) to GPS UART and `GPIO 1` (`D0`) to `PIN_GPS_STANDBY`
+   - **Serial Module** → Enable → **Mode: `TEXTMSG`** (required so `EVT` / `HB` lines arrive as decoded text messages that `sheep-meshtastic-bridge` parses; `SIMPLE` sends raw bytes that the bridge ignores) → Baud Rate: `115200` → TX Pin: `43` (`D6`), RX Pin: `44` (`D7`)
+   - **Detection Sensor Module** *(optional, if you wired reCamera D1 to a XIAO input pin)* → Enable → **Monitor GPIO**: enter the free XIAO ESP32-S3 GPIO number you wired (`2` for `D1`, `3` for `D2`, or `4` for `D3`; do **not** enter `1`/`D0` which is reserved for `PIN_GPS_STANDBY`, and do **not** enter `490` which is the reCamera SG2002 output pin number) → Detection high → Alert message prefix: `SHEEP`
+   - Set the LoRa **Region**, matching **Channel Preset** (keep the primary channel aligned across both nodes), and a unique **Node name** (e.g. `SheepGate1`) so you can identify it on the mesh
+5. Repeat steps 1–3 for the **second XIAO ESP32-S3 + Wio-SX1262 (gateway receiver)** and set the exact same LoRa **Region**, **Channel Preset**, and primary channel settings (give it a distinct name such as `SheepGateway1`); you will plug this receiver into the gateway USB port in Step 3
 
 ### Deployment Complete
 
-Once configured, trigger a test crossing by briefly pulling GPIO 490 HIGH. You should see:
-- A "SHEEP" alert on your Meshtastic phone app within 30 seconds
-- The raw `EVT,IN,...` line appearing in your Meshtastic channel as a text message
+Once configured and wired to reCamera, trigger a test crossing in front of the camera (do **not** apply 3.3 V externally while reCamera D1 is connected, because `S99sheep-counter` actively drives GPIO 490 LOW when idle; if you want to bench-test the XIAO Detection Sensor input directly, disconnect the reCamera D1 wire first). You should see:
+- The raw `EVT,IN,...` line appearing in your Meshtastic channel as a decoded text message
+- A "SHEEP" alert on your Meshtastic phone app within 30 seconds (when Detection Sensor is wired and enabled)
 
 ### Troubleshooting
 
 | Issue | Solution |
 |-------|---------|
 | Flasher can't detect XIAO | Hold BOOT while plugging in USB; release after the port appears |
-| No messages on the mesh | Check RF frequency matches all mesh nodes; confirm channel preset is the same |
+| No messages on the mesh | Check RF region and frequency match on both XIAO nodes (and your phone app); confirm channel preset is the same |
 | Serial data arrives garbled | Confirm baud rate is 115200 on both the XIAO Serial Module and the reCamera UART |
-| GPIO alerts not firing | Verify the sheep_counter binary is sending a ~0.5 s pulse on GPIO 490 on each crossing |
+| GPIO alerts not firing | Confirm reCamera D1 (SG2002 `GPIO 490`, pulsed ~0.5 s by `S99sheep-counter` on each `EVT` line) is wired to the exact XIAO ESP32-S3 GPIO number entered in **Monitor GPIO**, with shared GND |
 
 ---
 
@@ -121,9 +123,22 @@ docker ps --filter name=sheep- --format '{{.Names}}\t{{.Status}}'
 
 `sheep-meshtastic-bridge` and `sheep-ha-bridge` should both show `Up`. The first start installs Python packages and takes about a minute longer than later restarts.
 
-Import the `ha_dashboard.yaml` file into Home Assistant:
-1. Copy `assets/gateway/ha_dashboard.yaml` from this solution package to your HA config directory (with the remote target, the deployment also uploads it to `~/sheep-gateway/gateway/ha_dashboard.yaml` on the gateway)
-2. In HA: Settings → Dashboards → Import → select the file
+Trigger a test crossing in front of reCamera and confirm decoded `EVT` text reaches the gateway bridge:
+
+```
+docker logs --tail 20 sheep-meshtastic-bridge
+```
+
+Look for a line such as `[mesh] ch=0 text=EVT,IN,...` (if the container stays `Up` but never logs `[mesh]`, verify the transmitter Serial Module is set to `TEXTMSG`, not `SIMPLE`).
+
+Add the sheep counter dashboard in Home Assistant using the `ha_dashboard.yaml` file mounted inside the running `sheep-ha-bridge` container at `/app/ha_dashboard.yaml`:
+1. Print the YAML from the gateway (works identically for remote SSH and local deployments) and copy its contents:
+   ```
+   ssh recomputer@<gateway-ip> "docker exec sheep-ha-bridge cat /app/ha_dashboard.yaml"
+   ```
+   *(If you deployed locally on the gateway, run `docker exec sheep-ha-bridge cat /app/ha_dashboard.yaml` directly, or read `assets/gateway/ha_dashboard.yaml` in the local solution directory.)*
+2. In Home Assistant, go to **Settings → Dashboards → Add Dashboard → New dashboard from scratch** (for example, name it `Sheep Counter`) and open the new dashboard.
+3. Click the **pencil icon (Edit Dashboard)** in the top right → click the **⋮ (three-dot menu)** → **Raw configuration editor**, replace the contents with the copied YAML, and click **Save**.
 
 ### Troubleshooting
 
@@ -152,10 +167,10 @@ The full system is now running. Click below to open the Home Assistant sheep cou
 
 ### Deployment Complete
 
-Your sheep counter is live! On the dashboard you will see:
+Your sheep counter is live! After Home Assistant opens, select the **Sheep Counter** dashboard you created in Step 3 from the sidebar. On the dashboard you will see:
 
 - **IN / OUT / INSIDE** — real-time counters since the last dashboard reset
-- **Last event time** — timestamp of the most recent gate crossing
+- **Last Event** (`sensor.sheep_last_event`) — displays the most recent crossing direction (`IN` / `OUT`); click the entity to inspect the gateway receipt timestamp and counts in its attributes
 - **Daily history** — 24-hour trend graph
 
 #### Quick Verification
@@ -181,4 +196,4 @@ Your sheep counter is live! On the dashboard you will see:
 |-------|---------|
 | Dashboard page shows no data | Confirm ha-bridge is running, MQTT discovery is enabled in HA, and the `sensor.sheep_*` entities exist |
 | Counts not updating | Trigger a manual crossing; check MQTT traffic with `mosquitto_sub -t sheep/# -v` |
-| HA entities show unavailable | Re-import the `ha_dashboard.yaml` and restart the ha-bridge service |
+| HA entities show unavailable | Confirm `sheep-ha-bridge` is running and re-save `ha_dashboard.yaml` in Home Assistant's **Raw configuration editor** |

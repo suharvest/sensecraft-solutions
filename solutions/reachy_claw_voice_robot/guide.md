@@ -55,7 +55,7 @@ Open `http://localhost:8621/health`; it returns `{"asr": true, "tts": true, "str
 
 ## Step 2: Deploy Edge LLM Chat Service {#edge_llm_service type=docker_deploy required=true config=devices/edge_llm_deploy.yaml target_inherit_from=speech_service}
 
-Deploys the Qwen3.5-4B chat service on the same Jetson. First startup takes about 10 minutes to download ~3 GB of model files and warm up, and the service uses about 6 GB of GPU memory.
+Deploys the Qwen3.5-4B-AWQ chat service on the same Jetson (served under the OpenAI-compatible API model ID `Qwen/Qwen3-4B-AWQ`). First startup takes about 10 minutes to download ~3 GB of model files and warm up, and the service uses about 6 GB of GPU memory.
 
 ### Target {#edge_llm_remote type=remote config=devices/edge_llm_deploy.yaml default=true}
 
@@ -67,7 +67,7 @@ Deploy over SSH to the Jetson from Step 1; the SSH credentials carry over.
 
 ### Deployment Complete
 
-Open `http://<jetson-ip>:11435/v1/models`; the model list includes `Qwen/Qwen3-4B-AWQ`.
+Open `http://<jetson-ip>:11435/v1/models`; the model list includes `Qwen/Qwen3-4B-AWQ` (the OpenAI-compatible model ID for the Qwen3.5-4B-AWQ engine).
 
 ### Troubleshooting
 
@@ -87,7 +87,7 @@ Deploy to this machine, which must be a Jetson on JetPack 6.x with Docker and th
 
 ### Deployment Complete
 
-Open `http://localhost:11435/v1/models`; the model list includes `Qwen/Qwen3-4B-AWQ`.
+Open `http://localhost:11435/v1/models`; the model list includes `Qwen/Qwen3-4B-AWQ` (the OpenAI-compatible model ID for the Qwen3.5-4B-AWQ engine).
 
 ### Troubleshooting
 
@@ -116,7 +116,7 @@ The dashboard is on port 8042; other ports: robot control 38001, vision 8630, Ed
 #### Next Steps
 
 - Open the dashboard at `http://<jetson-ip>:8042` to see conversation logs and robot status and to adjust settings.
-- To change the persona, edit the active speech profile's `instructions.txt`. To tune mic gain `audio_volume`, VAD sensitivity `client_vad_threshold` or `tts_speed`, edit `~/reachy-jetson-llm/reachy-voice.yaml`.
+- To change the persona, edit `~/reachy-jetson-llm/instructions.txt` (mounted into the active `exhibition` speech profile). To tune mic gain `audio_volume`, VAD sensitivity `client_vad_threshold` or `tts_speed`, edit `~/reachy-jetson-llm/reachy-voice.yaml`.
 - After editing these files or changing settings on the dashboard, run `docker restart reachy-voice`.
 
 ### Target {#reachy_remote type=remote config=devices/reachy_jetson_deploy.yaml default=true}
@@ -173,7 +173,7 @@ Open `http://localhost:8042` and say something to the robot; it replies.
 
 Robot control, conversation and Hailo-8 vision run on the AI Industrial R21; speech and the LLM come from a remote Jetson.
 
-- **Devices:** A Jetson on JetPack 6.x for speech and the LLM (Step 1 deploys the speech service; the LLM service `edge-llm-chat-service` must be running on that Jetson), and an AI Industrial R21.
+- **Devices:** A Jetson on JetPack 6.x for speech and the LLM (Step 1 deploys the speech service and Step 2 deploys the Edge LLM service on that Jetson), and an AI Industrial R21.
 - **Peripherals:** Reachy Mini and a USB camera both connect to the AI Industrial R21.
 - **Network:** Both devices are reachable over SSH, and the AI Industrial R21 can reach ports 8621 and 11435 on the Jetson.
 
@@ -225,9 +225,44 @@ Open `http://localhost:8621/health`; it returns `{"asr": true, "tts": true, "str
 | Container keeps restarting | Run `docker logs reachy-jetson-voice-speech-1` |
 | Health check fails | First startup takes ~40 seconds for model warmup; wait and retry |
 
-## Step 2: Deploy Reachy Voice Robot (Hailo) {#reachy_hailo_deploy type=docker_deploy required=true config=devices/reachy_hailo_deploy.yaml target_inherit_from=hailo_speech_service}
+## Step 2: Deploy Edge LLM Chat Service {#hailo_edge_llm_service type=docker_deploy required=true config=devices/edge_llm_deploy.yaml target_inherit_from=hailo_speech_service}
 
-Deploys the robot control, conversation and Hailo vision services on the AI Industrial R21, installing the Hailo driver if it is missing.
+Deploys the Qwen3.5-4B-AWQ chat service on the same Jetson from Step 1 (served under the OpenAI-compatible API model ID `Qwen/Qwen3-4B-AWQ`). First startup takes about 10 minutes to download ~3 GB of model files and warm up, and the service uses about 6 GB of GPU memory.
+
+### Target {#hailo_edge_llm_remote type=remote config=devices/edge_llm_deploy.yaml default=true}
+
+Deploy over SSH to the Jetson from Step 1; the SSH credentials carry over — click **Deploy**.
+
+### Deployment Complete
+
+Open `http://<jetson-ip>:11435/v1/models`; the model list includes `Qwen/Qwen3-4B-AWQ` (the OpenAI-compatible model ID for the Qwen3.5-4B-AWQ engine).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|-------|----------|
+| Health check times out | Run `docker logs -f edge-llm-chat-service` on the Jetson to watch the download |
+| Out of memory during warmup | Close other GPU workloads on the Jetson and redeploy |
+| `/v1/models` returns 502 | Wait until the logs print `Uvicorn running`, then retry |
+
+### Target {#hailo_edge_llm_local type=local config=devices/edge_llm_deploy.yaml}
+
+Deploy to this machine, which must be a Jetson on JetPack 6.x with Docker and the NVIDIA Container Toolkit installed, then click **Deploy**.
+
+### Deployment Complete
+
+Open `http://localhost:11435/v1/models`; the model list includes `Qwen/Qwen3-4B-AWQ` (the OpenAI-compatible model ID for the Qwen3.5-4B-AWQ engine).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|-------|----------|
+| Health check times out | Run `docker logs -f edge-llm-chat-service` to watch the download |
+| Out of memory during warmup | Close other GPU workloads and redeploy |
+
+## Step 3: Deploy Reachy Voice Robot (Hailo) {#reachy_hailo_deploy type=docker_deploy required=true config=devices/reachy_hailo_deploy.yaml target_inherit_from=hailo_speech_service}
+
+Deploys the robot control, conversation and Hailo vision services on the AI Industrial R21, installing the Hailo driver if it is missing. The speech service (Step 1) and Edge LLM service (Step 2) must already be running on the remote Jetson.
 
 
 ### Deployment Complete
@@ -245,7 +280,7 @@ The dashboard is on port 8042 of the AI Industrial R21; other ports: robot contr
 #### Next Steps
 
 - Open the dashboard at `http://<r2000-ip>:8042` to see conversation logs and robot status and to adjust settings.
-- To change the persona, edit the active speech profile's `instructions.txt`. To tune mic gain `audio_volume`, VAD sensitivity `client_vad_threshold` or `tts_speed`, edit `~/reachy-jetson-llm/reachy-voice.yaml`.
+- To change the persona, edit `~/reachy-hailo-vision/instructions.txt`. To tune mic gain `audio_volume`, VAD sensitivity `client_vad_threshold` or `tts_speed`, edit `~/reachy-hailo-vision/reachy-voice.yaml`.
 - After editing these files or changing settings on the dashboard, run `docker restart reachy-voice`.
 
 ### Target {#reachy_hailo_remote type=remote config=devices/reachy_hailo_deploy.yaml default=true}
@@ -271,10 +306,10 @@ Open `http://<r2000-ip>:8042` and say something to the robot; it replies.
 | Symptom | Fix |
 |-------|----------|
 | `/dev/hailo0` not found | Reseat the Hailo-8 in the M.2 slot and reboot; check `lspci \| grep -i hailo` |
-| `hailo-all` install fails | Add the Hailo apt source manually as described in `INSTALL.md` in the `vision-hailo` repo |
+| `hailo-all` install fails | Ensure the Raspberry Pi apt repo (`http://archive.raspberrypi.com/debian bookworm main`) is configured, run `sudo apt-get update && sudo apt-get install -y hailo-all`, reboot, and redeploy |
 | Container fails with version mismatch | Run `sudo apt install --reinstall hailo-all`, then redeploy |
 | FPS below 5 | Set the CPU scaling governor to `performance` |
-| No face data on dashboard | Open `http://localhost:8630/` to check the vision service |
+| No face data on dashboard | Open `http://<r2000-ip>:8630/` to check the vision service |
 | Speech not working | On the R21, open `http://<jetson-ip>:8621/health` to confirm the Jetson is reachable |
 | Robot not moving | Replug the USB cable and run `docker restart reachy-daemon` |
 
@@ -303,7 +338,7 @@ Open `http://localhost:8042` and say something to the robot; it replies.
 
 Robot control, conversation and CPU vision run on the CM4 inside Reachy Mini Wireless; speech and the LLM come from a remote Jetson.
 
-- **Devices:** A Jetson on JetPack 6.x for speech and the LLM (Step 1 deploys the speech service; the LLM service `edge-llm-chat-service` must be running on that Jetson), and a Reachy Mini Wireless.
+- **Devices:** A Jetson on JetPack 6.x for speech and the LLM (Step 1 deploys the speech service and Step 2 deploys the Edge LLM service on that Jetson), and a Reachy Mini Wireless.
 - **Network:** Both devices are reachable over SSH, and the CM4 can reach ports 8621 and 11435 on the Jetson.
 
 ## Step 1: Deploy Speech Service {#cm4_speech_service type=docker_deploy required=true config=devices/speech_deploy.yaml}
@@ -354,9 +389,44 @@ Open `http://localhost:8621/health`; it returns `{"asr": true, "tts": true, "str
 | Container keeps restarting | Run `docker logs reachy-jetson-voice-speech-1` |
 | Health check fails | First startup takes ~40 seconds for model warmup; wait and retry |
 
-## Step 2: Deploy Reachy Voice Robot (CM4) {#reachy_cm4_deploy type=docker_deploy required=true config=devices/reachy_cm4_deploy.yaml target_inherit_from=cm4_speech_service}
+## Step 2: Deploy Edge LLM Chat Service {#cm4_edge_llm_service type=docker_deploy required=true config=devices/edge_llm_deploy.yaml target_inherit_from=cm4_speech_service}
 
-Deploys the robot control, conversation and vision services on the CM4.
+Deploys the Qwen3.5-4B-AWQ chat service on the same Jetson from Step 1 (served under the OpenAI-compatible API model ID `Qwen/Qwen3-4B-AWQ`). First startup takes about 10 minutes to download ~3 GB of model files and warm up, and the service uses about 6 GB of GPU memory.
+
+### Target {#cm4_edge_llm_remote type=remote config=devices/edge_llm_deploy.yaml default=true}
+
+Deploy over SSH to the Jetson from Step 1; the SSH credentials carry over — click **Deploy**.
+
+### Deployment Complete
+
+Open `http://<jetson-ip>:11435/v1/models`; the model list includes `Qwen/Qwen3-4B-AWQ` (the OpenAI-compatible model ID for the Qwen3.5-4B-AWQ engine).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|-------|----------|
+| Health check times out | Run `docker logs -f edge-llm-chat-service` on the Jetson to watch the download |
+| Out of memory during warmup | Close other GPU workloads on the Jetson and redeploy |
+| `/v1/models` returns 502 | Wait until the logs print `Uvicorn running`, then retry |
+
+### Target {#cm4_edge_llm_local type=local config=devices/edge_llm_deploy.yaml}
+
+Deploy to this machine, which must be a Jetson on JetPack 6.x with Docker and the NVIDIA Container Toolkit installed, then click **Deploy**.
+
+### Deployment Complete
+
+Open `http://localhost:11435/v1/models`; the model list includes `Qwen/Qwen3-4B-AWQ` (the OpenAI-compatible model ID for the Qwen3.5-4B-AWQ engine).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|-------|----------|
+| Health check times out | Run `docker logs -f edge-llm-chat-service` to watch the download |
+| Out of memory during warmup | Close other GPU workloads and redeploy |
+
+## Step 3: Deploy Reachy Voice Robot (CM4) {#reachy_cm4_deploy type=docker_deploy required=true config=devices/reachy_cm4_deploy.yaml target_inherit_from=cm4_speech_service}
+
+Deploys the robot control, conversation and vision services on the CM4. The speech service (Step 1) and Edge LLM service (Step 2) must already be running on the remote Jetson.
 
 
 ### Deployment Complete
@@ -374,7 +444,7 @@ The dashboard is on port 8042 of the CM4; other ports: robot control 38001 and v
 #### Next Steps
 
 - Open the dashboard at `http://<cm4-ip>:8042` to see conversation logs and robot status and to adjust settings.
-- To change the persona, edit the active speech profile's `instructions.txt`. To tune mic gain `audio_volume`, VAD sensitivity `client_vad_threshold` or `tts_speed`, edit `~/reachy-jetson-llm/reachy-voice.yaml`.
+- To change the persona, edit `~/reachy-cm4/instructions.txt`. To tune mic gain `audio_volume`, VAD sensitivity `client_vad_threshold` or `tts_speed`, edit `~/reachy-cm4/reachy-voice.yaml`.
 - After editing these files or changing settings on the dashboard, run `docker restart reachy-voice`.
 
 ### Target {#reachy_cm4_remote type=remote config=devices/reachy_cm4_deploy.yaml default=true}
@@ -401,7 +471,7 @@ Open `http://<cm4-ip>:8042` and say something to the robot; it replies.
 | Speech not working | On the CM4, open `http://<jetson-ip>:8621/health` to confirm the Jetson is reachable |
 | No camera feed | Run `ls /dev/video*`; if empty, replug the USB camera |
 | Robot not moving | Replug the USB cable and run `docker restart reachy-daemon` |
-| Dashboard not loading | Wait 30 seconds, then open `http://localhost:8042/health` |
+| Dashboard not loading | Wait 30 seconds, then open `http://<cm4-ip>:8042/health` |
 
 ### Target {#reachy_cm4_local type=local config=devices/reachy_cm4_deploy.yaml}
 

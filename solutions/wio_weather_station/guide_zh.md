@@ -1,12 +1,12 @@
-## 套餐: 小型气象站与环境监测标准方案 {#default}
+## 套餐: Wio Terminal 气象站套件 {#default}
 
-标准气象监测方案采用 SenseCAP 工业级气象传感器直连 SenseCAP 平台。针对暂无现成户外气象站的用户，本方案提供基于 Wio Terminal 与 Grove 传感器的自包含桌面入门体验套装。即使在完全脱网状态下，设备亦可独立驱动 2.4 寸暗色 LCD 仪表盘（五向摇杆 4 屏平滑切换），并支持按需接入 Home Assistant MQTT 遥测与 SenseCAP 气象云平台。
+在 **Wio Terminal** 上一键部署桌面气象站套件，搭配 **Grove BMP280**（气压）与 **Grove DHT11**（温湿度）传感器。烧录完成后，即使处于脱网状态，设备也可独立驱动 2.4 寸暗色 LCD 仪表盘（五向摇杆 4 屏切换），并可选通过 Wi-Fi MQTT 接入 Home Assistant，以及作为可选参考对接 SenseCAP 气象云平台或后续升级至户外 SenseCAP ONE S700 工业气象站。
 
 | 设备 | 作用 |
 |---|---|
-| Wio Terminal | 桌面入门主控：采集传感器数据、驱动 2.4 寸暗色 LCD 仪表盘、发布 MQTT 遥测 |
-| Grove Beginner Kit (DHT11 与 BMP280) | 环境温湿度与大气气压传感采集（无工业气象站时的低成本真实体验套件） |
-| SenseCAP 气象平台 (SenseCAP Portal) | 气象站标准云端纳管平台：数据长期归档、API 开放与告警联动（后续可平滑升级接入 SenseCAP ONE 工业气象站） |
+| Wio Terminal | 桌面气象站主控：采集传感器数据、驱动 2.4 寸暗色 LCD 仪表盘、发送可选 Wi-Fi MQTT 遥测 |
+| Grove BMP280 与 Grove DHT11 | 大气气压、温度与湿度传感器，分别接入 Wio Terminal 左侧（I2C）与右侧（D0/A0）Grove 接口 |
+| SenseCAP 气象平台（可选） | 云端参考平台：可选用于上报遥测，或后续平滑升级接入户外 SenseCAP ONE S700 工业气象站 |
 
 **你会得到：**
 - 完全自包含独立运行的 Wio Terminal 2.4 寸 TFT LCD 现代暗色极客风格实时仪表盘（五向摇杆左右切页）
@@ -22,8 +22,8 @@
 ### 前置条件
 
 1. 使用 USB Type-C 数据线将 Wio Terminal 连接至计算机。
-2. 若需接入 Home Assistant，准备好 2.4 GHz Wi-Fi 名称与密码。
-3. 确保 Home Assistant MQTT Broker (Mosquitto) IP 地址与端口网络可达（本地独立监控可不连）。
+2. 准备好 2.4 GHz Wi-Fi 名称、密码以及 MQTT Broker IP 用于填写步骤 1 的烧录表单（这三项为首次烧录必填项；若仅需离线使用 LCD 仪表盘、暂不接入 Home Assistant，可填入占位值或保留默认 Broker IP `192.168.31.1`）。
+3. 若需启用步骤 2–4 的 Home Assistant 看板，确保局域网内 Mosquitto MQTT Broker 网络可达。
 4. 若烧录工具未自动识别，可连续向下拉动两次 Wio Terminal 电源开关进入 Bootloader 模式（蓝色指示灯呼吸闪烁）。
 
 ### 接线
@@ -39,7 +39,7 @@
 |---|---|
 | 找不到串口设备 | 检查 USB 线是否具备数据传输能力；连续向下拉动电源开关两次强制进入 Bootloader 模式 |
 | 烧录超时或写入失败 | 确保没有 Arduino IDE 串口监视器或其他终端程序占用串口通道 |
-| Wi-Fi 连不上 | Wio Terminal RTL8720DN 仅支持 2.4 GHz Wi-Fi 网络；核对 SSID 与密码是否正确 |
+| Wi-Fi 连不上 | 本方案固件配置面向 2.4 GHz Wi-Fi（虽然 RTL8720DN 硬件芯片本身支持双频）；请连接 2.4 GHz 频段 SSID 并核对密码是否正确 |
 | 传感器数值异常 | 检查 Grove 接线是否插紧；确认 BMP280 接左侧 I2C 口、DHT11 接右侧 D0 口 |
 
 ---
@@ -71,9 +71,9 @@
 
 ---
 
-## 步骤 3: 通过 AI Agent 定制看板样式 {#customize_ha_dashboard type=manual required=false config=devices/customize_ha_dashboard.yaml}
+## 步骤 3: 通过 AI Agent 定制看板样式（可选） {#customize_ha_dashboard type=manual required=false config=devices/customize_ha_dashboard.yaml}
 
-借助 AI 编程助手（Claude、ChatGPT 或 Home Assistant Copilot）为 Wio Terminal 气象站定制个性化 Lovelace 仪表盘。
+步骤 2 已自动创建 `/wio-weather` 看板。如需自行美化卡片，可使用本可选步骤手动或借助 AI 助手（Claude、ChatGPT 或 Home Assistant Copilot）生成自定义 Lovelace YAML。
 
 ### 前置条件
 
@@ -83,47 +83,22 @@
 
 ### AI Agent 提示词模板 (Prompt)
 
-复制以下结构化提示词模板发送给你的 AI Agent（Claude、ChatGPT 或 Home Assistant Copilot），让其根据你的空间主题风格快速生成 Lovelace YAML 配置：
+复制以下提示词模板发送给你的 AI 助手，按需补充你的排版与配色偏好：
 
 ```text
-你是一名精通 Home Assistant 界面定制的专家。请为我的 Wio Terminal 桌面气象环境监控站编写一份现代 Lovelace 仪表盘 YAML 配置代码。
-
-气象站实体清单如下：
-1. 温度传感器：
-   - 实体 ID：sensor.wio_weather_station_temperature
-   - 单位：°C（量程：-10 ~ 50 °C）
-   - 卡片建议：仪表盘 Gauge 卡片，舒适区绿色（18-26 °C），偏热黄色（26-32 °C），高温红色（>32 °C）。
-2. 湿度传感器：
-   - 实体 ID：sensor.wio_weather_station_humidity
-   - 单位：%（量程：0 ~ 100%）
-   - 卡片建议：仪表盘 Gauge 卡片，人体适宜区间 40%~70% 绿色标示。
-3. 大气气压传感器：
-   - 实体 ID：sensor.wio_weather_station_pressure
-   - 单位：hPa（参考量程：950 ~ 1050 hPa）
-   - 卡片建议：Gauge 卡片或数值统计卡片，带趋势指标。
-4. 环境光敏传感器：
-   - 实体 ID：sensor.wio_weather_station_illuminance
-   - 单位：lx（参考量程：0 ~ 10000 lx）
-   - 卡片建议：紧凑型 Entities 实体行，带 mdi:white-balance-sunny 动态图标。
-5. 环境噪声分贝传感器：
-   - 实体 ID：sensor.wio_weather_station_ambient_noise
-   - 单位：dBA（量程：30 ~ 100 dBA）
-   - 卡片建议：声级计风格 Gauge 卡片，静音（<55 dBA 绿色）、适中（55-70 dBA 黄色）、吵闹（>70 dBA 红色）。
-6. Wi-Fi 信号强度：
-   - 实体 ID：sensor.wio_weather_station_wifi_rssi
-   - 单位：dBm
-   - 卡片建议：实体行或卡片，显示信号强度。
-
-排版要求：
-- 使用 vertical-stack 与 horizontal-stack 组织多行卡片网格。
-- 附带一张 24 小时历史趋势折线图（history-graph），对比展示温湿度与气压的昼夜走势。
-- 风格现代极客、配色清晰，适配桌面触控屏或移动端查看。
-- 输出可直接粘贴至 Home Assistant“手动”（Manual）卡片编辑器的纯 YAML 代码。
+请为我的 Wio Terminal 桌面气象站编写 Home Assistant Lovelace 手动卡片（Manual Card）纯 YAML（含 vertical-stack、horizontal-stack 与 24 小时 history-graph），实体清单如下：
+- sensor.wio_weather_station_temperature（°C，仪表盘：18-26 绿，26-32 黄，>32 红）
+- sensor.wio_weather_station_humidity（%，仪表盘：40-70% 舒适绿）
+- sensor.wio_weather_station_pressure（hPa，量程 900-1100）
+- sensor.wio_weather_station_illuminance（lx）
+- sensor.wio_weather_station_ambient_noise（dBA，<55 静音，55-70 适中，>70 偏高）
+- sensor.wio_weather_station_wifi_rssi（dBm）
+请直接输出可粘贴到 Home Assistant 手动卡片编辑器的纯 YAML。
 ```
 
-### 开箱即用 Lovelace 仪表盘 YAML 示例
+### 精简版 Lovelace 卡片 YAML 示例
 
-你也可以直接复制以下完整 Lovelace YAML 代码快速应用：
+你也可以直接复制以下精简版 Lovelace 手动卡片 YAML 快速应用：
 
 ```yaml
 type: vertical-stack
@@ -136,60 +111,27 @@ cards:
         name: 温度
         min: -10
         max: 50
-        needle: true
-        severity:
-          green: 18
-          yellow: 26
-          red: 32
+        severity: { green: 18, yellow: 26, red: 32 }
       - type: gauge
         entity: sensor.wio_weather_station_humidity
         name: 相对湿度
         min: 0
         max: 100
-        needle: true
-        severity:
-          red: 20
-          green: 40
-          yellow: 70
-  - type: horizontal-stack
-    cards:
-      - type: gauge
-        entity: sensor.wio_weather_station_pressure
-        name: 大气气压
-        min: 900
-        max: 1100
-        needle: true
-      - type: gauge
-        entity: sensor.wio_weather_station_ambient_noise
-        name: 环境噪声
-        min: 30
-        max: 100
-        needle: true
-        severity:
-          green: 30
-          yellow: 55
-          red: 70
+        severity: { red: 20, green: 40, yellow: 70 }
   - type: entities
-    title: 运行状态与光照
-    show_header_toggle: false
+    title: 气压、光照、噪声与 Wi-Fi
     entities:
-      - entity: sensor.wio_weather_station_wifi_rssi
-        name: Wi-Fi 信号强度
-        icon: mdi:wifi
-      - entity: sensor.wio_weather_station_illuminance
-        name: 环境光照度
-        icon: mdi:white-balance-sunny
+      - sensor.wio_weather_station_pressure
+      - sensor.wio_weather_station_illuminance
+      - sensor.wio_weather_station_ambient_noise
+      - sensor.wio_weather_station_wifi_rssi
   - type: history-graph
     title: 24 小时环境走势
     hours_to_show: 24
-    refresh_interval: 60
     entities:
-      - entity: sensor.wio_weather_station_temperature
-        name: 温度 (°C)
-      - entity: sensor.wio_weather_station_humidity
-        name: 湿度 (%)
-      - entity: sensor.wio_weather_station_pressure
-        name: 气压 (hPa)
+      - sensor.wio_weather_station_temperature
+      - sensor.wio_weather_station_humidity
+      - sensor.wio_weather_station_pressure
 ```
 
 ### 部署完成
@@ -228,9 +170,9 @@ cards:
 
 ---
 
-## 步骤 5: 接入 SenseCAP 平台与工业演进 {#connect_sensecap type=web_dashboard required=false config=devices/connect_sensecap.yaml}
+## 步骤 5: 接入 SenseCAP 平台与工业级升级参考（可选） {#connect_sensecap type=web_dashboard required=false config=devices/connect_sensecap.yaml}
 
-生产环境的气象站（SenseCAP ONE S700 / S1000）直连 SenseCAP 平台。本 Wio Terminal 套装是低成本桌面评估方案：本地采集与 Home Assistant 联动跑通后，可将数据上报至 SenseCAP 平台，提前验证云端看板与告警。
+本可选参考步骤并非运行 Wio Terminal 套件所必需。如需云端归档，或计划后续升级至户外工业级 **SenseCAP ONE S700 / S1000** + **Sensor Hub 4G** 气象站，可在此体验 **SenseCAP Portal**。
 
 ### 操作步骤
 
