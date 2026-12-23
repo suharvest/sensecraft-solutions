@@ -13,9 +13,9 @@ intro:
       src: gallery/architecture.png
       src_i18n:
         zh: gallery/architecture_zh.png
-      caption: System architecture — IP cameras send RTSP to one edge AI host (reComputer J40 / J50, reComputer AI Industrial R21 + Hailo, or reComputer RK3588 / RK3576) running Frigate, which serves the web dashboard on port 5000 and MQTT events on port 1883
+      caption: System architecture — IP cameras send RTSP to one edge AI host (reComputer J30 / J40 / J50, reComputer AI Industrial R21 + Hailo, or reComputer RK3588 / RK3576) running Frigate, which serves the web dashboard on port 5000 and MQTT events on port 1883
       caption_i18n:
-        zh: 系统架构——IP 摄像头以 RTSP 接入一台运行 Frigate 的边缘 AI 主机（reComputer J40 / J50、reComputer AI Industrial R21 + Hailo 或 reComputer RK3588 / RK3576），主机在 5000 端口提供网页面板、在 1883 端口发出 MQTT 事件
+        zh: 系统架构——IP 摄像头以 RTSP 接入一台运行 Frigate 的边缘 AI 主机（reComputer J30 / J40 / J50、reComputer AI Industrial R21 + Hailo 或 reComputer RK3588 / RK3576），主机在 5000 端口提供网页面板、在 1883 端口发出 MQTT 事件
   category: vision_video_ai
   tags: [security, gun-detection, frigate, nvr, ai]
   solution_type: solution
@@ -27,6 +27,13 @@ intro:
       description_i18n:
         zh: 用于监控的 IP 摄像头 RTSP 视频流
   device_catalog:
+    recomputer_j30:
+      description: Entry-level edge AI computing device with TensorRT GPU acceleration (Orin Nano 8GB)
+      description_i18n:
+        zh: 支持 TensorRT GPU 加速的入门级边缘 AI 计算设备（Orin Nano 8GB）
+      purchase:
+        require:
+          module: [orin_nano_8]
     recomputer_j40:
       description: Edge AI computing device with TensorRT GPU acceleration
       description_i18n:
@@ -74,6 +81,8 @@ intro:
           type: single
           required: true
           options:
+            - device_ref: recomputer_j30
+              verified: [hardware]
             - device_ref: recomputer_j40
             - device_ref: recomputer_j50
             - device_ref: recomputer_r21_industrial_ai

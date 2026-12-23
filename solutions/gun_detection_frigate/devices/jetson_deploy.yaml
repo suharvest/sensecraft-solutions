@@ -47,8 +47,8 @@ user_inputs:
 
 pre_checks:
   - type: disk_space
-    min_gb: 4
-    description: At least 4GB for Frigate TensorRT Docker image
+    min_gb: 15
+    description: At least 15GB free for Frigate TensorRT JetPack 6 image (12.7GB unpacked) and model cache
 
 post_deployment:
   open_browser: true
