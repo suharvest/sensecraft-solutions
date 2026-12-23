@@ -193,14 +193,14 @@ Surface defect detection (`yolox_tiny_neu6` INT8), the OK/NG verdict and Modbus 
 
 ## Step 1: Deploy the Inspection Node on reCamera Pro {#deploy_recamera_pro_inspection type=recamera_pro_app required=true config=devices/recamera_pro_inspection.yaml}
 
+Applies your settings and makes `inspection-surface` the active app on reCamera Pro (requires about 20 MB free on `/userdata`). Fill in a device name, and a broker address if you want verdicts over MQTT; leave the broker empty for Modbus TCP only.
+
+### Prerequisites
+
 Before running this step, complete two staging prerequisites on the camera (App Center catalog distribution is enabled only after catalog publication):
 
 1. Upload and install the signed `inspection-surface` `.tar.gz` release package locally in the camera web console (**App Center → Local Upload**).
 2. Separately download the RV1126B model [yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn](https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn) (sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`) into `/userdata/local/models/inspection-surface/` (the application package does not bundle the model).
-
-This step applies your settings and makes `inspection-surface` the active app. About 20 MB free on `/userdata` is needed.
-
-Fill in a device name, and a broker address if you want verdicts on a broker. With the broker empty, verdicts still leave the device over Modbus TCP.
 
 ### Wiring
 

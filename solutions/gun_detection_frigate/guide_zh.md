@@ -36,14 +36,14 @@
 
 将 Frigate NVR 和枪支检测模型部署到你的边缘 AI 主机。
 
-> **RTSP 摄像头参数说明：** 表单中的 `rtsp_url_1` 和 `rtsp_url_2` 分别配置两路独立摄像头（`rtsp_camera_1` 和 `rtsp_camera_2`），每路单流同时用于检测与录像。表单自动写入 RTSP 地址支持**所有远程 SSH 目标**以及**本机 RK3588 / RK3576** 目标；**本机 Jetson（`jetson_local`、`j50_local`）与本机 R21 Hailo（`r2000_local`）** 部署仅启动两路内置演示视频，需按步骤 3 手动编辑 `config/config.yml` 并重启以添加 RTSP 摄像头。如需单摄像头双码流（子码流检测 + 主码流录像），需在部署后手动编辑 `config/config.yml`，为同一摄像头配置两条 `inputs`。
-
 ### 接线
 
 1. 将边缘 AI 主机接入与电脑相同的网络（R21 需确认 `ls /dev/hailo*` 显示 `/dev/hailo0`；RK3588/RK3576 需确认存在 `/dev/rknpu` 或 `/dev/dri`）
 2. 远程部署时输入主机 IP 地址和 SSH 凭据
 3. 可选填写 RTSP 摄像头地址（最多 2 个；所有远程目标及本机 RK3588 / RK3576 目标自动写入）
 4. 点击 **部署**。首次启动在 Jetson 上编译模型或 R21 上检查驱动约需 5-10 分钟
+
+> **RTSP 摄像头参数说明：** 表单中的 `rtsp_url_1` 和 `rtsp_url_2` 分别配置两路独立摄像头（`rtsp_camera_1` 和 `rtsp_camera_2`），每路单流同时用于检测与录像。表单自动写入 RTSP 地址支持**所有远程 SSH 目标**以及**本机 RK3588 / RK3576** 目标；**本机 Jetson（`jetson_local`、`j50_local`）与本机 R21 Hailo（`r2000_local`）** 部署仅启动两路内置演示视频，需按步骤 3 手动编辑 `config/config.yml` 并重启以添加 RTSP 摄像头。如需单摄像头双码流（子码流检测 + 主码流录像），需在部署后手动编辑 `config/config.yml`，为同一摄像头配置两条 `inputs`。
 
 ### 部署完成
 
