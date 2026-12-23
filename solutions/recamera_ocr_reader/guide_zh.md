@@ -109,3 +109,89 @@
 | 浏览器提示证书不受信任 | 本地设备自签名证书属正常现象，选择继续访问即可 |
 | 画面无识别框 | 检查「应用中心」中 `ocr` 是否处于运行状态，并使用光照充足的印刷标签复测 |
 | 未收到 MQTT 事件 | 核对步骤 1 填写的 `mqtt_host`、`mqtt_port` 与 broker 认证凭据 |
+
+---
+
+## 套餐: IP 摄像头 + 边缘 AI 主机 {#ip_camera_box}
+
+在 **reComputer J40 / J30**（`edge-ocr-trt`）或 **reComputer RK3588 / RK3576**（`edge-ocr-rknn`）上运行共享两阶段 PP-OCRv3 容器，拉取现有 RTSP 摄像头画面，在 `8080` 端口提供只读调试页并向 MQTT 发布通过契约校验的 JSON。
+
+- **摄像头：** 任意一台对准产线标签、铭牌或仪表屏的 RTSP / IP 摄像头；部署前先用 VLC 验证 RTSP 地址可播。
+- **共享后处理与契约：** 四款边缘主机共用同一套 DBNet 轮廓展开、透视裁剪、图像增强（`none` / `adaptive` / `clahe` / `gray`）、CTC 解码（`chinese` / `english`）与批量 v1.0.0 MQTT 契约校验；仅推理后端插件（TensorRT / RKNN）按平台切换。
+- **随包 MQTT 服务器：** 仅监听 `127.0.0.1:1883` 供本机调试；接入远端 MES / SCADA 时，部署后将 `config/config.json` 中的 `mqtt.host` 指向带认证的外部 broker。
+
+## 步骤 1: 部署 PP-OCRv3 边缘 AI 主机 {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
+
+选择目标边缘主机、填写 RTSP 地址、识别语言（`chinese` 或 `english`）与可选图像增强模式（`none` / `adaptive` / `clahe` / `gray`）。本步骤会校验模型摘要、暂存宿主原生推理绑定、生成 `config/config.json`，并启动 OCR 容器与本地 Mosquitto 服务。
+
+### 前置条件
+
+1. **Jetson（reComputer J40 / J30）：** 需 JetPack 6.x、NVIDIA 容器运行时、`/usr/src/tensorrt/bin/trtexec` 与 `/usr/lib/python3.10/dist-packages/tensorrt`。预加载 `localhost/edge-ocr-trt:0.1.0`（或覆盖 `ocr_image`）并在 `models/` 预置已校验 PP-OCRv3 ONNX 文件（或设置 `model_base_url`）；首次部署会在设备端构建 FP16 引擎（Orin NX 约 5–8 分钟）。
+2. **Rockchip NPU（reComputer RK3588 / RK3576）：** 需系统 `python3` 已装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。预加载 `localhost/edge-ocr-rknn:0.1.0`（或覆盖 `ocr_image`）并在 `models/` 预置对应板卡已校验 `.rknn` 权重（或设置 `model_base_url`）。
+
+### 故障排查
+
+| 现象 | 解决方法 |
+|---|---|
+| 提示 `Missing or mismatched RKNN/ONNX weight` | 将已校验模型文件预置到 `models/` 或填写 `model_base_url` |
+| 提示本地 OCR 镜像未加载 | 在主机执行 `docker load -i edge-ocr-<backend>-0.1.0-arm64.tar.gz` 或指定 `ocr_image` |
+| 提示 `librknnrt.so not found` 或 `rknnlite is not importable` | 在系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2` |
+| 提示 `trtexec not found`（Jetson） | 先安装 JetPack 6 TensorRT 开发工具包后重新部署 |
+| `8080` 或 `1883` 端口被占用 | 停止主机上冲突服务后重试本步骤 |
+
+### 部署目标 {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_ocr.yaml default=true}
+
+通过 SSH 远程部署到 reComputer J40（Jetson Orin NX，TensorRT FP16）。
+
+### 部署目标 {#jetson_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_ocr.yaml}
+
+直接在本机 reComputer J40（Jetson Orin NX，TensorRT FP16）部署。
+
+### 部署目标 {#jetson_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_ocr.yaml}
+
+通过 SSH 远程部署到 reComputer J30（Jetson Orin Nano，TensorRT FP16）。
+
+### 部署目标 {#jetson_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_ocr.yaml}
+
+直接在本机 reComputer J30（Jetson Orin Nano，TensorRT FP16）部署。
+
+### 部署目标 {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_ocr.yaml}
+
+通过 SSH 远程部署到 reComputer RK3588（6 TOPS RKNN NPU，FP16）。
+
+### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_ocr.yaml}
+
+直接在本机 reComputer RK3588（6 TOPS RKNN NPU，FP16）部署。
+
+### 部署目标 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_ocr.yaml}
+
+通过 SSH 远程部署到 reComputer RK3576（6 TOPS RKNN NPU，FP16）。
+
+### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_ocr.yaml}
+
+直接在本机 reComputer RK3576（6 TOPS RKNN NPU，FP16）部署。
+
+---
+
+## 步骤 2: 验证实时 OCR 与 MQTT 输出 {#verify_ocr_box type=web_dashboard required=true config=devices/verify_ocr_box.yaml}
+
+打开边缘 AI 主机 `8080` 端口的只读调试页面，核对实时 OCR 叠加画面、后端健康计数与 MQTT JSON 输出。
+
+### 部署完成
+
+#### 快速验证
+
+1. 打开 `http://<主机 IP>:8080/`，确认 MJPEG 画面在标签或仪表屏上正常绘制绿色文本框与识读文字。
+2. 打开 `http://<主机 IP>:8080/healthz`，核对 `backend`（`tensorrt` 或 `rknn`）、`frames_processed` 持续增长且 `mqtt.rejected == 0`。
+3. 在主机本机回环 broker 订阅批量 v1.0.0 OCR 消息：
+   ```bash
+   mosquitto_sub -h 127.0.0.1 -p 1883 -t '<device_name>/ocr/#' -v
+   ```
+
+### 故障排查
+
+| 现象 | 解决方法 |
+|---|---|
+| 调试页面打不开 | 在主机执行 `docker ps` 并检查 `docker logs edge-ocr-app` |
+| 预览黑屏或卡住 | 确认边缘主机到摄像头的 RTSP 地址可达 |
+| 识别乱码或漏字 | 核对 `language` 与目标文字一致，并尝试开启 `enhance=clahe` 或 `enhance=adaptive` |

@@ -109,3 +109,89 @@ Open the reCamera Pro web dashboard and verify real-time OCR detections in Live 
 | Certificate warning in browser | Expected for a local device self-signed certificate; proceed to open the dashboard |
 | No detections shown | Verify the `ocr` app shows Active in **App Center**, and re-test with a well-lit printed label |
 | No MQTT events | Confirm `mqtt_host`, `mqtt_port`, and broker credentials entered in Step 1 |
+
+---
+
+## Preset: IP Camera + Edge AI Box {#ip_camera_box}
+
+Run the shared two-stage PP-OCRv3 container (`edge-ocr-trt` on **reComputer J40 / J30** or `edge-ocr-rknn` on **reComputer RK3588 / RK3576**) against any existing RTSP camera, exposing a read-only commissioning console on port `8080` and publishing contract-validated JSON to MQTT.
+
+- **Camera:** Any RTSP / IP camera pointed at the label, nameplate, or meter screen. Test the RTSP URL in VLC before deploying.
+- **Shared post-processing & contract:** All four box targets share identical DBNet unclip decoding, perspective cropping, image enhancement (`none` / `adaptive` / `clahe` / `gray`), CTC decoding (`chinese` / `english`), and batched v1.0.0 MQTT payload validation; only the inference backend plugin (TensorRT vs. RKNN) changes per board.
+- **Bundled MQTT broker:** Listens on `127.0.0.1:1883` for local commissioning. Edit `mqtt.host` in `config/config.json` post-deploy to forward to an authenticated external MES / SCADA broker.
+
+## Step 1: Deploy PP-OCRv3 Edge AI Box {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
+
+Select your target Edge AI Box, RTSP camera URL, recognition language (`chinese` or `english`), and optional image enhancement (`none`, `adaptive`, `clahe`, or `gray`). The step verifies model digests, stages board-native runtime bindings, writes `config/config.json`, and starts the OCR container and local Mosquitto broker.
+
+### Prerequisites
+
+1. **Jetson (reComputer J40 / J30):** JetPack 6.x with NVIDIA container runtime, `/usr/src/tensorrt/bin/trtexec`, and `/usr/lib/python3.10/dist-packages/tensorrt`. Load `localhost/edge-ocr-trt:0.1.0` (or set `ocr_image`) and pre-stage the verified PP-OCRv3 ONNX files under `models/` (or set `model_base_url`); first start builds FP16 engines on-device (about 5–8 minutes on Orin NX).
+2. **Rockchip NPU (reComputer RK3588 / RK3576):** Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`. Load `localhost/edge-ocr-rknn:0.1.0` (or set `ocr_image`) and pre-stage the board's verified `.rknn` weights under `models/` (or set `model_base_url`).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Missing or mismatched RKNN/ONNX weight` | Pre-stage the verified model files in `models/` or supply `model_base_url` |
+| `Local RKNN/TensorRT OCR image is not loaded` | Run `docker load -i edge-ocr-<backend>-0.1.0-arm64.tar.gz` on the host or set `ocr_image` |
+| `librknnrt.so not found` or `rknnlite is not importable` | Install Rockchip `rknpu2` (2.3.x) and `rknn_toolkit_lite2` under system `python3` |
+| `trtexec not found` (Jetson) | Install JetPack 6 TensorRT development tools before redeploying |
+| Port `8080` or `1883` already in use | Stop the conflicting service on the host and re-run this step |
+
+### Target {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_ocr.yaml default=true}
+
+Deploy over SSH to a reComputer J40 (Jetson Orin NX, TensorRT FP16).
+
+### Target {#jetson_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_ocr.yaml}
+
+Deploy directly on this reComputer J40 (Jetson Orin NX, TensorRT FP16).
+
+### Target {#jetson_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_ocr.yaml}
+
+Deploy over SSH to a reComputer J30 (Jetson Orin Nano, TensorRT FP16).
+
+### Target {#jetson_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_ocr.yaml}
+
+Deploy directly on this reComputer J30 (Jetson Orin Nano, TensorRT FP16).
+
+### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_ocr.yaml}
+
+Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU, FP16).
+
+### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_ocr.yaml}
+
+Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU, FP16).
+
+### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_ocr.yaml}
+
+Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU, FP16).
+
+### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_ocr.yaml}
+
+Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU, FP16).
+
+---
+
+## Step 2: Verify Live OCR & MQTT Output {#verify_ocr_box type=web_dashboard required=true config=devices/verify_ocr_box.yaml}
+
+Open the Edge AI Box commissioning page on port `8080` to verify live OCR overlays, backend health counters, and MQTT JSON output.
+
+### Deployment Complete
+
+#### Quick verification
+
+1. Open `http://<device-ip>:8080/` and confirm the MJPEG preview shows green text polygons and decoded strings over your label or meter display.
+2. Open `http://<device-ip>:8080/healthz` and check `backend` (`tensorrt` or `rknn`), `frames_processed` advancing, and `mqtt.rejected == 0`.
+3. Subscribe on the host loopback broker to inspect batched v1.0.0 OCR messages:
+   ```bash
+   mosquitto_sub -h 127.0.0.1 -p 1883 -t '<device_name>/ocr/#' -v
+   ```
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Commissioning page does not load | Run `docker ps` on the box and check `docker logs edge-ocr-app` |
+| Preview is blank or frozen | Verify the camera RTSP URL is reachable from the Edge AI Box |
+| Garbled or missing characters | Confirm `language` matches your label and try `enhance=clahe` or `enhance=adaptive` |

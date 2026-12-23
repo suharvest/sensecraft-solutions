@@ -1,0 +1,58 @@
+# PP-OCRv3 Edge AI Box stack on NVIDIA Jetson Orin (reComputer J40 / J30).
+#
+# Uses the Phase 0.5 shared PP-OCRv3 runtime (`edge-ocr-trt`): shared DBNet
+# postprocess, perspective crop, image enhancement, CTC decode, and v1.0.0
+# MQTT contract validation; direct host TensorRT + ctypes libcudart backend
+# (zero torch / ultralytics / pycuda).
+services:
+  ocr:
+    image: ${OCR_TRT_IMAGE:-localhost/edge-ocr-trt:0.1.0}
+    container_name: edge-ocr-app
+    runtime: nvidia
+    command: ["--config", "/app/config/config.json"]
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mosquitto
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONPATH: /app
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      LD_LIBRARY_PATH: /opt/host-libs:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu
+      CONFIG_REV: ${CONFIG_REV:-0}
+    volumes:
+      - ./config/config.json:/app/config/config.json:ro
+      - ./models:/models:ro
+      - ${TRT_PYTHON_DIR:-/usr/lib/python3.10/dist-packages/tensorrt}:/usr/local/lib/python3.10/dist-packages/tensorrt:ro
+      - /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro
+      - ${CUDA_TARGET_LIB:-/usr/local/cuda/targets/aarch64-linux/lib}:/opt/host-cuda-libs:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=3).status==200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: edge-ocr-mosquitto
+    restart: unless-stopped
+    # Bound strictly to host loopback; point mqtt.host to an authenticated
+    # external broker for remote MES / SCADA consumers.
+    ports:
+      - "127.0.0.1:1883:1883"
+    command: ["mosquitto", "-c", "/mosquitto/config/mosquitto.conf"]
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

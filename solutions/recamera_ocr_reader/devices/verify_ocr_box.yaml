@@ -1,0 +1,30 @@
+version: "1.0"
+id: verify_ocr_box
+name: Open Edge OCR Commissioning Console
+name_i18n:
+  zh: 打开边缘 OCR 调试控制台
+type: web_dashboard
+
+inherit_host_from: deploy_ocr_box
+
+user_inputs:
+  - id: host
+    name: Edge AI Box IP Address
+    type: text
+    required: true
+    default: "127.0.0.1"
+    default_template: "{{host}}"
+    description: IP address of your Edge AI Box (use 127.0.0.1 for local deployment)
+    name_i18n:
+      zh: 边缘 AI 主机 IP 地址
+    description_i18n:
+      zh: 边缘 AI 主机 IP 地址（本地部署填 127.0.0.1）
+
+web_dashboard:
+  url: "http://{{host}}:8080/"
+  title: Edge OCR Commissioning Page
+  title_i18n:
+    zh: 边缘 OCR 调试页面
+  description: Open the live MJPEG overlay, inspect /healthz counters (backend, inference_time_ms, mqtt.rejected == 0), and check recent OCR events at /events.
+  description_i18n:
+    zh: 打开实时 MJPEG 识别叠加画面，在 /healthz 核对后端、推理耗时与 mqtt.rejected == 0，并在 /events 查看最近 OCR 识别结果。

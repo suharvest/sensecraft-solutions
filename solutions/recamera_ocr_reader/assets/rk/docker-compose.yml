@@ -1,0 +1,57 @@
+# PP-OCRv3 Edge AI Box stack on Rockchip RK3588 / RK3576 (RKNN NPU).
+#
+# Uses the Phase 0.5 shared PP-OCRv3 runtime (`edge-ocr-rknn`): shared DBNet
+# postprocess, perspective crop, image enhancement, CTC decode, and v1.0.0
+# MQTT contract validation; Rockchip RKNNLite backend plugin only.
+# Host supplies librknnrt.so and staged rknnlite (never baked into image).
+services:
+  ocr:
+    image: ${OCR_RKNN_IMAGE:-localhost/edge-ocr-rknn:0.1.0}
+    container_name: edge-ocr-app
+    command: ["--config", "/app/config/config.json"]
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mosquitto
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONPATH: /rknnsite:/app
+      CONFIG_REV: ${CONFIG_REV:-0}
+    security_opt:
+      - systempaths=unconfined
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - ./config/config.json:/app/config/config.json:ro
+      - ./models:/models:ro
+      - ${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro
+      - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=3).status==200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: edge-ocr-mosquitto
+    restart: unless-stopped
+    # Bound strictly to host loopback; point mqtt.host to an authenticated
+    # external broker for remote MES / SCADA consumers.
+    ports:
+      - "127.0.0.1:1883:1883"
+    command: ["mosquitto", "-c", "/mosquitto/config/mosquitto.conf"]
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
