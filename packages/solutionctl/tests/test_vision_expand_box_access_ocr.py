@@ -150,6 +150,13 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         dev_data = yaml.safe_load(dev_path.read_text(encoding="utf-8"))
         assert dev_data["device_class"] == soc
         assert not dev_data.get("files")
+        # M1: pulse_ms must not carry a default; m1: username regex rejects '.' and '..'
+        rem_inputs = {i["id"]: i for i in dev_data["remote_overrides"]["user_inputs"]}
+        assert "default" not in rem_inputs["pulse_ms"]
+        assert rem_inputs["pulse_ms"]["required"] is True
+        user_pat = re.compile(rem_inputs["username"]["validation"]["pattern"])
+        assert not user_pat.fullmatch(".") and not user_pat.fullmatch("..") and not user_pat.fullmatch("-bad")
+        assert user_pat.fullmatch("recomputer") and user_pat.fullmatch("seeed_user.1")
         # Verify SHAs inside executable action run scripts (not comments)
         verify_act = _find_action(f"solutions/unmanned_store_access/devices/p2_{soc}.yaml", f"Verify {soc.upper()} RKNN face models", remote=True)
         for fname, sha in EXPECTED_USA_RKNN_SHAS[soc].items():
@@ -204,6 +211,10 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         dev_data = yaml.safe_load(dev_path.read_text(encoding="utf-8"))
         assert dev_data["device_class"] == soc
         assert not dev_data.get("files")
+        rem_inputs = {i["id"]: i for i in dev_data["remote_overrides"]["user_inputs"]}
+        user_pat = re.compile(rem_inputs["username"]["validation"]["pattern"])
+        assert not user_pat.fullmatch(".") and not user_pat.fullmatch("..") and not user_pat.fullmatch("-bad")
+        assert user_pat.fullmatch("recomputer")
         for remote_flag in (False, True):
             verify_act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Verify {soc.upper()} PP-OCRv3 RKNN models", remote=remote_flag)
             for fname, sha in EXPECTED_OCR_RKNN_SHAS[soc].items():
@@ -221,6 +232,10 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     jetson_dev_path = ocr_dir / "devices/jetson_ocr.yaml"
     jetson_data = yaml.safe_load(jetson_dev_path.read_text(encoding="utf-8"))
     assert jetson_data["device_class"] == "jetson"
+    j_rem_inputs = {i["id"]: i for i in jetson_data["remote_overrides"]["user_inputs"]}
+    j_user_pat = re.compile(j_rem_inputs["username"]["validation"]["pattern"])
+    assert not j_user_pat.fullmatch(".") and not j_user_pat.fullmatch("..") and not j_user_pat.fullmatch("-bad")
+    assert j_user_pat.fullmatch("recomputer")
     for remote_flag in (False, True):
         verify_act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines", remote=remote_flag)
         for fname, sha in EXPECTED_OCR_ONNX_SHAS.items():
@@ -237,6 +252,18 @@ def test_usa_rk_config_writer_interlocks_validation_and_hygiene(tmp_path: Path, 
     """Verify MODEL_TAG lock, GPIO interlocks (M1), ambient env rejection (M2), secure 0600 writes (M4), input validation (M6), and username guard (M7)."""
     workdir = tmp_path / "work"
     shutil.copytree(REPO_ROOT / "solutions/unmanned_store_access/assets/edge-rk", workdir)
+    # Controlled fake sysfs & libgpiod hardware probe directories (m2, m3)
+    fake_sysfs = tmp_path / "fake_sysfs_gpio"
+    (fake_sysfs / "gpiochip450").mkdir(parents=True)
+    (fake_sysfs / "gpiochip450/base").write_text("450\n", encoding="utf-8")
+    (fake_sysfs / "gpiochip450/ngpio").write_text("32\n", encoding="utf-8")
+    fake_dev = tmp_path / "fake_dev"
+    fake_dev.mkdir()
+    (fake_dev / "gpiochip0").write_text("", encoding="utf-8")
+    fake_bus_gpio = tmp_path / "fake_bus_gpio"
+    (fake_bus_gpio / "gpiochip0").mkdir(parents=True)
+    (fake_bus_gpio / "gpiochip0/ngpio").write_text("32\n", encoding="utf-8")
+
     stub_bin = _make_stub_bin(
         tmp_path / "bin",
         {
@@ -250,7 +277,13 @@ def test_usa_rk_config_writer_interlocks_validation_and_hygiene(tmp_path: Path, 
     )
     fake_site = _make_fake_rknnlite(tmp_path)
     act = _find_action(f"solutions/unmanned_store_access/devices/p2_{soc}.yaml", "Write the door configuration and stage RKNN runtime", remote=True)
-    script = act["run"].replace(f"/home/$INPUT_USERNAME/unmanned-store-access-{soc}/p2_{soc}", str(workdir))
+    script = (
+        act["run"]
+        .replace(f"/home/$INPUT_USERNAME/unmanned-store-access-{soc}/p2_{soc}", str(workdir))
+        .replace('gpio_sysfs_dir = "/sys/class/gpio"', f'gpio_sysfs_dir = "{fake_sysfs}"')
+        .replace('chardev = f"/dev/{gpiochip}"', f'chardev = f"{fake_dev}/{{gpiochip}}"')
+        .replace('ngpio_path = f"/sys/bus/gpio/devices/{gpiochip}/ngpio"', f'ngpio_path = f"{fake_bus_gpio}/{{gpiochip}}/ngpio"')
+    )
 
     base_env = {
         **os.environ,
@@ -309,29 +342,48 @@ def test_usa_rk_config_writer_interlocks_validation_and_hygiene(tmp_path: Path, 
     )
     assert ok_nc.returncode == 0, ok_nc.stderr
 
-    # Negative security & safety cases (M1, M2, M6, M7)
+    # Positive libgpiod case with controlled device probe (m3)
+    ok_libgpiod = subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={**base_env, "INPUT_GPIO_BACKEND": "libgpiod", "INPUT_GPIOCHIP": "gpiochip0", "INPUT_GPIO_LINE": "12", "INPUT_DO_GPIO": ""},
+        capture_output=True,
+        text=True,
+    )
+    assert ok_libgpiod.returncode == 0, ok_libgpiod.stderr
+    cfg_gpiod = json.loads(cfg_file.read_text(encoding="utf-8"))
+    assert cfg_gpiod["actuator"]["backend"] == "libgpiod"
+    assert cfg_gpiod["actuator"]["gpiochip"] == "gpiochip0"
+    assert cfg_gpiod["actuator"]["line"] == 12
+
+    # Negative security & safety cases (M1, M2, M6, M7, m2, m3)
     bad_cases = [
-        ("M1_non_canonical_bool", {"INPUT_ACTIVE_HIGH": "yes"}),
-        ("M1_non_canonical_tls_bool", {"INPUT_MQTT_TLS": "1"}),
-        ("M1_negative_sysfs_gpio", {"INPUT_DO_GPIO": "-1"}),
-        ("M1_negative_gpiod_line", {"INPUT_GPIO_BACKEND": "gpiod", "INPUT_GPIO_LINE": "-2", "INPUT_DO_GPIO": ""}),
-        ("M1_unsafe_no_fail_safe", {"INPUT_RELAY_CONTACT": "NO", "INPUT_FAIL_MODE": "fail_safe"}),
-        ("M1_unsafe_nc_fail_secure", {"INPUT_RELAY_CONTACT": "NC", "INPUT_FAIL_MODE": "fail_secure"}),
-        ("M2_ambient_image_var", {"FACE_REC_RKNN_IMAGE": "evil/image:latest"}),
-        ("M2_ambient_model_var", {"SCRFD_MODEL": "wrong.rknn"}),
-        ("M2_ambient_compose_env_files", {"COMPOSE_ENV_FILES": "/tmp/evil.env"}),
-        ("M6_uppercase_http_whitespace_key", {"INPUT_FACEDB_URL": "HTTP://192.168.1.50:8080", "INPUT_FACEDB_SIGNING_KEY": "   "}),
-        ("M6_bad_mqtt_port", {"INPUT_MQTT_PORT": "70000"}),
-        ("M6_zero_poll_interval", {"INPUT_FACEDB_POLL_S": "0"}),
-        ("M6_short_pulse", {"INPUT_PULSE_MS": "100"}),
-        ("M6_nan_threshold", {"INPUT_THRESHOLD": "nan"}),
-        ("M6_inf_threshold", {"INPUT_THRESHOLD": "inf"}),
-        ("M7_bad_username_injection", {"INPUT_USERNAME": "recomputer;id"}),
-        ("M7_bad_username_dotdot", {"INPUT_USERNAME": ".."}),
+        ("M1_non_canonical_bool", {"INPUT_ACTIVE_HIGH": "yes"}, "active_high"),
+        ("M1_non_canonical_tls_bool", {"INPUT_MQTT_TLS": "1"}, "mqtt_tls"),
+        ("M1_empty_pulse_ms", {"INPUT_PULSE_MS": ""}, "pulse_ms"),
+        ("M1_negative_sysfs_gpio", {"INPUT_DO_GPIO": "-1"}, "non-negative integer"),
+        ("M1_m3_negative_libgpiod_line", {"INPUT_GPIO_BACKEND": "libgpiod", "INPUT_GPIO_LINE": "-2", "INPUT_DO_GPIO": ""}, "gpio_line must be a non-negative integer"),
+        ("m2_libgpiod_line_out_of_range", {"INPUT_GPIO_BACKEND": "libgpiod", "INPUT_GPIO_LINE": "99", "INPUT_DO_GPIO": ""}, "out of range"),
+        ("m2_sysfs_gpio_out_of_range", {"INPUT_DO_GPIO": "999"}, "not within any available sysfs gpiochip range"),
+        ("M1_unsafe_no_fail_safe", {"INPUT_RELAY_CONTACT": "NO", "INPUT_FAIL_MODE": "fail_safe"}, "Unsafe relay_contact/fail_mode"),
+        ("M1_unsafe_nc_fail_secure", {"INPUT_RELAY_CONTACT": "NC", "INPUT_FAIL_MODE": "fail_secure"}, "Unsafe relay_contact/fail_mode"),
+        ("M2_ambient_image_var", {"FACE_REC_RKNN_IMAGE": "evil/image:latest"}, "FACE_REC_RKNN_IMAGE"),
+        ("M2_ambient_model_var", {"SCRFD_MODEL": "wrong.rknn"}, "SCRFD_MODEL"),
+        ("M2_ambient_compose_env_files", {"COMPOSE_ENV_FILES": "/tmp/evil.env"}, "COMPOSE_ENV_FILES"),
+        ("M6_uppercase_http_whitespace_key", {"INPUT_FACEDB_URL": "HTTP://192.168.1.50:8080", "INPUT_FACEDB_SIGNING_KEY": "   "}, "facedb_signing_key"),
+        ("M6_uppercase_http_empty_key", {"INPUT_FACEDB_URL": "HTTP://192.168.1.50:8080", "INPUT_FACEDB_SIGNING_KEY": ""}, "plaintext facedb_url without signing key"),
+        ("M6_bad_mqtt_port", {"INPUT_MQTT_PORT": "70000"}, "mqtt_port"),
+        ("M6_zero_poll_interval", {"INPUT_FACEDB_POLL_S": "0"}, "facedb_poll_s"),
+        ("M6_short_pulse", {"INPUT_PULSE_MS": "100"}, "pulse_ms"),
+        ("M6_nan_threshold", {"INPUT_THRESHOLD": "nan"}, "threshold"),
+        ("M6_inf_threshold", {"INPUT_THRESHOLD": "inf"}, "threshold"),
+        ("M7_bad_username_injection", {"INPUT_USERNAME": "recomputer;id"}, "Invalid username"),
+        ("M7_bad_username_dotdot", {"INPUT_USERNAME": ".."}, "Invalid username"),
+        ("m1_bad_username_dot_prefix", {"INPUT_USERNAME": ".hidden"}, "Invalid username"),
     ]
-    for label, overrides in bad_cases:
+    for label, overrides, expected_err in bad_cases:
         res_bad = subprocess.run(["/bin/sh", "-c", script], env={**base_env, **overrides}, capture_output=True, text=True)
         assert res_bad.returncode != 0, f"Expected failure for {label}"
+        assert expected_err.lower() in res_bad.stderr.lower(), f"{label}: expected {expected_err!r} in stderr {res_bad.stderr!r}"
 
 
 @pytest.mark.parametrize("soc", ["rk3576", "rk3588"])
@@ -506,13 +558,12 @@ def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
 
 
 def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
-    """Verify M3 & m3: Jetson engine cache requires provenance + deserialization, rebuilds on corruption/version drift, and rejects directories."""
+    """Verify M2/M3/m3/m4: Jetson engine cache verifies host binding origin, metadata, digest, and independent TRT deserialization."""
     workdir = tmp_path / "work"
     shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/jetson", workdir)
     models_dir = workdir / "models"
     models_dir.mkdir(exist_ok=True)
 
-    # Create tiny synthetic ONNX payloads and substitute their SHAs into the script under test
     det_bytes = b"fake-det-onnx-v1"
     rec_bytes = b"fake-rec-en-onnx-v1"
     det_sha = hashlib.sha256(det_bytes).hexdigest()
@@ -523,10 +574,11 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
     tegra_file = tmp_path / "nv_tegra_release"
     tegra_file.write_text("# R36 (release), REVISION: 4.3\n", encoding="utf-8")
 
-    # Fake tensorrt module validating a magic header
-    fake_trt_site = tmp_path / "fake_trt"
-    fake_trt_site.mkdir()
-    (fake_trt_site / "tensorrt.py").write_text(
+    # Genuine mounted host JetPack tensorrt package
+    host_trt_site = tmp_path / "host_dist_packages"
+    host_trt_pkg = host_trt_site / "tensorrt"
+    host_trt_pkg.mkdir(parents=True)
+    (host_trt_pkg / "__init__.py").write_text(
         "__version__ = '10.3.0'\n"
         "class Logger:\n"
         "    ERROR = 1\n"
@@ -535,6 +587,21 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
         "    def __init__(self, logger): pass\n"
         "    def deserialize_cuda_engine(self, blob):\n"
         "        return object() if blob.startswith(b'VALID_TRT_10_3:') else None\n",
+        encoding="utf-8",
+    )
+
+    # Conflicting rogue tensorrt package on PYTHONPATH (M2 regression fixture)
+    rogue_trt_site = tmp_path / "rogue_site"
+    (rogue_trt_site / "tensorrt").mkdir(parents=True)
+    (rogue_trt_site / "tensorrt/__init__.py").write_text(
+        "__version__ = '99.9.9'\n"
+        "class Logger:\n"
+        "    ERROR = 1\n"
+        "    def __init__(self, level): pass\n"
+        "class Runtime:\n"
+        "    def __init__(self, logger): pass\n"
+        "    def deserialize_cuda_engine(self, blob):\n"
+        "        return object()\n",
         encoding="utf-8",
     )
 
@@ -549,7 +616,11 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
         '    --onnx=*) src="${arg#--onnx=}" ;;\n'
         "  esac\n"
         "done\n"
-        'printf "VALID_TRT_10_3:%s" "$(basename "$src")" > "$out"\n',
+        'if [ "${FAKE_TRTEXEC_EMIT_BAD:-0}" = "1" ]; then\n'
+        '  printf "BAD_ENGINE_BYTES" > "$out"\n'
+        "else\n"
+        '  printf "VALID_TRT_10_3:%s" "$(basename "$src")" > "$out"\n'
+        "fi\n",
         encoding="utf-8",
     )
     fake_trtexec.chmod(0o755)
@@ -561,15 +632,17 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
         .replace(EXPECTED_OCR_ONNX_SHAS["ppocr_rec_en_sim.onnx"], rec_sha)
         .replace("/etc/nv_tegra_release", str(tegra_file))
         .replace("/usr/src/tensorrt/bin/trtexec", str(fake_trtexec))
+        .replace("/usr/lib/python3.10/dist-packages/tensorrt", str(host_trt_pkg))
     )
+    # Include rogue_trt_site in PYTHONPATH to prove host JetPack bindings take precedence (M2)
     env = {
         **os.environ,
-        "PYTHONPATH": str(fake_trt_site),
+        "PYTHONPATH": str(rogue_trt_site),
         "INPUT_LANGUAGE": "english",
         "INPUT_MODEL_BASE_URL": "",
     }
 
-    # 1. Fresh build runs trtexec twice and writes .meta.json
+    # 1. Fresh build runs trtexec twice and binds to host 10.3.0 (not rogue 99.9.9)
     r1 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
     assert r1.returncode == 0, r1.stderr
     assert len(build_log.read_text(encoding="utf-8").splitlines()) == 2
@@ -583,26 +656,52 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
     assert r2.returncode == 0, r2.stderr
     assert build_log.read_text(encoding="utf-8") == ""
 
-    # 3. Corrupt cached engine (non-empty garbage) triggers rebuild
-    (models_dir / "ppocr_det.engine").write_bytes(b"corrupted-garbage-engine")
-    r3 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
-    assert r3.returncode == 0, r3.stderr
+    # 3. M2 origin mismatch: empty host binding dir + rogue PYTHONPATH tensorrt MUST fail
+    empty_host_binding = tmp_path / "empty_host_trt" / "tensorrt"
+    empty_host_binding.mkdir(parents=True)
+    script_origin_mismatch = script.replace(str(host_trt_pkg), str(empty_host_binding))
+    r_mismatch = subprocess.run(["/bin/sh", "-c", script_origin_mismatch], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r_mismatch.returncode != 0
+    assert "does not match mounted host jetpack bindings" in r_mismatch.stderr.lower()
+
+    # 4. m4 independent cached-engine deserialization failure: matching digest + metadata, invalid TRT blob -> exactly 1 rebuild
+    build_log.write_text("", encoding="utf-8")
+    bad_blob = b"UNLOADABLE_TRT_BLOB_WITH_MATCHING_DIGEST"
+    (models_dir / "ppocr_det.engine").write_bytes(bad_blob)
+    meta_matching_sha = dict(meta)
+    meta_matching_sha["engine_sha256"] = hashlib.sha256(bad_blob).hexdigest()
+    (models_dir / "ppocr_det.engine.meta.json").write_text(json.dumps(meta_matching_sha), encoding="utf-8")
+    r_deser = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r_deser.returncode == 0, r_deser.stderr
     assert len(build_log.read_text(encoding="utf-8").splitlines()) == 1
     assert (models_dir / "ppocr_det.engine").read_bytes().startswith(b"VALID_TRT_10_3:")
 
-    # 4. Stale JetPack / TensorRT metadata triggers rebuild
+    # 5. Stale JetPack / TensorRT metadata triggers rebuild
     build_log.write_text("", encoding="utf-8")
-    meta["trt_version"] = "8.5.2"
-    (models_dir / "ppocr_det.engine.meta.json").write_text(json.dumps(meta), encoding="utf-8")
-    r4 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
-    assert r4.returncode == 0, r4.stderr
+    meta_stale = json.loads((models_dir / "ppocr_det.engine.meta.json").read_text(encoding="utf-8"))
+    meta_stale["trt_version"] = "8.5.2"
+    (models_dir / "ppocr_det.engine.meta.json").write_text(json.dumps(meta_stale), encoding="utf-8")
+    r_stale = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r_stale.returncode == 0, r_stale.stderr
     assert len(build_log.read_text(encoding="utf-8").splitlines()) == 1
 
-    # 5. Directory at engine path is rejected (m3)
+    # 6. m4 freshly built engine failing deserialization MUST fail and not overwrite good cache
     (models_dir / "ppocr_det.engine").unlink()
+    r_bad_build = subprocess.run(
+        ["/bin/sh", "-c", script],
+        cwd=workdir,
+        env={**env, "FAKE_TRTEXEC_EMIT_BAD": "1"},
+        capture_output=True,
+        text=True,
+    )
+    assert r_bad_build.returncode != 0
+    assert "deserialization" in r_bad_build.stderr.lower()
+    assert not (models_dir / "ppocr_det.engine").exists()
+
+    # 7. Directory at engine path is rejected (m3)
     (models_dir / "ppocr_det.engine").mkdir()
-    r5 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
-    assert r5.returncode != 0
+    r_dir = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r_dir.returncode != 0
 
 
 def test_ocr_port_check_loopback_semantics_and_missing_inspector(tmp_path: Path):
@@ -659,11 +758,76 @@ def test_export_excludes_track_a_runtime_secrets_and_artifacts(tmp_path: Path):
     export_cmd._create_zip(usa_copy, usa_zip)
     with zipfile.ZipFile(usa_zip) as zf:
         names = set(zf.namelist())
+    assert "assets/edge-rk/config/access-node.template.json" in names
     assert "assets/edge-rk/.env" not in names
     assert "assets/edge-rk/config/access-node.json" not in names
     assert "assets/edge-rk/config/.tmp.abc" not in names
     assert not any(n.startswith("assets/edge-rk/.staged/") for n in names)
     assert not any(n.startswith("assets/edge-rk/models/") for n in names)
+
+    # B1 regression: extract exported archive and verify both RK config writers succeed from the template
+    extracted = tmp_path / "usa_extracted"
+    with zipfile.ZipFile(usa_zip) as zf:
+        zf.extractall(extracted)
+    fake_sysfs = tmp_path / "export_sysfs"
+    (fake_sysfs / "gpiochip450").mkdir(parents=True)
+    (fake_sysfs / "gpiochip450/base").write_text("450\n", encoding="utf-8")
+    (fake_sysfs / "gpiochip450/ngpio").write_text("32\n", encoding="utf-8")
+    stub_bin = _make_stub_bin(
+        tmp_path / "export_bin",
+        {
+            "docker": _strict_docker_stub(
+                [
+                    "localhost/usa-face-rec-rknn:0.1.0",
+                    "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1",
+                ]
+            )
+        },
+    )
+    fake_site = _make_fake_rknnlite(tmp_path)
+    for soc in ("rk3576", "rk3588"):
+        soc_work = tmp_path / f"deploy_{soc}"
+        shutil.copytree(extracted / "assets/edge-rk", soc_work)
+        act = _find_action(f"solutions/unmanned_store_access/devices/p2_{soc}.yaml", "Write the door configuration and stage RKNN runtime", remote=True)
+        script = (
+            act["run"]
+            .replace(f"/home/$INPUT_USERNAME/unmanned-store-access-{soc}/p2_{soc}", str(soc_work))
+            .replace('gpio_sysfs_dir = "/sys/class/gpio"', f'gpio_sysfs_dir = "{fake_sysfs}"')
+        )
+        res = subprocess.run(
+            ["/bin/sh", "-c", script],
+            env={
+                **os.environ,
+                "PATH": stub_bin,
+                "PYTHONPATH": str(fake_site),
+                "INPUT_USERNAME": "recomputer",
+                "INPUT_DEVICE_ID": f"door-{soc}",
+                "INPUT_DOOR_ID": "front",
+                "INPUT_RTSP_URL": "rtsp://admin:pass@192.168.1.64:554/stream",
+                "INPUT_FACEDB_URL": "https://facedb.example.com",
+                "INPUT_FACEDB_SIGNING_KEY": "",
+                "INPUT_FACEDB_POLL_S": "30",
+                "INPUT_THRESHOLD": "0.40",
+                "INPUT_MQTT_HOST": "192.168.1.50",
+                "INPUT_MQTT_PORT": "1883",
+                "INPUT_MQTT_TLS": "false",
+                "INPUT_GPIO_BACKEND": "sysfs",
+                "INPUT_GPIOCHIP": "gpiochip0",
+                "INPUT_GPIO_LINE": "",
+                "INPUT_DO_GPIO": "463",
+                "INPUT_ACTIVE_HIGH": "true",
+                "INPUT_PULSE_MS": "1500",
+                "INPUT_RELAY_CONTACT": "NO",
+                "INPUT_FAIL_MODE": "fail_secure",
+                "INPUT_FACE_REC_IMAGE": "localhost/usa-face-rec-rknn:0.1.0",
+                "INPUT_ACCESS_NODE_IMAGE": "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1",
+            },
+            capture_output=True,
+            text=True,
+        )
+        assert res.returncode == 0, res.stderr
+        assert (soc_work / "config/access-node.json").is_file()
+        assert (soc_work / ".env").is_file()
 
     # 2. recamera_ocr_reader
     ocr_copy = tmp_path / "recamera_ocr_reader"

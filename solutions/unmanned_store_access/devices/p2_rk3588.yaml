@@ -111,7 +111,7 @@ remote_overrides:
         run: |
           set -e
           case "$INPUT_USERNAME" in
-            ""|"."|".."|*[!A-Za-z0-9._-]*)
+            ""|.*|-*|*[!A-Za-z0-9._-]*)
               echo "Invalid username for remote workspace path." >&2
               exit 1
               ;;
@@ -193,7 +193,7 @@ remote_overrides:
         run: |
           set -e
           case "$INPUT_USERNAME" in
-            ""|"."|".."|*[!A-Za-z0-9._-]*)
+            ""|.*|-*|*[!A-Za-z0-9._-]*)
               echo "Invalid username for remote workspace path." >&2
               exit 1
               ;;
@@ -207,6 +207,7 @@ remote_overrides:
           from urllib.parse import urlsplit
 
           workdir, soc = sys.argv[1:3]
+          tpl_path = os.path.join(workdir, "config", "access-node.template.json")
           cfg_path = os.path.join(workdir, "config", "access-node.json")
           env_path = os.path.join(workdir, ".env")
           staged_root = os.path.join(workdir, ".staged")
@@ -311,10 +312,13 @@ remote_overrides:
           if parsed_fdb.scheme.lower() == "http" and not signing_key.strip():
               sys.stderr.write("REFUSING: plaintext facedb_url without signing key.\n"); sys.exit(1)
 
+          raw_pulse_ms = os.environ.get("INPUT_PULSE_MS", "").strip()
+          if not raw_pulse_ms:
+              sys.stderr.write("pulse_ms is required (500..5000 ms).\n"); sys.exit(1)
           try:
               poll_s = int(os.environ["INPUT_FACEDB_POLL_S"].strip())
               mqtt_port = int(os.environ["INPUT_MQTT_PORT"].strip())
-              pulse_ms = int(os.environ["INPUT_PULSE_MS"].strip())
+              pulse_ms = int(raw_pulse_ms)
               threshold = float(os.environ["INPUT_THRESHOLD"].strip())
           except ValueError as exc:
               sys.stderr.write(f"Invalid numeric parameter: {exc}\n"); sys.exit(1)
@@ -353,6 +357,15 @@ remote_overrides:
               chardev = f"/dev/{gpiochip}"
               if not os.path.exists(chardev):
                   sys.stderr.write(f"{chardev} does not exist on this board; run gpioinfo.\n"); sys.exit(1)
+              ngpio_path = f"/sys/bus/gpio/devices/{gpiochip}/ngpio"
+              if os.path.isfile(ngpio_path):
+                  try:
+                      with open(ngpio_path, encoding="utf-8") as nfh:
+                          ngpio = int(nfh.read().strip())
+                  except (OSError, ValueError):
+                      ngpio = None
+                  if ngpio is not None and gpio_line_int >= ngpio:
+                      sys.stderr.write(f"gpio_line {gpio_line_int} is out of range for {gpiochip} (valid lines: 0..{ngpio - 1}).\n"); sys.exit(1)
               gpio_sysfs_dir = os.path.join(workdir, "no-sysfs-gpio")
               os.makedirs(gpio_sysfs_dir, exist_ok=True)
           elif gpio_backend == "sysfs":
@@ -361,6 +374,25 @@ remote_overrides:
               do_gpio_int = int(do_gpio)
               chardev = "/dev/null"
               gpio_sysfs_dir = "/sys/class/gpio"
+              if os.path.isdir(gpio_sysfs_dir):
+                  ranges = []
+                  for entry in sorted(os.listdir(gpio_sysfs_dir)):
+                      if entry.startswith("gpiochip"):
+                          base_p = os.path.join(gpio_sysfs_dir, entry, "base")
+                          ngpio_p = os.path.join(gpio_sysfs_dir, entry, "ngpio")
+                          if os.path.isfile(base_p) and os.path.isfile(ngpio_p):
+                              try:
+                                  with open(base_p, encoding="utf-8") as bfh:
+                                      b = int(bfh.read().strip())
+                                  with open(ngpio_p, encoding="utf-8") as nfh:
+                                      n = int(nfh.read().strip())
+                                  if n > 0:
+                                      ranges.append((b, b + n))
+                              except (OSError, ValueError):
+                                  pass
+                  if ranges and not any(lo <= do_gpio_int < hi for lo, hi in ranges):
+                      desc = ", ".join(f"{lo}..{hi - 1}" for lo, hi in ranges)
+                      sys.stderr.write(f"do_gpio {do_gpio_int} is not within any available sysfs gpiochip range ({desc}).\n"); sys.exit(1)
           else:
               sys.stderr.write(f"Unsupported gpio_backend: {gpio_backend!r}\n"); sys.exit(1)
 
@@ -415,7 +447,7 @@ remote_overrides:
               if stage_dir and os.path.exists(stage_dir):
                   shutil.rmtree(stage_dir, ignore_errors=True)
 
-          with open(cfg_path, encoding="utf-8") as fh:
+          with open(cfg_path if os.path.isfile(cfg_path) else tpl_path, encoding="utf-8") as fh:
               cfg = json.load(fh)
           cfg.pop("_comment", None)
           cfg["device_id"] = device_id
@@ -538,7 +570,7 @@ remote_overrides:
       default: recomputer
       required: true
       validation:
-        pattern: "^[A-Za-z0-9._-]+$"
+        pattern: "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
       name_i18n:
         zh: SSH 用户名
     - id: password
@@ -663,7 +695,7 @@ remote_overrides:
     - id: pulse_ms
       name: Unlock Pulse (ms)
       type: text
-      default: "1500"
+      placeholder: "1500"
       required: true
       validation:
         pattern: "^([5-9][0-9]{2}|[1-4][0-9]{3}|5000)$"

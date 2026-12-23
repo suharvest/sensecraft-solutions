@@ -6,7 +6,7 @@
 
 | 价值 | 说明 |
 |------|------|
-| 纯端侧两阶段 OCR | 文本检测与字符识别全部在摄像头 TPU/NPU 本地完成，无云端 OCR 调用费用，原始视频不出局域网 |
+| 纯本地两阶段 OCR | 文本检测与字符识别全部在所选摄像头 TPU/NPU 或配套边缘 AI 主机 NPU/GPU 本地完成，无云端 OCR 调用费用，原始视频不出局域网 |
 | 中英文识别模型可选 | reCamera 2002 与边缘 AI 主机套餐均支持中文与数字字母混合模型（`ppocr_keys_v1.txt`）及纯英文专用模型（`en_dict.txt`）按需部署 |
 | 内置图像增强选项 | reCamera 2002 与边缘 AI 主机表单均提供 `adaptive`（自适应）、`clahe`（对比度增强）与 `gray`（灰度降噪）预处理，改善反光标签与低对比度液晶屏的识读效果 |
 | 直连 MES、SCADA 与 Home Assistant | 通过标准 MQTT 发布结构化识别结果，可直接接入工厂 MES、Node-RED 规则引擎或 Home Assistant 看板 |

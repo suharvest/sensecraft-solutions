@@ -6,7 +6,7 @@ Point a **reCamera 2002**, **reCamera Pro**, or an existing IP camera paired wit
 
 | Benefit | Details |
 |---------|---------|
-| Fully on-device two-stage OCR | Text detection and character recognition run locally on the camera TPU/NPU; no cloud OCR API fees and no external video upload |
+| Fully local two-stage OCR | Text detection and character recognition run locally on the selected camera TPU/NPU or paired Edge AI Box NPU/GPU; no cloud OCR API fees and no external video upload |
 | Chinese and English models | Switch between Chinese+alphanumeric (`ppocr_keys_v1.txt`) and dedicated English (`en_dict.txt`) recognition on reCamera 2002 and Edge AI Box targets |
 | Built-in image enhancement | Optional `adaptive`, `clahe`, and `gray` preprocessing modes on reCamera 2002 and Edge AI Box improve contrast on glossy labels, low-contrast LCDs, and dim cabinets |
 | Ready for MES, SCADA & Home Assistant | Publishes recognized text lines over MQTT so factory MES systems, Node-RED flows, or Home Assistant dashboards can consume readings directly |

@@ -180,13 +180,23 @@ actions:
             rec_pair,
         ]
 
-        host_trt_site = "/usr/lib/python3.10/dist-packages"
-        if os.path.isdir(host_trt_site) and host_trt_site not in sys.path:
-            sys.path.append(host_trt_site)
+        HOST_TRT_BINDING_DIR = "/usr/lib/python3.10/dist-packages/tensorrt"
+        if not os.path.isdir(HOST_TRT_BINDING_DIR):
+            sys.stderr.write(f"Host TensorRT bindings directory missing: {HOST_TRT_BINDING_DIR}\n"); sys.exit(1)
+        host_trt_site = os.path.dirname(HOST_TRT_BINDING_DIR)
+        sys.path.insert(0, host_trt_site)
         try:
             import tensorrt as trt
         except Exception as exc:
             sys.stderr.write(f"Failed to import host tensorrt Python module: {exc}\n"); sys.exit(1)
+        host_trt_real = os.path.realpath(HOST_TRT_BINDING_DIR)
+        trt_origin = os.path.realpath(getattr(trt, "__file__", "") or "")
+        if not trt_origin or not (trt_origin == host_trt_real or trt_origin.startswith(host_trt_real + os.sep)):
+            sys.stderr.write(
+                f"Imported tensorrt module ({trt_origin!r}) does not match mounted host JetPack bindings ({host_trt_real!r}); "
+                "unset conflicting PYTHONPATH or user-site tensorrt installations.\n"
+            )
+            sys.exit(1)
         trt_version = str(getattr(trt, "__version__", "")).strip()
         if not trt_version:
             sys.stderr.write("Host tensorrt.__version__ is empty.\n"); sys.exit(1)
@@ -686,7 +696,7 @@ remote_overrides:
         run: |
           set -e
           case "$INPUT_USERNAME" in
-            ""|"."|".."|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
+            ""|.*|-*|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
           esac
           WORKDIR="/home/$INPUT_USERNAME/recamera-ocr-jetson/jetson_ocr"
           python3 - "$WORKDIR" <<'PY'
@@ -713,13 +723,23 @@ remote_overrides:
               rec_pair,
           ]
 
-          host_trt_site = "/usr/lib/python3.10/dist-packages"
-          if os.path.isdir(host_trt_site) and host_trt_site not in sys.path:
-              sys.path.append(host_trt_site)
+          HOST_TRT_BINDING_DIR = "/usr/lib/python3.10/dist-packages/tensorrt"
+          if not os.path.isdir(HOST_TRT_BINDING_DIR):
+              sys.stderr.write(f"Host TensorRT bindings directory missing: {HOST_TRT_BINDING_DIR}\n"); sys.exit(1)
+          host_trt_site = os.path.dirname(HOST_TRT_BINDING_DIR)
+          sys.path.insert(0, host_trt_site)
           try:
               import tensorrt as trt
           except Exception as exc:
               sys.stderr.write(f"Failed to import host tensorrt Python module: {exc}\n"); sys.exit(1)
+          host_trt_real = os.path.realpath(HOST_TRT_BINDING_DIR)
+          trt_origin = os.path.realpath(getattr(trt, "__file__", "") or "")
+          if not trt_origin or not (trt_origin == host_trt_real or trt_origin.startswith(host_trt_real + os.sep)):
+              sys.stderr.write(
+                  f"Imported tensorrt module ({trt_origin!r}) does not match mounted host JetPack bindings ({host_trt_real!r}); "
+                  "unset conflicting PYTHONPATH or user-site tensorrt installations.\n"
+              )
+              sys.exit(1)
           trt_version = str(getattr(trt, "__version__", "")).strip()
           if not trt_version:
               sys.stderr.write("Host tensorrt.__version__ is empty.\n"); sys.exit(1)
@@ -890,7 +910,7 @@ remote_overrides:
         run: |
           set -e
           case "$INPUT_USERNAME" in
-            ""|"."|".."|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
+            ""|.*|-*|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
           esac
           WORKDIR="/home/$INPUT_USERNAME/recamera-ocr-jetson/jetson_ocr"
           find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
@@ -1041,7 +1061,7 @@ remote_overrides:
       default: recomputer
       required: true
       validation:
-        pattern: "^[A-Za-z0-9._-]+$"
+        pattern: "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
       name_i18n:
         zh: SSH 用户名
     - id: password

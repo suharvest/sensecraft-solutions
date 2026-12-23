@@ -619,7 +619,7 @@ remote_overrides:
         run: |
           set -e
           case "$INPUT_USERNAME" in
-            ""|"."|".."|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
+            ""|.*|-*|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
           esac
           WORKDIR="/home/$INPUT_USERNAME/recamera-ocr-rk3576/rk3576_ocr"
           MODELS_DIR="$WORKDIR/models"
@@ -686,7 +686,7 @@ remote_overrides:
         run: |
           set -e
           case "$INPUT_USERNAME" in
-            ""|"."|".."|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
+            ""|.*|-*|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
           esac
           WORKDIR="/home/$INPUT_USERNAME/recamera-ocr-rk3576/rk3576_ocr"
           find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
@@ -896,7 +896,7 @@ remote_overrides:
       default: recomputer
       required: true
       validation:
-        pattern: "^[A-Za-z0-9._-]+$"
+        pattern: "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
       name_i18n:
         zh: SSH 用户名
     - id: password
