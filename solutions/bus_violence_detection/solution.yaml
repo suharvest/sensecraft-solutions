@@ -14,7 +14,7 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: https://files.seeedstudio.com/Solution/landpage_asset/bus-violence-detection/panel-dashboard-alert-en-de24cdce.png
+  cover_image: gallery/cover.webp
   gallery:
     - type: image
       src: https://files.seeedstudio.com/Solution/landpage_asset/bus-violence-detection/panel-dashboard-alert-zh-a7dffb7f.png
