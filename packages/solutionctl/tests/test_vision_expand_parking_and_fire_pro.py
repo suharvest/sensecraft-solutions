@@ -278,7 +278,9 @@ def test_parking_solutions_ai_camera_contract_and_pro_analyzer_templates():
         cam_group = ai["device_groups"][0]
         assert cam_group["default"] == "recamera_pro"
         assert [o["device_ref"] for o in cam_group["options"]] == ["recamera_pro", "recamera_2002"]
-        assert all(not o.get("verified") for o in cam_group["options"])
+        cam_opts = {o["device_ref"]: o for o in cam_group["options"]}
+        assert not cam_opts["recamera_pro"].get("verified")
+        assert cam_opts["recamera_2002"].get("verified") == ["hardware"]
 
         en_g, zh_g, _, validation = _parse_guides(sol_id)
         assert not en_g.errors and not zh_g.errors and validation.valid
@@ -780,3 +782,174 @@ def test_parking_2002_commit_rollback_on_rename_and_candidate_rm_failure(
         assert secrets_path.read_text(encoding="utf-8") == orig_sec
         assert not list(apps_dir.glob(".ve_*"))
         assert not list(etc_dir.glob(".ve_*"))
+
+
+def _fake_root_ls_prefix(meta_by_path: dict[str, tuple[str, str]]) -> str:
+    real_ls = shutil.which("ls")
+    assert real_ls
+    cases = [
+        f'      "{p}") printf "%s 2 %s %s 4096 Jan 1 00:00 %s\\n" "{m}" "{o}" "{o}" "$2"; return 0 ;;'
+        for p, (m, o) in meta_by_path.items()
+    ]
+    case_body = "\n".join(cases)
+    return f"""id() {{
+  if [ "${{1:-}}" = "-u" ]; then echo 0; return 0; fi
+  command id "$@"
+}}
+ls() {{
+  if [ "${{1:-}}" = "-ld" ] && [ "$#" -eq 2 ]; then
+    case "$2" in
+{case_body}
+      *)
+        if [ -d "$2" ]; then
+          printf "drwxr-xr-x 2 root root 4096 Jan 1 00:00 %s\\n" "$2"
+        else
+          printf -- "-rw------- 1 root root 10 Jan 1 00:00 %s\\n" "$2"
+        fi
+        return 0
+        ;;
+    esac
+  fi
+  "{real_ls}" "$@"
+}}
+"""
+
+
+@pytest.mark.parametrize("shell_cmd", SHELLS)
+@pytest.mark.parametrize(
+    "rel,pre_name,act_name,base",
+    [
+        (
+            "solutions/parking-entry-exit-counting/devices/recamera_2002_counting.yaml",
+            "Preflight inputs and device prerequisites for parking counting",
+            "Write vision-edge configuration for parking vehicle counting",
+            {
+                "VE_SITE_ID": "demo-lot",
+                "VE_ENTRANCE_ID": "gate-a",
+                "VE_CAPACITY": "50",
+                "VE_INITIAL_OCCUPANCY": "0",
+                "VE_ENTRY_DIRECTION": "forward",
+                "VE_LINE_AX": "0.5",
+                "VE_LINE_AY": "0.2",
+                "VE_LINE_BX": "0.5",
+                "VE_LINE_BY": "0.8",
+                "VE_CONFIDENCE": "0.35",
+                "VE_MQTT_HOST": "192.168.1.50",
+                "VE_MQTT_PORT": "1883",
+                "VE_MQTT_USERNAME": "",
+                "VE_DEBUG_STREAM": "disabled",
+            },
+        ),
+        (
+            "solutions/parking-space-occupancy-detection/devices/recamera_2002_occupancy.yaml",
+            "Preflight inputs and device prerequisites for parking bay occupancy",
+            "Write vision-edge configuration for parking bay occupancy",
+            {
+                "VE_SITE_ID": "my-lot",
+                "VE_CAMERA_ID": "cam-01",
+                "VE_SLOTS_JSON": '[{"id":"P-01","polygon":[[0.35,0.55],[0.65,0.55],[0.65,0.90],[0.35,0.90]]}]',
+                "VE_UNKNOWN_AFTER_S": "10.0",
+                "VE_CONFIDENCE": "0.30",
+                "VE_MQTT_HOST": "192.168.1.50",
+                "VE_MQTT_PORT": "1883",
+                "VE_MQTT_USERNAME": "",
+                "VE_DEBUG_STREAM": "disabled",
+            },
+        ),
+    ],
+)
+def test_parking_2002_userdata_owner_allowance_and_strict_boundaries(work_root, shell_cmd, rel, pre_name, act_name, base):
+    """Allow recamera owner ONLY on exact /userdata ancestor (0755, non-symlink); enforce root everywhere else."""
+    tmp_path = work_root
+    fake_ud = tmp_path / "userdata"
+    fake_local = fake_ud / "local"
+    fake_apps = fake_local / "apps"
+    fake_apps.mkdir(parents=True)
+    etc_dir = tmp_path / "etc"
+    etc_dir.mkdir(parents=True)
+
+    def _run_mapped(hook: str, name: str, apps_dir: Path, meta_map: dict[str, tuple[str, str]], *, remap_exact: bool = True):
+        act = _get_action(rel, hook, name)
+        body = act["run"]
+        if remap_exact:
+            assert body.count('"/userdata"') == 2
+            body = body.replace('"/userdata"', f'"{fake_ud}"')
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "VE_APPS_DIR": str(apps_dir),
+            "VE_CONF_PATH": str(etc_dir / "vision-edge.conf"),
+            "VE_SECRETS_PATH": str(etc_dir / "vision-edge.secrets"),
+            **base,
+        }
+        prefix = _fake_root_ls_prefix(meta_map)
+        run_kwargs: dict = {"env": env, "capture_output": True, "text": True}
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            unpriv = 65534
+            os.chmod(tmp_path, 0o755)
+            os.chown(tmp_path, unpriv, unpriv)
+            for root_dir, dirs, files in os.walk(tmp_path):
+                os.chown(root_dir, unpriv, unpriv)
+                for fn in dirs + files:
+                    p = os.path.join(root_dir, fn)
+                    if not os.path.islink(p):
+                        os.chown(p, unpriv, unpriv)
+            run_kwargs["user"] = unpriv
+        return subprocess.run(shell_cmd + [prefix + body], **run_kwargs)
+
+    stock_meta = {
+        str(fake_ud): ("drwxr-xr-x", "recamera"),
+        str(fake_local): ("drwx------", "root"),
+        str(fake_apps): ("drwx------", "root"),
+    }
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_apps, stock_meta, remap_exact=True)
+        assert res.returncode == 0, f"{hook} failed on stock layout: {res.stderr}"
+
+    # Unmodified script rejects non-exact */userdata owned by recamera
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_apps, stock_meta, remap_exact=False)
+        assert res.returncode != 0 and "Untrusted owner (recamera)" in res.stderr
+
+    # Group/world-writable /userdata -> REJECT
+    for bad_mode in ("drwxrwxr-x", "drwxr-xrwx"):
+        bad_meta = {**stock_meta, str(fake_ud): (bad_mode, "recamera")}
+        for hook, name in (("before", pre_name), ("after", act_name)):
+            res = _run_mapped(hook, name, fake_apps, bad_meta, remap_exact=True)
+            assert res.returncode != 0 and "Untrusted writable permissions" in res.stderr
+
+    # Untrusted owner on /userdata -> REJECT
+    nobody_meta = {**stock_meta, str(fake_ud): ("drwxr-xr-x", "nobody")}
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_apps, nobody_meta, remap_exact=True)
+        assert res.returncode != 0 and "Untrusted owner (nobody)" in res.stderr
+
+    # /userdata/local owned by recamera -> REJECT
+    local_recam = {**stock_meta, str(fake_local): ("drwxr-xr-x", "recamera")}
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_apps, local_recam, remap_exact=True)
+        assert res.returncode != 0 and f"Untrusted owner (recamera) for {fake_local}" in res.stderr
+
+    # Leaf VE_APPS_DIR=/userdata owned by recamera -> REJECT
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_ud, stock_meta, remap_exact=True)
+        assert res.returncode != 0 and f"Untrusted owner (recamera) for {fake_ud}" in res.stderr
+
+    # Symlink /userdata -> REJECT
+    sym_case = tmp_path / "sym_ud_case"
+    sym_case.mkdir()
+    real_dir = sym_case / "real_ud"
+    (real_dir / "local" / "apps").mkdir(parents=True)
+    sym_ud = sym_case / "userdata"
+    sym_ud.symlink_to(real_dir)
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        act = _get_action(rel, hook, name)
+        body = act["run"].replace('"/userdata"', f'"{sym_ud}"')
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "VE_APPS_DIR": str(sym_ud / "local" / "apps"),
+            "VE_CONF_PATH": str(etc_dir / "vision-edge.conf"),
+            "VE_SECRETS_PATH": str(etc_dir / "vision-edge.secrets"),
+            **base,
+        }
+        res = subprocess.run(shell_cmd + [_fake_root_ls_prefix({}) + body], env=env, capture_output=True, text=True)
+        assert res.returncode != 0 and "Refusing symlink ancestor" in res.stderr

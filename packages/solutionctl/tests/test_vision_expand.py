@@ -171,9 +171,17 @@ def test_vision_expand_industrial_and_security_contract():
         assert "hardware" not in (pr.get("verified") or []), (sol_id, preset_id)
         groups = {g["id"]: g for g in pr["device_groups"]}
         opts_by_ref = {o["device_ref"]: o for o in groups[group_id]["options"]}
+        verified_hw_refs = {
+            ("edge_security", "single_box"): {"recomputer_rk3576"},
+            ("edge_inspection_assembly", "ip_camera_box"): {"recomputer_rk3588", "recomputer_rk3576"},
+            ("edge_inspection_surface", "ip_camera_box"): {"recomputer_rk3588", "recomputer_rk3576"},
+        }.get((sol_id, preset_id), set())
         for ref in new_refs:
             assert ref in opts_by_ref, (sol_id, preset_id, ref)
-            assert "hardware" not in (opts_by_ref[ref].get("verified") or []), (sol_id, preset_id, ref)
+            if ref in verified_hw_refs:
+                assert opts_by_ref[ref].get("verified") == ["hardware"], (sol_id, preset_id, ref)
+            else:
+                assert "hardware" not in (opts_by_ref[ref].get("verified") or []), (sol_id, preset_id, ref)
 
         for rel in dev_files:
             dev_path = sol_dir / rel

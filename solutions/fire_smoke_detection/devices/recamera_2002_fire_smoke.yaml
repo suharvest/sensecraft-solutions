@@ -117,8 +117,11 @@ actions:
           *) echo "Invalid debug_stream" >&2; exit 1 ;;
         esac
 
+        # Stock reCamera OS mounts /userdata as 0755 recamera:recamera (recamera is the
+        # sudo-capable SSH deployment user, so /userdata is an explicitly trusted ancestor;
+        # /userdata/local and below plus all leaf target directories strictly require root).
         check_ancestors() {
-          target="$1"; cur=""; old_ifs="$IFS"; IFS='/'; set -f
+          target="$1"; cur=""; last_owner=""; old_ifs="$IFS"; IFS='/'; set -f
           for part in $target; do
             [ -n "$part" ] || continue
             cur="$cur/$part"
@@ -127,12 +130,18 @@ actions:
               [ -d "$cur" ] || { set +f; IFS="$old_ifs"; echo "Ancestor is not a directory: $cur" >&2; exit 1; }
               if [ "$(id -u)" = "0" ]; then
                 meta=$(ls -ld "$cur"); mode=$(printf '%s\n' "$meta" | awk '{print $1}'); owner=$(printf '%s\n' "$meta" | awk '{print $3}')
-                [ "$owner" = "root" ] || { set +f; IFS="$old_ifs"; echo "Untrusted owner ($owner) for $cur" >&2; exit 1; }
+                last_owner="$owner"
+                [ "$owner" = "root" ] || { [ "$cur" = "/userdata" ] && [ "$owner" = "recamera" ]; } || { set +f; IFS="$old_ifs"; echo "Untrusted owner ($owner) for $cur" >&2; exit 1; }
                 case "$mode" in d????-??-*) ;; *) set +f; IFS="$old_ifs"; echo "Untrusted writable permissions ($mode) for $cur" >&2; exit 1 ;; esac
               fi
+            else
+              last_owner=""
             fi
           done
           set +f; IFS="$old_ifs"
+          if [ "$(id -u)" = "0" ] && [ "$cur" = "/userdata" ] && [ -n "$last_owner" ] && [ "$last_owner" != "root" ]; then
+            echo "Untrusted owner ($last_owner) for $cur" >&2; exit 1
+          fi
         }
 
         check_ancestors "$APPS_DIR"
@@ -259,7 +268,7 @@ actions:
         esac
 
         ensure_dir() {
-          target="$1"; cur=""; old_ifs="$IFS"; IFS='/'; set -f
+          target="$1"; cur=""; last_owner=""; old_ifs="$IFS"; IFS='/'; set -f
           for part in $target; do
             [ -n "$part" ] || continue
             cur="$cur/$part"
@@ -271,11 +280,15 @@ actions:
             fi
             if [ "$(id -u)" = "0" ]; then
               meta=$(ls -ld "$cur"); mode=$(printf '%s\n' "$meta" | awk '{print $1}'); owner=$(printf '%s\n' "$meta" | awk '{print $3}')
-              [ "$owner" = "root" ] || { set +f; IFS="$old_ifs"; echo "Untrusted owner ($owner) for $cur" >&2; exit 1; }
+              last_owner="$owner"
+              [ "$owner" = "root" ] || { [ "$cur" = "/userdata" ] && [ "$owner" = "recamera" ]; } || { set +f; IFS="$old_ifs"; echo "Untrusted owner ($owner) for $cur" >&2; exit 1; }
               case "$mode" in d????-??-*) ;; *) set +f; IFS="$old_ifs"; echo "Untrusted writable permissions ($mode) for $cur" >&2; exit 1 ;; esac
             fi
           done
           set +f; IFS="$old_ifs"
+          if [ "$(id -u)" = "0" ] && [ "$cur" = "/userdata" ] && [ -n "$last_owner" ] && [ "$last_owner" != "root" ]; then
+            echo "Untrusted owner ($last_owner) for $cur" >&2; exit 1
+          fi
         }
 
         CONF_DIR=$(dirname "$CONF_PATH")
