@@ -90,13 +90,13 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
 设备实际输出的画面：训练者身上实时叠着 33 个彩色关键点及解剖骨骼线，左侧动态标注当前活动度角度，右侧实时显示训练时相、有效计次与动作质量得分。
 
 <div align="center">
-  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-zh-8f8cefb9.gif" alt="reCamera Pro 上的实时康复姿态追踪：33 关键点骨架拓扑叠加与 HUD 实时显示"/>
+  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif" alt="reCamera Pro 上的实时康复姿态追踪：33 关键点骨架拓扑叠加与 HUD 实时显示"/>
 </div>
 
 画面中包含完整的双臂手腕、拇指/食指/小指点位及下肢足跟/脚尖连线。当出现耸肩时，肩部连线变红并高亮锁定（如下图）：
 
 <div align="center">
-  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-zh-10e3198c.gif" alt="病理性代偿动作实时拦截：检测到斜方肌耸肩代偿，红线告警并扣分"/>
+  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-c5b2a15d.gif" alt="病理性代偿动作实时拦截：检测到斜方肌耸肩代偿，红线告警并扣分"/>
 </div>
 
 ---
