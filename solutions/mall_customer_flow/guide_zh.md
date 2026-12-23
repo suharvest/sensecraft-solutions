@@ -10,7 +10,7 @@
 
 - **Jetson（reComputer J40 / J30）**：请确保部署目录下的 `models/`（含 `models/reid/osnet_x0_5_256x128.engine` 或静态尺寸 `.onnx`）与 `configs/cameras_enhanced.yaml` 已配置 RTSP 流地址与地面单应矩阵。
 - **RK3588 / RK3576**：请确保部署目录下的 `models/` 已放置对应板卡的 `.rknn` 检测模型与 `models/reid/osnet_x0_5_rk3588.rknn`（或 `osnet_x0_5_rk3576.rknn`），并在 `configs/cameras_enhanced.yaml` 中配置 RTSP 流地址。
-- 远程部署如需局域网浏览器访问，请在部署环境变量中设置 `API_HOST=0.0.0.0`。
+- 控制台默认监听 `0.0.0.0:8000` 以便局域网浏览器访问；如仅限本机访问，请在部署环境变量中设置 `API_HOST=127.0.0.1`。
 
 ### 部署目标 {#j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml default=true}
 

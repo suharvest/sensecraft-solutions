@@ -1,3 +1,5 @@
+# Note: 0.1.0-rc1 image has a known upstream MQTT BatchPublisher(broker_host=...) bug;
+# do not bump tag until upstream 0.1.0 fixes MQTT publishing.
 version: "1.0"
 id: rk3588_violence
 name: reComputer RK3588
@@ -11,6 +13,8 @@ docker:
   options:
     project_name: violence_rk3588
     remove_orphans: true
+  environment:
+    RTSP_URL: "{{rtsp_url}}"
   services:
     - name: violence-vision
       required: true
@@ -20,11 +24,24 @@ docker:
 
 ssh:
   port: 22
-  default_user: radxa
+  default_user: recomputer
   auth_methods:
     - password
   connection_timeout: 30
   command_timeout: 1800
+
+user_inputs:
+  - id: rtsp_url
+    name: "Camera RTSP URL (optional)"
+    name_i18n:
+      zh: "摄像头 RTSP 地址（可选）"
+    type: text
+    required: false
+    default: ""
+    placeholder: "rtsp://user:pass@192.168.1.64:554/media/video1"
+    description: Leave empty to run with the built-in demo video.
+    description_i18n:
+      zh: 留空则使用镜像内置演示视频运行。
 
 pre_checks:
   - type: disk_space

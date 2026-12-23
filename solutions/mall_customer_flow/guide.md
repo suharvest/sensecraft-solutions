@@ -10,7 +10,7 @@ Starts `mallflow-jetson` (`jetson-v1.0.0`, host CUDA/TensorRT mounts) or `mallfl
 
 - **Jetson (reComputer J40 / J30)**: Ensure `models/` (including `models/reid/osnet_x0_5_256x128.engine` or static-shape `.onnx` for first-boot `trtexec`) and `configs/cameras_enhanced.yaml` in the deployment directory are populated with your RTSP streams and homography matrices.
 - **RK3588 / RK3576**: Ensure `models/` contains the board's `.rknn` detector and `models/reid/osnet_x0_5_rk3588.rknn` (or `osnet_x0_5_rk3576.rknn`), and `configs/cameras_enhanced.yaml` points to your RTSP streams.
-- For LAN browser access after SSH deployment, set `API_HOST=0.0.0.0` in the deployment environment.
+- The console binds `0.0.0.0:8000` by default for LAN browser access; set `API_HOST=127.0.0.1` in the deployment environment if you want localhost-only access.
 
 ### Target {#j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml default=true}
 
