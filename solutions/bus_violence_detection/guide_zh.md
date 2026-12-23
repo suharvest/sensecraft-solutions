@@ -24,12 +24,12 @@
 
 #### 快速验证
 
-1. 浏览器打开 `http://<host>:8081/?lang=zh` 查看 SenseCraft 实时监控面板。
+1. 浏览器打开 `http://<host>:8081/?lang=zh` 查看 SenseCraft 实时监控面板。精简镜像（`0.1.0-ippfix-nosamples`）不含内置演示视频：若部署时留空 `RTSP_URL`，服务会以等待模式正常启动，在 Web 面板中填入摄像头 RTSP 地址后即开始推理。
 2. 订阅 MQTT `1883` 端口 `vision/violence/#`，确认收到 `violence.alert/1` 载荷。
 
 #### 下一步
 
-- 在 `config.yaml` 中填入实际摄像头 RTSP 地址，并按实际机位微调 `max_dist_pct` 与 `min_fight_confidence`。
+- 在 Web 面板中配置或修改摄像头 `RTSP_URL`（持久化保存在 `./data` 目录），并按实际机位微调 `config.yaml` 中的 `max_dist_pct` 与 `min_fight_confidence`。
 
 ### 故障排查
 

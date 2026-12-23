@@ -24,12 +24,12 @@ Choose the target that matches your edge AI host and deployment location.
 
 #### Quick verification
 
-1. Open `http://<host>:8081/?lang=en` to view the live SenseCraft Web Monitor.
+1. Open `http://<host>:8081/?lang=en` to view the live SenseCraft Web Monitor. The clean `0.1.0-ippfix-nosamples` image ships without bundled demo videos: if you left `RTSP_URL` empty at deploy time, the server boots cleanly in waiting mode until you enter a camera RTSP URL in the Web UI.
 2. Subscribe to `vision/violence/#` on MQTT port `1883` to verify `violence.alert/1` payloads.
 
 #### Next steps
 
-- Connect your RTSP camera URL and tune `max_dist_pct` and `min_fight_confidence` in `config.yaml` for your camera view.
+- Set or update your camera `RTSP_URL` in the Web UI (persisted under `./data`) and tune `max_dist_pct` and `min_fight_confidence` in `config.yaml` for your camera view.
 
 ### Troubleshooting
 

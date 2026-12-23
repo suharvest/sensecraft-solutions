@@ -13,7 +13,7 @@ services:
         max-file: "3"
 
   fire-smoke-vision:
-    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-rc1
+    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-ippfix@sha256:8d6aebcd593e11bb9cc3ced304df97c0e5f8fedfe9a6cffbfece066b4235347a
     network_mode: host
     restart: unless-stopped
     privileged: true
@@ -21,6 +21,7 @@ services:
       - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
       - ./config/config.yaml:/app/config.yaml:ro
       - ./models:/app/models:ro
+      - ./data:/app/data
     tmpfs:
       - /root/.cache:size=64m
     logging:

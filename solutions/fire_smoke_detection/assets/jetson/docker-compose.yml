@@ -1,4 +1,5 @@
-# Host TensorRT + libcudart are mounted by NVIDIA runtime (zero torch/ultralytics in container).
+# Explicit read-only JetPack 6 host CUDA + TensorRT 10.3 mounts (nvidia-container-runtime
+# CSV mode does not ship tensorrt.csv on all JetPack 6 hosts; zero torch/ultralytics in image).
 services:
   mosquitto:
     image: eclipse-mosquitto:2.0
@@ -13,23 +14,27 @@ services:
         max-file: "3"
 
   fire-smoke-vision:
-    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson:0.1.0-rc1
+    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson:0.1.0-ippfix@sha256:336b5566f13c95781c8b2aec0355173b410cfacb5ad1918face5878d1014c74f
     runtime: nvidia
     network_mode: host
     restart: unless-stopped
     environment:
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=compute,utility,video
-      - LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/nvidia:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/host-arch-libs
+      - PYTHONPATH=/app:/host-python
+      - LD_LIBRARY_PATH=/usr/local/cuda/lib64:/host-trt:/usr/lib/aarch64-linux-gnu/nvidia:/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/host-arch-libs
       - RTSP_URL=${RTSP_URL:-}
     volumes:
-      - /usr/local/cuda/lib64:/usr/local/cuda/lib64:ro
-      - /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra:ro
-      - /usr/lib/aarch64-linux-gnu/nvidia:/usr/lib/aarch64-linux-gnu/nvidia:ro
+      # Host TensorRT 10.3 + CUDA are authoritative and mounted explicitly at private paths.
+      - /usr/local/cuda:/usr/local/cuda:ro
+      - /usr/lib/aarch64-linux-gnu/libnvinfer.so.10:/host-trt/libnvinfer.so.10:ro
+      - /usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10:/host-trt/libnvinfer_plugin.so.10:ro
+      - /usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10:/host-trt/libnvonnxparser.so.10:ro
+      - /usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt:ro
       - /usr/lib/aarch64-linux-gnu:/host-arch-libs:ro
-      - /usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt:ro
       - ./config/config.yaml:/app/config.yaml:ro
       - ./models:/app/models:rw
+      - ./data:/app/data
     logging:
       driver: json-file
       options:
