@@ -16,8 +16,13 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: gallery/recamera.svg
+  cover_image: gallery/recamera-hardware.webp
   gallery:
+    - type: image
+      src: gallery/recamera-hardware.webp
+      caption: reCamera 2002 modular AI camera unit alongside its core module stack
+      caption_i18n:
+        zh: reCamera 2002 模块化 AI 摄像头整机与核心板堆叠实拍
     - type: image
       src: gallery/architecture.png
       src_i18n:

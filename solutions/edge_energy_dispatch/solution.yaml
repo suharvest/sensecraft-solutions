@@ -17,8 +17,13 @@ intro:
   description_file_i18n:
     zh: description_zh.md
 
-  cover_image: gallery/architecture.svg
+  cover_image: gallery/status-console-live.webp
   gallery:
+    - type: image
+      src: gallery/status-console-live.webp
+      caption: Live read-only HTTP status console on port 8290 showing Observe mode, recommended battery power, and 24-hour quantile load forecast and dispatch plan.
+      caption_i18n:
+        zh: 8290 端口实时只读状态页，展示观察模式、建议充放电功率以及未来 24 小时分位数负荷预测与调度计划。
     - type: image
       src: gallery/architecture.svg
       caption: >-

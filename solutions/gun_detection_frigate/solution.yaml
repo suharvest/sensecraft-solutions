@@ -7,8 +7,13 @@ name_i18n:
 intro:
   summary: Real-time gun detection using Frigate NVR with AI-accelerated video analysis on edge devices
   description_file: description.md
-  cover_image: gallery/cover.svg
+  cover_image: gallery/frigate-gun-detection-live.webp
   gallery:
+    - type: image
+      src: gallery/frigate-gun-detection-live.webp
+      caption: Real-time Frigate NVR firearm detection demo showing live bounding box and MQTT alert stream
+      caption_i18n:
+        zh: Frigate NVR 实时枪支检测演示画面，展示目标识别框与 MQTT 告警事件流
     - type: image
       src: gallery/architecture.png
       src_i18n:

@@ -11,7 +11,13 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: gallery/e1003-keyless-cover.webp
+  cover_image: gallery/e1003-smart-home-scene.webp
+  gallery:
+    - type: image
+      src: gallery/e1003-smart-home-scene.webp
+      caption: reTerminal E1003 monochrome e-paper panel displaying a smart home control and air quality dashboard on a tabletop
+      caption_i18n:
+        zh: 桌面摆放的 reTerminal E1003 墨水屏控制面板，展示全屋智能控制与空气质量看板
   category: home_building_automation
   solution_type: solution
   tags: [home-assistant, esphome, epaper, smart-home, touch-panel, indicator, display-panel, reterminal-d1001, pocketjs]

@@ -15,13 +15,13 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: gallery/cover.svg
+  cover_image: gallery/face-analysis-live.webp
   gallery:
     - type: image
-      src: gallery/cover.svg
-      caption: On-device face attribute inference with default RTSP privacy blur and anonymous MQTT metrics
+      src: gallery/face-analysis-live.webp
+      caption: On-device face attribute inference preview on reCamera 2002 (face detection, age bracket, gender, and expression); deployed RTSP stream enables privacy blur by default
       caption_i18n:
-        zh: 端侧人脸属性推理，默认开启 RTSP 实时隐私打码并仅通过 MQTT 输出匿名统计
+        zh: reCamera 2002 端侧人脸属性推理实拍界面（人脸检测、年龄段、性别与表情分类）；默认部署的 RTSP 视频流会开启实时隐私打码
   category: vision_video_ai
   solution_type: solution
   tags:
