@@ -33,11 +33,13 @@ _JUNK_NAMES = {
 
 
 _PARTIAL_RE = re.compile(r"\.part(?:\.\d+)?$")
-_RUNTIME_ASSET_PREFIXES = ("assets/rk/models/", "assets/rk/data/")
+_RUNTIME_ASSET_PREFIXES = ("assets/rk/models/", "assets/rk/data/", "assets/jetson/models/", "assets/edge-rk/models/")
 _RUNTIME_GENERATED_EXACT_PATHS = {
     "assets/rk/.env",
     "assets/rk3576/.env",
     "assets/rk3588/.env",
+    "assets/jetson/.env",
+    "assets/edge-rk/.env",
 }
 _RK_GENERATED_CONFIG_SOLUTIONS = {"edge_inspection_assembly", "edge_inspection_surface"}
 
