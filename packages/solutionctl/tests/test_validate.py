@@ -1488,6 +1488,8 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
         "edge_inspection_surface": ["ip_camera_box", "recamera_pro"],
         "edge_inspection_assembly": ["ip_camera_box", "recamera_pro"],
         "edge_security": ["single_box", "hub_only", "ai_camera"],
+        "parking-entry-exit-counting": ["ip_camera_box", "ai_camera"],
+        "parking-space-occupancy-detection": ["ip_camera_box", "ai_camera"],
     }
     remote_only_exceptions: set[tuple[str, str]] = set()
     non_docker_presets = {
@@ -1495,6 +1497,8 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
         ("edge_inspection_surface", "recamera_pro"),
         ("fire_smoke_detection", "ai_camera"),
         ("edge_security", "ai_camera"),
+        ("parking-entry-exit-counting", "ai_camera"),
+        ("parking-space-occupancy-detection", "ai_camera"),
     }
 
     def _signature(guide):

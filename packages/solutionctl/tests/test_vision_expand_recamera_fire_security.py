@@ -122,9 +122,8 @@ def _parse_guides(sol_id: str):
 def test_fire_smoke_j30_and_ai_camera_contract():
     sol = _load_yaml("solutions/fire_smoke_detection/solution.yaml")
     catalog = sol["intro"]["device_catalog"]
-    assert {"recomputer_j30", "recamera_2002"} <= set(catalog)
-    assert "recamera_pro" not in catalog
-    assert not (REPO_ROOT / "solutions/fire_smoke_detection/devices/recamera_pro_fire_smoke.yaml").exists()
+    assert {"recomputer_j30", "recamera_pro", "recamera_2002"} <= set(catalog)
+    assert (REPO_ROOT / "solutions/fire_smoke_detection/devices/recamera_pro_fire_smoke.yaml").is_file()
 
     presets = {p["id"]: p for p in sol["intro"]["presets"]}
     assert list(presets) == ["ip_camera_box", "ai_camera"]
@@ -139,9 +138,9 @@ def test_fire_smoke_j30_and_ai_camera_contract():
     ai_cam = presets["ai_camera"]
     assert not ai_cam.get("verified")
     cam_group = ai_cam["device_groups"][0]
-    assert cam_group["default"] == "recamera_2002"
-    assert [o["device_ref"] for o in cam_group["options"]] == ["recamera_2002"]
-    assert not cam_group["options"][0].get("verified")
+    assert cam_group["default"] == "recamera_pro"
+    assert [o["device_ref"] for o in cam_group["options"]] == ["recamera_pro", "recamera_2002"]
+    assert all(not o.get("verified") for o in cam_group["options"])
 
     en_guide, zh_guide, _, validation = _parse_guides("fire_smoke_detection")
     assert not en_guide.errors and not zh_guide.errors and validation.valid
@@ -151,8 +150,13 @@ def test_fire_smoke_j30_and_ai_camera_contract():
         assert t_by_id["j30_remote"].device == "recomputer_j30"
         assert t_by_id["j30_local"].device == "recomputer_j30"
         ai = next(p for p in guide.presets if p.id == "ai_camera")
-        assert ai.steps[0].type == "recamera_cpp"
-        assert ai.steps[0].config_file == "devices/recamera_2002_fire_smoke.yaml"
+        assert ai.steps[0].type == "recamera_pro_app"
+        assert ai.steps[0].config_file == "devices/recamera_pro_fire_smoke.yaml"
+        m_by_id = {m.id: m for m in ai.steps[0].modes}
+        assert m_by_id["recamera_pro"].device == "recamera_pro" and m_by_id["recamera_pro"].default is True
+        assert m_by_id["recamera_pro"].config_file == "devices/recamera_pro_fire_smoke.yaml"
+        assert m_by_id["recamera_2002"].device == "recamera_2002" and m_by_id["recamera_2002"].default is False
+        assert m_by_id["recamera_2002"].config_file == "devices/recamera_2002_fire_smoke.yaml"
 
     c2002 = _load_yaml("solutions/fire_smoke_detection/devices/recamera_2002_fire_smoke.yaml")
     assert c2002["binary"]["deb_package"]["path"] == VISION_EDGE_DEB_URL
