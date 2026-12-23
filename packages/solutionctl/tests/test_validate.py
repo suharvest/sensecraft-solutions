@@ -1506,6 +1506,10 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
                     (t.id, t.target_type, t.device, t.config_file, bool(t.default))
                     for t in (st.targets or [])
                 ]
+                modes_sig = [
+                    (m.id, m.device, m.config_file, bool(m.default))
+                    for m in (st.modes or [])
+                ]
                 steps_sig.append(
                     (
                         st.id,
@@ -1515,6 +1519,7 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
                         bool(st.verify_override),
                         st.target_inherit_from,
                         targets_sig,
+                        modes_sig,
                     )
                 )
             sig.append((pr.id, steps_sig))

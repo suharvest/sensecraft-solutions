@@ -36,7 +36,7 @@ Takes an RTSP IP camera stream (or local MP4 feed), detects `smoke` and `fire` i
   - **RK3576 / RK3588**: Use Rockchip NPU edge boxes (`librknnrt.so` bind-mounted from host).
   - **Jetson Orin NX (`reComputer J40`) / Orin Nano (`reComputer J30`)**: Use TensorRT FP16 compiled directly on the target Jetson (`libcudart.so` via NVIDIA runtime). (`reComputer J30` uses the same Jetson compose stack; chassis hardware verification is pending.)
 - **Smart AI Camera (`ai_camera`)**:
-  - **reCamera Pro (`vision-generic`) / reCamera 2002 (`vision-edge`)**: Run INT8 fire & smoke detection and `temporal_debounce` directly on the camera, publishing the same `fire_smoke.alert/1` MQTT payload without a separate compute box. Hardware end-to-end verification on both camera targets is pending.
+  - **reCamera 2002 (`vision-edge`)**: Run INT8 fire & smoke detection and `temporal_debounce` directly on the camera, publishing the same `fire_smoke.alert/1` MQTT payload without a separate compute box. Hardware end-to-end verification on reCamera 2002 is pending.
 
 ## Usage Notes
 

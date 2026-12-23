@@ -36,7 +36,7 @@
   - **RK3576 / RK3588**：适合瑞芯微 NPU 边缘盒子（从宿主挂载 `librknnrt.so`）。
   - **Jetson Orin NX（`reComputer J40`）/ Orin Nano（`reComputer J30`）**：适合 NVIDIA Jetson 主机，直接在设备端构建 TensorRT FP16 引擎运行（`reComputer J30` 复用同一套 Jetson 容器栈，整机实机验证待补充）。
 - **边缘 AI 摄像头（`ai_camera`）**：
-  - **reCamera Pro（`vision-generic`）/ reCamera 2002（`vision-edge`）**：直接在摄像头端运行 INT8 明火烟雾模型与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（两款摄像头端到端实机验证待补充）。
+  - **reCamera 2002（`vision-edge`）**：直接在摄像头端运行 INT8 明火烟雾模型与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（端到端实机验证待补充）。
 
 ## 使用边界
 

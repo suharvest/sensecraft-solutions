@@ -235,30 +235,30 @@ Choose the mode matching your camera hardware (**reCamera Pro** via HTTPS App Ce
 
 ### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_security.yaml default=true}
 
-Configures and activates `vision-generic` (`0.1.0`) in `esk_hub_v1` mode with `tracker_enabled: true` and its bundled `yolov8n_zoo_int8.rv1126b.rknn` person model.
+Configures and activates the pre-installed `vision-generic` (`0.1.0`) app in `esk_hub_v1` mode with `tracker_enabled: true` and its default catalog-provided `yolov8n_zoo_int8.rv1126b.rknn` person model.
 
 ### Prerequisites
 
-1. Install `vision-generic` (`https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/packages/vision-generic-0.1.0-arm64.tar.gz`, SHA-256 `d6d402571872c6dd7102dbc69dad84d75ae09c7f7272e09b92c357c039779041`) in App Center on reCamera Pro; its default artifact `yolov8n_zoo_int8.rv1126b.rknn` (SHA-256 `bb14763094ff06e9f39246eb330da8ae42fb28d1302e2a9d819cf2af2420107a`) provides class `0: person`.
-2. Ensure the Shared Hub broker is reachable from the camera on port `1883`.
-3. Optional preview proxy: only set `preview_token` (and `preview_advertise_host` to the camera's LAN IP) when you want the Hub rule editor to fetch authenticated preview frames on port `8099`.
+1. Pre-install `vision-generic` (`0.1.0`, archive reference `https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/packages/vision-generic-0.1.0-arm64.tar.gz`, SHA-256 `d6d402571872c6dd7102dbc69dad84d75ae09c7f7272e09b92c357c039779041`) via App Center on reCamera Pro; its default catalog-provided model `yolov8n_zoo_int8.rv1126b.rknn` (SHA-256 `bb14763094ff06e9f39246eb330da8ae42fb28d1302e2a9d819cf2af2420107a`) provides class `0: person`.
+2. Ensure the Shared Hub broker is reachable from the camera on port `1883`. If using broker credentials, include at least one letter or symbol in `mqtt_username` and `mqtt_password`.
+3. Preview proxy note: remote HTTP preview (`preview_port: 0`) stays disabled on reCamera Pro because Shared Hub does not yet send Bearer tokens to authenticated camera preview endpoints; alert snapshots over MQTT `cmd/snapshot` and local camera OSD at `https://<camera-ip>/` work normally.
 
 ### Troubleshooting
 
 | Symptom | Action |
 |---------|--------|
-| Activation fails with `non-loopback preview_bind requires preview_token` | Supply a non-empty `preview_token` when enabling remote preview, or leave `preview_token` empty to keep preview disabled. |
+| Deployer reports `'vision-generic' is not installed` | Install `vision-generic` in reCamera Pro App Center first, then re-run Step 1. |
 | Login rejected on port 443 | Check the camera IP and `admin` web console password. |
 
 ### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002_security.yaml}
 
-Installs `vision-edge_0.1.0_riscv64.deb` and `yolo8n_cv181x_int8.cvimodel` over SSH, writes `/userdata/local/apps/vision-edge.config.json` (`vb.config/1`, `esk_hub_v1`, `tracker.enabled: true`, class `0: person`) with `0600` MQTT password isolation, and starts `K92vision-edge` in WebSocket mode (`STREAM_MODE=ws`).
+Installs `vision-edge_0.1.0_riscv64.deb` and `yolo8n_cv181x_int8.cvimodel` over SSH, writes `/userdata/local/apps/vision-edge.config.json` (`vb.config/1`, `esk_hub_v1`, `tracker.enabled: true`, class `0: person`) with `0600` MQTT password isolation, and starts `K92vision-edge` with network debug streaming disabled by default (`STREAM_MODE=none`, `DEBUG_ENABLED=0`).
 
 ### Prerequisites
 
 1. Connect reCamera 2002 to the same LAN/VLAN as the Shared Hub (or USB `192.168.42.1` during initial setup).
 2. Have SSH user `recamera`, device password, and the Shared Hub IP (`mqtt_host`) ready.
-3. Optional: set `preview_advertise_host` to the camera's LAN IP (camera VLAN recommended) so the Shared Hub rule editor can proxy `/preview/<stream_id>.jpg` on port `8099`; leave empty to keep preview on `127.0.0.1`.
+3. Optional: set `preview_advertise_host` to the camera's LAN IP (camera VLAN recommended) so the Shared Hub rule editor can proxy `/preview/<stream_id>.jpg` on port `8099`; leave empty to keep preview on `127.0.0.1` and unauthenticated debug WebSocket (`:8001`) closed.
 
 ### Troubleshooting
 

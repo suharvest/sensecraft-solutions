@@ -235,30 +235,30 @@ Jetson、RK3588 与 Hailo 检测器已与共享 Hub 联调通过；RK3576 复用
 
 ### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_security.yaml default=true}
 
-通过 HTTPS 443 端口配置并激活 `vision-generic`（`0.1.0`）的 `esk_hub_v1` 模式，开启跟踪并使用默认人体模型 `yolov8n_zoo_int8.rv1126b.rknn`。
+通过 HTTPS 443 端口配置并激活设备已预装的 `vision-generic`（`0.1.0`）的 `esk_hub_v1` 模式，开启跟踪并使用目录默认提供的 `yolov8n_zoo_int8.rv1126b.rknn` 人体模型。
 
 ### 前置条件
 
-1. 在 reCamera Pro 应用中心安装 `vision-generic`（`https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/packages/vision-generic-0.1.0-arm64.tar.gz`，SHA-256 `d6d402571872c6dd7102dbc69dad84d75ae09c7f7272e09b92c357c039779041`）；其默认随附模型 `yolov8n_zoo_int8.rv1126b.rknn`（SHA-256 `bb14763094ff06e9f39246eb330da8ae42fb28d1302e2a9d819cf2af2420107a`）已声明类别 `0: person`。
-2. 确认摄像头可访问共享 Hub 的 `1883` 端口。
-3. 可选预览代理：仅在需要 Hub 规则编辑器抓图时填写 `preview_token`（并将 `preview_advertise_host` 设为摄像头局域网 IP），届时将在 `0.0.0.0:8099` 启用带鉴权的预览接口；留空则关闭预览端口。
+1. 先在 reCamera Pro 应用中心预装 `vision-generic`（`0.1.0`，归档参考地址 `https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/packages/vision-generic-0.1.0-arm64.tar.gz`，SHA-256 `d6d402571872c6dd7102dbc69dad84d75ae09c7f7272e09b92c357c039779041`）；其目录默认提供的人体模型 `yolov8n_zoo_int8.rv1126b.rknn`（SHA-256 `bb14763094ff06e9f39246eb330da8ae42fb28d1302e2a9d819cf2af2420107a`）已声明类别 `0: person`。
+2. 确认摄像头可访问共享 Hub 的 `1883` 端口；若启用 MQTT 凭据，用户名与密码须包含至少一个字母或符号。
+3. 预览代理说明：由于共享 Hub 暂不支持向带 Bearer 鉴权的摄像头预览端口附加凭据，reCamera Pro 默认保持 `preview_port: 0` 关闭；告警快照（经 MQTT `cmd/snapshot`）与本机 `https://<camera-ip>/` 实时 OSD 均正常工作。
 
 ### 故障排查
 
 | 现象 | 处理 |
 |------|------|
-| 激活失败并提示 `non-loopback preview_bind requires preview_token` | 启用局域网预览时必须填写非空 `preview_token`，否则请留空以保持预览关闭。 |
+| 提示 `'vision-generic' is not installed` | 请先在 reCamera Pro 应用中心安装 `vision-generic`，随后重试步骤 1。 |
 | 443 端口登录被拒 | 检查摄像头 IP 与 `admin` Web 控制台密码。 |
 
 ### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002_security.yaml}
 
-通过 SSH 安装 `vision-edge_0.1.0_riscv64.deb` 与 `yolo8n_cv181x_int8.cvimodel`，写入 `/userdata/local/apps/vision-edge.config.json`（`vb.config/1`、`esk_hub_v1`、开启跟踪并仅过滤 `0: person`，MQTT 密码独立存放于 `0600` 文件），并以 WebSocket 模式（`STREAM_MODE=ws`）启动 `K92vision-edge`。
+通过 SSH 安装 `vision-edge_0.1.0_riscv64.deb` 与 `yolo8n_cv181x_int8.cvimodel`，写入 `/userdata/local/apps/vision-edge.config.json`（`vb.config/1`、`esk_hub_v1`、开启跟踪并仅过滤 `0: person`，MQTT 密码独立存放于 `0600` 文件），并默认关闭无鉴权局域网调试视频流（`STREAM_MODE=none`、`DEBUG_ENABLED=0`）启动 `K92vision-edge`。
 
 ### 前置条件
 
 1. 将 reCamera 2002 接入与共享 Hub 互通的局域网/VLAN（初次配置也可先通过 USB `192.168.42.1` 连接）。
 2. 准备好 SSH 用户 `recamera`、设备密码以及共享 Hub 的局域网 IP（`mqtt_host`）。
-3. 可选：如需让共享 Hub 规则编辑器代理 `8099` 端口的 `/preview/<stream_id>.jpg` 底图，请将 `preview_advertise_host` 设为摄像头局域网 IP（建议在摄像头 VLAN 内使用）；留空则保持监听 `127.0.0.1`。
+3. 可选：如需让共享 Hub 规则编辑器代理 `8099` 端口的 `/preview/<stream_id>.jpg` 底图，请将 `preview_advertise_host` 设为摄像头局域网 IP（建议在摄像头 VLAN 内使用）；留空则保持预览监听 `127.0.0.1` 且无鉴权 `8001` 调试端口关闭。
 
 ### 故障排查
 
