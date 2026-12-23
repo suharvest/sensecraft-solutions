@@ -1,10 +1,10 @@
-# Image: published nrd-parking-rk:20261009b, pinned by digest (override with PARKING_IMAGE).
+# Image: nrd-parking-rk:20261223-global (TODO: pin @sha256:<digest> after owner approves pushing the image; override with PARKING_IMAGE).
 # config/plate.json (vb.config/1) is rendered by the after_upload step.
-# Host library defaults match reComputer RK3588/RK3576 Debian images; the
+# Host library defaults match reComputer RK3576 Debian images; the
 # "before" step checks they exist and the PARKING_* variables override them.
 services:
   edge-parking:
-    image: ${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261009b@sha256:ca72f50c883432dae805aad169905048bb885301f06b787f043d6167942e305c}
+    image: ${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261223-global}
     container_name: ${PARKING_CONTAINER_NAME:-edge-parking-plate-rk3576}
     restart: unless-stopped
     privileged: true
@@ -31,6 +31,7 @@ services:
       - ${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstcodecparsers-1.0.so.0:/usr/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0:ro
       - ${PARKING_MPP_LIB:-/usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1}:/usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1:ro
       - ${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}:/opt/vb/host-libs/librga.so.2:ro
+      - ${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}:/opt/vb/host-libs/librga.so:ro
       - ${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}:/usr/lib/aarch64-linux-gnu/librga.so.2:ro
       - ${PARKING_RKNNRT_LIB:-/usr/lib/librknnrt.so}:/opt/vb/host-libs/librknnrt.so:ro
     command: ["--config", "/config/config.json"]

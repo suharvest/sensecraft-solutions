@@ -9,7 +9,8 @@
 | 组件 | 版本 / 地址 | 许可证 | 原文链接 | 允许商用 | 署名要求 |
 |---|---|---|---|---|---|
 | YOLOX（检测模型代码 / 训练框架） | github.com/Megvii-BaseDetection/YOLOX | Apache-2.0 | https://github.com/Megvii-BaseDetection/YOLOX/blob/main/LICENSE | 是（按 Apache-2.0 条款） | 保留 LICENSE 与 NOTICE；修改需标注 |
-| PlateRecNet（识别模型，本仓库自写） | 本方案 training/ 与 core_parking 内自写代码 | Apache-2.0（随所属仓库） | — | 代码本身是 | **仅覆盖代码**；不含训练图像与初始化权重（§13） |
+| fast-plate-ocr（全球车牌 Stage 2 架构与规范） | github.com/ankandrew/fast-plate-ocr | MIT | https://github.com/ankandrew/fast-plate-ocr/blob/master/LICENSE | 是 | 保留 MIT 版权声明；**仅覆盖代码**，权重与训练数据另见 §2/§3 |
+| PlateRecNet（CN 识别模型，本仓库自写） | 本方案 training/ 与 core_parking 内自写代码 | Apache-2.0（随所属仓库） | — | 代码本身是 | **仅覆盖代码**；不含训练图像与初始化权重（§13） |
 | PaddleOCR（仅基线评测用代码） | github.com/PaddlePaddle/PaddleOCR | Apache-2.0 | https://github.com/PaddlePaddle/PaddleOCR | 是 | 保留 LICENSE/NOTICE |
 | nlohmann/json（gate 插件头文件） | v3.11.3 | MIT | https://github.com/nlohmann/json/blob/develop/LICENSE.MIT | 是 | 在副本中保留版权与许可声明（§13 注明 2026-09-26 HEAD 200 已核实） |
 | vision-base（运行时基座，含 MQTT/取帧等） | 仓库 `sensecraft-solutions` vision-base solution，tag 待回填 | 随仓库许可 | 待核实（tag 回填后补链接） | 待核实 | 待核实 |
@@ -24,12 +25,16 @@
 | `plate_det_*`（自训检测权重） | YOLOX 代码（Apache-2.0）+ 训练数据（CCPD + 自研合成，见 §3） | **待核实** | **待核实** | 代码 Apache-2.0 不能推断权重许可；取决于训练数据权利链与 selfie 数据授权（§13）。来源链：YOLOX 初始化权重（COCO 预训练，Apache-2.0）→ 在 CCPD2019 base 5 万张 + CCPD2020 全部 + 合成 DE 2 万整图上微调 |
 | `plate_rec_cn_*`（本期交付；DE 权重不在本期） | 本仓库自写模型结构 + 随机初始化 + 训练数据（同上） | **待核实** | **待核实** | 自写结构（Apache-2.0）；训练含 CCPD 图像，权利链未锁定前不得写可商用 |
 | PP-OCRv5_mobile_rec（基线评测用权重） | https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec | Apache-2.0（模型卡 `license: apache-2.0`） | 是 | **仅基线评测，不随交付分发**；运行镜像与资产包不含该权重 |
-| fast-plate-ocr 预训练权重 | github.com/ankandrew/fast-plate-ocr | 代码 MIT；权重训练数据未说明 | **不使用** | 附录候选，明确不用其预训练权重 |
+| `plate_det_yolox_tiny_global_640`（全球+中国双模检测权重） | Apache-2.0 YOLOX-Tiny 代码 + `plate_det_yolox_tiny_640` 热启动 + Open Images V7 `Vehicle registration plate` bbox（CC BY 2.0/4.0，仅训练不重分发原图）+ CCPD replay（MIT，仅训练不重分发原图） | Apache-2.0（自训派生权重；遵守底层训练数据署名与不重分发原图条款） | 按自训衍生口径使用 | 替代 GPL-3.0 `open-image-models`，100% 兼容 `[1,3,640,640] -> [1,8400,6]` 契约 |
+| `fast-plate-ocr` 预训练权重 `cct_xs_v2_global` / `cct_s_v2_global`（release `arg-plates`，已剥离前缀与 `region` 头） | github.com/ankandrew/fast-plate-ocr（代码 MIT）；作者在 GitHub issues `#97/#99` 及 `fast-alpr#30` 声明权重按 MIT 发布（`#109` 补齐仓库正式声明待上游合入）；私有预训练语料约 600k（`#104/#108` 确认无 GPL/AGPL/CC-BY-NC，但无公开逐图审计） | MIT（代码/作者声明权重）+ 私有预训练数据（三层分离记录） | **`owner_approved`（2026-12-23 拍板先交付）** | Jetson Orin SM87 默认 `cct_s_v2`；RK3588/RK3576 默认 `cct_xs_v2`（同时提供 `cct_s_v2` 高精度备选包）。完整保留 `#97/#99/#104/#108/#109` 溯源记录 |
+| `open-image-models`（`yolo-v9-t-384` / `yolo-v9-s-608`） | github.com/ankandrew/open-image-models（基于 GPL-3.0 YOLOv9 与未审计网页抓图，`#14/#22`） | GPL-3.0 灰区 | **禁用** | 明确排除，严禁集成 |
 
 ## 3. 数据集
 
 | 数据集 | 版本 / 下载 | 许可证 | 原文链接 | 允许商用 | 署名 / 限制 |
 |---|---|---|---|---|---|
+| Open Images Dataset V7 — `Vehicle registration plate`（MID `/m/01jfm_`） | Google Open Images V7（仅取 train/val 边界框） | 图像 CC BY 2.0（归各 Flickr 作者）；边界框标注 CC BY 4.0（Google LLC） | https://storage.googleapis.com/openimages/web/factsfigures_v7.html | 仅用于检测框训练与验证 | 不随仓库、镜像或交付包分发原图；保留 Open Images V7 / Google LLC 署名 |
+| `fast-plate-ocr` 预训练语料（~600k 全球车牌伪标签 + 合成数据） | 上游作者私有数据集（`fast-plate-ocr#104/#108`） | 非公开私有语料（作者声明未混入 GPL/AGPL/CC-BY-NC） | **`owner_approved`（2026-12-23 拍板先交付）** | 严格保持代码/权重/训练数据三层分离；若后续企业法务要求逐图溯源，可基于 MIT 代码自训替换 |
 | CCPD（CCPD2019 + CCPD2020 绿牌） | 官方 README 提供的 Google Drive / 百度网盘，人工下载 | MIT | https://github.com/detectRecog/CCPD/blob/master/LICENSE | 是 | LICENSE 原文 "MIT License, Copyright (c) 2017 CCPD"；README 写明 "This dataset is open-source under MIT license"。**CCPD 图片含真实车牌：只用于训练，不随交付分发**；gallery 例外：2026-10-08 负责人决定 gallery 使用 3 张 CCPD 输入的真机预览截图（见 `gallery/ATTRIBUTION.md`） |
 | 自拍测试集（CN/DE 过车） | 自有车辆 + 已获书面同意的同事车辆 | 自有 | — | 是 | 仅自有或已获书面同意的车辆；发布截图全部打码 |
 | 合成数据（`training/plate_synth.py` 生成） | 本仓库自写生成器 + 下方两款字体 + 自有背景图 | 随方案许可（代码 Apache-2.0；含字体许可义务，见 §4） | — | 待核实（受字体许可约束） | 模板用 PIL 程序绘制，不用第三方车牌图片/模板文件；不用 COCO 图片合成，避免再分发问题 |

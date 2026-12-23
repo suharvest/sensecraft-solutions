@@ -34,7 +34,12 @@ post_deployment:
   open_browser: false
 
 files:
-  # plate_rk3576: 5555131 bytes, published 2026-10-10; after_upload unpacks it into models/.
+  # plate_global_rk3576_xs: 6252086 bytes, published 2026-12-23 (default Global / North America, cct_xs_v2).
+  - url: https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261223/plate_global_rk3576_xs-21cfb6e88764.tar.gz
+    remote_path: /home/{{username}}/edge-parking/rk3576_plate/models/plate_global_rk3576_xs-21cfb6e88764.tar.gz
+    checksum:
+      sha256: 21cfb6e887642bcc24cd3b2ec134e7f8a117cf07008dadf2b9bead1226ce05e2
+  # plate_rk3576: 5555131 bytes, published 2026-10-10 (Mainland China CN); after_upload unpacks the selected region bundle into models/.
   - url: https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261010/plate_rk3576-33644b5e41a5.tar.gz
     remote_path: /home/{{username}}/edge-parking/rk3576_plate/models/plate_rk3576-33644b5e41a5.tar.gz
     checksum:
@@ -73,6 +78,8 @@ actions:
     - name: Download the recognition models
       name_i18n: {zh: 下载识别模型}
       timeout: 1800
+      env:
+        PLATE_REGION: '{{plate_region}}'
       run: |
         set -eu
         # Local deploy: actions run from the solution directory and the compose
@@ -83,16 +90,50 @@ actions:
           exit 1
         fi
         MODELS_DIR="$ROOT/models"
-        BUNDLE="plate_rk3576-33644b5e41a5.tar.gz"
-        BUNDLE_SHA="33644b5e41a51ecf833c71110ab8fc1b613e25e2f2e060d71f99da3df5e04c14"
-        URL="https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261010/plate_rk3576-33644b5e41a5.tar.gz"
+        REGION="${PLATE_REGION:-global}"
+        case "$REGION" in
+          global)
+            BUNDLE="plate_global_rk3576_xs-21cfb6e88764.tar.gz"
+            BUNDLE_SHA="21cfb6e887642bcc24cd3b2ec134e7f8a117cf07008dadf2b9bead1226ce05e2"
+            URL="https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261223/plate_global_rk3576_xs-21cfb6e88764.tar.gz"
+            DET_FILE="plate_det_yolox_tiny_global_640.rk3576.int8.rknn"
+            DET_SHA="4fbb75cdef2597b82e50426843639cfe07e468d76ddd19215dfdb92a7ef6a4f1"
+            REC_FILE="cct_xs_v2_global.rk3576.fp16.rknn"
+            REC_SHA="5de5213a32b62551310e9545bb818b05f70c995f60b75c4912c47e5f836bd9c1"
+            TAR_STRIP=""
+            ;;
+          global_s)
+            BUNDLE="plate_global_rk3576_s-1fd483402665.tar.gz"
+            BUNDLE_SHA="1fd4834026654ccfeca98bab14f0859910bf77ab97c417b6e29e77ed4bded166"
+            URL="https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261223/plate_global_rk3576_s-1fd483402665.tar.gz"
+            DET_FILE="plate_det_yolox_tiny_global_640.rk3576.int8.rknn"
+            DET_SHA="4fbb75cdef2597b82e50426843639cfe07e468d76ddd19215dfdb92a7ef6a4f1"
+            REC_FILE="cct_s_v2_global.rk3576.fp16.rknn"
+            REC_SHA="0238c45137a70e83bc3faa2debbc1b6c9eaa6695e9b164caeaf8210d1ad7af38"
+            TAR_STRIP=""
+            ;;
+          cn)
+            BUNDLE="plate_rk3576-33644b5e41a5.tar.gz"
+            BUNDLE_SHA="33644b5e41a51ecf833c71110ab8fc1b613e25e2f2e060d71f99da3df5e04c14"
+            URL="https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261010/plate_rk3576-33644b5e41a5.tar.gz"
+            DET_FILE="plate_det_yolox_tiny_640.rk3576.int8.rknn"
+            DET_SHA="859f70bf62bea907c944c2cb65f382d060ecf6b6a90432636f712a08ce9dbf0e"
+            REC_FILE="plate_rec_cn_96x32.rk3576.int8.rknn"
+            REC_SHA="ff124d18b2718ee04d0457b45fc7ee43b932f0a0daea6b101a9e09eee0c96f48"
+            TAR_STRIP="--strip-components=1"
+            ;;
+          *)
+            echo "Unsupported plate_region: $REGION (expected global, global_s or cn)" >&2
+            exit 1
+            ;;
+        esac
         mkdir -p "$MODELS_DIR"
         have_models() {
-          echo "859f70bf62bea907c944c2cb65f382d060ecf6b6a90432636f712a08ce9dbf0e  $MODELS_DIR/plate_det_yolox_tiny_640.rk3576.int8.rknn" | sha256sum -c - >/dev/null 2>&1 || return 1
-          echo "ff124d18b2718ee04d0457b45fc7ee43b932f0a0daea6b101a9e09eee0c96f48  $MODELS_DIR/plate_rec_cn_96x32.rk3576.int8.rknn" | sha256sum -c - >/dev/null 2>&1 || return 1
+          echo "$DET_SHA  $MODELS_DIR/$DET_FILE" | sha256sum -c - >/dev/null 2>&1 || return 1
+          echo "$REC_SHA  $MODELS_DIR/$REC_FILE" | sha256sum -c - >/dev/null 2>&1 || return 1
         }
         if have_models; then
-          echo "Model files already present"
+          echo "Model files already present ($REGION)"
         else
           if ! echo "$BUNDLE_SHA  $MODELS_DIR/$BUNDLE" | sha256sum -c - >/dev/null 2>&1; then
             # files: 字段在 after_upload 之前放好 bundle；本地部署与不认 files: 的老引擎走这里的下载兜底。
@@ -100,13 +141,14 @@ actions:
             echo "$BUNDLE_SHA  $MODELS_DIR/$BUNDLE.part" | sha256sum -c -
             mv -f "$MODELS_DIR/$BUNDLE.part" "$MODELS_DIR/$BUNDLE"
           fi
-          tar -xzf "$MODELS_DIR/$BUNDLE" --no-same-owner --strip-components=1 -C "$MODELS_DIR"
-          echo "859f70bf62bea907c944c2cb65f382d060ecf6b6a90432636f712a08ce9dbf0e  $MODELS_DIR/plate_det_yolox_tiny_640.rk3576.int8.rknn" | sha256sum -c -
-          echo "ff124d18b2718ee04d0457b45fc7ee43b932f0a0daea6b101a9e09eee0c96f48  $MODELS_DIR/plate_rec_cn_96x32.rk3576.int8.rknn" | sha256sum -c -
+          tar -xzf "$MODELS_DIR/$BUNDLE" --no-same-owner $TAR_STRIP -C "$MODELS_DIR"
+          echo "$DET_SHA  $MODELS_DIR/$DET_FILE" | sha256sum -c -
+          echo "$REC_SHA  $MODELS_DIR/$REC_FILE" | sha256sum -c -
         fi
         ls -l "$MODELS_DIR"
     - name: Write the plate recognition config
       env:
+        PLATE_REGION: '{{plate_region}}'
         SITE_ID: '{{site_id}}'
         CAMERA_ID: '{{camera_id}}'
         RTSP_URL: '{{rtsp_url}}'
@@ -135,6 +177,9 @@ actions:
         if config.get("schema") != "vb.config/1":
             raise SystemExit(f"{path} is not a vb.config/1 preset")
 
+        region = (os.environ.get("PLATE_REGION") or "global").strip()
+        if region not in ("global", "global_s", "cn"):
+            raise SystemExit(f"unsupported PLATE_REGION={region!r}")
         site_id = os.environ["SITE_ID"]
         camera_id = os.environ["CAMERA_ID"]
         mqtt_port = int(os.environ["MQTT_PORT"])
@@ -157,6 +202,43 @@ actions:
         app["mqtt"]["port"] = mqtt_port
         app["mqtt"]["username"] = os.environ.get("MQTT_USERNAME", "")
         app["mqtt"]["password"] = os.environ.get("MQTT_PASSWORD", "")
+        plate = app.setdefault("plate", {})
+        backend = config.setdefault("backend", {})
+        if region in ("global", "global_s"):
+            backend["model_path"] = "/models/plate_det_yolox_tiny_global_640.rk3576.int8.rknn"
+            backend["model_sha256"] = "4fbb75cdef2597b82e50426843639cfe07e468d76ddd19215dfdb92a7ef6a4f1"
+            plate["region"] = "global"
+            ocr_model = (
+                "/models/cct_s_v2_global.rk3576.fp16.rknn"
+                if region == "global_s"
+                else "/models/cct_xs_v2_global.rk3576.fp16.rknn"
+            )
+            plate["stage2"] = {
+                "model_path": ocr_model,
+                "input_hw": [64, 128],
+                "classes": [0],
+                "expand": 0.04,
+                "max_per_track": 7,
+                "color": "rgb",
+                "scale": 0.0039215686,
+                "decoder": "slot_argmax",
+                "ctc_layout": "tc",
+                "pad_char": "_",
+                "prob_output": True,
+            }
+        else:
+            backend["model_path"] = "/models/plate_det_yolox_tiny_640.rk3576.int8.rknn"
+            backend["model_sha256"] = "859f70bf62bea907c944c2cb65f382d060ecf6b6a90432636f712a08ce9dbf0e"
+            plate["region"] = "cn"
+            plate["stage2"] = {
+                "model_path": "/models/plate_rec_cn_96x32.rk3576.int8.rknn",
+                "input_hw": [32, 96],
+                "classes": [0],
+                "expand": 0.08,
+                "max_per_track": 7,
+                "color": "rgb",
+                "scale": 0.0039215686,
+            }
         template = (config.get("streams") or [{}])[0]
         config["streams"] = [{
             "stream_id": camera_id,
@@ -173,6 +255,7 @@ actions:
             handle.write("\n")
         os.replace(tmp, path)
         print(f"config  = {path}")
+        print(f"region  = {plate['region']} ({region})")
         print(f"site_id = {app['site_id']}")
         print(f"stream  = {config['streams'][0]['stream_id']}")
         PY
@@ -267,6 +350,29 @@ actions:
 
 
 user_inputs:
+  - id: plate_region
+    name: Plate Region
+    type: select
+    default: global
+    required: true
+    description: Choose the license plate model set. Global (cct_xs_v2) is the default fast option for North American / international Latin plates; Global High-Accuracy uses cct_s_v2; CN covers Mainland China blue/green plates.
+    options:
+      - value: global
+        label: Global / North America (cct_xs_v2, default)
+        label_i18n:
+          zh: 全球 / 北美拉丁车牌（cct_xs_v2，默认）
+      - value: global_s
+        label: Global / North America — High Accuracy (cct_s_v2)
+        label_i18n:
+          zh: 全球 / 北美拉丁车牌——高精度（cct_s_v2）
+      - value: cn
+        label: Mainland China (blue 7-char / green 8-char)
+        label_i18n:
+          zh: 中国大陆车牌（蓝牌 7 位 / 新能源绿牌 8 位）
+    name_i18n:
+      zh: 车牌地区
+    description_i18n:
+      zh: 按部署地区选择车牌模型：全球/北美默认使用轻量高速的 cct_xs_v2，可选高精度 cct_s_v2；中国大陆支持蓝牌与新能源绿牌。
   - id: rtsp_url
     name: Camera RTSP URL
     type: text
@@ -383,6 +489,8 @@ remote_overrides:
       - name: Download the recognition models
         name_i18n: {zh: 下载识别模型}
         timeout: 1800
+        env:
+          PLATE_REGION: '{{plate_region}}'
         run: |
           set -eu
           # Remote: compose_dir is uploaded to {remote_path}/{device id}; local: the
@@ -396,16 +504,50 @@ remote_overrides:
             exit 1
           fi
           MODELS_DIR="$ROOT/models"
-          BUNDLE="plate_rk3576-33644b5e41a5.tar.gz"
-          BUNDLE_SHA="33644b5e41a51ecf833c71110ab8fc1b613e25e2f2e060d71f99da3df5e04c14"
-          URL="https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261010/plate_rk3576-33644b5e41a5.tar.gz"
+          REGION="${PLATE_REGION:-global}"
+          case "$REGION" in
+            global)
+              BUNDLE="plate_global_rk3576_xs-21cfb6e88764.tar.gz"
+              BUNDLE_SHA="21cfb6e887642bcc24cd3b2ec134e7f8a117cf07008dadf2b9bead1226ce05e2"
+              URL="https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261223/plate_global_rk3576_xs-21cfb6e88764.tar.gz"
+              DET_FILE="plate_det_yolox_tiny_global_640.rk3576.int8.rknn"
+              DET_SHA="4fbb75cdef2597b82e50426843639cfe07e468d76ddd19215dfdb92a7ef6a4f1"
+              REC_FILE="cct_xs_v2_global.rk3576.fp16.rknn"
+              REC_SHA="5de5213a32b62551310e9545bb818b05f70c995f60b75c4912c47e5f836bd9c1"
+              TAR_STRIP=""
+              ;;
+            global_s)
+              BUNDLE="plate_global_rk3576_s-1fd483402665.tar.gz"
+              BUNDLE_SHA="1fd4834026654ccfeca98bab14f0859910bf77ab97c417b6e29e77ed4bded166"
+              URL="https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261223/plate_global_rk3576_s-1fd483402665.tar.gz"
+              DET_FILE="plate_det_yolox_tiny_global_640.rk3576.int8.rknn"
+              DET_SHA="4fbb75cdef2597b82e50426843639cfe07e468d76ddd19215dfdb92a7ef6a4f1"
+              REC_FILE="cct_s_v2_global.rk3576.fp16.rknn"
+              REC_SHA="0238c45137a70e83bc3faa2debbc1b6c9eaa6695e9b164caeaf8210d1ad7af38"
+              TAR_STRIP=""
+              ;;
+            cn)
+              BUNDLE="plate_rk3576-33644b5e41a5.tar.gz"
+              BUNDLE_SHA="33644b5e41a51ecf833c71110ab8fc1b613e25e2f2e060d71f99da3df5e04c14"
+              URL="https://sensecraft-statics.seeed.cc/solution-app/nrd-artifacts/20261010/plate_rk3576-33644b5e41a5.tar.gz"
+              DET_FILE="plate_det_yolox_tiny_640.rk3576.int8.rknn"
+              DET_SHA="859f70bf62bea907c944c2cb65f382d060ecf6b6a90432636f712a08ce9dbf0e"
+              REC_FILE="plate_rec_cn_96x32.rk3576.int8.rknn"
+              REC_SHA="ff124d18b2718ee04d0457b45fc7ee43b932f0a0daea6b101a9e09eee0c96f48"
+              TAR_STRIP="--strip-components=1"
+              ;;
+            *)
+              echo "Unsupported plate_region: $REGION (expected global, global_s or cn)" >&2
+              exit 1
+              ;;
+          esac
           mkdir -p "$MODELS_DIR"
           have_models() {
-            echo "859f70bf62bea907c944c2cb65f382d060ecf6b6a90432636f712a08ce9dbf0e  $MODELS_DIR/plate_det_yolox_tiny_640.rk3576.int8.rknn" | sha256sum -c - >/dev/null 2>&1 || return 1
-            echo "ff124d18b2718ee04d0457b45fc7ee43b932f0a0daea6b101a9e09eee0c96f48  $MODELS_DIR/plate_rec_cn_96x32.rk3576.int8.rknn" | sha256sum -c - >/dev/null 2>&1 || return 1
+            echo "$DET_SHA  $MODELS_DIR/$DET_FILE" | sha256sum -c - >/dev/null 2>&1 || return 1
+            echo "$REC_SHA  $MODELS_DIR/$REC_FILE" | sha256sum -c - >/dev/null 2>&1 || return 1
           }
           if have_models; then
-            echo "Model files already present"
+            echo "Model files already present ($REGION)"
           else
             if ! echo "$BUNDLE_SHA  $MODELS_DIR/$BUNDLE" | sha256sum -c - >/dev/null 2>&1; then
               # files: 字段在 after_upload 之前放好 bundle；本地部署与不认 files: 的老引擎走这里的下载兜底。
@@ -413,13 +555,14 @@ remote_overrides:
               echo "$BUNDLE_SHA  $MODELS_DIR/$BUNDLE.part" | sha256sum -c -
               mv -f "$MODELS_DIR/$BUNDLE.part" "$MODELS_DIR/$BUNDLE"
             fi
-            tar -xzf "$MODELS_DIR/$BUNDLE" --no-same-owner --strip-components=1 -C "$MODELS_DIR"
-            echo "859f70bf62bea907c944c2cb65f382d060ecf6b6a90432636f712a08ce9dbf0e  $MODELS_DIR/plate_det_yolox_tiny_640.rk3576.int8.rknn" | sha256sum -c -
-            echo "ff124d18b2718ee04d0457b45fc7ee43b932f0a0daea6b101a9e09eee0c96f48  $MODELS_DIR/plate_rec_cn_96x32.rk3576.int8.rknn" | sha256sum -c -
+            tar -xzf "$MODELS_DIR/$BUNDLE" --no-same-owner $TAR_STRIP -C "$MODELS_DIR"
+            echo "$DET_SHA  $MODELS_DIR/$DET_FILE" | sha256sum -c -
+            echo "$REC_SHA  $MODELS_DIR/$REC_FILE" | sha256sum -c -
           fi
           ls -l "$MODELS_DIR"
       - name: Write the plate recognition config
         env:
+          PLATE_REGION: '{{plate_region}}'
           SITE_ID: '{{site_id}}'
           CAMERA_ID: '{{camera_id}}'
           RTSP_URL: '{{rtsp_url}}'
@@ -453,6 +596,9 @@ remote_overrides:
           if config.get("schema") != "vb.config/1":
               raise SystemExit(f"{path} is not a vb.config/1 preset")
 
+          region = (os.environ.get("PLATE_REGION") or "global").strip()
+          if region not in ("global", "global_s", "cn"):
+              raise SystemExit(f"unsupported PLATE_REGION={region!r}")
           site_id = os.environ["SITE_ID"]
           camera_id = os.environ["CAMERA_ID"]
           mqtt_port = int(os.environ["MQTT_PORT"])
@@ -475,6 +621,43 @@ remote_overrides:
           app["mqtt"]["port"] = mqtt_port
           app["mqtt"]["username"] = os.environ.get("MQTT_USERNAME", "")
           app["mqtt"]["password"] = os.environ.get("MQTT_PASSWORD", "")
+          plate = app.setdefault("plate", {})
+          backend = config.setdefault("backend", {})
+          if region in ("global", "global_s"):
+              backend["model_path"] = "/models/plate_det_yolox_tiny_global_640.rk3576.int8.rknn"
+              backend["model_sha256"] = "4fbb75cdef2597b82e50426843639cfe07e468d76ddd19215dfdb92a7ef6a4f1"
+              plate["region"] = "global"
+              ocr_model = (
+                  "/models/cct_s_v2_global.rk3576.fp16.rknn"
+                  if region == "global_s"
+                  else "/models/cct_xs_v2_global.rk3576.fp16.rknn"
+              )
+              plate["stage2"] = {
+                  "model_path": ocr_model,
+                  "input_hw": [64, 128],
+                  "classes": [0],
+                  "expand": 0.04,
+                  "max_per_track": 7,
+                  "color": "rgb",
+                  "scale": 0.0039215686,
+                  "decoder": "slot_argmax",
+                  "ctc_layout": "tc",
+                  "pad_char": "_",
+                  "prob_output": True,
+              }
+          else:
+              backend["model_path"] = "/models/plate_det_yolox_tiny_640.rk3576.int8.rknn"
+              backend["model_sha256"] = "859f70bf62bea907c944c2cb65f382d060ecf6b6a90432636f712a08ce9dbf0e"
+              plate["region"] = "cn"
+              plate["stage2"] = {
+                  "model_path": "/models/plate_rec_cn_96x32.rk3576.int8.rknn",
+                  "input_hw": [32, 96],
+                  "classes": [0],
+                  "expand": 0.08,
+                  "max_per_track": 7,
+                  "color": "rgb",
+                  "scale": 0.0039215686,
+              }
           template = (config.get("streams") or [{}])[0]
           config["streams"] = [{
               "stream_id": camera_id,
@@ -491,6 +674,7 @@ remote_overrides:
               handle.write("\n")
           os.replace(tmp, path)
           print(f"config  = {path}")
+          print(f"region  = {plate['region']} ({region})")
           print(f"site_id = {app['site_id']}")
           print(f"stream  = {config['streams'][0]['stream_id']}")
           PY
@@ -593,6 +777,29 @@ remote_overrides:
   # recamera_heatmap_grafana), so it must carry the full set: app inputs
   # plus the SSH connection fields.
   user_inputs:
+    - id: plate_region
+      name: Plate Region
+      type: select
+      default: global
+      required: true
+      description: Choose the license plate model set. Global (cct_xs_v2) is the default fast option for North American / international Latin plates; Global High-Accuracy uses cct_s_v2; CN covers Mainland China blue/green plates.
+      options:
+        - value: global
+          label: Global / North America (cct_xs_v2, default)
+          label_i18n:
+            zh: 全球 / 北美拉丁车牌（cct_xs_v2，默认）
+        - value: global_s
+          label: Global / North America — High Accuracy (cct_s_v2)
+          label_i18n:
+            zh: 全球 / 北美拉丁车牌——高精度（cct_s_v2）
+        - value: cn
+          label: Mainland China (blue 7-char / green 8-char)
+          label_i18n:
+            zh: 中国大陆车牌（蓝牌 7 位 / 新能源绿牌 8 位）
+      name_i18n:
+        zh: 车牌地区
+      description_i18n:
+        zh: 按部署地区选择车牌模型：全球/北美默认使用轻量高速的 cct_xs_v2，可选高精度 cct_s_v2；中国大陆支持蓝牌与新能源绿牌。
     - id: rtsp_url
       name: Camera RTSP URL
       type: text

@@ -22,7 +22,7 @@
 
 ### 前置条件
 
-> **识别范围说明：** 随方案发布的识别模型**仅支持中国大陆单行蓝牌（7 位）和新能源绿牌（8 位）**；不支持双行牌、特种车牌及海外（如美/欧）车牌，海外场景需重新训练二阶段 OCR 模型。
+> **识别范围说明：** 部署时可在表单中选择 **车牌地区（Plate Region）**：**全球 / 北美（`global`，默认）**支持拉丁字母数字单行/双行车牌（Jetson 默认 `cct_s_v2`，RK3588 / RK3576 默认 `cct_xs_v2` 并提供 `cct_s_v2` 高精度选项）；**中国大陆（`cn`）**支持单行蓝牌（7 位）和新能源绿牌（8 位）。
 
 1. 摄像头的 RTSP 地址（支持 H.264 或 H.265）；摄像头需要登录时，地址里带上用户名和密码。
    - 常见 RTSP 地址格式：**海康威视** `rtsp://user:pass@<ip>:554/Streaming/Channels/101`、**大华** `rtsp://user:pass@<ip>:554/cam/realmonitor?channel=1&subtype=0`、**宇视（Uniview）** `rtsp://user:pass@<ip>:554/media/video1`（NVR `/unicast/c<ch>/s0/live`）。
