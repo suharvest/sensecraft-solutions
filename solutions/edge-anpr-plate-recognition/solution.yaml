@@ -256,6 +256,9 @@ intro:
 
   links:
     github: https://github.com/suharvest/edge-parking-vision
+    wiki: https://wiki.seeedstudio.com/solutions/edge-license-plate-recognition/
+    wiki_i18n:
+      zh: https://wiki.seeedstudio.com/cn/solutions/edge-license-plate-recognition/
 
 deployment:
   guide_file: guide.md

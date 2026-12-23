@@ -2,7 +2,8 @@
 
 一台边缘 AI 主机运行全部服务：MQTT broker、告警工作台与人体检测器，支持 Jetson Orin（`reComputer J40` / `J30`，TensorRT + NVDEC 硬解）、Rockchip（`reComputer RK3588` / `reComputer RK3576`，RKNN NPU + MPP 硬解）或带 Hailo-8 的 `reComputer R2000`（Hailo-8 NPU + CPU 解码），不需要第二台机器。
 
-- **摄像头：** 一路 H.264 RTSP 摄像头，先用 VLC 测通地址。
+- **摄像头：** 一路 **H.264** RTSP 摄像头（检测管线不支持 H.265 / Ultra 265，请先在摄像头端切换为 H.264 编码，并用 VLC 测通地址）。
+  - 常见 RTSP 地址格式：**海康威视** `rtsp://user:pass@<ip>:554/Streaming/Channels/101`（子码流 `/102`）、**大华** `rtsp://user:pass@<ip>:554/cam/realmonitor?channel=1&subtype=0`（子码流 `subtype=1`）、**宇视（Uniview）** `rtsp://user:pass@<ip>:554/media/video1`（子码流 `/media/video2`；NVR `/unicast/c<ch>/s0/live` 或 `s1/live`）。
 - **首次部署：** Jetson Orin 会在设备上构建 TensorRT 引擎（约五到六分钟，只构建一次）；RK3588、RK3576 与 Hailo-8 直接使用预编译模型。
 
 ## 步骤 1: 部署安防服务栈 {#deploy_edge_security_single_box type=docker_deploy required=true config=devices/jetson_hub_stack.yaml}

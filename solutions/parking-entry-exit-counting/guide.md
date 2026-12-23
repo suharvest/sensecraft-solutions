@@ -22,7 +22,8 @@ Install the counting app on the reComputer and enter the camera and the MQTT ser
 
 ### Prerequisites
 
-1. You have opened the camera's RTSP address in VLC on a computer and can see the entrance.
+1. You have opened the camera's RTSP address (H.264 or H.265) in VLC on a computer and can see the entrance.
+   - Common RTSP URL formats: **Hikvision** `rtsp://user:pass@<ip>:554/Streaming/Channels/101` (sub `/102`), **Dahua** `rtsp://user:pass@<ip>:554/cam/realmonitor?channel=1&subtype=0` (sub `subtype=1`), **Uniview** `rtsp://user:pass@<ip>:554/media/video1` (sub `/media/video2`; NVR `/unicast/c<ch>/s0/live` or `s1/live`).
 2. You know the MQTT server's IP address and port (usually 1883), and its user name and password (not needed if it accepts anonymous connections).
 3. The reComputer is powered on, connected to the LAN, and can reach the internet to download the app and model.
 4. Jetson: a reComputer J30 / J40 (Jetson Orin Nano / Orin NX) running JetPack 6.2. Any other module or system version stops at the first deployment check.
@@ -90,7 +91,7 @@ Open the counting line page, draw the line across the lane, check the in/out sid
 
 1. The device IP and counter service port are carried over from Step 1 (127.0.0.1 for a deployment on this device). Open the page; it shows the live camera picture.
 2. Press and drag on the picture to draw a line across the whole lane; drag the dot at either end to fine-tune it. Put the line where vehicles drive through steadily and are fully visible, away from where they queue for the barrier.
-3. Check the "进 IN" and "出 OUT" labels on either side of the line: IN must be the side a vehicle is on after it has entered the car park. If they are reversed, click "Swap in/out".
+3. Check the bilingual "进 IN" (entry) and "出 OUT" (exit) labels shown on the editor page on either side of the line: IN must be the side a vehicle is on after it has entered the car park. If they are reversed, click "Swap in/out".
 4. Click "Save". The line applies immediately and is kept across restarts and redeployments.
 5. Under "Vehicles inside now", enter the number of vehicles parked inside right now and click "Set".
 
