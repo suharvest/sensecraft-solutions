@@ -13,7 +13,7 @@
 ### 前置条件
 
 1. **Jetson（reComputer J40 / J30）：** 部署时从 CDN 下载所选检测器的 ONNX（默认 `yolox_tiny_neu6.onnx`）并校验 sha256（离线设备可预先放到 `~/edge-inspection-surface/jetson_inspection/models/`）。判定阈值默认 `0.35`（按 `yolox` 标定，切换 `dfine`/`rtdetrv2` 后需按产线图像微调）。
-2. **Rockchip NPU（reComputer RK3588 / RK3576）：** 通过共享运行镜像 `edge-inspection-rknn:0.1.0-local`（`INSPECTION_MODE=surface`，可通过 `INSPECTION_RKNN_IMAGE` 覆盖）运行默认 `yolox_tiny_neu6` INT8 RKNN 模型。请先安装 Rockchip `rknpu2`（2.3.x）与系统 `python3` 下的 `rknn_toolkit_lite2`，在板卡加载 `edge-inspection-rknn:0.1.0-local`，并将对应板卡模型文件（`yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn`，sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`；或 `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn`，sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`）预先放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`，或通过可选参数 `model_url` 提供该模型文件的 HTTP(S) 下载地址。
+2. **Rockchip NPU（reComputer RK3588 / RK3576）：** 通过固定 digest 的共享运行镜像 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37`（`INSPECTION_MODE=surface`，可通过 `INSPECTION_RKNN_IMAGE` 覆盖）运行默认 `yolox_tiny_neu6` INT8 RKNN 模型。请先安装 Rockchip `rknpu2`（2.3.x）与系统 `python3` 下的 `rknn_toolkit_lite2`。部署时自动拉取共享镜像，并从 Seeed CDN 下载对应板卡模型（`yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn`，sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`；或 `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn`，sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`）——离线设备可预先放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`，或通过可选参数 `model_url` 指定内网镜像地址。
 3. **Hailo-8（reComputer R2000）：** 部署时从 CDN 下载预编译 HEF（默认 `yolox_tiny_neu6_o1.hef`，仅支持 `yolox`；离线设备可预先放到 `~/edge-inspection-surface/hailo_inspection/models/`）。部署前先配置驱动参数 `echo 'options hailo_pci force_desc_page_size=4096' | sudo tee /etc/modprobe.d/hailo.conf` 并重启。
 
 ### 故障排查
@@ -25,7 +25,7 @@
 | 容器里 `numpy.core.multiarray` 或 `cv2` 导入失败（Jetson） | 只挂载宿主的 `/usr/lib/python3.10/dist-packages/tensorrt`，不要挂整个 `dist-packages` |
 | 部署停在 `libhailort.so.4.21.0 not found` 或 `force_desc_page_size`（Hailo） | 安装 HailoRT 4.21.x（`apt-mark hold hailort hailort-pcie-driver`），按前置条件第 3 条加 modprobe 参数并重启 |
 | `librknnrt.so not found` 或 `rknnlite is not importable`（RK3588 / RK3576） | 安装 Rockchip `rknpu2` 运行时（2.3.x）并在系统 `python3` 下安装 `rknn_toolkit_lite2` 后重试 |
-| 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 加载镜像 `edge-inspection-rknn:0.1.0-local`（或设置 `INSPECTION_RKNN_IMAGE`），并将与 sha256 匹配的板卡 `.rknn` 放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`（或填写 `model_url`） |
+| 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 确认设备可访问 `sensecraft-statics.seeed.cc` 与 `sensecraft-missionpack.seeed.cn`（离线设备请预先加载 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` 或设置 `INSPECTION_RKNN_IMAGE`，并将与 sha256 匹配的板卡 `.rknn` 放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`，或填写 `model_url`） |
 | 容器因 `_pyhailort` 导入错误退出（Hailo） | 宿主系统须为 Pi OS bookworm（Python 3.11）；宿主是 3.13 时用 `--build-arg RUNTIME_IMAGE=...trixie-slim` 重建镜像 |
 | 日志出现 `AssembleError` 或召回偏低（Hailo） | 核对 `yolox_tiny_neu6_o1.hef` 的 sha256 与 `assets/models/hef_o1.manifest.json` 一致 |
 | `docker compose` 读 `._docker-compose.yml` 报错 | 在 compose 目录执行 `find . -name '._*' -delete` |
@@ -51,19 +51,19 @@
 
 ### 部署目标 {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_inspection.yaml}
 
-通过 SSH 部署到 reComputer RK3588（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）、`rknn_toolkit_lite2`、镜像 `edge-inspection-rknn:0.1.0-local`（或 `INSPECTION_RKNN_IMAGE`）、放到 `/home/<用户名>/edge-inspection-surface-rk3588/rk3588_inspection/models/` 的 `yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn`（sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`，或填 `model_url`），至少 3 GB 可用磁盘。
+通过 SSH 部署到 reComputer RK3588（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`，至少 3 GB 可用磁盘。部署时自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37`，并从 Seeed CDN 下载 `yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn`（sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`；或使用预先放在 `/home/<用户名>/edge-inspection-surface-rk3588/rk3588_inspection/models/` 的模型 / 自定义 `model_url`）。
 
 ### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_inspection.yaml}
 
-直接部署到当前这台 reComputer RK3588（6 TOPS RKNN NPU）。将 `yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn` 放到 `assets/rk/models/`（或填 `model_url`）；其余要求同远程部署。
+直接部署到当前这台 reComputer RK3588（6 TOPS RKNN NPU）。自动从 Seeed CDN 下载并校验 RKNN 模型（或直接使用预先放在 `assets/rk/models/` 的文件 / 自定义 `model_url`）；其余要求同远程部署。
 
 ### 部署目标 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_inspection.yaml}
 
-通过 SSH 部署到 reComputer RK3576（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）、`rknn_toolkit_lite2`、镜像 `edge-inspection-rknn:0.1.0-local`（或 `INSPECTION_RKNN_IMAGE`）、放到 `/home/<用户名>/edge-inspection-surface-rk3576/rk3576_inspection/models/` 的 `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn`（sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`，或填 `model_url`），至少 3 GB 可用磁盘。
+通过 SSH 部署到 reComputer RK3576（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`，至少 3 GB 可用磁盘。部署时自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37`，并从 Seeed CDN 下载 `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn`（sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`；或使用预先放在 `/home/<用户名>/edge-inspection-surface-rk3576/rk3576_inspection/models/` 的模型 / 自定义 `model_url`）。
 
 ### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_inspection.yaml}
 
-直接部署到当前这台 reComputer RK3576（6 TOPS RKNN NPU）。将 `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn` 放到 `assets/rk/models/`（或填 `model_url`）；其余要求同远程部署。
+直接部署到当前这台 reComputer RK3576（6 TOPS RKNN NPU）。自动从 Seeed CDN 下载并校验 RKNN 模型（或直接使用预先放在 `assets/rk/models/` 的文件 / 自定义 `model_url`）；其余要求同远程部署。
 
 ### 部署目标 {#hailo_remote type=remote device=recomputer_r20_industrial device_name="reComputer R2000（Hailo-8）" config=devices/hailo_inspection.yaml}
 
@@ -196,7 +196,7 @@
 运行本步骤前，先在相机上完成两项本地准备（应用中心目录分发在目录发布后启用）：
 
 1. 在相机 Web 控制台的**应用中心 → 本地上传**中上传并安装签名的 `inspection-surface` `.tar.gz` 发布包。
-2. 单独将 RV1126B 模型 `yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn`（sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`）放入 `/userdata/local/models/inspection-surface/`（应用包内不含模型权重）。
+2. 单独从 CDN 下载 RV1126B 模型 [yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn](https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn)（sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`）并放入 `/userdata/local/models/inspection-surface/`（应用包内不含模型权重）。
 
 这一步套用设置并把 `inspection-surface` 设为活动应用。`/userdata` 需要约 20 MB 空间。
 

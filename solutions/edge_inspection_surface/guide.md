@@ -13,7 +13,7 @@ Deploys the inspector on your edge AI host. On Jetson Orin, allow about 10 minut
 ### Prerequisites
 
 1. **Jetson (reComputer J40 / J30):** Downloads the selected track's ONNX (default `yolox_tiny_neu6.onnx`) from the CDN and verifies its sha256 (for offline devices, pre-place at `~/edge-inspection-surface/jetson_inspection/models/`). Verdict threshold defaults to `0.35` (calibrated for `yolox`; retune if switching to `dfine` or `rtdetrv2`).
-2. **Rockchip NPU (reComputer RK3588 / RK3576):** Runs the default `yolox_tiny_neu6` INT8 RKNN model via the shared image `edge-inspection-rknn:0.1.0-local` (`INSPECTION_MODE=surface`; override with `INSPECTION_RKNN_IMAGE`). Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, load `edge-inspection-rknn:0.1.0-local`, and pre-stage the board model file (`yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn`, sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`, or `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn`, sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`) under `assets/rk/models/` (local) or `/home/<user>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/` (SSH) — or supply an HTTP(S) download URL for that file via the optional `model_url` input.
+2. **Rockchip NPU (reComputer RK3588 / RK3576):** Runs the default `yolox_tiny_neu6` INT8 RKNN model via the digest-pinned shared image `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` (`INSPECTION_MODE=surface`; override with `INSPECTION_RKNN_IMAGE`). Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`. Deployment automatically pulls the shared image and downloads the matching board model (`yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn`, sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`, or `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn`, sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`) from the Seeed CDN — for offline boards, pre-stage the model under `assets/rk/models/` (local) or `/home/<user>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/` (SSH), or supply an internal mirror via `model_url`.
 3. **Hailo-8 (reComputer R2000):** Downloads the precompiled HEF (default `yolox_tiny_neu6_o1.hef`, `yolox` only; for offline devices, pre-place at `~/edge-inspection-surface/hailo_inspection/models/`). Set the driver load option `echo 'options hailo_pci force_desc_page_size=4096' | sudo tee /etc/modprobe.d/hailo.conf` and reboot before deploying.
 
 ### Troubleshooting
@@ -25,7 +25,7 @@ Deploys the inspector on your edge AI host. On Jetson Orin, allow about 10 minut
 | `numpy.core.multiarray` or `cv2` fails to import inside container (Jetson) | Mount only the host's `/usr/lib/python3.10/dist-packages/tensorrt`, not the whole `dist-packages` |
 | Deploy stops at `libhailort.so.4.21.0 not found` or `force_desc_page_size` (Hailo) | Install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), add the modprobe option from Prerequisite 3, and reboot |
 | `librknnrt.so not found` or `rknnlite is not importable` (RK3588 / RK3576) | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy |
-| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Load `edge-inspection-rknn:0.1.0-local` (or set `INSPECTION_RKNN_IMAGE`) and stage the board `.rknn` with matching sha256 under `assets/rk/models/` (local) or `/home/<user>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/` (SSH), or supply `model_url` |
+| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, pre-load `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` / set `INSPECTION_RKNN_IMAGE` and stage the matching `.rknn` under `assets/rk/models/` or `/home/<user>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`, or supply `model_url`) |
 | Container exits on `_pyhailort` import error (Hailo) | Host must run Pi OS bookworm (Python 3.11); on Python 3.13, rebuild with `--build-arg RUNTIME_IMAGE=...trixie-slim` |
 | `AssembleError` or low recall (Hailo) | Verify `yolox_tiny_neu6_o1.hef` sha256 against `assets/models/hef_o1.manifest.json` |
 | `docker compose` fails reading `._docker-compose.yml` | Run `find . -name '._*' -delete` in the compose directory |
@@ -51,19 +51,19 @@ Deploy directly on this reComputer J30 (Jetson Orin Nano 8GB). Needs JetPack 6.x
 
 ### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_inspection.yaml}
 
-Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, image `edge-inspection-rknn:0.1.0-local` (or `INSPECTION_RKNN_IMAGE`), `yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn` (sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`) under `/home/<user>/edge-inspection-surface-rk3588/rk3588_inspection/models/` (or `model_url`), and at least 3 GB free disk.
+Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` image and downloads `yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn` (sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`) from the Seeed CDN automatically (or uses a pre-staged model under `/home/<user>/edge-inspection-surface-rk3588/rk3588_inspection/models/` / custom `model_url`).
 
 ### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_inspection.yaml}
 
-Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU). Stage `yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn` under `assets/rk/models/` (or supply `model_url`); other requirements match the remote target.
+Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU). Downloads the verified RKNN model from the Seeed CDN automatically (or uses a pre-staged file under `assets/rk/models/` / custom `model_url`); other requirements match the remote target.
 
 ### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_inspection.yaml}
 
-Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, image `edge-inspection-rknn:0.1.0-local` (or `INSPECTION_RKNN_IMAGE`), `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn` (sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`) under `/home/<user>/edge-inspection-surface-rk3576/rk3576_inspection/models/` (or `model_url`), and at least 3 GB free disk.
+Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` image and downloads `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn` (sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`) from the Seeed CDN automatically (or uses a pre-staged model under `/home/<user>/edge-inspection-surface-rk3576/rk3576_inspection/models/` / custom `model_url`).
 
 ### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_inspection.yaml}
 
-Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU). Stage `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn` under `assets/rk/models/` (or supply `model_url`); other requirements match the remote target.
+Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU). Downloads the verified RKNN model from the Seeed CDN automatically (or uses a pre-staged file under `assets/rk/models/` / custom `model_url`); other requirements match the remote target.
 
 ### Target {#hailo_remote type=remote device=recomputer_r20_industrial device_name="reComputer R2000 (Hailo-8)" config=devices/hailo_inspection.yaml}
 
@@ -196,7 +196,7 @@ Surface defect detection (`yolox_tiny_neu6` INT8), the OK/NG verdict and Modbus 
 Before running this step, complete two staging prerequisites on the camera (App Center catalog distribution is enabled only after catalog publication):
 
 1. Upload and install the signed `inspection-surface` `.tar.gz` release package locally in the camera web console (**App Center → Local Upload**).
-2. Separately place the RV1126B model `yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn` (sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`) into `/userdata/local/models/inspection-surface/` (the application package does not bundle the model).
+2. Separately download the RV1126B model [yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn](https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn) (sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`) into `/userdata/local/models/inspection-surface/` (the application package does not bundle the model).
 
 This step applies your settings and makes `inspection-surface` the active app. About 20 MB free on `/userdata` is needed.
 

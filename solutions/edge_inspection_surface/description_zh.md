@@ -63,7 +63,7 @@ EfficientAD-S 只用无缺陷参考图训练，标出与参考图不像的区域
 | mAP50 | **0.7577** | **0.7091** | —（同款 NEU-DET YOLOX-Tiny 基础权重，以目标板实测为准） | —（同款 NEU-DET YOLOX-Tiny 基础权重，以目标相机实测为准） |
 | 可选 DETR 检测器 | 支持 | 不支持 | 不支持 | 不支持 |
 | 可选异常检测 / HTTP 8080 / 多路 | 支持 | 支持 | 支持 | 不支持（内置单路，Modbus 502 + 可选 MQTT） |
-| 部署前提 | 设备上构建 TensorRT engine | 需通过三项 Hailo 版本检查 | `rknpu2` 2.3.x、`rknn_toolkit_lite2`、已准备 RKNN 模型与共享镜像 | 已安装签名 `inspection-surface` 应用包与 RV1126B 模型 |
+| 部署前提 | 设备上构建 TensorRT engine | 需通过三项 Hailo 版本检查 | `rknpu2` 2.3.x 与 `rknn_toolkit_lite2`（自动拉取 CDN 模型与共享镜像） | 已安装签名 `inspection-surface` 应用包与 CDN RV1126B 模型 |
 
 ## 使用须知
 
@@ -76,4 +76,4 @@ EfficientAD-S 只用无缺陷参考图训练，标出与参考图不像的区域
 
 ## 许可说明
 
-运行时代码与全部模型（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。Jetson 与 Hailo-8 目标部署时直接从 CDN 下载 ONNX/HEF 模型，RK3588 / RK3576 与 reCamera Pro 则使用本地暂存的 `.rknn` 权重与安装包。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（MIT）。商用可基于你的产线图像重新训练，联系我们。
+运行时代码与全部模型（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。Jetson、Hailo-8 与 Rockchip RK3588 / RK3576 目标部署时直接从 Seeed CDN 下载校验后的 ONNX / HEF / RKNN 模型（reCamera Pro 所需的 RV1126B RKNN 权重亦托管于 Seeed CDN，签名 `inspection-surface` 应用包在应用中心目录发布前通过本地上传安装）。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（MIT）。商用可基于你的产线图像重新训练，联系我们。

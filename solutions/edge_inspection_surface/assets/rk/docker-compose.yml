@@ -5,11 +5,11 @@
 # NOT bake in librknnrt.so or rknn_toolkit_lite2: both are staged/mounted from
 # the board so they always match the running kernel NPU driver (2.3.x).
 #
-# Until the image is published to a remote registry, build/load
-# `edge-inspection-rknn:0.1.0-local` on the board or override INSPECTION_RKNN_IMAGE.
+# Default runtime image is digest-pinned on the Seeed registry; override via
+# INSPECTION_RKNN_IMAGE when using a custom or air-gapped local build.
 services:
   inspection:
-    image: ${INSPECTION_RKNN_IMAGE:-edge-inspection-rknn:0.1.0-local}
+    image: ${INSPECTION_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37}
     container_name: edge-inspection-app
     command: ["--config", "/app/config/config.json", "--device", "${DEVICE_NAME:-rk-surface}"]
     restart: unless-stopped

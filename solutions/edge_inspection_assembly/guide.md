@@ -27,7 +27,7 @@ Downloads or verifies the model, prepares the runtime (builds the TensorRT engin
 | Engine build fails (Jetson) | Confirm `/usr/src/tensorrt/bin/trtexec` exists and 10 GB is free; delete a half-built `*.engine.part` before retrying |
 | `No /dev/hailo0` or `libhailort.so.4.21.0 not found` (Hailo) | Check the accelerator is seated (`lspci`/`dmesg`), install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), and match host Python 3.11 (Pi OS bookworm) |
 | `librknnrt.so not found` or `rknnlite is not importable` (RK3588 / RK3576) | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy |
-| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Load `edge-inspection-rknn:0.1.0-local` (or set `INSPECTION_RKNN_IMAGE`) and stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` (sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`) or `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` (sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`) under `assets/rk/models/` (local) or `/home/<user>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/` (SSH), or provide `model_url` |
+| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, pre-load `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` / set `INSPECTION_RKNN_IMAGE` and stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`, sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`, or `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`, sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`, under `assets/rk/models/` or `/home/<user>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`, or supply a custom `model_url`) |
 | `configure(hef)` crashes after clean identify (Hailo) | Add `force_desc_page_size=4096` for `hailo_pci` in `/etc/modprobe.d/` and reboot |
 | ONNX / HEF checksum mismatch | Delete the model file and deploy again so it is downloaded again |
 | No video from the camera | Test the RTSP URL in VLC and check the path and credentials |
@@ -53,19 +53,19 @@ Deploy directly on this reComputer J40 (Orin NX 16GB). Same requirements as the 
 
 ### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
 
-Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, image `edge-inspection-rknn:0.1.0-local` (or `INSPECTION_RKNN_IMAGE`), `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` (sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`) under `/home/<user>/edge-inspection-assembly-rk3588/rk3588_assembly/models/` (or `model_url`), RTSP or `/data/<file>` input, and at least 3 GB free disk.
+Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, RTSP or `/data/<file>` input, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` image and downloads `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` (sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`) from the Seeed CDN automatically (for offline boards, pre-stage under `/home/<user>/edge-inspection-assembly-rk3588/rk3588_assembly/models/` or override via `model_url` / `INSPECTION_RKNN_IMAGE`).
 
 ### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
 
-Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU). Stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` under `assets/rk/models/` (or supply `model_url`); other requirements match the remote target.
+Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU). Downloads the verified RKNN model from the Seeed CDN automatically (or uses a pre-staged file under `assets/rk/models/` / custom `model_url`); other requirements match the remote target.
 
 ### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
 
-Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, image `edge-inspection-rknn:0.1.0-local` (or `INSPECTION_RKNN_IMAGE`), `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` (sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`) under `/home/<user>/edge-inspection-assembly-rk3576/rk3576_assembly/models/` (or `model_url`), RTSP or `/data/<file>` input, and at least 3 GB free disk.
+Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, RTSP or `/data/<file>` input, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` image and downloads `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` (sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`) from the Seeed CDN automatically (for offline boards, pre-stage under `/home/<user>/edge-inspection-assembly-rk3576/rk3576_assembly/models/` or override via `model_url` / `INSPECTION_RKNN_IMAGE`).
 
 ### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
 
-Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU). Stage `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` under `assets/rk/models/` (or supply `model_url`); other requirements match the remote target.
+Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU). Downloads the verified RKNN model from the Seeed CDN automatically (or uses a pre-staged file under `assets/rk/models/` / custom `model_url`); other requirements match the remote target.
 
 ### Target {#hailo_remote type=remote device=recomputer_r20_industrial device_name="reComputer R2000 (Hailo-8)" config=devices/hailo_assembly.yaml}
 

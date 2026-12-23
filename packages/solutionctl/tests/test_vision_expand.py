@@ -136,11 +136,27 @@ def test_vision_expand_industrial_and_security_contract():
         ),
     ]
 
+    expected_rknn_image = (
+        "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0"
+        "@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+    )
     expected_shas = {
-        ("edge_inspection_assembly", "devices/rk3576_assembly.yaml"): "95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170",
-        ("edge_inspection_assembly", "devices/rk3588_assembly.yaml"): "7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60",
-        ("edge_inspection_surface", "devices/rk3576_inspection.yaml"): "5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978",
-        ("edge_inspection_surface", "devices/rk3588_inspection.yaml"): "a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4",
+        ("edge_inspection_assembly", "devices/rk3576_assembly.yaml"): (
+            "95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170",
+            "https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_assembly/models/yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn",
+        ),
+        ("edge_inspection_assembly", "devices/rk3588_assembly.yaml"): (
+            "7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60",
+            "https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_assembly/models/yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn",
+        ),
+        ("edge_inspection_surface", "devices/rk3576_inspection.yaml"): (
+            "5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978",
+            "https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn",
+        ),
+        ("edge_inspection_surface", "devices/rk3588_inspection.yaml"): (
+            "a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4",
+            "https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn",
+        ),
     }
 
     url_re = re.compile(r"https?://[^\s'\"`<>)]+")
@@ -163,23 +179,41 @@ def test_vision_expand_industrial_and_security_contract():
             dev_path = sol_dir / rel
             assert dev_path.is_file(), dev_path
             dev_data = yaml.safe_load(dev_path.read_text(encoding="utf-8"))
-            assert not dev_data.get("files"), (sol_id, rel, "must not declare unpublished remote .rknn URLs")
+            expected_meta = expected_shas.get((sol_id, rel))
+            if expected_meta:
+                expected_sha, expected_url = expected_meta
+                declared_files = dev_data.get("files") or []
+                assert len(declared_files) == 1, (sol_id, rel, declared_files)
+                assert declared_files[0]["url"] == expected_url
+                assert declared_files[0]["checksum"]["sha256"] == expected_sha
+            else:
+                assert not dev_data.get("files"), (sol_id, rel, "unexpected remote files declaration")
 
             sha_by_scope = {"local": False, "remote": False}
             for scope_name, phase, action in _iter_actions(dev_data):
                 run_body = action.get("run") or ""
+                allowed_urls = {"http://*", "https://*", "http://*|https://*"}
+                if expected_meta:
+                    allowed_urls.add(expected_meta[1])
                 for found_url in url_re.findall(run_body):
-                    assert found_url.startswith("http://127.0.0.1:") or found_url in ("http://*", "https://*", "http://*|https://*"), (
+                    assert found_url.startswith("http://127.0.0.1:") or found_url in allowed_urls, (
                         sol_id, rel, scope_name, phase, found_url,
                     )
-                expected_sha = expected_shas.get((sol_id, rel))
-                if expected_sha and expected_sha in run_body:
+                if expected_meta and expected_meta[0] in run_body and expected_meta[1] in run_body:
                     sha_by_scope[scope_name] = True
                 if action.get("name", "").startswith(("Wait for ", "Verify the inspector", "Check ports ", "Confirm ")):
                     assert not action.get("ignore_error"), (sol_id, rel, scope_name, action.get("name"))
 
-            if (sol_id, rel) in expected_shas:
+            if expected_meta:
                 assert sha_by_scope["local"] and sha_by_scope["remote"], (sol_id, rel, sha_by_scope)
+
+    # Published RKNN inspection Compose files pin the shared digest and RV1126B guide links published CDN weight (no App Center URL)
+    for sol_id in ("edge_inspection_assembly", "edge_inspection_surface"):
+        rk_compose = yaml.safe_load((REPO_ROOT / f"solutions/{sol_id}/assets/rk/docker-compose.yml").read_text(encoding="utf-8"))
+        assert rk_compose["services"]["inspection"]["image"] == f"${{INSPECTION_RKNN_IMAGE:-{expected_rknn_image}}}"
+    rv_url = "https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn"
+    for gname in ("guide.md", "guide_zh.md"):
+        assert rv_url in (REPO_ROOT / f"solutions/edge_inspection_surface/{gname}").read_text(encoding="utf-8")
 
     # Security RK3576: digest-pinned image, read-only prerequisites (no sudo/apt/ln), non-disclosing credentials
     sec_compose = yaml.safe_load(
@@ -245,7 +279,7 @@ def test_vision_expand_industrial_and_security_contract():
     # R10-B1 + R16-m3: Shared RKNN assets ship only immutable config.template.json (config.json is never Git-tracked or exported)
     from solutionctl.commands import export as export_cmd
 
-    expected_rknn_image = "${INSPECTION_RKNN_IMAGE:-edge-inspection-rknn:0.1.0-local}"
+    expected_rknn_image_expr = f"${{INSPECTION_RKNN_IMAGE:-{expected_rknn_image}}}"
     for sol_id, expected_mode in (
         ("edge_inspection_assembly", "assembly"),
         ("edge_inspection_surface", "surface"),
@@ -262,7 +296,7 @@ def test_vision_expand_industrial_and_security_contract():
         assert not export_cmd._keep(rk_dir / "config/config.json", sol_dir), sol_id
         compose = yaml.safe_load((rk_dir / "docker-compose.yml").read_text(encoding="utf-8"))
         svc = compose["services"]["inspection"]
-        assert svc["image"] == expected_rknn_image, sol_id
+        assert svc["image"] == expected_rknn_image_expr, sol_id
         assert svc["environment"]["INSPECTION_MODE"] == expected_mode, sol_id
         assert svc["environment"]["PYTHONPATH"] == "/rknnsite:/app", sol_id
         assert "CONFIG_REV" in svc["environment"], sol_id
@@ -341,7 +375,11 @@ def test_vision_expand_operator_config_and_remote_overlay(tmp_path):
             c1 = json.loads(cfg_path.read_text(encoding="utf-8"))
             assert len(c1["sources"]) == 2
 
-            # R11-M2: Empty INSPECTION_RKNN_IMAGE="" in process env MUST resolve to default image (matching Compose!), NOT .env
+            # R11-M2: Empty INSPECTION_RKNN_IMAGE="" in process env MUST resolve to default published digest image (matching Compose!), NOT .env
+            default_rknn_img = (
+                "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0"
+                "@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+            )
             docker_log.write_text("", encoding="utf-8")
             r_empty_env = subprocess.run(
                 ["sh", "-c", run_script],
@@ -352,7 +390,24 @@ def test_vision_expand_operator_config_and_remote_overlay(tmp_path):
                 timeout=15,
             )
             assert r_empty_env.returncode == 0, r_empty_env.stderr
-            assert "image inspect edge-inspection-rknn:0.1.0-local\n" in docker_log.read_text(encoding="utf-8")
+            assert f"image inspect {default_rknn_img}\n" in docker_log.read_text(encoding="utf-8")
+
+            # Missing locally -> automatically calls `docker pull <default_rknn_img>` and succeeds when pull returns 0
+            pull_log = workdir / "docker_pull.log"
+            pull_ok_bin = _make_stub_bin(
+                workdir / "bin_pull_ok",
+                {"docker": f'echo "$*" >> "{pull_log}"; if [ "$1" = "image" ]; then exit 1; else exit 0; fi'},
+            )
+            r_pull_ok = subprocess.run(
+                ["sh", "-c", run_script],
+                cwd=workdir,
+                env={**env_dual, "PATH": pull_ok_bin, "INSPECTION_RKNN_IMAGE": ""},
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            assert r_pull_ok.returncode == 0, r_pull_ok.stderr
+            assert f"pull {default_rknn_img}\n" in pull_log.read_text(encoding="utf-8")
 
             # R11-M3 + R12-M3 + R12-M4 + R13-M4 + R13-m3: Reserved deployment env vars & Compose env-source overrides
             # MUST fail in the VERY FIRST action (before[0]), BEFORE any model download/directory creation!
@@ -1053,7 +1108,10 @@ def test_vision_expand_operator_config_and_remote_overlay(tmp_path):
             env={**clean_env, "INSPECTION_RKNN_IMAGE": ""},
             text=True,
         )
-        assert json.loads(out_empty)["services"]["inspection"]["image"] == "edge-inspection-rknn:0.1.0-local"
+        assert json.loads(out_empty)["services"]["inspection"]["image"] == (
+            "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0"
+            "@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+        )
 
 
 def test_vision_expand_failure_matrix_all_9_paths(tmp_path):
@@ -1615,6 +1673,24 @@ def test_vision_expand_readiness_and_security_probes(tmp_path):
             # Valid existing model passes without calling curl
             model_dest.write_bytes(good_bytes)
             assert subprocess.run(["sh", "-c", v_script], cwd=dl_dir, env={**os.environ, "PATH": curl_never, "INPUT_MODEL_URL": ""}, timeout=15).returncode == 0
+
+            # Empty model_url with missing local model falls back to the published Seeed CDN URL
+            model_dest.unlink()
+            cdn_args_log = dl_dir / "curl_cdn.args"
+            curl_cdn = _make_stub_bin(
+                dl_dir / "bin_cdn",
+                {
+                    "curl": (
+                        f'printf "%s\\n" "$*" > "{cdn_args_log}"; '
+                        'out=""; while [ "$#" -gt 0 ]; do if [ "$1" = "-o" ]; then out="$2"; shift 2; else shift; fi; done; '
+                        'printf "valid-rknn-fixture" > "$out"'
+                    )
+                },
+            )
+            r_cdn = subprocess.run(["sh", "-c", v_script], cwd=dl_dir, env={**os.environ, "PATH": curl_cdn, "INPUT_MODEL_URL": ""}, capture_output=True, text=True, timeout=15)
+            assert r_cdn.returncode == 0, r_cdn.stderr
+            assert f"https://sensecraft-statics.seeed.cc/solution-app/{sol_id}/models/{model_name}" in cdn_args_log.read_text(encoding="utf-8")
+            assert model_dest.read_bytes() == good_bytes
 
             # R18-M3: Model download passes --globoff and suppresses raw curl stderr containing signed URL tokens!
             model_dest.write_bytes(b"corrupt-existing")

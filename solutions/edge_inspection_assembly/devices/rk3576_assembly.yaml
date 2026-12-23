@@ -17,12 +17,12 @@ device_class: rk3576
 #     14,535,669 B, sha256 09214e59fa401ea88b739531c7affef32c4944d964b164a580d6b95b5f7f3cde
 #     NPU smoke-tested on cat-remote (RK3576, librknnrt 2.3.2): p50 68.43 ms / p95 84.12 ms.
 #
-# Pre-publish staging: remote OSS model URL and registry image tag are pending
-# release publication, so this config intentionally carries NO placeholder remote
-# URL. Place the verified .rknn under models/ (or supply model_url once published)
-# and load/build `edge-inspection-rknn:0.1.0-local` (or set INSPECTION_RKNN_IMAGE).
-# Full containerized E2E on a reComputer RK3576 chassis is pending, so
-# verified: [hardware] is withheld.
+# Published artifacts: INT8 .rknn weight is hosted on Seeed CDN (see `files:`
+# below) and the shared ARM64 runtime image is digest-pinned at
+# sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37.
+# Offline boards can pre-stage the model under models/ or override model_url /
+# INSPECTION_RKNN_IMAGE. Full containerized E2E on a reComputer RK3576 chassis
+# is pending, so verified: [hardware] is withheld.
 
 docker:
   compose_file: assets/rk/docker-compose.yml
@@ -54,6 +54,12 @@ deploy_timeout: 1800
 
 post_deployment:
   open_browser: false
+
+files:
+  - url: https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_assembly/models/yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn
+    remote_path: /home/{{username}}/edge-inspection-assembly-rk3576/rk3576_assembly/models/yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn
+    checksum:
+      sha256: 95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170
 
 actions:
   before:
@@ -191,6 +197,7 @@ actions:
         MODELS_DIR="$WORKDIR/models"
         MODEL_NAME="yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn"
         SHA="95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170"
+        DEFAULT_URL="https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_assembly/models/yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn"
         MODEL="$MODELS_DIR/$MODEL_NAME"
         mkdir -p "$MODELS_DIR" "$WORKDIR/data"
         if [ -d "$MODEL" ]; then
@@ -201,52 +208,47 @@ actions:
           echo "RKNN model verified: $MODEL"
           exit 0
         fi
-        if [ -n "$INPUT_MODEL_URL" ]; then
-          case "$INPUT_MODEL_URL" in
-            http://*|https://*) ;;
-            *)
-              echo "model_url must start with http:// or https://" >&2
-              exit 1
-              ;;
-          esac
-          PART="$MODEL.part.$$"
-          trap 'rm -f "$PART"' EXIT INT TERM
-          download_and_verify() {
-            CURL_RC=0
-            curl -fsSL --globoff --proto '=http,https' --proto-redir '=http,https' \
-              --connect-timeout 15 --max-time 180 --retry 0 \
-              -o "$PART" -- "$INPUT_MODEL_URL" >/dev/null 2>&1 || CURL_RC=$?
-            if [ "$CURL_RC" -ne 0 ]; then
-              echo "RKNN model download failed (curl exit $CURL_RC; URL redacted)." >&2
-              return 1
-            fi
-            if ! echo "$SHA  $PART" | sha256sum -c - >/dev/null 2>&1; then
-              echo "Downloaded RKNN model failed SHA-256 checksum verification." >&2
-              return 1
-            fi
-            return 0
-          }
+        EFFECTIVE_URL="${INPUT_MODEL_URL:-$DEFAULT_URL}"
+        case "$EFFECTIVE_URL" in
+          http://*|https://*) ;;
+          *)
+            echo "model_url must start with http:// or https://" >&2
+            exit 1
+            ;;
+        esac
+        PART="$MODEL.part.$$"
+        trap 'rm -f "$PART"' EXIT INT TERM
+        download_and_verify() {
+          CURL_RC=0
+          curl -fsSL --globoff --proto '=http,https' --proto-redir '=http,https' \
+            --connect-timeout 15 --max-time 180 --retry 0 \
+            -o "$PART" -- "$EFFECTIVE_URL" >/dev/null 2>&1 || CURL_RC=$?
+          if [ "$CURL_RC" -ne 0 ]; then
+            echo "RKNN model download failed (curl exit $CURL_RC; URL redacted)." >&2
+            return 1
+          fi
+          if ! echo "$SHA  $PART" | sha256sum -c - >/dev/null 2>&1; then
+            echo "Downloaded RKNN model failed SHA-256 checksum verification." >&2
+            return 1
+          fi
+          return 0
+        }
+        rm -f "$PART"
+        if ! download_and_verify; then
+          echo "Checksum or download failed; removing partial file and retrying once cleanly ..." >&2
           rm -f "$PART"
           if ! download_and_verify; then
-            echo "Checksum or download failed; removing partial file and retrying once cleanly ..." >&2
             rm -f "$PART"
-            if ! download_and_verify; then
-              rm -f "$PART"
-              echo "RKNN model download/checksum verification failed after retry." >&2
-              exit 1
-            fi
-          fi
-          mv -f "$PART" "$MODEL"
-          if [ ! -f "$MODEL" ] || [ -d "$MODEL" ] || ! echo "$SHA  $MODEL" | sha256sum -c - >/dev/null 2>&1; then
-            echo "Failed to install verified regular file at $MODEL." >&2
+            echo "RKNN model download/checksum verification failed after retry." >&2
             exit 1
           fi
-          echo "RKNN model downloaded and verified: $MODEL"
-          exit 0
         fi
-        echo "Missing RKNN model at $MODEL (expected sha256 $SHA)." >&2
-        echo "Stage the converted model file under $MODELS_DIR/ or provide model_url." >&2
-        exit 1
+        mv -f "$PART" "$MODEL"
+        if [ ! -f "$MODEL" ] || [ -d "$MODEL" ] || ! echo "$SHA  $MODEL" | sha256sum -c - >/dev/null 2>&1; then
+          echo "Failed to install verified regular file at $MODEL." >&2
+          exit 1
+        fi
+        echo "RKNN model downloaded and verified: $MODEL"
 
     - name: Configure and stage RKNN inspection runtime
       name_i18n:
@@ -421,10 +423,11 @@ actions:
 
         # Resolve effective image with exact Compose precedence:
         # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
+        default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
         if "INSPECTION_RKNN_IMAGE" in os.environ:
-            image = os.environ["INSPECTION_RKNN_IMAGE"] or "edge-inspection-rknn:0.1.0-local"
+            image = os.environ["INSPECTION_RKNN_IMAGE"] or default_image
         else:
-            image = env_map.get("INSPECTION_RKNN_IMAGE") or "edge-inspection-rknn:0.1.0-local"
+            image = env_map.get("INSPECTION_RKNN_IMAGE") or default_image
 
         with open(template_path, encoding="utf-8") as handle:
             template_cfg = json.load(handle)
@@ -613,8 +616,10 @@ actions:
         config["mqtt"] = mqtt_cfg
 
         if subprocess.run(["docker", "image", "inspect", image], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-            sys.stderr.write(f"Image not loaded locally: {image} — load/build edge-inspection-rknn:0.1.0-local or set INSPECTION_RKNN_IMAGE.\n")
-            sys.exit(1)
+            pull_res = subprocess.run(["docker", "pull", image], stdout=subprocess.DEVNULL)
+            if pull_res.returncode != 0:
+                sys.stderr.write(f"Failed to pull inspection image: {image} — confirm network access to sensecraft-missionpack.seeed.cn or override INSPECTION_RKNN_IMAGE.\n")
+                sys.exit(1)
 
         spec = importlib.util.find_spec("rknnlite")
         if spec is None or not spec.origin:
@@ -972,9 +977,9 @@ user_inputs:
       zh: RKNN 模型下载地址（可选）
     type: text
     required: false
-    description: Optional HTTP(S) URL for yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn. Leave empty when the verified model is pre-staged under models/.
+    description: Optional custom HTTP(S) mirror URL for yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn. Leave empty to download from the official Seeed CDN (or reuse a verified local file under models/).
     description_i18n:
-      zh: 可选的 yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn 下载地址；模型已预先放到 models/ 下时留空即可。
+      zh: 可选的 yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn 自定义镜像下载地址；留空时自动从 Seeed 官方 CDN 下载（或直接复用 models/ 下已校验的本地文件）。
 
 remote_overrides:
   remote_path: /home/{{username}}/edge-inspection-assembly-rk3576
@@ -1116,6 +1121,7 @@ remote_overrides:
           MODELS_DIR="$WORKDIR/models"
           MODEL_NAME="yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn"
           SHA="95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170"
+          DEFAULT_URL="https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_assembly/models/yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn"
           MODEL="$MODELS_DIR/$MODEL_NAME"
           mkdir -p "$MODELS_DIR" "$WORKDIR/data"
           if [ -d "$MODEL" ]; then
@@ -1126,52 +1132,47 @@ remote_overrides:
             echo "RKNN model verified: $MODEL"
             exit 0
           fi
-          if [ -n "$INPUT_MODEL_URL" ]; then
-            case "$INPUT_MODEL_URL" in
-              http://*|https://*) ;;
-              *)
-                echo "model_url must start with http:// or https://" >&2
-                exit 1
-                ;;
-            esac
-            PART="$MODEL.part.$$"
-            trap 'rm -f "$PART"' EXIT INT TERM
-            download_and_verify() {
-              CURL_RC=0
-              curl -fsSL --globoff --proto '=http,https' --proto-redir '=http,https' \
-                --connect-timeout 15 --max-time 180 --retry 0 \
-                -o "$PART" -- "$INPUT_MODEL_URL" >/dev/null 2>&1 || CURL_RC=$?
-              if [ "$CURL_RC" -ne 0 ]; then
-                echo "RKNN model download failed (curl exit $CURL_RC; URL redacted)." >&2
-                return 1
-              fi
-              if ! echo "$SHA  $PART" | sha256sum -c - >/dev/null 2>&1; then
-                echo "Downloaded RKNN model failed SHA-256 checksum verification." >&2
-                return 1
-              fi
-              return 0
-            }
+          EFFECTIVE_URL="${INPUT_MODEL_URL:-$DEFAULT_URL}"
+          case "$EFFECTIVE_URL" in
+            http://*|https://*) ;;
+            *)
+              echo "model_url must start with http:// or https://" >&2
+              exit 1
+              ;;
+          esac
+          PART="$MODEL.part.$$"
+          trap 'rm -f "$PART"' EXIT INT TERM
+          download_and_verify() {
+            CURL_RC=0
+            curl -fsSL --globoff --proto '=http,https' --proto-redir '=http,https' \
+              --connect-timeout 15 --max-time 180 --retry 0 \
+              -o "$PART" -- "$EFFECTIVE_URL" >/dev/null 2>&1 || CURL_RC=$?
+            if [ "$CURL_RC" -ne 0 ]; then
+              echo "RKNN model download failed (curl exit $CURL_RC; URL redacted)." >&2
+              return 1
+            fi
+            if ! echo "$SHA  $PART" | sha256sum -c - >/dev/null 2>&1; then
+              echo "Downloaded RKNN model failed SHA-256 checksum verification." >&2
+              return 1
+            fi
+            return 0
+          }
+          rm -f "$PART"
+          if ! download_and_verify; then
+            echo "Checksum or download failed; removing partial file and retrying once cleanly ..." >&2
             rm -f "$PART"
             if ! download_and_verify; then
-              echo "Checksum or download failed; removing partial file and retrying once cleanly ..." >&2
               rm -f "$PART"
-              if ! download_and_verify; then
-                rm -f "$PART"
-                echo "RKNN model download/checksum verification failed after retry." >&2
-                exit 1
-              fi
-            fi
-            mv -f "$PART" "$MODEL"
-            if [ ! -f "$MODEL" ] || [ -d "$MODEL" ] || ! echo "$SHA  $MODEL" | sha256sum -c - >/dev/null 2>&1; then
-              echo "Failed to install verified regular file at $MODEL." >&2
+              echo "RKNN model download/checksum verification failed after retry." >&2
               exit 1
             fi
-            echo "RKNN model downloaded and verified: $MODEL"
-            exit 0
           fi
-          echo "Missing RKNN model at $MODEL (expected sha256 $SHA)." >&2
-          echo "Stage the converted model file under $MODELS_DIR/ or provide model_url." >&2
-          exit 1
+          mv -f "$PART" "$MODEL"
+          if [ ! -f "$MODEL" ] || [ -d "$MODEL" ] || ! echo "$SHA  $MODEL" | sha256sum -c - >/dev/null 2>&1; then
+            echo "Failed to install verified regular file at $MODEL." >&2
+            exit 1
+          fi
+          echo "RKNN model downloaded and verified: $MODEL"
 
       - name: Configure and stage RKNN inspection runtime
         name_i18n:
@@ -1343,10 +1344,11 @@ remote_overrides:
 
           # Resolve effective image with exact Compose precedence:
           # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
+          default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
           if "INSPECTION_RKNN_IMAGE" in os.environ:
-              image = os.environ["INSPECTION_RKNN_IMAGE"] or "edge-inspection-rknn:0.1.0-local"
+              image = os.environ["INSPECTION_RKNN_IMAGE"] or default_image
           else:
-              image = env_map.get("INSPECTION_RKNN_IMAGE") or "edge-inspection-rknn:0.1.0-local"
+              image = env_map.get("INSPECTION_RKNN_IMAGE") or default_image
 
           with open(template_path, encoding="utf-8") as handle:
               template_cfg = json.load(handle)
@@ -1535,8 +1537,10 @@ remote_overrides:
           config["mqtt"] = mqtt_cfg
 
           if subprocess.run(["docker", "image", "inspect", image], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-              sys.stderr.write(f"Image not loaded locally: {image} — load/build edge-inspection-rknn:0.1.0-local or set INSPECTION_RKNN_IMAGE.\n")
-              sys.exit(1)
+              pull_res = subprocess.run(["docker", "pull", image], stdout=subprocess.DEVNULL)
+              if pull_res.returncode != 0:
+                  sys.stderr.write(f"Failed to pull inspection image: {image} — confirm network access to sensecraft-missionpack.seeed.cn or override INSPECTION_RKNN_IMAGE.\n")
+                  sys.exit(1)
 
           spec = importlib.util.find_spec("rknnlite")
           if spec is None or not spec.origin:
@@ -1917,6 +1921,6 @@ remote_overrides:
         zh: RKNN 模型下载地址（可选）
       type: text
       required: false
-      description: Optional HTTP(S) URL for yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn. Leave empty when the verified model is pre-staged under models/.
+      description: Optional custom HTTP(S) mirror URL for yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn. Leave empty to download from the official Seeed CDN (or reuse a verified local file under models/).
       description_i18n:
-        zh: 可选的 yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn 下载地址；模型已预先放到 models/ 下时留空即可。
+        zh: 可选的 yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn 自定义镜像下载地址；留空时自动从 Seeed 官方 CDN 下载（或直接复用 models/ 下已校验的本地文件）。

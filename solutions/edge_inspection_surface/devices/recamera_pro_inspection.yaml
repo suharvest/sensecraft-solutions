@@ -10,17 +10,17 @@ type: recamera_pro_app
 #
 # The App Center on reCamera Pro runs one app at a time. This step configures
 # the `inspection-surface` app and makes it the active one; installing the
-# signed `.tar.gz` release bundle and staging the RV1126B model into
-# `/userdata/local/models/inspection-surface/` is performed first (via App
-# Center catalog once published, or local signed `.tar.gz` upload in App Center
-# during pre-release staging; no model is bundled in the package and no remote
-# URL is hardcoded here).
+# signed `.tar.gz` release bundle (via local upload in App Center until catalog
+# publication — no unpublished App Center URL is referenced here) and placing
+# the published RV1126B model into `/userdata/local/models/inspection-surface/`
+# is performed first.
 #
 # RV1126B model artifacts converted with rknn-toolkit2 2.3.2 from
 # yolox_tiny_neu6.onnx (sha256 4eb5e4ff6144810e919f2a63ad8f7dcd1c1ac5309d207b1d9ff832ba6cd63aba):
-#   INT8 calib64 normal (default): yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn
+#   INT8 calib64 normal (default, published on Seeed CDN):
+#     https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn
 #     6,678,608 B, sha256 a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f
-#   FP16 (optional): yolox_tiny_neu6.rv1126b.fp16.rknn
+#   FP16 (reference, not published): yolox_tiny_neu6.rv1126b.fp16.rknn
 #     11,583,350 B, sha256 b3b7b9142abc1435890611070a9614ba01c4c278523651ebaeaea63e9f1782af
 #
 # Release gate: complete signed package publication + on-device RV1126B

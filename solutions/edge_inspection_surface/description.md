@@ -63,7 +63,7 @@ EfficientAD-S trains on defect-free reference images only and highlights regions
 | mAP50 | **0.7577** | **0.7091** | — (same NEU-DET YOLOX-Tiny base weights; measure on target board) | — (same NEU-DET YOLOX-Tiny base weights; measure on target camera) |
 | Optional DETR detectors | Yes | No | No | No |
 | Optional anomaly / HTTP 8080 / multi-camera | Yes | Yes | Yes | No (single built-in camera, Modbus 502 + optional MQTT) |
-| Prerequisite | TensorRT engine built on device | Three Hailo version checks must pass | `rknpu2` 2.3.x, `rknn_toolkit_lite2`, staged RKNN model & shared image | Signed `inspection-surface` package & staged RV1126B model |
+| Prerequisite | TensorRT engine built on device | Three Hailo version checks must pass | `rknpu2` 2.3.x & `rknn_toolkit_lite2` (RKNN model & shared image pulled from CDN/registry) | Signed `inspection-surface` package & RV1126B model from CDN |
 
 ## Usage Notes
 
@@ -76,4 +76,4 @@ EfficientAD-S trains on defect-free reference images only and highlights regions
 
 ## Licensing note
 
-The runtime code and every model (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights. Jetson and Hailo-8 targets pull ONNX/HEF models directly from CDN, while RK3588 / RK3576 and reCamera Pro use locally staged `.rknn` weights and packages. The detectors are trained on a Roboflow re-host of NEU-DET (CC BY 4.0 on the re-host; the original release has no formal licence statement), and EfficientAD-S on DeepPCB (MIT). For commercial use, retrain on your own images; contact us for custom training.
+The runtime code and every model (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights. Jetson, Hailo-8, and Rockchip RK3588 / RK3576 targets pull verified ONNX / HEF / RKNN models directly from the Seeed CDN (the RV1126B RKNN weight for reCamera Pro is also hosted on the Seeed CDN, while the signed `inspection-surface` app package is staged locally until App Center catalog publication). The detectors are trained on a Roboflow re-host of NEU-DET (CC BY 4.0 on the re-host; the original release has no formal licence statement), and EfficientAD-S on DeepPCB (MIT). For commercial use, retrain on your own images; contact us for custom training.
