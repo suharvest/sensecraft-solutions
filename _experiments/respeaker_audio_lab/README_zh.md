@@ -7,7 +7,7 @@
 在仓库根目录执行静态 HTTP 服务：
 
 ```bash
-python3 -m http.server 8080 --directory solutions/respeaker_audio_lab/assets/web
+python3 -m http.server 8080 --directory _experiments/respeaker_audio_lab/assets/web
 ```
 
 用支持 WebUSB 的浏览器打开 <http://localhost:8080/>。`localhost` 属于浏览器允许设备权限的安全环境，也可以使用部署后的 HTTPS 地址。直接用 `file://` 打开 `index.html` 不受支持。
@@ -33,7 +33,7 @@ AEC 演示需把远端参考音频输出到 reSpeaker 并经扬声器播放，�
 
 ## 验证与发布待办
 
-执行 `node --test solutions/respeaker_audio_lab/assets/web/tests/*.test.mjs` 验证软件逻辑。测试数据是确定性测试夹具，不是实体设备认证。
+执行 `node --test _experiments/respeaker_audio_lab/assets/web/tests/*.test.mjs` 验证软件逻辑。测试数据是确定性测试夹具，不是实体设备认证。
 
 页面已检查桌面和窄屏布局。部署时需要把 `assets/web/` 下的文件一起放到同一个 HTTPS 静态站点，并分享该站点 URL；`localhost` 仅用于开发，不能直接使用 `file://`。每位使用者都需要在自己的浏览器中授权 USB 和麦克风。模型或 runtime 下载失败时可以在页面重试。
 

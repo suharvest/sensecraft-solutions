@@ -7,7 +7,7 @@ This directory contains a browser experiment for real reSpeaker USB audio, XVF38
 From the repository root, start a static HTTP server:
 
 ```bash
-python3 -m http.server 8080 --directory solutions/respeaker_audio_lab/assets/web
+python3 -m http.server 8080 --directory _experiments/respeaker_audio_lab/assets/web
 ```
 
 Open <http://localhost:8080/> in a WebUSB-capable browser. `localhost` is a secure context for browser permissions. A deployed HTTPS origin can be used instead; opening `index.html` directly with `file://` is unsupported.
@@ -33,7 +33,7 @@ For AEC, route reference playback through reSpeaker to a speaker and verify that
 
 ## Verification and release work
 
-Run `node --test solutions/respeaker_audio_lab/assets/web/tests/*.test.mjs`. These are software tests with deterministic fixtures, not physical-device certification.
+Run `node --test _experiments/respeaker_audio_lab/assets/web/tests/*.test.mjs`. These are software tests with deterministic fixtures, not physical-device certification.
 
 The browser page was checked at desktop and mobile widths. All files under `assets/web/` must be deployed together as one HTTPS static site and shared as its site URL; `localhost` is for development and `file://` cannot be used directly. Each person must grant USB and microphone permissions in their own browser. Tiny inference can be retried if model or runtime downloads fail.
 

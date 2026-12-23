@@ -14,7 +14,7 @@ intro:
 
   output_interfaces:
     - type: http
-      port: 11434
+      port: 18789
       endpoint: /
       method: POST
       description: AI messaging gateway API (multi-provider)
