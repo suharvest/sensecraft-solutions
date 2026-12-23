@@ -1,7 +1,7 @@
 name: jetson_worktime
 
 x-application: &application
-  image: ${WORKTIME_IMAGE:-chenduola6/jetson-worktime:0.1.0-rc1-jp62-r36.4.3}
+  image: ${WORKTIME_IMAGE:-sensecraft-missionpack.seeed.cn/solution/jetson-worktime:0.1.0-ippfix}
   platform: linux/arm64
   init: true
   user: "${WORKTIME_UID:-1000}:${WORKTIME_GID:-1000}"

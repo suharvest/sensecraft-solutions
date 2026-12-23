@@ -422,6 +422,52 @@ class PackageTests(unittest.TestCase):
             self.assertIn('training job', str(ctx.exception))
             mock_run.assert_not_called()
 
+    def test_publish_records_digest_for_configured_registry_image(self):
+        layers = ['sha256:' + '9' * 64]
+        manifest_path = self.base / 'release-manifest.json'
+        manifest_path.write_text(
+            json.dumps({'schema_version': 1, 'image': package.IMAGE, 'rootfs_diff_ids': layers}) + '\n',
+            encoding='utf-8',
+        )
+        expected_digest = (
+            'sensecraft-missionpack.seeed.cn/solution/jetson-worktime'
+            '@sha256:cbaecb34ca46965f46a5a03d8e2c7c799c14a171fb50dbd530e826688f601b15'
+        )
+        fake_inspect = {
+            'RootFS': {'Layers': layers},
+            'RepoDigests': [
+                'other.example.com/unrelated/image@sha256:' + '0' * 64,
+                expected_digest,
+            ],
+        }
+        with patch.object(package, 'ROOT', self.base), patch.object(
+            package, 'run'
+        ), patch.object(package, 'inspected', return_value=fake_inspect):
+            package.publish(package.IMAGE)
+
+        updated = json.loads(manifest_path.read_text(encoding='utf-8'))
+        self.assertEqual(updated['registry_digest'], expected_digest)
+
+    def test_published_image_pin_matches_across_solution_files(self):
+        docker_dir = Path(__file__).resolve().parents[1] / 'solutions/workstation_monitoring/assets/docker'
+        deploy_yaml = (
+            Path(__file__).resolve().parents[1] / 'solutions/workstation_monitoring/devices/jetson_deploy.yaml'
+        ).read_text(encoding='utf-8')
+        compose_text = (docker_dir / 'docker-compose.yml').read_text(encoding='utf-8')
+        manifest = json.loads((docker_dir / 'release-manifest.json').read_text(encoding='utf-8'))
+
+        expected_image = 'sensecraft-missionpack.seeed.cn/solution/jetson-worktime:0.1.0-ippfix'
+        self.assertEqual(release.IMAGE, expected_image)
+        self.assertEqual(package.IMAGE, expected_image)
+        self.assertEqual(manifest['image'], expected_image)
+        self.assertIn(expected_image, compose_text)
+        self.assertIn(expected_image, deploy_yaml)
+        self.assertEqual(
+            manifest['registry_digest'],
+            'sensecraft-missionpack.seeed.cn/solution/jetson-worktime'
+            '@sha256:cbaecb34ca46965f46a5a03d8e2c7c799c14a171fb50dbd530e826688f601b15',
+        )
+
 
 if __name__ == '__main__':
     unittest.main()
