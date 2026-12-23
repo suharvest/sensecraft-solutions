@@ -15,13 +15,18 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: gallery/cover.svg
+  cover_image: gallery/drowsiness-detection-live.webp
   gallery:
     - type: image
-      src: gallery/cover.svg
-      caption: On-device 468-point FaceMesh EAR/MAR drowsiness monitoring with local MQTT alerts
+      src: gallery/drowsiness-detection-live.webp
+      caption: Real 468-point FaceMesh landmark inference (face_landmark_sim.onnx SG2002 parity) computing live EAR (0.160, eyes closed), MAR (0.585), PERCLOS (6.25%), and facemesh-reader MQTT telemetry
       caption_i18n:
-        zh: 端侧 468 点 FaceMesh 眼宽比/嘴宽比困倦监测，本地 MQTT 实时告警
+        zh: 真实 468 点 FaceMesh 关键点推理输出（face_landmark_sim.onnx 与 SG2002 同源模型），实时计算眼宽比 EAR（0.160，闭眼）、嘴宽比 MAR（0.585）、PERCLOS（6.25%）与 facemesh-reader MQTT 遥测 JSON
+    - type: image
+      src: gallery/cover.svg
+      caption: On-device 468-point FaceMesh EAR/MAR drowsiness monitoring pipeline overview with local MQTT alerts
+      caption_i18n:
+        zh: 端侧 468 点 FaceMesh 眼宽比/嘴宽比困倦监测流程示意图，支持本地 MQTT 告警
   category: vision_video_ai
   solution_type: solution
   tags:

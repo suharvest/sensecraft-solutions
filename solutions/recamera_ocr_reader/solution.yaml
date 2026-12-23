@@ -16,13 +16,18 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: gallery/cover.svg
+  cover_image: gallery/ocr-reader-live.webp
   gallery:
     - type: image
-      src: gallery/cover.svg
-      caption: Two-stage PP-OCRv3 on-camera text detection and recognition with MQTT/RTSP output
+      src: gallery/ocr-reader-live.webp
+      caption: Live PP-OCRv3 RKNN FP16 commissioning capture on RK3576 NPU detecting digital meter reading "0060" (98.4% rec / 98.6% det confidence, 69.9 ms total) with validated v1.0.0 MQTT JSON output
       caption_i18n:
-        zh: 端侧两阶段 PP-OCRv3 文字检测与识别流水线，支持 MQTT 与 RTSP 本地输出
+        zh: RK3576 NPU 实测 PP-OCRv3 RKNN FP16 调试画面：识别数显仪表读数「0060」（识别置信度 98.4% / 检测置信度 98.6%，总耗时 69.9 ms）并输出经契约校验的 v1.0.0 MQTT JSON
+    - type: image
+      src: gallery/cover.svg
+      caption: Two-stage PP-OCRv3 on-camera text detection and recognition architecture with MQTT/RTSP output
+      caption_i18n:
+        zh: 端侧两阶段 PP-OCRv3 文字检测与识别流水线示意图，支持 MQTT 与 RTSP 本地输出
   category: vision_video_ai
   solution_type: solution
   tags:

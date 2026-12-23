@@ -1,0 +1,6 @@
+# Gallery Attribution — `recamera_drowsiness_detection`
+
+| File | Description | Referenced? | Origin & License |
+|---|---|---|---|
+| `drowsiness-detection-live.webp` | 1600×900 annotated running telemetry capture of the 468-point FaceMesh EAR/MAR/PERCLOS pipeline (`EAR 0.160` eyes closed, `MAR 0.585`, `PERCLOS 6.25%`, `State: Alert`) with `facemesh-reader` MQTT JSON output | **Yes** — `intro.cover_image` & `intro.gallery[0]` | Input video clip: Internet Archive [`computerworries`](https://archive.org/details/computerworries) (*"Computer Worries If 'You Sound Tired'"*, Voice of America / VOA News, 8 November 2017, frame `t=24.12s` cropped cleanly to 1280×720 workstation framing), **Public Domain Mark 1.0** (`http://creativecommons.org/publicdomain/mark/1.0/`). Landmarks and metrics produced by running host ONNX parity (`yolov11n-face.onnx` + canonical `face_landmark_sim.onnx`, the exact ONNX source of `face_landmark_cv181x_bf16.cvimodel`) with exact `facemesh-reader` C++ `facial_metrics.cpp`, `drowsiness_detector.cpp`, `yawn_detector.cpp`, and `mqtt_payload.cpp` formulas (because the live `recamera-one` SG2002 bench unit was busy running `yolo-detector` and kept undisturbed). |
+| `cover.svg` | First-party FaceMesh drowsiness pipeline overview SVG | **Yes** — `intro.gallery[1]` | Original first-party SVG created for this solution package. |
