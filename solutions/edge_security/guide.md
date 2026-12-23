@@ -218,7 +218,12 @@ Jetson, RK3588 and Hailo detectors are verified against Shared Hub; RK3576 share
 
 Deploy a **reCamera Pro** (`vision-generic`, RV1126B NPU) or **reCamera 2002** (`vision-edge`, SG2002 TPU) as an on-camera person-detection node reporting directly into an existing **Shared Hub** MQTT broker using the standard `esk_hub_v1` (`sensecraft.detection/1`) contract.
 
-- **Requires an existing Shared Hub:** Deploy the **Shared Hub** preset first on an always-on host, and place the broker on a camera/management VLAN with `password_file` credentials.
+- **Requires an existing Shared Hub:** Deploy the **Shared Hub** preset first on an always-on host on an isolated camera/management VLAN.
+- **Enabling MQTT authentication on Shared Hub (recommended before exposing port 1883 wider):**
+  1. On the Shared Hub host (in its compose directory), create a Mosquitto password file (`config/passwd`) with an account for the Hub and each camera, e.g. `docker compose exec mosquitto mosquitto_passwd -c -b /mosquitto/data/passwd hub-svc <hub-pass>` (or create `./config/passwd` on the host with `mosquitto_passwd`), and mount `./config/passwd:/mosquitto/config/passwd:ro` under `mosquitto.volumes` in `docker-compose.yml`.
+  2. In `config/mosquitto.conf`, replace `allow_anonymous true` with `allow_anonymous false` and add `password_file /mosquitto/config/passwd`.
+  3. In `docker-compose.yml` under `hub.environment`, add `MQTT_USERNAME` and `MQTT_PASSWORD` matching the Hub account so the Hub subscriber itself authenticates after restart.
+  4. Apply with `docker compose up -d`, then verify `curl -fsS http://127.0.0.1:8090/api/health` and confirm the Hub reconnects cleanly before pointing camera publishers at it.
 - **Verification status:** Pre-hardware-verification staging preset; verify online status, detections, and alerts on your Shared Hub workbench before production rollout.
 
 ## Step 1: Deploy AI Camera Security Node {#deploy_edge_security_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_security.yaml}
@@ -230,17 +235,17 @@ Choose the mode matching your camera hardware (**reCamera Pro** via HTTPS App Ce
 | Symptom | Action |
 |---------|--------|
 | Wrong deployment fields appear | Select the mode below matching your camera (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH). |
-| Camera does not appear on Hub Devices page | Confirm `mqtt_host` points to the Shared Hub LAN IP, port `1883` is reachable from the camera subnet, and MQTT credentials match `mosquitto.conf`. |
+| Camera does not appear on Hub Devices page | Confirm `mqtt_host` points to the Shared Hub LAN IP, port `1883` is reachable from the camera subnet, and broker + Hub + camera credentials match. |
 | Duplicate device flapping online/offline | Give each camera node a distinct `device_name`. |
 
 ### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_security.yaml default=true}
 
-Configures and activates the pre-installed `vision-generic` (`0.1.0`) app in `esk_hub_v1` mode with `tracker_enabled: true` and its default catalog-provided `yolov8n_zoo_int8.rv1126b.rknn` person model.
+Configures and activates the pre-installed `vision-generic` (`0.1.0`) app in `esk_hub_v1` mode with `tracker_enabled: true`, `classes_filter: "0"` (person-only), and its default catalog-provided `yolov8n_zoo_int8.rv1126b.rknn` model.
 
 ### Prerequisites
 
 1. Pre-install `vision-generic` (`0.1.0`, archive reference `https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/packages/vision-generic-0.1.0-arm64.tar.gz`, SHA-256 `d6d402571872c6dd7102dbc69dad84d75ae09c7f7272e09b92c357c039779041`) via App Center on reCamera Pro; its default catalog-provided model `yolov8n_zoo_int8.rv1126b.rknn` (SHA-256 `bb14763094ff06e9f39246eb330da8ae42fb28d1302e2a9d819cf2af2420107a`) provides class `0: person`.
-2. Ensure the Shared Hub broker is reachable from the camera on port `1883`. If using broker credentials, include at least one letter or symbol in `mqtt_username` and `mqtt_password`.
+2. Ensure the Shared Hub broker is reachable from the camera on port `1883`. If using broker credentials, fill in both `mqtt_username` and `mqtt_password` and include at least one ASCII letter or non-numeric symbol in each.
 3. Preview proxy note: remote HTTP preview (`preview_port: 0`) stays disabled on reCamera Pro because Shared Hub does not yet send Bearer tokens to authenticated camera preview endpoints; alert snapshots over MQTT `cmd/snapshot` and local camera OSD at `https://<camera-ip>/` work normally.
 
 ### Troubleshooting
@@ -252,13 +257,14 @@ Configures and activates the pre-installed `vision-generic` (`0.1.0`) app in `es
 
 ### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002_security.yaml}
 
-Installs `vision-edge_0.1.0_riscv64.deb` and `yolo8n_cv181x_int8.cvimodel` over SSH, writes `/userdata/local/apps/vision-edge.config.json` (`vb.config/1`, `esk_hub_v1`, `tracker.enabled: true`, class `0: person`) with `0600` MQTT password isolation, and starts `K92vision-edge` with network debug streaming disabled by default (`STREAM_MODE=none`, `DEBUG_ENABLED=0`).
+Installs `vision-edge_0.1.0_riscv64.deb` and `yolo8n_cv181x_int8.cvimodel` over SSH, writes `/userdata/local/apps/vision-edge.config.json` (`vb.config/1`, `esk_hub_v1`, `tracker.enabled: true`, class `0: person`), verifies `K92vision-edge` startup inside the transaction before handing off to engine-managed boot registration (`auto_start: true`), and keeps network debug streaming disabled by default (`STREAM_MODE=none`, `DEBUG_ENABLED=0`).
 
 ### Prerequisites
 
 1. Connect reCamera 2002 to the same LAN/VLAN as the Shared Hub (or USB `192.168.42.1` during initial setup).
 2. Have SSH user `recamera`, device password, and the Shared Hub IP (`mqtt_host`) ready.
-3. Optional: set `preview_advertise_host` to the camera's LAN IP (camera VLAN recommended) so the Shared Hub rule editor can proxy `/preview/<stream_id>.jpg` on port `8099`; leave empty to keep preview on `127.0.0.1` and unauthenticated debug WebSocket (`:8001`) closed.
+3. Authenticated MQTT broker (optional): to avoid passing secrets in remote command arguments, create the root-owned `0600` password file directly on the camera over SSH (reading the password from stdin) before filling in `mqtt_username`: `sudo sh -c 'umask 077 && mkdir -p /userdata/local/apps && IFS= read -r pw && printf "%s" "$pw" > /userdata/local/apps/vision-edge.mqtt.password && chmod 600 /userdata/local/apps/vision-edge.mqtt.password'`.
+4. Optional Hub preview backdrop: set `preview_advertise_host` to the camera's LAN IP (camera VLAN recommended) so the Shared Hub rule editor can proxy `/preview/<stream_id>.jpg` on port `8099`; leave empty to keep HTTP preview bound to loopback `127.0.0.1`. Separately, keep `debug_stream=disabled` (default) to keep unauthenticated WebSocket port `8001` closed.
 
 ### Troubleshooting
 

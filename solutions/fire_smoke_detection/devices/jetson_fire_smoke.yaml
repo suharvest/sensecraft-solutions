@@ -1,8 +1,8 @@
 version: "1.0"
 id: jetson_fire_smoke
-name: NVIDIA Jetson Orin NX
+name: NVIDIA Jetson Orin (J40 / J30)
 name_i18n:
-  zh: NVIDIA Jetson Orin NX
+  zh: NVIDIA Jetson Orin（J40 / J30）
 type: docker_deploy
 
 device_class: jetson

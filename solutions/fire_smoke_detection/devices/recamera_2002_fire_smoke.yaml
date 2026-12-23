@@ -33,14 +33,23 @@ binary:
         sha256: 5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b
   service_name: vision-edge
   service_priority: 92
-  auto_start: false
+  # `actions.after` runs before engine Steps 8b/9 in `recamera_cpp`: we validate
+  # and smoke-activate the new config inside the transaction, then stop cleanly
+  # so `auto_start: true` performs K->S (non-gallery) or active_app (gallery)
+  # registration and final start/verify.
+  auto_start: true
 
 actions:
   after:
-    - name: Configure vision-edge for fire & smoke detection
+    - name: Configure and validate vision-edge for fire & smoke detection
       name_i18n:
-        zh: 生成 vision-edge 明火烟雾配置
+        zh: 生成并验证 vision-edge 明火烟雾配置
       sudo: true
+      # MQTT passwords are intentionally NOT accepted via `actions.after[].env`
+      # because the SSH action runner passes `env` entries on the remote command
+      # line. For authenticated brokers, stage `0600`
+      # `/userdata/local/apps/vision-edge.mqtt.password` directly on the camera
+      # over SSH before running deployment.
       env:
         VE_DEVICE_ID: "{{device_name}}"
         VE_STREAM_ID: "{{stream_id}}"
@@ -51,13 +60,14 @@ actions:
         VE_MQTT_HOST: "{{mqtt_host}}"
         VE_MQTT_PORT: "{{mqtt_port}}"
         VE_MQTT_USERNAME: "{{mqtt_username}}"
-        VE_MQTT_PASSWORD: "{{mqtt_password}}"
         VE_DEBUG_STREAM: "{{debug_stream}}"
       run: |
         set -eu
         APPS_DIR="${VE_APPS_DIR:-/userdata/local/apps}"
         CONF_PATH="${VE_CONF_PATH:-/etc/vision-edge.conf}"
+        SECRETS_PATH="${VE_SECRETS_PATH:-/etc/vision-edge.secrets}"
         MODEL_PATH="${VE_MODEL_PATH:-/userdata/local/models/fire_smoke_yolo11n_cv181x_int8.cvimodel}"
+        INIT_SCRIPT="${VE_INIT_SCRIPT:-/etc/init.d/K92vision-edge}"
         MODEL_SHA256="5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b"
 
         DEVICE_ID="${VE_DEVICE_ID:-}"
@@ -69,7 +79,6 @@ actions:
         MQTT_HOST="${VE_MQTT_HOST:-}"
         MQTT_PORT="${VE_MQTT_PORT:-1883}"
         MQTT_USER="${VE_MQTT_USERNAME:-}"
-        MQTT_PASS="${VE_MQTT_PASSWORD:-}"
         DEBUG_STREAM="${VE_DEBUG_STREAM:-disabled}"
 
         CR=$(printf '\r')
@@ -91,13 +100,19 @@ actions:
           label="$2"
           reject_single_line_ascii "$val" "$label"
           case "$val" in
+            ""|/*) ;;
+            *) echo "Invalid $label: must be an absolute path" >&2; exit 1 ;;
+          esac
+          case "$val" in
             ""|*\"*|*\\*) echo "Invalid $label: unsafe path characters" >&2; exit 1 ;;
           esac
         }
 
         reject_json_path "$APPS_DIR" "apps_dir"
         reject_json_path "$CONF_PATH" "conf_path"
+        reject_json_path "$SECRETS_PATH" "secrets_path"
         reject_json_path "$MODEL_PATH" "model_path"
+        reject_json_path "$INIT_SCRIPT" "init_script"
 
         reject_single_line_ascii "$DEVICE_ID" "device_name"
         reject_single_line_ascii "$STREAM_ID" "stream_id"
@@ -119,12 +134,13 @@ actions:
         printf '%s\n' "$MQTT_PORT" | LC_ALL=C grep -qE '^[1-9][0-9]{0,4}$' && [ "$MQTT_PORT" -ge 1 ] && [ "$MQTT_PORT" -le 65535 ] || { echo "Invalid mqtt_port: must be 1..65535" >&2; exit 1; }
 
         if [ -n "$MQTT_HOST" ]; then
-          printf '%s\n' "$MQTT_HOST" | LC_ALL=C grep -qE '^[A-Za-z0-9]([A-Za-z0-9._-]{0,251}[A-Za-z0-9])?$' || { echo "Invalid mqtt_host" >&2; exit 1; }
+          printf '%s\n' "$MQTT_HOST" | LC_ALL=C grep -qE '^([A-Za-z][A-Za-z0-9._-]{0,252}|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid mqtt_host" >&2; exit 1; }
           MQTT_ENABLED="true"
         else
           MQTT_ENABLED="false"
         fi
         if [ -n "$MQTT_USER" ]; then
+          [ -n "$MQTT_HOST" ] || { echo "mqtt_username requires mqtt_host" >&2; exit 1; }
           printf '%s\n' "$MQTT_USER" | LC_ALL=C grep -qE '^[A-Za-z0-9._:@+-]{1,128}$' || { echo "Invalid mqtt_username" >&2; exit 1; }
         fi
 
@@ -143,26 +159,13 @@ actions:
             ;;
         esac
 
-        case "$MQTT_PASS" in
-          *"$CR"*|*"$NL"*) echo "Invalid mqtt_password: CR/LF forbidden" >&2; exit 1 ;;
-        esac
-        PW_BYTES=$(printf '%s' "$MQTT_PASS" | wc -c | tr -d ' ')
-        [ "$PW_BYTES" -le 4096 ] || { echo "Invalid mqtt_password: exceeds 4096 bytes" >&2; exit 1; }
-
         CONF_DIR=$(dirname "$CONF_PATH")
+        SECRETS_DIR=$(dirname "$SECRETS_PATH")
 
-        check_parent_dir() {
+        check_dir_trust() {
           d="$1"
-          if [ -L "$d" ]; then
-            echo "Refusing symlink directory: $d" >&2
-            exit 1
-          fi
-          if [ -e "$d" ]; then
-            [ -d "$d" ] || { echo "Parent path is not a directory: $d" >&2; exit 1; }
-          else
-            mkdir -p "$d"
-            chmod 755 "$d"
-          fi
+          [ ! -L "$d" ] || { echo "Refusing symlink directory: $d" >&2; exit 1; }
+          [ -d "$d" ] || { echo "Expected directory: $d" >&2; exit 1; }
           if [ "$(id -u)" = "0" ]; then
             meta=$(ls -ld "$d")
             mode=$(printf '%s\n' "$meta" | awk '{print $1}')
@@ -175,10 +178,41 @@ actions:
           fi
         }
 
+        check_parent_dir() {
+          target="$1"
+          cur=""
+          old_ifs="$IFS"
+          IFS='/'
+          set -f
+          for part in $target; do
+            [ -n "$part" ] || continue
+            cur="$cur/$part"
+            if [ -L "$cur" ]; then
+              set +f; IFS="$old_ifs"
+              echo "Refusing symlink ancestor: $cur" >&2
+              exit 1
+            fi
+            if [ -e "$cur" ]; then
+              if [ ! -d "$cur" ]; then
+                set +f; IFS="$old_ifs"
+                echo "Ancestor is not a directory: $cur" >&2
+                exit 1
+              fi
+              check_dir_trust "$cur"
+            else
+              mkdir "$cur"
+              chmod 755 "$cur"
+              check_dir_trust "$cur"
+            fi
+          done
+          set +f
+          IFS="$old_ifs"
+        }
+
         check_dest_file() {
           p="$1"
           if [ -L "$p" ]; then
-            echo "Refusing to write through symlink: $p" >&2
+            echo "Refusing symlink destination: $p" >&2
             exit 1
           fi
           if [ -e "$p" ]; then
@@ -191,56 +225,117 @@ actions:
 
         check_parent_dir "$APPS_DIR"
         check_parent_dir "$CONF_DIR"
+        check_parent_dir "$SECRETS_DIR"
 
         CFG_PATH="$APPS_DIR/vision-edge.config.json"
         PW_PATH="$APPS_DIR/vision-edge.mqtt.password"
         check_dest_file "$CFG_PATH"
         check_dest_file "$PW_PATH"
         check_dest_file "$CONF_PATH"
+        check_dest_file "$SECRETS_PATH"
 
-        PW_TMP=""
+        # Single authoritative credential source (M04/M05/m04):
+        # - When mqtt_username is set, require an on-device root-only 0600
+        #   password file (`vision-edge.mqtt.password`) and strip any legacy
+        #   `VE_MQTT_PASSWORD=` from `/etc/vision-edge.secrets`.
+        # - When mqtt_username is empty, clear any stale password file AND strip
+        #   `VE_MQTT_PASSWORD=` from `/etc/vision-edge.secrets` (preserving RTSP
+        #   keys) so an old secret can never reactivate.
+        USE_PW_FILE=0
+        if [ -n "$MQTT_USER" ]; then
+          if [ ! -f "$PW_PATH" ] || [ -L "$PW_PATH" ]; then
+            echo "Missing on-device MQTT password file: $PW_PATH. Create it over SSH (mode 0600, single line) before deploying with mqtt_username." >&2
+            exit 1
+          fi
+          pw_meta=$(ls -ld "$PW_PATH")
+          pw_mode=$(printf '%s\n' "$pw_meta" | awk '{print $1}')
+          pw_owner=$(printf '%s\n' "$pw_meta" | awk '{print $3}')
+          case "$pw_mode" in
+            -r??------*|-?w?------*) ;;
+            *) echo "Unsafe permissions ($pw_mode) on $PW_PATH; require 0600" >&2; exit 1 ;;
+          esac
+          if [ "$(id -u)" = "0" ] && [ "$pw_owner" != "root" ]; then
+            echo "Untrusted owner ($pw_owner) on $PW_PATH; require root" >&2
+            exit 1
+          fi
+          pw_size=$(wc -c < "$PW_PATH" | tr -d ' ')
+          if [ "$pw_size" -lt 1 ] || [ "$pw_size" -gt 4096 ]; then
+            echo "Invalid $PW_PATH: must be 1..4096 bytes" >&2
+            exit 1
+          fi
+          if LC_ALL=C grep -q "$(printf '\r')" "$PW_PATH" || [ "$(wc -l < "$PW_PATH" | tr -d ' ')" -gt 0 ]; then
+            echo "Invalid $PW_PATH: must be a single line with no CR/LF" >&2
+            exit 1
+          fi
+          USE_PW_FILE=1
+        fi
+
         CFG_TMP=""
         CONF_TMP=""
+        SEC_TMP=""
         CFG_BAK=""
         PW_BAK=""
         CONF_BAK=""
+        SEC_BAK=""
         HAD_CFG=0
         HAD_PW=0
         HAD_CONF=0
+        HAD_SEC=0
+        UPDATE_SEC=0
         COMMIT_STARTED=0
+
+        restore_one() {
+          had="$1"
+          bak="$2"
+          dest="$3"
+          if [ "$had" -eq 1 ]; then
+            if [ -n "$bak" ] && [ -f "$bak" ]; then
+              if mv -f "$bak" "$dest"; then
+                return 0
+              fi
+              echo "ERROR: failed to restore $dest from backup $bak (backup preserved)" >&2
+              return 1
+            fi
+            echo "ERROR: missing backup while restoring $dest" >&2
+            return 1
+          else
+            if [ -e "$dest" ] && [ ! -d "$dest" ]; then
+              if rm -f "$dest"; then
+                return 0
+              fi
+              echo "ERROR: failed to remove newly created $dest during rollback" >&2
+              return 1
+            fi
+            return 0
+          fi
+        }
 
         cleanup_on_exit() {
           rc=$?
+          rb_fail=0
           if [ "$rc" -ne 0 ] && [ "$COMMIT_STARTED" -eq 1 ]; then
-            if [ "$HAD_CFG" -eq 1 ] && [ -n "$CFG_BAK" ] && [ -f "$CFG_BAK" ]; then
-              mv -f "$CFG_BAK" "$CFG_PATH" 2>/dev/null || true
-            elif [ "$HAD_CFG" -eq 0 ] && [ -f "$CFG_PATH" ]; then
-              rm -f "$CFG_PATH" 2>/dev/null || true
+            if restore_one "$HAD_CFG" "$CFG_BAK" "$CFG_PATH"; then CFG_BAK=""; else rb_fail=1; fi
+            if [ "$USE_PW_FILE" -eq 0 ]; then
+              if restore_one "$HAD_PW" "$PW_BAK" "$PW_PATH"; then PW_BAK=""; else rb_fail=1; fi
             fi
-            if [ "$HAD_PW" -eq 1 ] && [ -n "$PW_BAK" ] && [ -f "$PW_BAK" ]; then
-              mv -f "$PW_BAK" "$PW_PATH" 2>/dev/null || true
-            elif [ "$HAD_PW" -eq 0 ] && [ -f "$PW_PATH" ]; then
-              rm -f "$PW_PATH" 2>/dev/null || true
+            if restore_one "$HAD_CONF" "$CONF_BAK" "$CONF_PATH"; then CONF_BAK=""; else rb_fail=1; fi
+            if [ "$UPDATE_SEC" -eq 1 ]; then
+              if restore_one "$HAD_SEC" "$SEC_BAK" "$SECRETS_PATH"; then SEC_BAK=""; else rb_fail=1; fi
             fi
-            if [ "$HAD_CONF" -eq 1 ] && [ -n "$CONF_BAK" ] && [ -f "$CONF_BAK" ]; then
-              mv -f "$CONF_BAK" "$CONF_PATH" 2>/dev/null || true
-            elif [ "$HAD_CONF" -eq 0 ] && [ -f "$CONF_PATH" ]; then
-              rm -f "$CONF_PATH" 2>/dev/null || true
+            if [ "$rb_fail" -eq 0 ] && [ "$HAD_CFG" -eq 1 ] && [ -x "$INIT_SCRIPT" ]; then
+              "$INIT_SCRIPT" restart >/dev/null 2>&1 || echo "WARNING: failed to restart previous vision-edge config after rollback" >&2
             fi
           fi
-          rm -f "${PW_TMP:-}" "${CFG_TMP:-}" "${CONF_TMP:-}" "${CFG_BAK:-}" "${PW_BAK:-}" "${CONF_BAK:-}" 2>/dev/null || true
+          rm -f "${CFG_TMP:-}" "${CONF_TMP:-}" "${SEC_TMP:-}" 2>/dev/null || true
+          if [ "$rb_fail" -eq 0 ]; then
+            rm -f "${CFG_BAK:-}" "${PW_BAK:-}" "${CONF_BAK:-}" "${SEC_BAK:-}" 2>/dev/null || true
+          else
+            echo "ERROR: rollback incomplete; preserved remaining backup file(s)" >&2
+          fi
         }
         trap 'cleanup_on_exit' EXIT
 
-        # Stage all artifacts before replacing any live file.
-        HAS_PW=0
-        if [ -n "$MQTT_PASS" ]; then
-          PW_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_pw.XXXXXX")
-          printf '%s' "$MQTT_PASS" > "$PW_TMP"
-          chmod 600 "$PW_TMP"
-          HAS_PW=1
-        fi
-
+        # Stage all outputs before modifying any live file.
         CFG_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg.XXXXXX")
         {
           printf '{\n'
@@ -271,7 +366,7 @@ actions:
           printf '    "topic_root": "vision/fire-smoke/%s",\n' "$DEVICE_ID"
           printf '    "status_interval_s": 30'
           if [ -n "$MQTT_USER" ]; then printf ',\n    "username": "%s"' "$MQTT_USER"; fi
-          if [ "$HAS_PW" -eq 1 ]; then printf ',\n    "password_file": "%s"' "$PW_PATH"; fi
+          if [ "$USE_PW_FILE" -eq 1 ]; then printf ',\n    "password_file": "%s"' "$PW_PATH"; fi
           printf '\n  },\n'
           printf '  "streams": [\n'
           printf '    {\n'
@@ -332,13 +427,21 @@ actions:
         } > "$CONF_TMP"
         chmod 644 "$CONF_TMP"
 
-        # Back up existing live files so any commit error rolls back as a unit.
+        # Strip any legacy VE_MQTT_PASSWORD from /etc/vision-edge.secrets while preserving RTSP keys.
+        if [ -f "$SECRETS_PATH" ] && grep -q '^VE_MQTT_PASSWORD=' "$SECRETS_PATH"; then
+          UPDATE_SEC=1
+          SEC_TMP=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec.XXXXXX")
+          grep -v '^VE_MQTT_PASSWORD=' "$SECRETS_PATH" > "$SEC_TMP" || true
+          chmod 600 "$SEC_TMP"
+        fi
+
+        # Back up existing live files before commit + activation check.
         if [ -f "$CFG_PATH" ]; then
           HAD_CFG=1
           CFG_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg_bak.XXXXXX")
           cp -p "$CFG_PATH" "$CFG_BAK"
         fi
-        if [ -f "$PW_PATH" ]; then
+        if [ "$USE_PW_FILE" -eq 0 ] && [ -f "$PW_PATH" ]; then
           HAD_PW=1
           PW_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_pw_bak.XXXXXX")
           cp -p "$PW_PATH" "$PW_BAK"
@@ -348,33 +451,38 @@ actions:
           CONF_BAK=$(umask 077 && mktemp "$CONF_DIR/.ve_conf_bak.XXXXXX")
           cp -p "$CONF_PATH" "$CONF_BAK"
         fi
+        if [ "$UPDATE_SEC" -eq 1 ] && [ -f "$SECRETS_PATH" ]; then
+          HAD_SEC=1
+          SEC_BAK=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec_bak.XXXXXX")
+          cp -p "$SECRETS_PATH" "$SEC_BAK"
+        fi
 
         COMMIT_STARTED=1
-        check_dest_file "$PW_PATH"
         check_dest_file "$CFG_PATH"
         check_dest_file "$CONF_PATH"
+        check_dest_file "$SECRETS_PATH"
 
-        if [ "$HAS_PW" -eq 1 ]; then
-          mv -f "$PW_TMP" "$PW_PATH"
-          PW_TMP=""
-        fi
         mv -f "$CFG_TMP" "$CFG_PATH"
         CFG_TMP=""
         mv -f "$CONF_TMP" "$CONF_PATH"
         CONF_TMP=""
-        if [ "$HAS_PW" -eq 0 ] && [ -f "$PW_PATH" ]; then
+        if [ "$UPDATE_SEC" -eq 1 ]; then
+          mv -f "$SEC_TMP" "$SECRETS_PATH"
+          SEC_TMP=""
+        fi
+        if [ "$USE_PW_FILE" -eq 0 ] && [ -f "$PW_PATH" ]; then
           rm -f "$PW_PATH"
         fi
 
+        # Verify runtime activation inside the transaction; roll back on failure,
+        # then stop cleanly so engine `auto_start: true` handles K->S / active_app
+        # registration and final start/verify.
+        [ -x "$INIT_SCRIPT" ] || { echo "Missing executable init script: $INIT_SCRIPT" >&2; exit 1; }
+        "$INIT_SCRIPT" restart
+        "$INIT_SCRIPT" status
+        "$INIT_SCRIPT" stop
+
         COMMIT_STARTED=0
-    - name: Start and verify vision-edge service
-      name_i18n:
-        zh: 启动并校验 vision-edge 服务
-      sudo: true
-      run: |
-        set -eu
-        /etc/init.d/K92vision-edge restart
-        /etc/init.d/K92vision-edge status
 
 user_inputs:
   - id: host
@@ -389,7 +497,7 @@ user_inputs:
       zh: reCamera 2002 的 IP 地址（USB 默认 192.168.42.1）
     required: true
     validation:
-      pattern: '^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$'
+      pattern: '^((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])$'
   - id: password
     name: SSH Password
     name_i18n:
@@ -493,12 +601,9 @@ user_inputs:
       zh: MQTT 用户名（可选）
     type: text
     required: false
-  - id: mqtt_password
-    name: MQTT Password (Optional)
-    name_i18n:
-      zh: MQTT 密码（可选）
-    type: password
-    required: false
+    description: Leave empty for anonymous broker access. If set, pre-stage the broker password directly on the camera as `0600` `/userdata/local/apps/vision-edge.mqtt.password` (single line, no trailing newline) over SSH so secrets never appear in remote command arguments.
+    description_i18n:
+      zh: 匿名访问可留空。填写用户名时，请先通过 SSH 在摄像头本机创建 `0600` 权限的 `/userdata/local/apps/vision-edge.mqtt.password`（单行、无尾部换行），避免密码出现在远程命令行参数中。
   - id: debug_stream
     name: LAN Debug WebSocket Stream (Port 8001)
     name_i18n:

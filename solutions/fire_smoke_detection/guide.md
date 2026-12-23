@@ -90,13 +90,14 @@ Run fire & smoke detection with temporal debouncing (`vb.config/1` + `temporal_d
 
 ## Step 1: Deploy Fire & Smoke Runtime on reCamera 2002 {#deploy_ai_camera type=recamera_cpp required=true config=devices/recamera_2002_fire_smoke.yaml}
 
-Installs `vision-edge_0.1.0_riscv64.deb` and `fire_smoke_yolo11n_cv181x_int8.cvimodel` over SSH, writes `/userdata/local/apps/vision-edge.config.json` (`vb.config/1`, `fire_smoke_v1`, `temporal_debounce`) with `0600` MQTT password isolation when configured, and starts `K92vision-edge` with network debug streaming disabled by default (`STREAM_MODE=none`, `DEBUG_ENABLED=0`).
+Installs `vision-edge_0.1.0_riscv64.deb` and `fire_smoke_yolo11n_cv181x_int8.cvimodel` over SSH, writes `/userdata/local/apps/vision-edge.config.json` (`vb.config/1`, `fire_smoke_v1`, `temporal_debounce`), verifies `K92vision-edge` startup before handing off to engine-managed boot registration (`auto_start: true`), and keeps network debug streaming disabled by default (`STREAM_MODE=none`, `DEBUG_ENABLED=0`).
 
 ### Prerequisites
 
 1. Connect reCamera 2002 via USB (`192.168.42.1`) or LAN Ethernet/PoE.
 2. Have SSH user `recamera` and your device password ready.
-3. Optional: to expose the unauthenticated debug WebSocket stream (`ws://<camera-ip>:8001/`) on an isolated commissioning LAN, select **Enabled on LAN** for `debug_stream`; for authenticated RTSP (`rtsp://<camera-ip>:8554/live0`), add `VE_RTSP_USER` and `VE_RTSP_PASS` to `0600` `/etc/vision-edge.secrets` and switch `STREAM_MODE=both` in `/etc/vision-edge.conf`.
+3. Authenticated MQTT broker (optional): to avoid passing secrets in remote command arguments, create the root-owned `0600` password file directly on the camera over SSH (reading the password from stdin) before filling in `mqtt_username`: `sudo sh -c 'umask 077 && mkdir -p /userdata/local/apps && IFS= read -r pw && printf "%s" "$pw" > /userdata/local/apps/vision-edge.mqtt.password && chmod 600 /userdata/local/apps/vision-edge.mqtt.password'`.
+4. Optional video streams: to expose the unauthenticated debug WebSocket stream (`ws://<camera-ip>:8001/`) on an isolated commissioning LAN, select **Enabled on LAN** for `debug_stream`; for authenticated RTSP (`rtsp://<camera-ip>:8554/live0`), add `VE_RTSP_USER` and `VE_RTSP_PASS` to `0600` `/etc/vision-edge.secrets` and switch `STREAM_MODE=both` in `/etc/vision-edge.conf`.
 
 ### Troubleshooting
 

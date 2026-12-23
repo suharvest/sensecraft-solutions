@@ -90,13 +90,14 @@
 
 ## 步骤 1: 在 reCamera 2002 上部署明火烟雾运行时 {#deploy_ai_camera type=recamera_cpp required=true config=devices/recamera_2002_fire_smoke.yaml}
 
-通过 SSH 安装 `vision-edge_0.1.0_riscv64.deb` 与 `fire_smoke_yolo11n_cv181x_int8.cvimodel`，写入 `/userdata/local/apps/vision-edge.config.json`（`vb.config/1`、`fire_smoke_v1`、`temporal_debounce`；如填写 MQTT 密码则单独写入 `0600` 凭据文件），并默认关闭无鉴权局域网调试视频流（`STREAM_MODE=none`、`DEBUG_ENABLED=0`）启动 `K92vision-edge`。
+通过 SSH 安装 `vision-edge_0.1.0_riscv64.deb` 与 `fire_smoke_yolo11n_cv181x_int8.cvimodel`，写入 `/userdata/local/apps/vision-edge.config.json`（`vb.config/1`、`fire_smoke_v1`、`temporal_debounce`），在事务内完成 `K92vision-edge` 启动校验后交由引擎 `auto_start: true` 注册开机自启，并默认关闭无鉴权局域网调试视频流（`STREAM_MODE=none`、`DEBUG_ENABLED=0`）。
 
 ### 前置条件
 
 1. 通过 USB（默认 IP `192.168.42.1`）或局域网以太网/PoE 连接 reCamera 2002。
 2. 准备好 SSH 用户 `recamera` 及设备密码。
-3. 可选：如在隔离调试内网需要开放无鉴权 WebSocket 调试视频流（`ws://<camera-ip>:8001/`），可在表单中将 `debug_stream` 选为**仅限内网调试开启**；如需开启鉴权 RTSP（`rtsp://<camera-ip>:8554/live0`），请在 `0600` 权限的 `/etc/vision-edge.secrets` 中写入 `VE_RTSP_USER` 与 `VE_RTSP_PASS`，并将 `/etc/vision-edge.conf` 的 `STREAM_MODE` 改为 `both`。
+3. 鉴权 MQTT 服务器（可选）：为避免密码出现在远程 SSH 命令行参数中，填写 `mqtt_username` 前请先通过 SSH 在摄像头本机通过标准输入创建 root 属主、`0600` 权限的密码文件：`sudo sh -c 'umask 077 && mkdir -p /userdata/local/apps && IFS= read -r pw && printf "%s" "$pw" > /userdata/local/apps/vision-edge.mqtt.password && chmod 600 /userdata/local/apps/vision-edge.mqtt.password'`（输入密码后回车）。
+4. 可选视频流：如在隔离调试内网需要开放无鉴权 WebSocket 调试视频流（`ws://<camera-ip>:8001/`），可在表单中将 `debug_stream` 选为**仅限内网调试开启**；如需开启鉴权 RTSP（`rtsp://<camera-ip>:8554/live0`），请在 `0600` 权限的 `/etc/vision-edge.secrets` 中写入 `VE_RTSP_USER` 与 `VE_RTSP_PASS`，并将 `/etc/vision-edge.conf` 的 `STREAM_MODE` 改为 `both`。
 
 ### 故障排查
 
