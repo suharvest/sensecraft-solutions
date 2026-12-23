@@ -100,25 +100,25 @@ Open the camera web console to verify live text overlays and inspect MQTT output
 
 ## Preset: IP Camera + Edge AI Box {#ip_camera_box}
 
-Run the shared two-stage PP-OCRv3 container (`edge-ocr-trt` on **reComputer J40 / J30** or `edge-ocr-rknn` on **reComputer RK3588 / RK3576**) against any existing RTSP camera, exposing a read-only commissioning console on port `8080` and publishing contract-validated JSON to MQTT.
+Run the shared two-stage Edge OCR container (`edge-ocr-trt` with **PP-OCRv5-server** on **reComputer J40 / J30** or `edge-ocr-rknn` with **PP-OCRv4-mobile** on **reComputer RK3588 / RK3576**) against any existing RTSP camera, exposing a read-only commissioning console on port `8080` and publishing contract-validated JSON to MQTT.
 
 - **Camera:** Any RTSP / IP camera pointed at the label, nameplate, or meter screen. Test the RTSP URL in VLC before deploying.
-- **Shared post-processing & contract:** All four box targets share identical DBNet unclip decoding, perspective cropping, image enhancement (`none` / `adaptive` / `clahe` / `gray`), CTC decoding (`chinese` / `english`), and batched v1.0.0 MQTT payload validation; only the inference backend plugin (TensorRT vs. RKNN) changes per board.
+- **Shared post-processing & contract:** All four box targets share identical DBNet unclip decoding, perspective cropping, image enhancement (`none` / `adaptive` / `clahe` / `gray`), CTC decoding (`chinese` / `english` on Rockchip; unified multilingual `ppocrv5_dict.txt` on Jetson), and batched v1.0.0 MQTT payload validation; only the inference backend plugin (TensorRT vs. RKNN) changes per board.
 - **Bundled MQTT broker:** Listens on `127.0.0.1:1883` for local commissioning. To forward to an authenticated external MES / SCADA broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate ocr`) so the bind-mounted file inode refreshes cleanly.
 
-## Step 1: Deploy PP-OCRv3 Edge AI Box {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
+## Step 1: Deploy Edge OCR AI Box {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
 
-Select your target Edge AI Box, RTSP camera URL, recognition language (`chinese` or `english`), and optional image enhancement (`none`, `adaptive`, `clahe`, or `gray`). The step verifies model digests, stages board-native runtime bindings, writes `config/config.json`, and starts the OCR container and local Mosquitto broker.
+Select your target Edge AI Box, RTSP camera URL, optional image enhancement (`none`, `adaptive`, `clahe`, or `gray`), and on Rockchip boards your recognition language (`chinese` or `english`; Jetson uses unified multilingual PP-OCRv5-server). The step verifies model digests, stages board-native runtime bindings, writes `config/config.json`, and starts the OCR container and local Mosquitto broker.
 
 ### Prerequisites
 
 - **Jetson (reComputer J40 / J30):**
   - JetPack 6.x with Docker, NVIDIA container runtime, and TensorRT tools installed.
-  - Internet access to pull the OCR image and models (or pre-staged offline artifacts; see Troubleshooting).
-  - First boot compiles FP16 TensorRT engines on-device (about 5–8 minutes on Orin NX); later restarts reuse them.
+  - Internet access to pull the OCR image and PP-OCRv5-server ONNX models (or pre-staged offline artifacts; see Troubleshooting).
+  - First boot compiles FP16 TensorRT engines on-device (about 7–10 minutes on Orin NX); later restarts reuse them.
 - **Rockchip NPU (reComputer RK3588 / RK3576):**
   - Docker and Rockchip `rknpu2` (2.3.x) with `rknn_toolkit_lite2` installed under system Python 3.
-  - Internet access to pull the OCR image and `.rknn` models (or pre-staged offline artifacts; see Troubleshooting).
+  - Internet access to pull the OCR image and PP-OCRv4-mobile `.rknn` models (or pre-staged offline artifacts; see Troubleshooting).
 
 ### Troubleshooting
 

@@ -100,25 +100,25 @@
 
 ## 套餐: IP 摄像头 + 边缘 AI 主机 {#ip_camera_box}
 
-在 **reComputer J40 / J30**（`edge-ocr-trt`）或 **reComputer RK3588 / RK3576**（`edge-ocr-rknn`）上运行共享两阶段 PP-OCRv3 容器，拉取现有 RTSP 摄像头画面，在 `8080` 端口提供只读调试页并向 MQTT 发布通过契约校验的 JSON。
+在 **reComputer J40 / J30**（`edge-ocr-trt`，**PP-OCRv5-server**）或 **reComputer RK3588 / RK3576**（`edge-ocr-rknn`，**PP-OCRv4-mobile**）上运行共享两阶段边缘 OCR 容器，拉取现有 RTSP 摄像头画面，在 `8080` 端口提供只读调试页并向 MQTT 发布通过契约校验的 JSON。
 
 - **摄像头：** 任意一台对准产线标签、铭牌或仪表屏的 RTSP / IP 摄像头；部署前先用 VLC 验证 RTSP 地址可播。
-- **共享后处理与契约：** 四款边缘主机共用同一套 DBNet 轮廓展开、透视裁剪、图像增强（`none` / `adaptive` / `clahe` / `gray`）、CTC 解码（`chinese` / `english`）与批量 v1.0.0 MQTT 契约校验；仅推理后端插件（TensorRT / RKNN）按平台切换。
+- **共享后处理与契约：** 四款边缘主机共用同一套 DBNet 轮廓展开、透视裁剪、图像增强（`none` / `adaptive` / `clahe` / `gray`）、CTC 解码（Rockchip 可选 `chinese` / `english`；Jetson 采用统一多语种 `ppocrv5_dict.txt`）与批量 v1.0.0 MQTT 契约校验；仅推理后端插件（TensorRT / RKNN）按平台切换。
 - **随包 MQTT 服务器：** 仅监听 `127.0.0.1:1883` 供本机调试；接入远端 MES / SCADA 时，部署后修改 `config/config.json` 中的 `mqtt.host`、`mqtt.port` 与认证凭据，再执行 `docker compose up -d --force-recreate ocr` 重建容器以生效。
 
-## 步骤 1: 部署 PP-OCRv3 边缘 AI 主机 {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
+## 步骤 1: 部署边缘 OCR AI 主机 {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
 
-选择目标边缘主机、填写 RTSP 地址、识别语言（`chinese` 或 `english`）与可选图像增强模式（`none` / `adaptive` / `clahe` / `gray`）。本步骤会校验模型摘要、暂存宿主原生推理绑定、生成 `config/config.json`，并启动 OCR 容器与本地 Mosquitto 服务。
+选择目标边缘主机、填写 RTSP 地址、可选图像增强模式（`none` / `adaptive` / `clahe` / `gray`），并在 Rockchip 主机按需选择识别语言（`chinese` 或 `english`；Jetson 默认采用多语种统一 PP-OCRv5-server）。本步骤会校验模型摘要、暂存宿主原生推理绑定、生成 `config/config.json`，并启动 OCR 容器与本地 Mosquitto 服务。
 
 ### 前置条件
 
 - **Jetson（reComputer J40 / J30）：**
   - 已装 JetPack 6.x、Docker、NVIDIA 容器运行时与 TensorRT 工具包。
-  - 设备可联网拉取 OCR 镜像与模型（离线环境请预先准备镜像与模型文件，详见下方故障排查）。
-  - 首次启动会在设备端编译 FP16 TensorRT 引擎（Orin NX 约 5–8 分钟），后续重启直接复用。
+  - 设备可联网拉取 OCR 镜像与 PP-OCRv5-server ONNX 模型（离线环境请预先准备镜像与模型文件，详见下方故障排查）。
+  - 首次启动会在设备端编译 FP16 TensorRT 引擎（Orin NX 约 7–10 分钟），后续重启直接复用。
 - **Rockchip NPU（reComputer RK3588 / RK3576）：**
   - 已装 Docker，且系统 Python 3 已就绪 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。
-  - 设备可联网拉取 OCR 镜像与 `.rknn` 模型（离线环境请预先准备镜像与模型文件，详见下方故障排查）。
+  - 设备可联网拉取 OCR 镜像与 PP-OCRv4-mobile `.rknn` 模型（离线环境请预先准备镜像与模型文件，详见下方故障排查）。
 
 ### 故障排查
 
