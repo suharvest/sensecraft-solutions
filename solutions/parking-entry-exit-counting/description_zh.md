@@ -39,7 +39,8 @@
 | reComputer J30 / J40（Jetson Orin Nano / Orin NX，JetPack 6.2） | 分析摄像头画面并计数；需 JetPack 6.2 | 三选一 |
 | reComputer RK3588 系列 | 分析摄像头画面并计数 | 三选一 |
 | reComputer RK3576 系列 | 分析摄像头画面并计数 | 三选一 |
-| 出入口网络摄像头 | 支持 RTSP 视频流（H.264 或 H.265），固定拍摄车道 | ✓ 必选 |
+| reCamera Pro / reCamera 2002 | 一体化 AI 摄像头，机内直接运行 `parking_counting_v1`（`ai_camera` 套餐，无需外接主机） | 替代方案（`ai_camera`） |
+| 出入口网络摄像头 | 支持 RTSP 视频流（H.264 或 H.265），固定拍摄车道（`ip_camera_box` 套餐） | ✓ 必选（`ip_camera_box`） |
 | MQTT 服务器 | 接收计数结果，可用现场已有的服务器或自行安装 Mosquitto | ✓ 必选 |
 
 ### 网络要求
@@ -58,3 +59,5 @@
 | 系统要求 | Jetson Orin Nano 或 Orin NX 模组，JetPack 6.2 | 部署时自动检查板上的 NPU 运行库和视频解码库，缺少时提示安装 | 同 RK3588 |
 
 Jetson Orin Nano 实测：30 帧/秒测试视频中，41 次越线全部计入，进出方向全部正确。RK3588 每秒处理约 3 帧，车辆经过计数线时需在画面中停留约 1 秒以上才能被稳定计数。RK3576 实测：30 帧/秒测试视频的每一帧都被处理，驶入、驶出两个方向都有计数。
+
+对于无需外接边缘算力盒子的单车道独立部署，**边缘 AI 摄像头（`ai_camera`）**套餐可在 **reCamera Pro**（`vision-generic` 0.1.1）或 **reCamera 2002**（`vision-edge` 0.2.0）机内直接运行 `line_cross` 过线计数，并按完全一致的 `parking.crossing/1` 与 `parking.occupancy/1` MQTT 契约上报（端到端实机验证待补充）。

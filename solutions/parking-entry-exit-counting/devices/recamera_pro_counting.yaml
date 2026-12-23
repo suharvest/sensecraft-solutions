@@ -1,0 +1,250 @@
+version: "1.0"
+id: recamera_pro_counting
+name: reCamera Pro — Vehicle Counting (vision-generic)
+name_i18n:
+  zh: reCamera Pro——车辆进出计数（vision-generic）
+type: recamera_pro_app
+device_class: recamera
+
+# Configures and activates the pre-installed `vision-generic` App Center app
+# (0.1.1; reference archive:
+#   https://sensecraft-statics.seeed.cc/solution-app/vision-generic/packages/vision-generic-0.1.1-arm64.tar.gz
+#   sha256: 73ebe6033859a5b9af2ac3e3b0f671dd7826cd758ede6d51e3ba9d57a5aba3a5)
+# in `parking_counting_v1` profile with tracker enabled, `line_cross` analyzer,
+# and its bundled RV1126B INT8 COCO 80-class model:
+#   models/yolo8n_rawhead_int8.rknn
+#   sha256: 5379721bb9b16fa3b9caceb8958175b2e8b0665d4ebcfe4e2524ad1db80d30da
+#
+# Key invariants:
+# - `package` is intentionally omitted because `recamera_pro_app` triggers
+#   automatic installation + `.sig` lookup whenever `package` is populated.
+# - All 35 `vision-generic` 0.1.1 config keys are explicitly set in base
+#   `config` so redeployment never retains stale App Center values.
+# - `site_id` and `entrance_id` require a leading lowercase letter (`^[a-z][a-z0-9-]{0,31}$`)
+#   so they satisfy both `_PARKING_ID_RE` and remain strings (never coerced to numbers).
+# - `mqtt_password` is only forwarded when `mqtt_username` is present.
+recamera_pro_app:
+  app_id: vision-generic
+  activation_timeout: 90
+  require_installed: true
+  config:
+    profile: "parking_counting_v1"
+    model_path: ""
+    model_sha256: "5379721bb9b16fa3b9caceb8958175b2e8b0665d4ebcfe4e2524ad1db80d30da"
+    tracker_enabled: true
+    device_id: "{{entrance_id}}"
+    stream_id: "{{entrance_id}}"
+    site_id: "{{site_id}}"
+    capacity: "{{capacity}}"
+    initial_occupancy: "{{initial_occupancy}}"
+    entry_direction: "{{entry_direction}}"
+    unknown_after_s: 10.0
+    state_dir: ""
+    confidence: "{{confidence}}"
+    iou: 0.45
+    track_iou: 0.2
+    track_max_lost: 0.75
+    max_fps: 0.0
+    publish_hz: 1.0
+    window_size: 8
+    min_hits: 5
+    cooldown_s: 5.0
+    labels_json: '{"2":"car","3":"motorcycle","5":"bus","7":"truck"}'
+    classes_filter: "2,3,5,7"
+    analyzers_json: '[{"name":"line_cross","config":{"lines":[{"id":"entrance","a":[{{line_a_x}},{{line_a_y}}],"b":[{{line_b_x}},{{line_b_y}}]}],"band":0.03,"segment_margin":0.05,"min_track_frames":3,"min_travel":0.06,"reborn_window_s":2.0,"reborn_dist":0.08,"classes":[2,3,5,7]}}]'
+    vb_config_json: ""
+    topic_root: ""
+    mqtt_host: "{{mqtt_host}}"
+    mqtt_port: "{{mqtt_port}}"
+    mqtt_username: ""
+    mqtt_password: ""
+    status_interval: 30
+    preview_port: 0
+    preview_bind: "127.0.0.1"
+    preview_token: ""
+    preview_advertise_host: ""
+  config_when:
+    - when_present: mqtt_username
+      config:
+        mqtt_username: "{{mqtt_username}}"
+        mqtt_password: "{{mqtt_password}}"
+
+ssh:
+  port: 443
+  default_user: admin
+  connection_timeout: 30
+
+user_inputs:
+  - id: site_id
+    name: Site ID
+    name_i18n:
+      zh: 停车场站点编号
+    type: text
+    default: "demo-lot"
+    required: true
+    validation:
+      pattern: "^[a-z][a-z0-9-]{0,31}$"
+    description: Lowercase site identifier (start with a-z; a-z, 0-9, - only, max 32 chars) used in `<site_id>/parking/<entrance_id>/{crossing,occupancy}`
+    description_i18n:
+      zh: 停车场站点编号（须以小写字母开头，仅限小写字母、数字和 -，最长 32 字符），用于 `<site_id>/parking/<entrance_id>/{crossing,occupancy}`
+  - id: entrance_id
+    name: Entrance ID
+    name_i18n:
+      zh: 出入口编号
+    type: text
+    default: "gate-a"
+    required: true
+    validation:
+      pattern: "^[a-z][a-z0-9-]{0,31}$"
+    description: Lowercase entrance/camera identifier (start with a-z; a-z, 0-9, - only, max 32 chars)
+    description_i18n:
+      zh: 出入口/摄像头编号（须以小写字母开头，仅限小写字母、数字和 -，最长 32 字符）
+  - id: capacity
+    name: Total Spaces
+    name_i18n:
+      zh: 车场总车位数
+    type: text
+    default: "50"
+    required: true
+    validation:
+      pattern: "^(0|[1-9][0-9]{0,4}|100000)$"
+    description: Total parking spaces used to compute free spaces (0–100000)
+    description_i18n:
+      zh: 用于计算剩余车位的总车位数（0–100000）
+  - id: initial_occupancy
+    name: Initial Vehicles Inside
+    name_i18n:
+      zh: 初始场内车辆数
+    type: text
+    default: "0"
+    required: true
+    validation:
+      pattern: "^(0|[1-9][0-9]{0,4}|1[0-9]{5}|200000)$"
+    description: Starting vehicle count when no persisted state exists yet (0–200000)
+    description_i18n:
+      zh: 尚无持久化状态时的初始场内车辆数（0–200000）
+  - id: entry_direction
+    name: Entry Crossing Direction
+    name_i18n:
+      zh: 驶入过线方向
+    type: select
+    default: "forward"
+    required: true
+    options:
+      - value: "forward"
+        label: "Forward (A->B right-hand normal = in)"
+        label_i18n:
+          zh: "正向（沿 A→B 方向右侧法向为驶入）"
+      - value: "backward"
+        label: "Backward (swap in / out)"
+        label_i18n:
+          zh: "反向（对调驶入 / 驶出方向）"
+    description: Which crossing side counts as entering the car park
+    description_i18n:
+      zh: 指定哪一侧越线计为驶入停车场
+  - id: line_a_x
+    name: Counting Line Point A — X
+    name_i18n:
+      zh: 计数线起点 A 的 X 坐标
+    type: text
+    default: "0.5"
+    required: true
+    validation:
+      pattern: "^(0(\\.[0-9]{1,4})?|1(\\.0{1,4})?)$"
+    description: Normalized X coordinate in [0.0, 1.0] (left=0, right=1)
+    description_i18n:
+      zh: 归一化 X 坐标，范围 [0.0, 1.0]（左=0，右=1）
+  - id: line_a_y
+    name: Counting Line Point A — Y
+    name_i18n:
+      zh: 计数线起点 A 的 Y 坐标
+    type: text
+    default: "0.2"
+    required: true
+    validation:
+      pattern: "^(0(\\.[0-9]{1,4})?|1(\\.0{1,4})?)$"
+    description: Normalized Y coordinate in [0.0, 1.0] (top=0, bottom=1)
+    description_i18n:
+      zh: 归一化 Y 坐标，范围 [0.0, 1.0]（上=0，下=1）
+  - id: line_b_x
+    name: Counting Line Point B — X
+    name_i18n:
+      zh: 计数线终点 B 的 X 坐标
+    type: text
+    default: "0.5"
+    required: true
+    validation:
+      pattern: "^(0(\\.[0-9]{1,4})?|1(\\.0{1,4})?)$"
+    description: Normalized X coordinate in [0.0, 1.0]; must differ from Point A
+    description_i18n:
+      zh: 归一化 X 坐标，范围 [0.0, 1.0]；终点不能与起点重合
+  - id: line_b_y
+    name: Counting Line Point B — Y
+    name_i18n:
+      zh: 计数线终点 B 的 Y 坐标
+    type: text
+    default: "0.8"
+    required: true
+    validation:
+      pattern: "^(0(\\.[0-9]{1,4})?|1(\\.0{1,4})?)$"
+    description: Normalized Y coordinate in [0.0, 1.0]; must differ from Point A
+    description_i18n:
+      zh: 归一化 Y 坐标，范围 [0.0, 1.0]；终点不能与起点重合
+  - id: confidence
+    name: Vehicle Detection Threshold
+    name_i18n:
+      zh: 车辆检测置信度阈值
+    type: text
+    default: "0.35"
+    required: true
+    validation:
+      pattern: "^(0\\.(0[5-9]|[1-8][0-9]|9[0-5])|0\\.[1-9])$"
+    description: Minimum score in [0.05, 0.95] matching the App Center manifest range (default 0.35)
+    description_i18n:
+      zh: 最低检测置信度，范围 [0.05, 0.95]（与应用中心 manifest 一致，默认 0.35）
+  - id: mqtt_host
+    name: MQTT Broker Host
+    name_i18n:
+      zh: MQTT 服务器地址
+    type: text
+    required: true
+    placeholder: "192.168.1.50"
+    validation:
+      pattern: "^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
+    description: LAN IPv4 address or letter-prefixed hostname of your MQTT broker
+    description_i18n:
+      zh: 接收计数消息的 MQTT 服务器局域网 IPv4 地址或字母开头主机名
+  - id: mqtt_port
+    name: MQTT Broker Port
+    name_i18n:
+      zh: MQTT 端口
+    type: text
+    default: "1883"
+    required: true
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+  - id: mqtt_username
+    name: MQTT Username (Optional)
+    name_i18n:
+      zh: MQTT 用户名（可选）
+    type: text
+    required: false
+    validation:
+      pattern: "^(|[!-~]*[!-*,/:-DF-df-~][!-~]*)$"
+    description: Leave empty for anonymous broker access; if set, use non-whitespace ASCII containing at least one character outside numeric syntax (0-9, +, -, ., e/E) so the deployer preserves it as a string
+    description_i18n:
+      zh: 匿名连接可留空；填写时须使用不含空白的可见 ASCII 且至少包含一个非数值语法字符（0-9、+、-、.、e/E 以外），避免被部署器转为数值而被应用中心拒收
+  - id: mqtt_password
+    name: MQTT Password (Optional, requires MQTT Username)
+    name_i18n:
+      zh: MQTT 密码（可选，需同时填写用户名）
+    type: password
+    required: false
+    validation:
+      pattern: "^(|[!-~]*[!-*,/:-DF-df-~][!-~]*)$"
+    description: Applied only when MQTT Username is also set; use non-whitespace ASCII containing at least one character outside numeric syntax (0-9, +, -, ., e/E)
+    description_i18n:
+      zh: 仅在同时填写 MQTT 用户名时生效；填写时须使用不含空白的可见 ASCII 且至少包含一个非数值语法字符（0-9、+、-、.、e/E 以外）
+
+post_deployment:
+  open_browser: false
