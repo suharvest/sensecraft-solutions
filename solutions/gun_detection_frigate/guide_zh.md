@@ -1,9 +1,9 @@
 ## 套餐: IP 摄像头 + 边缘 AI 主机 {#ip_camera_box}
 
-在边缘 AI 主机（`reComputer J40` / `J50`、`reComputer AI Industrial R21` + Hailo 或 `reComputer RK3588` / `RK3576`）上用 Frigate NVR 做实时枪支检测，检测到枪支时自动录像和截图，可通过 MQTT 对接报警系统。
+在边缘 AI 主机（`reComputer J30` / `J40` / `J50`、`reComputer AI Industrial R21` + Hailo 或 `reComputer RK3588` / `RK3576`）上用 Frigate NVR 做实时枪支检测，检测到枪支时自动录像和截图，可通过 MQTT 对接报警系统。
 
-- **设备：** 边缘 AI 主机（`reComputer J40 / J50`、`reComputer AI Industrial R21 + Hailo`、`reComputer RK3588` 或 `reComputer RK3576`）；网络摄像头可选，不接时用演示视频。
-- **软件：** 目标设备已安装 Docker 及对应硬件运行时（Jetson 需 NVIDIA Container Toolkit，R21 需 HailoRT 4.21.0，RK3588/RK3576 需瑞芯微 NPU/MPP 运行时），至少 4 GB 可用磁盘。
+- **设备：** 边缘 AI 主机（`reComputer J30 / J40 / J50`、`reComputer AI Industrial R21 + Hailo`、`reComputer RK3588` 或 `reComputer RK3576`）；网络摄像头可选，不接时用演示视频。
+- **软件：** 目标设备已安装 Docker 及对应硬件运行时（Jetson 需 NVIDIA Container Toolkit，R21 需 HailoRT 4.21.0，RK3588/RK3576 需瑞芯微 NPU/MPP 运行时），以及足够可用磁盘（Jetson 需至少 **15 GB** 以容纳 12.7 GB 解压镜像与引擎缓存；R21 / RK3588 / RK3576 至少 **4 GB**）。
 - **网络：** 摄像头、边缘 AI 主机和这台电脑在同一网络。
 
 ## 步骤 1: 初始化摄像头 {#init_cameras type=manual required=false}
@@ -20,9 +20,10 @@
 > **常见 RTSP 地址格式：**
 > - **海康威视：** `rtsp://admin:password@<ip>:554/Streaming/Channels/101`（主码流）或 `/102`（子码流）
 > - **大华：** `rtsp://admin:password@<ip>:554/cam/realmonitor?channel=1&subtype=0`（主码流）或 `&subtype=1`（子码流）
+> - **宇视（Uniview）：** `rtsp://admin:password@<ip>:554/media/video1`（主码流）或 `/media/video2`（子码流）；NVR 通道流：`rtsp://admin:password@<nvr-ip>:554/unicast/c<ch>/s0/live`（主）或 `s1/live`（子）
 > - **通用 ONVIF：** 使用摄像头的 ONVIF 发现工具获取流地址
 
-检测建议用子码流，录像用主码流。
+检测建议用子码流，录像用主码流。建议将视频编码设为 **H.264** 以保证跨平台最佳兼容性（如遇解码失败请关闭 Ultra 265 等私有编码扩展）。
 
 ### 故障排查
 
@@ -43,7 +44,7 @@
 3. 可选填写 RTSP 摄像头地址（最多 2 个；所有远程目标及本机 RK3588 / RK3576 目标自动写入）
 4. 点击 **部署**。首次启动在 Jetson 上编译模型或 R21 上检查驱动约需 5-10 分钟
 
-> **RTSP 摄像头参数说明：** 表单中的 `rtsp_url_1` 和 `rtsp_url_2` 分别配置两路独立摄像头（`rtsp_camera_1` 和 `rtsp_camera_2`），每路单流同时用于检测与录像。表单自动写入 RTSP 地址支持**所有远程 SSH 目标**以及**本机 RK3588 / RK3576** 目标；**本机 Jetson（`jetson_local`、`j50_local`）与本机 R21 Hailo（`r2000_local`）** 部署仅启动两路内置演示视频，需按步骤 3 手动编辑 `config/config.yml` 并重启以添加 RTSP 摄像头。如需单摄像头双码流（子码流检测 + 主码流录像），需在部署后手动编辑 `config/config.yml`，为同一摄像头配置两条 `inputs`。
+> **RTSP 摄像头参数说明：** 表单中的 `rtsp_url_1` 和 `rtsp_url_2` 分别配置两路独立摄像头（`rtsp_camera_1` 和 `rtsp_camera_2`），每路单流同时用于检测与录像。表单自动写入 RTSP 地址支持**所有远程 SSH 目标**以及**本机 RK3588 / RK3576** 目标；**本机 Jetson（`j30_local`、`jetson_local`、`j50_local`）与本机 R21 Hailo（`r2000_local`）** 部署仅启动两路内置演示视频，需按步骤 3 手动编辑 `config/config.yml` 并重启以添加 RTSP 摄像头。如需单摄像头双码流（子码流检测 + 主码流录像），需在部署后手动编辑 `config/config.yml`，为同一摄像头配置两条 `inputs`。
 
 ### 部署完成
 
@@ -56,10 +57,18 @@
 | 找不到 NVIDIA 运行时（Jetson） | `sudo apt install nvidia-container-toolkit && sudo systemctl restart docker` |
 | 找不到 Hailo 设备或 HailoRT 版本不匹配（R21） | 检查 Hailo 是否插好 M.2 插槽（`ls /dev/hailo*` 显示 `/dev/hailo0`），并确认已安装 HailoRT **4.21.0**（`dpkg -l hailort`） |
 | 找不到 NPU 或硬解设备节点（RK3588 / RK3576） | 确认目标运行带瑞芯微 NPU/MPP 驱动的系统镜像（`ls /dev/rknpu /dev/dri`） |
-| 磁盘空间不足 | 至少需要 4 GB，先执行 `docker system df` 排查占用并清理无用容器或镜像 |
+| 磁盘空间不足 | Jetson 至少需要 15 GB（镜像解压 12.7 GB + 引擎缓存），R21 / RK3588 / RK3576 至少需要 4 GB；先执行 `docker system df` 排查占用并清理无用容器或镜像 |
 | 端口 5000 被占用 | 先执行 `docker ps --filter publish=5000 --format 'table {{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Ports}}'` 排查占用容器，再执行 `docker stop <container_name>` 停止指定容器 |
 | 容器反复重启 | 查看日志：Jetson `docker logs frigate`；R21 Hailo `docker logs frigate-hailo`；RK3588 `docker compose -p gun-detection-rk3588 logs`（远程 `~/gun-detection-rk3588/rk3588_deploy` 或本机 `assets/rk3588/`）；RK3576 `docker compose -p gun-detection-rk3576 logs`（远程 `~/gun-detection-rk3576/rk3576_deploy` 或本机 `assets/rk3576/`） |
 | RTSP 摄像头未显示 | 用 VLC 验证地址，按步骤 3 修改 `config/config.yml` 后重启（本机 Jetson 与本机 R21 Hailo 必须按步骤 3 手动添加） |
+
+### 部署目标 {#j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_deploy.yaml}
+
+通过 SSH 部署到 reComputer J30（Jetson Orin Nano 8GB，JetPack 6.2），需已安装 Docker、NVIDIA Container Toolkit 及至少 15 GB 可用磁盘。
+
+### 部署目标 {#j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_deploy.yaml}
+
+直接在当前 reComputer J30（Jetson Orin Nano 8GB，JetPack 6.2）本机上部署，需已安装 Docker、NVIDIA Container Toolkit 及至少 15 GB 可用磁盘。
 
 ### 部署目标 {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml default=true}
 
@@ -126,7 +135,7 @@
 
 | 平台 | 远程 SSH 目录 | 本机目录（方案目录内） | 重启命令 |
 |---|---|---|---|
-| reComputer J40 / J50 | `~/gun-detection-frigate/jetson_deploy` | `assets/jetson/` | `docker compose -p gun-detection-frigate restart` |
+| reComputer J30 / J40 / J50 | `~/gun-detection-frigate/jetson_deploy` | `assets/jetson/` | `docker compose -p gun-detection-frigate restart` |
 | reComputer AI Industrial R21（Hailo） | `~/gun-detection-r2000-hailo/r2000_hailo_deploy` | `assets/r2000-hailo/` | `docker compose -p gun-detection-r2000-hailo restart` |
 | reComputer RK3588 | `~/gun-detection-rk3588/rk3588_deploy` | `assets/rk3588/` | `docker compose -p gun-detection-rk3588 restart` |
 | reComputer RK3576 | `~/gun-detection-rk3576/rk3576_deploy` | `assets/rk3576/` | `docker compose -p gun-detection-rk3576 restart` |

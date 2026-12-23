@@ -22,7 +22,8 @@
 
 ### 前置条件
 
-1. 已在电脑上用 VLC 打开过摄像头的 RTSP 地址，能看到出入口画面。
+1. 已在电脑上用 VLC 打开过摄像头的 RTSP 地址（支持 H.264 或 H.265），能看到出入口画面。
+   - 常见 RTSP 地址格式：**海康威视** `rtsp://user:pass@<ip>:554/Streaming/Channels/101`（子码流 `/102`）、**大华** `rtsp://user:pass@<ip>:554/cam/realmonitor?channel=1&subtype=0`（子码流 `subtype=1`）、**宇视（Uniview）** `rtsp://user:pass@<ip>:554/media/video1`（子码流 `/media/video2`；NVR `/unicast/c<ch>/s0/live` 或 `s1/live`）。
 2. 已知道 MQTT 服务器的 IP 地址和端口（通常是 1883），以及用户名和密码（允许匿名连接则不需要）。
 3. reComputer 已开机、接入局域网，并能访问互联网下载应用和模型。
 4. Jetson：reComputer J30 / J40（Jetson Orin Nano / Orin NX），系统为 JetPack 6.2。其他模组或系统版本会在部署第一步停止。

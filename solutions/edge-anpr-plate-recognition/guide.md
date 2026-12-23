@@ -22,7 +22,10 @@ Install the plate recognition service on the recognition host and connect it to 
 
 ### Prerequisites
 
-1. The camera's RTSP URL; include the username and password if the camera requires a login.
+> **Recognition scope:** The shipped OCR model supports **Mainland China single-row blue (7-char) and green new-energy (8-char) license plates only**. Two-row, special-purpose, and overseas (e.g., US / EU) plates are not supported without retraining the Stage-2 OCR model.
+
+1. The camera's RTSP URL (H.264 or H.265); include the username and password if the camera requires a login.
+   - Common RTSP URL formats: **Hikvision** `rtsp://user:pass@<ip>:554/Streaming/Channels/101`, **Dahua** `rtsp://user:pass@<ip>:554/cam/realmonitor?channel=1&subtype=0`, **Uniview** `rtsp://user:pass@<ip>:554/media/video1` (NVR `/unicast/c<ch>/s0/live`).
 2. The camera mounted 3–8 m from the lane, with plates appearing in the lower-middle part of the image.
 3. MQTT broker address: for automatic barrier opening, use the IP of the gate controller (Step 3 installs the message service on it); for logging only, use your own MQTT broker.
 4. Ports 8080 (recognition preview) and 8099 (status check) are not used by another program on the recognition host. If 8080 is taken, enter a different preview port in the form.

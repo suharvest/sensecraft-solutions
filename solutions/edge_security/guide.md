@@ -2,7 +2,8 @@
 
 One edge AI box runs everything: the MQTT broker, the alert workbench, and the person detector on Jetson Orin (`reComputer J40` / `J30`, TensorRT + NVDEC hardware decode), Rockchip (`reComputer RK3588` / `reComputer RK3576`, RKNN NPU + MPP hardware decode), or `reComputer R2000` with Hailo-8 (Hailo-8 NPU + CPU decode). No second machine is required.
 
-- **Camera:** one H.264 RTSP camera. Test the URL in VLC first.
+- **Camera:** one **H.264** RTSP camera (H.265 / Ultra 265 is not supported by the detector pipeline — switch the camera's stream codec to H.264 first, and test the URL in VLC).
+  - Common RTSP URL formats: **Hikvision** `rtsp://user:pass@<ip>:554/Streaming/Channels/101` (sub `/102`), **Dahua** `rtsp://user:pass@<ip>:554/cam/realmonitor?channel=1&subtype=0` (sub `subtype=1`), **Uniview** `rtsp://user:pass@<ip>:554/media/video1` (sub `/media/video2`; NVR `/unicast/c<ch>/s0/live` or `s1/live`).
 - **First deployment:** on Jetson Orin, the TensorRT engine is built on the device (takes about five to six minutes, once); on RK3588, RK3576 and Hailo-8, precompiled models are staged directly.
 
 ## Step 1: Deploy the Security Stack {#deploy_edge_security_single_box type=docker_deploy required=true config=devices/jetson_hub_stack.yaml}

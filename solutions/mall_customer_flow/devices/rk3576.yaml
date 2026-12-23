@@ -22,7 +22,7 @@ docker:
 
 ssh:
   port: 22
-  default_user: harvest
+  default_user: recomputer
   auth_methods:
     - password
   connection_timeout: 30

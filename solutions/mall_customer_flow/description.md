@@ -6,7 +6,7 @@ Runs multi-camera pedestrian tracking and floor-plan spatial fusion on a single 
 
 - **Cross-Camera Global ID Fusion**: Combines homography ground projection, Mahalanobis $\chi^2$ gating, and OSNet Re-ID appearance similarity (`0.8411` IDF1 on the 5-situation calibrated fusion benchmark).
 - **Zero-Torch Slim Runtime**: Prebuilt ARM64 containers (`jetson-v1.0.0` / `rk-v1.0.0`) without PyTorch or Ultralytics, holding peak RSS to `602–774 MB` in 4-camera offline benchmarks.
-- **Bilingual SenseCraft Console**: Exposes port `8000` (localhost by default; set `API_HOST=0.0.0.0` behind a firewall/reverse proxy for LAN access) serving the 4-camera web console, camera preview endpoints, and WebSocket/REST trajectory feeds.
+- **Bilingual SenseCraft Console**: Exposes port `8000` (`0.0.0.0` by default for LAN access; set `API_HOST=127.0.0.1` for localhost-only or place behind a firewall/reverse proxy) serving the 4-camera web console, camera preview endpoints, and WebSocket/REST trajectory feeds.
 
 ## Where it fits
 

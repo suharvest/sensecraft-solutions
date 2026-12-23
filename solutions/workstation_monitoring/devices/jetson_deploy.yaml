@@ -31,6 +31,7 @@ docker:
     WORKTIME_PORT: "{{http_port}}"
     WORKTIME_MEDIA_PORT_OFFSET: "{{media_port_offset}}"
     WORKTIME_ENCODER: "{{encoder}}"
+    TZ: "{{timezone}}"
   options:
     project_name: jetson_worktime
     remove_orphans: false
@@ -84,6 +85,17 @@ user_inputs:
         label: Software H.264
         label_i18n:
           zh: 软件 H.264
+  - id: timezone
+    name: Timezone (IANA)
+    name_i18n:
+      zh: 时区（IANA）
+    type: text
+    default: "UTC"
+    required: false
+    placeholder: "America/New_York"
+    description: Container timezone for timestamps and schedules (e.g., UTC, America/New_York, Asia/Shanghai).
+    description_i18n:
+      zh: 容器时区，用于日志与工时统计时间戳（如 UTC、America/New_York、Asia/Shanghai）。
 
 pre_checks:
   - type: disk_space
@@ -102,6 +114,7 @@ actions:
         WORKTIME_PORT: "{{http_port}}"
         WORKTIME_MEDIA_PORT_OFFSET: "{{media_port_offset}}"
         WORKTIME_ENCODER: "{{encoder}}"
+        TZ: "{{timezone}}"
       run: |
         set -eu
         DEPLOYMENT_DIR=""
@@ -163,6 +176,7 @@ remote_overrides:
           WORKTIME_PORT: "{{http_port}}"
           WORKTIME_MEDIA_PORT_OFFSET: "{{media_port_offset}}"
           WORKTIME_ENCODER: "{{encoder}}"
+          TZ: "{{timezone}}"
         run: |
           set -eu
           DEPLOYMENT_DIR=""

@@ -1,9 +1,9 @@
 ## Preset: IP Camera + Edge AI Box {#ip_camera_box}
 
-Real-time gun detection with Frigate NVR on an edge AI host (`reComputer J40` / `J50`, `reComputer AI Industrial R21` with Hailo, or `reComputer RK3588` / `RK3576`). Detections trigger recordings and snapshots, and alerts can go to other systems over MQTT.
+Real-time gun detection with Frigate NVR on an edge AI host (`reComputer J30` / `J40` / `J50`, `reComputer AI Industrial R21` with Hailo, or `reComputer RK3588` / `RK3576`). Detections trigger recordings and snapshots, and alerts can go to other systems over MQTT.
 
-- **Devices:** Edge AI host (`reComputer J40 / J50`, `reComputer AI Industrial R21 + Hailo`, `reComputer RK3588`, or `reComputer RK3576`); IP camera optional — demo videos run without one.
-- **Software:** Docker plus the matching hardware runtime (NVIDIA Container Toolkit on Jetson, HailoRT 4.21.0 on R21, or Rockchip NPU/MPP runtime on RK3588/RK3576), and at least 4 GB free disk.
+- **Devices:** Edge AI host (`reComputer J30 / J40 / J50`, `reComputer AI Industrial R21 + Hailo`, `reComputer RK3588`, or `reComputer RK3576`); IP camera optional — demo videos run without one.
+- **Software:** Docker plus the matching hardware runtime (NVIDIA Container Toolkit on Jetson, HailoRT 4.21.0 on R21, or Rockchip NPU/MPP runtime on RK3588/RK3576), and free disk space (at least **15 GB** on Jetson for the 12.7 GB TensorRT JP6 image; at least **4 GB** on R21, RK3588, and RK3576).
 - **Network:** Camera, edge AI host, and this computer on the same network.
 
 ## Step 1: Initialize Cameras {#init_cameras type=manual required=false}
@@ -20,9 +20,10 @@ Get the RTSP stream URL of your IP camera. Skip this if you only use the demo vi
 > **Common RTSP URL formats:**
 > - **Hikvision:** `rtsp://admin:password@<ip>:554/Streaming/Channels/101` (main stream) or `/102` (sub stream)
 > - **Dahua:** `rtsp://admin:password@<ip>:554/cam/realmonitor?channel=1&subtype=0` (main) or `&subtype=1` (sub)
+> - **Uniview:** `rtsp://admin:password@<ip>:554/media/video1` (main) or `/media/video2` (sub); NVR channel: `rtsp://admin:password@<nvr-ip>:554/unicast/c<ch>/s0/live` (main) or `s1/live` (sub)
 > - **Generic ONVIF:** Use the camera's ONVIF discovery tool to find the stream URL
 
-Use the sub stream for detection and the main stream for recording.
+Use the sub stream for detection and the main stream for recording. Set the stream codec to **H.264** for best cross-platform compatibility (disable proprietary extensions such as Ultra 265 if decoding fails).
 
 ### Troubleshooting
 
@@ -43,7 +44,7 @@ Deploy Frigate NVR and the gun detection model to your edge AI host.
 3. Optionally enter RTSP camera URLs (up to 2; applied automatically on all remote targets and on local RK3588 / RK3576 targets)
 4. Click **Deploy**. First startup takes 5-10 minutes on Jetson (model compile) or R21 (HailoRT check)
 
-> **RTSP Camera Inputs:** `rtsp_url_1` and `rtsp_url_2` configure two independent cameras (`rtsp_camera_1` and `rtsp_camera_2`), with a single stream per camera used for both `detect` and `record`. Automatic form-based RTSP injection runs on **all remote SSH targets** and on **local RK3588 / RK3576** targets; **local Jetson (`jetson_local`, `j50_local`) and local R21 Hailo (`r2000_local`)** deployments start with the two built-in demo videos only — add RTSP cameras manually in `config/config.yml` per Step 3 and restart. If you need dual-stream for a single camera (sub stream for detection + main stream for recording), manually edit `config/config.yml` after deployment to configure two `inputs` under the same camera.
+> **RTSP Camera Inputs:** `rtsp_url_1` and `rtsp_url_2` configure two independent cameras (`rtsp_camera_1` and `rtsp_camera_2`), with a single stream per camera used for both `detect` and `record`. Automatic form-based RTSP injection runs on **all remote SSH targets** and on **local RK3588 / RK3576** targets; **local Jetson (`j30_local`, `jetson_local`, `j50_local`) and local R21 Hailo (`r2000_local`)** deployments start with the two built-in demo videos only — add RTSP cameras manually in `config/config.yml` per Step 3 and restart. If you need dual-stream for a single camera (sub stream for detection + main stream for recording), manually edit `config/config.yml` after deployment to configure two `inputs` under the same camera.
 
 ### Deployment Complete
 
@@ -56,10 +57,18 @@ Open **http://\<device-ip\>:5000** (or **http://localhost:5000** for local deplo
 | NVIDIA runtime not found (Jetson) | `sudo apt install nvidia-container-toolkit && sudo systemctl restart docker` |
 | Hailo device not found or HailoRT mismatch (R21) | Check Hailo is seated in the M.2 slot (`ls /dev/hailo*` shows `/dev/hailo0`) and HailoRT **4.21.0** is installed (`dpkg -l hailort`) |
 | NPU or codec device node not found (RK3588 / RK3576) | Confirm the Rockchip OS image has NPU/MPP drivers loaded (`ls /dev/rknpu /dev/dri`) |
-| Insufficient disk space | At least 4 GB is needed; inspect with `docker system df` and remove unneeded containers/images |
+| Insufficient disk space | At least 15 GB is needed on Jetson (12.7 GB unpacked image + engine cache) and 4 GB on R21 / RK3588 / RK3576; inspect with `docker system df` and remove unneeded containers/images |
 | Port 5000 already in use | Run `docker ps --filter publish=5000 --format 'table {{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Ports}}'` first, then stop only the intended container with `docker stop <container_name>` |
 | Container keeps restarting | Inspect logs: Jetson `docker logs frigate`; R21 Hailo `docker logs frigate-hailo`; RK3588 `docker compose -p gun-detection-rk3588 logs` (remote `~/gun-detection-rk3588/rk3588_deploy` or local `assets/rk3588/`); RK3576 `docker compose -p gun-detection-rk3576 logs` (remote `~/gun-detection-rk3576/rk3576_deploy` or local `assets/rk3576/`) |
 | RTSP camera not showing | Verify the URL in VLC, then edit `config/config.yml` as in Step 3 and restart (required for local Jetson and local R21 Hailo deployments) |
+
+### Target {#j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_deploy.yaml}
+
+Deploy over SSH to a reComputer J30 (Jetson Orin Nano 8GB, JetPack 6.2) with Docker, NVIDIA Container Toolkit, and at least 15 GB free disk.
+
+### Target {#j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_deploy.yaml}
+
+Deploy directly on this reComputer J30 (Jetson Orin Nano 8GB, JetPack 6.2) with Docker, NVIDIA Container Toolkit, and at least 15 GB free disk.
 
 ### Target {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_deploy.yaml default=true}
 
@@ -126,7 +135,7 @@ Open the Frigate configuration directory for your platform and deployment method
 
 | Platform | Remote SSH directory | Local directory (inside solution dir) | Restart command |
 |---|---|---|---|
-| reComputer J40 / J50 | `~/gun-detection-frigate/jetson_deploy` | `assets/jetson/` | `docker compose -p gun-detection-frigate restart` |
+| reComputer J30 / J40 / J50 | `~/gun-detection-frigate/jetson_deploy` | `assets/jetson/` | `docker compose -p gun-detection-frigate restart` |
 | reComputer AI Industrial R21 (Hailo) | `~/gun-detection-r2000-hailo/r2000_hailo_deploy` | `assets/r2000-hailo/` | `docker compose -p gun-detection-r2000-hailo restart` |
 | reComputer RK3588 | `~/gun-detection-rk3588/rk3588_deploy` | `assets/rk3588/` | `docker compose -p gun-detection-rk3588 restart` |
 | reComputer RK3576 | `~/gun-detection-rk3576/rk3576_deploy` | `assets/rk3576/` | `docker compose -p gun-detection-rk3576 restart` |
