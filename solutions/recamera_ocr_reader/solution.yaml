@@ -60,10 +60,10 @@ intro:
     - type: http
       port: 80
       endpoint: /
-      description: Camera web console showing live OCR preview, confidence overlays, and device settings (on-camera presets).
+      description: Camera web console showing live OCR preview, confidence overlays, and device settings (AI Camera preset).
       schema_type: html
       description_i18n:
-        zh: 摄像头自带 Web 控制台，可查看实时 OCR 识别叠加画面与设备配置（机载套餐）。
+        zh: 摄像头自带 Web 控制台，可查看实时 OCR 识别叠加画面与设备配置（AI 摄像头套餐）。
     - type: http
       port: 8080
       endpoint: /healthz
@@ -74,9 +74,9 @@ intro:
 
   input_requirements:
     - type: camera
-      description: Built-in reCamera optical sensor aimed at a well-lit label, nameplate, or non-networked digital meter screen (on-camera presets).
+      description: Built-in reCamera optical sensor aimed at a well-lit label, nameplate, or non-networked digital meter screen (AI Camera preset).
       description_i18n:
-        zh: 摄像头内置图像传感器，对准光照充足的产线标签、铭牌或非联网数显仪表屏幕（机载套餐）。
+        zh: 摄像头内置图像传感器，对准光照充足的产线标签、铭牌或非联网数显仪表屏幕（AI 摄像头套餐）。
     - type: rtsp
       description: Any fixed RTSP / IP camera aimed at the target label, nameplate, or meter display (IP Camera + Edge AI Box preset).
       description_i18n:
@@ -122,32 +122,13 @@ intro:
         zh: 任意一台对准产线标签、铭牌或仪表屏的 RTSP / IP 摄像头。
 
   presets:
-    - id: recamera_2002
-      name: reCamera 2002
+    - id: ai_camera
+      name: AI Camera
       name_i18n:
-        zh: reCamera 2002
-      description: Install native C++ PP-OCRv3 (Chinese or English model + optional image enhancement) directly on reCamera 2002 and verify live text extraction and MQTT output.
+        zh: AI 摄像头
+      description: Run on-device OCR directly on a reCamera Pro (App Center OCR app with optional authenticated MQTT forwarding) or reCamera 2002 (native C++ PP-OCRv3 Chinese/English with optional image enhancement and MQTT/RTSP output).
       description_i18n:
-        zh: 在 reCamera 2002 上直接部署原生 C++ PP-OCRv3（支持中文或英文模型及图像增强），并验证实时文字提取与 MQTT 输出。
-      device_groups:
-        - id: camera
-          name: AI Camera
-          name_i18n:
-            zh: AI 摄像头
-          role: edge_camera
-          type: single
-          required: true
-          options:
-            - device_ref: recamera_2002
-          default: recamera_2002
-
-    - id: recamera_pro
-      name: reCamera Pro
-      name_i18n:
-        zh: reCamera Pro
-      description: Configure and activate the OCR app from the reCamera Pro App Center, with optional MQTT forwarding to your MES, SCADA, or Home Assistant broker.
-      description_i18n:
-        zh: 在 reCamera Pro 上配置并激活应用中心内置的 OCR 应用，可按需开启 MQTT 转发至 MES、SCADA 或 Home Assistant。
+        zh: 在一体化 AI 摄像头端侧直接运行 OCR 识别——可选 reCamera Pro（应用中心 OCR 应用，支持可选认证 MQTT 转发）或 reCamera 2002（原生 C++ PP-OCRv3 中英文识别、可选图像增强及 MQTT/RTSP 输出）。
       device_groups:
         - id: camera
           name: AI Camera
@@ -158,6 +139,13 @@ intro:
           required: true
           options:
             - device_ref: recamera_pro
+              label: reCamera Pro (App Center OCR)
+              label_i18n:
+                zh: reCamera Pro（应用中心 OCR）
+            - device_ref: recamera_2002
+              label: reCamera 2002 (Native PP-OCRv3)
+              label_i18n:
+                zh: reCamera 2002（原生 PP-OCRv3）
           default: recamera_pro
 
     - id: ip_camera_box

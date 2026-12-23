@@ -1,9 +1,9 @@
-## 套餐: AI 摄像头直连 {#recamera}
+## 套餐: AI 摄像头 {#ai_camera}
 
-reCamera 在本地识别人并通过 MQTT 发出结果，一台电脑或 reComputer R1100 运行看板，保存历史数据。
+在 **reCamera Pro** 或 **reCamera 2002** 本地完成人员检测、跟踪、驻足状态与进出店计数，并通过 MQTT 将结果发往运行 Grafana 热力图看板的电脑或 reComputer R1100。
 
-- **设备：** reCamera；一台电脑或 reComputer R1100 运行看板。
-- **软件：** 看板所在机器已安装 Docker，至少 2 GB 可用磁盘。
+- **设备：** reCamera Pro 或 reCamera 2002；一台电脑或 reComputer R1100 运行看板。
+- **软件：** 看板所在机器已安装 Docker，至少 2 GB 可用磁盘。（使用 reCamera Pro 时，请先在设备应用中心安装 `retail-vision`。）
 - **网络：** 所有设备在同一网络。
 
 ## 步骤 1: 启动数据看板 {#backend type=docker_deploy required=true config=devices/backend_deploy.yaml}
@@ -55,20 +55,45 @@ reCamera 在本地识别人并通过 MQTT 发出结果，一台电脑或 reCompu
 
 ---
 
-## 步骤 2: 让摄像头发送数据 {#recamera type=recamera_cpp required=true config=devices/recamera_cpp.yaml}
+## 步骤 2: 配置并连接摄像头 {#deploy_camera type=recamera_pro_app required=true config=devices/recamera_pro.yaml}
 
-在 reCamera 上安装零售分析应用，设置数据发往哪个 broker。应用输出驻足状态（浏览 / 驻足 / 需要帮助）和进出店计数。
+在下方选择与实际摄像头对应的模式，配置 **reCamera Pro**（应用中心）或在 **reCamera 2002** 安装原生 C++ 零售分析应用（SSH）。
 
-### 接线
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 显示的部署表单与硬件不符 | 在下方选择与摄像头一致的模式（**reCamera Pro** 走 HTTPS 应用中心，**reCamera 2002** 走 SSH） |
+| 看板没有数据 | 确认步骤 1 已完成，且摄像头与看板主机在同一网络 |
+
+### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro.yaml default=true}
+
+在 **reCamera Pro** 上配置并激活 `retail-vision`：填入设备 Web 控制台账号（不是 SSH 账号）、安装点名称，以及步骤 1 那台机器的 MQTT 地址。MQTT 地址留空时，结果只在摄像头自带页面显示，不上报看板。
+
+### 前置条件
+
+1. 运行本步骤前，先在 reCamera Pro 设备「应用中心」安装 `retail-vision` 应用。
+2. 将 reCamera Pro 接入与步骤 1 看板主机同一局域网（HTTPS `443` 端口，默认用户 `admin`）。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 提示应用中心里没有 retail-vision | 先在设备的应用中心安装该应用，再重跑这一步 |
+| 看板没有数据 | 确认 MQTT 地址填的是步骤 1 那台机器，且两者在同一网络 |
+| 看板上 Avg Dwell 一直是空的 | 正常，Pro 的应用不输出人均驻足时长，其他指标不受影响 |
+
+### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_cpp.yaml}
+
+通过 SSH 在 **reCamera 2002** 上安装原生 C++ 零售分析应用，并指向步骤 1 的 MQTT broker。应用输出驻足状态（浏览 / 驻足 / 需要帮助）与进出店计数；运行时会自动停用内置 Node-RED 自启动。
+
+### 前置条件
 
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/retail-heatmap-grafana/#现场怎么部署)。
 
-
-1. USB 连接时 IP 为 `192.168.42.1`；网线或 WiFi 连接时在路由器管理页面查 IP
-2. 输入 reCamera IP、MQTT 服务器 IP（步骤 1 那台机器），以及安装点名称和摄像头编号
-3. 同一门店的多台摄像头用同一个安装点名称、不同的摄像头编号，看板据此区分设备
-
-这一步会停用 Node-RED 自启动，两者不能同时运行。
+1. USB 连接时 IP 为 `192.168.42.1`；网线或 WiFi 连接时在路由器管理页面查 IP。
+2. 输入 reCamera IP、MQTT 服务器 IP（步骤 1 那台机器），以及安装点名称和摄像头编号。
+3. 同一门店的多台摄像头用同一个安装点名称、不同的摄像头编号，看板据此区分设备。
 
 ### 故障排查
 
@@ -82,18 +107,11 @@ reCamera 在本地识别人并通过 MQTT 发出结果，一台电脑或 reCompu
 
 ## 步骤 3: 把热力图映射到平面图（可选） {#heatmap type=manual required=false}
 
-热力图默认显示摄像头视角，用内置校准工具可以显示在店铺平面图上。
+用内置校准工具把摄像头视角热力图映射到店铺平面图（只看摄像头视角可跳过）。
 
-### 操作步骤
-
-1. 浏览器打开 **http://\<服务器IP\>:8080**
-2. 点击右上角的 **齿轮图标**，打开校准设置
-3. 在**校准哪台摄像头**里选中要校准的那台（选"全部"则作为所有未单独校准摄像头的默认值）
-4. 左侧上传一张**摄像头截图**，右侧上传**店铺平面图**
-5. 在摄像头截图上点 **4 个参考点**，再在平面图上点对应的 **4 个位置**，参考点选柱子、门口、墙角等间距大的标志物
-6. 点击**保存**，校准立即生效
-
-多台摄像头各自校准后，人流叠加在同一张平面图上；页面左上角的下拉框可以只看某一台。
+1. 浏览器打开 **http://\<服务器IP\>:8080**，点击右上角**齿轮图标**打开校准设置。
+2. 选中要校准的摄像头（选「全部」作为默认值），左侧上传**摄像头截图**，右侧上传**店铺平面图**。
+3. 在两张图上依次点击 **4 个对应标志物**（柱子、门口、墙角等）后点击**保存**（多台摄像头共用同一平面图）。
 
 ### 故障排查
 
@@ -102,11 +120,7 @@ reCamera 在本地识别人并通过 MQTT 发出结果，一台电脑或 reCompu
 | 热力图位置不准 | 打开设置，点重置，换参考点重新校准 |
 | 换了浏览器后校准还在 | 正常，校准保存在服务器上 |
 
-### 什么时候可以跳过
-
-只看摄像头视角的热力图时可以跳过。
-
-## 步骤 4: 打开面板 {#dashboard_recamera type=web_dashboard required=true config=devices/dashboard.yaml}
+## 步骤 4: 打开面板 {#dashboard_ai_camera type=web_dashboard required=true config=devices/dashboard.yaml}
 
 点击下方按钮打开 Grafana 面板。
 
@@ -123,62 +137,6 @@ reCamera 在本地识别人并通过 MQTT 发出结果，一台电脑或 reCompu
 - **数据看板**：http://\<服务器IP\>:3000，用 `admin` / `admin` 登录，查看人流趋势
 - **实时热力图**：http://\<服务器IP\>:8080（点齿轮图标校准平面图）
 - **视频网关**：http://\<服务器IP\>:1984，查看发现的摄像头和画面
-
----
-
-## 套餐: reCamera Pro {#recamera_pro}
-
-reCamera Pro 在本地做检测、跟踪、驻足状态和进出店计数，一台电脑或 reComputer R1100 运行看板。
-
-- **设备：** reCamera Pro；一台电脑或 reComputer R1100 运行看板。
-- **应用：** reCamera Pro 的应用中心里已安装 `retail-vision` 应用，本方案不提供该应用的安装包。
-- **软件：** 看板所在机器已安装 Docker，至少 2 GB 可用磁盘。
-- **网络：** 所有设备在同一网络。
-
-## 步骤 1: 启动数据看板 {#backend_pro type=docker_deploy required=true config=devices/backend_deploy.yaml}
-
-启动 MQTT broker、数据库、Grafana 看板和视频网关，已经部署过就跳过。部署时会自动发现同一网段的 ONVIF 摄像头；后端与摄像头不在同一网段时，在部署表单里手填摄像头地址。
-
-### 部署目标 {#backend_pro_local type=local config=devices/backend_deploy.yaml default=true}
-
-### 部署目标 {#backend_pro_remote type=remote config=devices/backend_deploy.yaml}
-
-### 故障排查
-
-| 现象 | 处理 |
-|------|------|
-| 端口被占用 | 释放 8086、3000、8080 和 1883 端口 |
-| Docker 不可用 | 本机部署：启动 Docker Desktop；远程部署：确认设备上 Docker 服务在运行 |
-| 磁盘空间不足 | 至少保留 2 GB 可用空间 |
-
-## 步骤 2: 配置摄像头 {#recamera_pro_app type=recamera_pro_app required=true config=devices/recamera_pro.yaml}
-
-填入设备 Web 控制台账号（不是 SSH 账号）、安装点名称，以及步骤 1 那台机器的 MQTT 地址。MQTT 地址留空时，结果只在摄像头页面上显示，不上报看板。
-
-### 故障排查
-
-| 现象 | 处理 |
-|------|------|
-| 提示应用中心里没有 retail-vision | 先在设备的应用中心安装该应用，再重跑这一步 |
-| 看板没有数据 | 确认 MQTT 地址填的是步骤 1 那台机器，且两者在同一网络 |
-| 看板上 Avg Dwell 一直是空的 | 正常，Pro 的应用不输出人均驻足时长，其他指标不受影响 |
-
-## 步骤 3: 打开面板 {#dashboard_pro type=web_dashboard required=true config=devices/dashboard.yaml}
-
-点击下方按钮打开 Grafana 面板，登录账号 `admin` / `admin`。
-
-### 部署完成
-
-- **数据看板**：http://\<服务器IP\>:3000
-- **实时热力图**：http://\<服务器IP\>:8080
-- **视频网关**：http://\<服务器IP\>:1984，查看发现的摄像头和画面
-
-### 故障排查
-
-| 现象 | 处理 |
-|------|------|
-| 页面无法加载 | 确认步骤 1 部署成功，在服务器上执行 `docker ps` 查看服务 |
-| 主机/端口错误 | 部署到远程设备时，把地址换成设备 IP |
 
 ---
 
