@@ -97,6 +97,9 @@ intro:
     - relay
     - unmanned-store
     - audit-log
+    - rknn
+    - rk3588
+    - rk3576
 
   output_interfaces:
     - type: mqtt
@@ -281,6 +284,14 @@ intro:
       purchase:
         require:
           module: [orin_nano_8]
+    recomputer_rk3588:
+      description: Rockchip RK3588 edge box (6 TOPS NPU), runs FP16 RKNN SCRFD-500M + ArcFace MBF512 + MiniFASNet liveness aligned with cloud_facedb
+      description_i18n:
+        zh: Rockchip RK3588 边缘主机（6 TOPS NPU），运行与 cloud_facedb 口径对齐的 FP16 RKNN SCRFD-500M + ArcFace MBF512 + MiniFASNet 活体识别
+    recomputer_rk3576:
+      description: Rockchip RK3576 edge box (6 TOPS NPU), runs FP16 RKNN SCRFD-500M + ArcFace MBF512 + MiniFASNet liveness aligned with cloud_facedb
+      description_i18n:
+        zh: Rockchip RK3576 边缘主机（6 TOPS NPU），运行与 cloud_facedb 口径对齐的 FP16 RKNN SCRFD-500M + ArcFace MBF512 + MiniFASNet 活体识别
     recomputer_r10:
       description: Relay option for the MQTT preset; unlock is a point write on gateway
       description_i18n:
@@ -543,6 +554,8 @@ intro:
           options:
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_rk3576
           default: recomputer_j30
         - id: camera
           name: Camera

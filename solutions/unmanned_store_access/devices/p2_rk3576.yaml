@@ -1,0 +1,819 @@
+version: "1.0"
+id: p2_rk3576
+name: reComputer RK3576
+name_i18n:
+  zh: reComputer RK3576
+type: docker_deploy
+device_class: rk3576
+
+# Rockchip RK3576 NPU face recognition + access-node stack (Preset D / b_ai_host).
+#
+# Precompiled FP16 RKNN weights converted with rknn-toolkit2 2.3.2 from the same
+# canonical ONNX weights used by reCamera Pro / cloud insightface_mbf + Silent-Face:
+#   - scrfd_500m.rk3576.fp16.rknn (from det_500m.onnx sha256 5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a)
+#       2,163,324 B, sha256 8dd24188980e0f3eddd14bb5ba1d6878b5a158ca199ed07d6a2a75d57264bf57
+#       NPU smoke-tested on cat-remote (RK3576, librknnrt 2.3.2): p50 38.24 ms / p95 47.48 ms.
+#   - arcface_mbf512.rk3576.fp16.rknn (from arcface_mobilefacenet.onnx / w600k_mbf.onnx sha256 9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f)
+#       7,550,447 B, sha256 7b5ec08064559e039023a0f5446288534f3fa422ca0cd0732486612692f3efd5
+#       NPU smoke-tested on cat-remote (RK3576, librknnrt 2.3.2): p50 6.08 ms / p95 10.52 ms.
+#   - liveness_minifasnet.rk3576.fp16.rknn (from liveness_minifasnet.onnx sha256 697572ef08e280d84ff43bf4b6fe441b27bbd831138d31351a7382d2d725e7e0)
+#       1,181,100 B, sha256 a57f2da93ac48dfe4ebcbde5218f7d6fa4575f97fe56607ca32b58fd85271bf7
+#       NPU smoke-tested on cat-remote (RK3576, librknnrt 2.3.2): p50 2.80 ms / p95 3.11 ms.
+#
+# MODEL_TAG alignment: both face-rec-api (/health) and access-node (facedb.model_tag)
+# pin insightface:scrfd500m+mbf512@onnx-fp32 so they match cloud_facedb (door_device=ai_host)
+# and reject cross-model galleries. Full containerized door-relay E2E is pending, so
+# option-level verified: [hardware] is intentionally withheld.
+
+docker:
+  compose_file: assets/edge-rk/docker-compose.yml
+  compose_dir: assets/edge-rk
+  options:
+    project_name: unmanned_store_access_edge_rk3576
+    remove_orphans: true
+  services:
+    - name: face-rec-api
+      port: 18080
+      required: true
+    - name: access-node
+      required: true
+
+ssh:
+  port: 22
+  default_user: recomputer
+  auth_methods:
+    - password
+  connection_timeout: 30
+  command_timeout: 1800
+
+pre_checks:
+  - type: disk_space
+    min_gb: 6
+    description: RKNN face recognition image, access-node image, three FP16 RKNN weights (~11 MB), staged host RKNN runtime, and bounded audit log.
+
+deploy_timeout: 1800
+
+post_deployment:
+  open_browser: false
+
+remote_overrides:
+  remote_path: /home/{{username}}/unmanned-store-access-rk3576
+  compose_dir: assets/edge-rk
+  detection:
+    method: network_scan
+    manual_entry: true
+
+  actions:
+    before:
+      - name: Validate RKNN runtime, docker compose and clock
+        name_i18n:
+          zh: 校验 RKNN 运行环境、docker compose 与时钟
+        run: |
+          set -e
+          for reserved_var in \
+            FACE_REC_RKNN_IMAGE ACCESS_NODE_IMAGE SCRFD_MODEL ARCFACE_MODEL LIVENESS_MODEL \
+            RKNNSITE_DIR MQTT_HOST MQTT_PORT MQTT_TLS DEVICE_ID DOOR_ID RTSP_URL FACEDB_URL \
+            GPIO_CHARDEV GPIO_SYSFS_DIR CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+            if printenv "$reserved_var" >/dev/null 2>&1; then
+              echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
+              exit 1
+            fi
+          done
+          if [ ! -e /dev/dri ]; then
+            echo "No /dev/dri — Rockchip NPU device node not found." >&2
+            exit 1
+          fi
+          if [ ! -f /usr/lib/librknnrt.so ]; then
+            echo "/usr/lib/librknnrt.so not found — install Rockchip rknpu2 runtime (2.3.x) first." >&2
+            exit 1
+          fi
+          strings /usr/lib/librknnrt.so 2>/dev/null | grep -m1 "librknnrt version" || true
+          python3 - <<'PY'
+          import importlib.util, os, sys
+          spec = importlib.util.find_spec("rknnlite")
+          if spec is None or not spec.origin:
+              sys.stderr.write("rknnlite (rknn_toolkit_lite2) is not importable by system python3.\n")
+              sys.exit(1)
+          print("rknnlite site-packages:", os.path.dirname(os.path.dirname(spec.origin)))
+          PY
+          docker info >/dev/null 2>&1 || { echo "Docker daemon is not reachable." >&2; exit 1; }
+          docker compose version >/dev/null 2>&1 || { echo "docker compose plugin is missing." >&2; exit 1; }
+          echo "device time: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+    after_upload:
+      - name: Verify RK3576 RKNN face models
+        name_i18n:
+          zh: 校验 RK3576 RKNN 人脸模型
+        timeout: 1200
+        env:
+          INPUT_USERNAME: "{{username}}"
+          INPUT_MODEL_BASE_URL: "{{model_base_url}}"
+        run: |
+          set -e
+          case "$INPUT_USERNAME" in
+            ""|.*|-*|*[!A-Za-z0-9._-]*)
+              echo "Invalid username for remote workspace path." >&2
+              exit 1
+              ;;
+          esac
+          WORKDIR="/home/$INPUT_USERNAME/unmanned-store-access-rk3576/p2_rk3576"
+          MODELS_DIR="$WORKDIR/models"
+          mkdir -p "$MODELS_DIR"
+          DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models"
+          BASE_URL=$(python3 - "$DEFAULT_BASE_URL" <<'PY'
+          import os, sys, unicodedata
+          from urllib.parse import urlsplit
+          raw = os.environ.get("INPUT_MODEL_BASE_URL", "")
+          if not raw:
+              print(sys.argv[1].rstrip("/"))
+              sys.exit(0)
+          if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in raw):
+              sys.stderr.write("model_base_url must not contain whitespace or control characters.\n"); sys.exit(1)
+          try:
+              p = urlsplit(raw)
+              port = p.port
+          except ValueError:
+              sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
+          if p.scheme.lower() not in ("http", "https") or not p.hostname or (port is not None and not (1 <= port <= 65535)):
+              sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+          print(raw.rstrip("/"))
+          PY
+          )
+          set -- \
+            "scrfd_500m.rk3576.fp16.rknn 8dd24188980e0f3eddd14bb5ba1d6878b5a158ca199ed07d6a2a75d57264bf57" \
+            "arcface_mbf512.rk3576.fp16.rknn 7b5ec08064559e039023a0f5446288534f3fa422ca0cd0732486612692f3efd5" \
+            "liveness_minifasnet.rk3576.fp16.rknn a57f2da93ac48dfe4ebcbde5218f7d6fa4575f97fe56607ca32b58fd85271bf7"
+          for entry in "$@"; do
+            f=${entry%% *}; want=${entry##* }
+            target="$MODELS_DIR/$f"
+            if [ -d "$target" ]; then
+              echo "Expected regular file at $target, found directory." >&2
+              exit 1
+            fi
+            if [ -f "$target" ] && [ -s "$target" ] && echo "$want  $target" | sha256sum -c - >/dev/null 2>&1; then
+              echo "$f: verified"
+              continue
+            fi
+            part=$(mktemp "$MODELS_DIR/.tmp.${f}.XXXXXX")
+            trap 'rm -f "$part"' EXIT INT TERM
+            if ! curl -fsSL --globoff --proto '=http,https' --proto-redir '=http,https' \
+                --connect-timeout 15 --max-time 180 --retry 1 -o "$part" -- "$BASE_URL/$f"; then
+              rm -f "$part"
+              echo "$f: download failed (URL redacted)" >&2
+              exit 1
+            fi
+            if ! echo "$want  $part" | sha256sum -c - >/dev/null 2>&1; then
+              rm -f "$part"
+              echo "$f: sha256 mismatch after download" >&2
+              exit 1
+            fi
+            chmod 644 "$part"
+            mv -f "$part" "$target"
+            trap - EXIT INT TERM
+            echo "$f: downloaded and verified"
+          done
+
+      - name: Write the door configuration and stage RKNN runtime
+        name_i18n:
+          zh: 写入门禁配置并暂存 RKNN 运行依赖
+        env:
+          INPUT_USERNAME: "{{username}}"
+          INPUT_DEVICE_ID: "{{device_id}}"
+          INPUT_DOOR_ID: "{{door_id}}"
+          INPUT_RTSP_URL: "{{rtsp_url}}"
+          INPUT_FACEDB_URL: "{{facedb_url}}"
+          INPUT_FACEDB_SIGNING_KEY: "{{facedb_signing_key}}"
+          INPUT_FACEDB_POLL_S: "{{facedb_poll_s}}"
+          INPUT_THRESHOLD: "{{threshold}}"
+          INPUT_MQTT_HOST: "{{mqtt_host}}"
+          INPUT_MQTT_PORT: "{{mqtt_port}}"
+          INPUT_MQTT_TLS: "{{mqtt_tls}}"
+          INPUT_GPIO_BACKEND: "{{gpio_backend}}"
+          INPUT_GPIOCHIP: "{{gpiochip}}"
+          INPUT_GPIO_LINE: "{{gpio_line}}"
+          INPUT_DO_GPIO: "{{do_gpio}}"
+          INPUT_ACTIVE_HIGH: "{{active_high}}"
+          INPUT_PULSE_MS: "{{pulse_ms}}"
+          INPUT_RELAY_CONTACT: "{{relay_contact}}"
+          INPUT_FAIL_MODE: "{{fail_mode}}"
+          INPUT_FACE_REC_IMAGE: "{{face_rec_api_image}}"
+          INPUT_ACCESS_NODE_IMAGE: "{{access_node_image}}"
+        run: |
+          set -e
+          case "$INPUT_USERNAME" in
+            ""|.*|-*|*[!A-Za-z0-9._-]*)
+              echo "Invalid username for remote workspace path." >&2
+              exit 1
+              ;;
+          esac
+          WORKDIR="/home/$INPUT_USERNAME/unmanned-store-access-rk3576/p2_rk3576"
+          find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
+          find "$WORKDIR" -name '.DS_Store' -delete 2>/dev/null || true
+          python3 - "$WORKDIR" "rk3576" <<'PY'
+          from __future__ import annotations
+          import hashlib, importlib.util, json, math, os, re, shutil, subprocess, sys, tempfile, unicodedata
+          from urllib.parse import urlsplit
+
+          workdir, soc = sys.argv[1:3]
+          tpl_path = os.path.join(workdir, "config", "access-node.template.json")
+          cfg_path = os.path.join(workdir, "config", "access-node.json")
+          env_path = os.path.join(workdir, ".env")
+          staged_root = os.path.join(workdir, ".staged")
+
+          RESERVED_ENV = (
+              "FACE_REC_RKNN_IMAGE", "ACCESS_NODE_IMAGE", "SCRFD_MODEL", "ARCFACE_MODEL",
+              "LIVENESS_MODEL", "RKNNSITE_DIR", "MQTT_HOST", "MQTT_PORT", "MQTT_TLS",
+              "DEVICE_ID", "DOOR_ID", "RTSP_URL", "FACEDB_URL", "GPIO_CHARDEV",
+              "GPIO_SYSFS_DIR", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES",
+          )
+          for reserved_var in RESERVED_ENV:
+              if reserved_var in os.environ:
+                  sys.stderr.write(f"Conflicting deployment environment variable {reserved_var} is set; unset it before deploying.\n")
+                  sys.exit(1)
+
+          def has_ctrl_or_space(val: str) -> bool:
+              return any(ch.isspace() or unicodedata.category(ch)[0] == "C" for ch in val)
+
+          def parse_strict_bool(raw: str, name: str) -> bool:
+              val = raw.strip().lower()
+              if val == "true":
+                  return True
+              if val == "false":
+                  return False
+              sys.stderr.write(f"{name} must be strictly 'true' or 'false' (got {raw!r}).\n")
+              sys.exit(1)
+
+          def write_secure_bytes(target: str, data: bytes, mode: int = 0o600) -> None:
+              fd, tmp_path = tempfile.mkstemp(dir=os.path.dirname(target), prefix=".tmp.")
+              try:
+                  os.chmod(tmp_path, mode)
+                  with os.fdopen(fd, "wb") as handle:
+                      handle.write(data)
+                      handle.flush()
+                      os.fsync(handle.fileno())
+                  os.replace(tmp_path, target)
+              except Exception:
+                  if os.path.exists(tmp_path):
+                      os.unlink(tmp_path)
+                  raise
+
+          def tree_digest(root: str) -> str:
+              h = hashlib.sha256()
+              for dp, dns, fns in os.walk(root):
+                  dns.sort(); fns.sort()
+                  h.update(os.path.relpath(dp, root).encode("utf-8") + b"\0")
+                  for fn in fns:
+                      fp = os.path.join(dp, fn)
+                      h.update(fn.encode("utf-8") + b"\0")
+                      if os.path.islink(fp):
+                          h.update(b"L:" + os.readlink(fp).encode("utf-8") + b"\0")
+                      else:
+                          with open(fp, "rb") as fh:
+                              while chunk := fh.read(65536):
+                                  h.update(chunk)
+                          h.update(b"\0")
+              return h.hexdigest()[:12]
+
+          def dotenv_quote(val: str) -> str:
+              return '"' + val.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$") + '"'
+
+          device_id = os.environ["INPUT_DEVICE_ID"].strip()
+          door_id = os.environ["INPUT_DOOR_ID"].strip()
+          rtsp_url = os.environ["INPUT_RTSP_URL"].strip()
+          facedb_url = os.environ["INPUT_FACEDB_URL"].strip()
+          signing_key = os.environ["INPUT_FACEDB_SIGNING_KEY"]
+          mqtt_host = os.environ["INPUT_MQTT_HOST"].strip()
+          gpio_backend = os.environ["INPUT_GPIO_BACKEND"].strip()
+          gpiochip = os.environ["INPUT_GPIOCHIP"].strip()
+          gpio_line = os.environ["INPUT_GPIO_LINE"].strip()
+          do_gpio = os.environ["INPUT_DO_GPIO"].strip()
+          relay_contact = os.environ["INPUT_RELAY_CONTACT"].strip()
+          fail_mode = os.environ["INPUT_FAIL_MODE"].strip()
+          face_img = os.environ["INPUT_FACE_REC_IMAGE"].strip()
+          node_img = os.environ["INPUT_ACCESS_NODE_IMAGE"].strip()
+
+          if not re.fullmatch(r"[A-Za-z0-9_-]+", device_id):
+              sys.stderr.write(f"Invalid device_id: {device_id!r}\n"); sys.exit(1)
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:-]*", door_id):
+              sys.stderr.write(f"Invalid door_id: {door_id!r}\n"); sys.exit(1)
+          if not rtsp_url or has_ctrl_or_space(rtsp_url):
+              sys.stderr.write("rtsp_url must not contain whitespace or control characters.\n"); sys.exit(1)
+          try:
+              parsed_rtsp = urlsplit(rtsp_url)
+              rtsp_port = parsed_rtsp.port
+          except ValueError:
+              sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+          if rtsp_port is not None and not (1 <= rtsp_port <= 65535):
+              sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+          if parsed_rtsp.scheme.lower() not in ("rtsp", "rtsps") or not parsed_rtsp.hostname:
+              sys.stderr.write("rtsp_url must use rtsp:// or rtsps:// with a valid hostname.\n"); sys.exit(1)
+
+          if not facedb_url or has_ctrl_or_space(facedb_url):
+              sys.stderr.write("facedb_url must not contain whitespace or control characters.\n"); sys.exit(1)
+          try:
+              parsed_fdb = urlsplit(facedb_url)
+              fdb_port = parsed_fdb.port
+          except ValueError:
+              sys.stderr.write("facedb_url has an invalid port.\n"); sys.exit(1)
+          if fdb_port is not None and not (1 <= fdb_port <= 65535):
+              sys.stderr.write("facedb_url has an invalid port.\n"); sys.exit(1)
+          if parsed_fdb.scheme.lower() not in ("http", "https") or not parsed_fdb.hostname:
+              sys.stderr.write("facedb_url must use http:// or https:// with a valid hostname.\n"); sys.exit(1)
+          if signing_key and has_ctrl_or_space(signing_key):
+              sys.stderr.write("facedb_signing_key must not contain whitespace or control characters.\n"); sys.exit(1)
+          if parsed_fdb.scheme.lower() == "http" and not signing_key.strip():
+              sys.stderr.write("REFUSING: plaintext facedb_url without signing key.\n"); sys.exit(1)
+
+          raw_pulse_ms = os.environ.get("INPUT_PULSE_MS", "").strip()
+          if not raw_pulse_ms:
+              sys.stderr.write("pulse_ms is required (500..5000 ms).\n"); sys.exit(1)
+          try:
+              poll_s = int(os.environ["INPUT_FACEDB_POLL_S"].strip())
+              mqtt_port = int(os.environ["INPUT_MQTT_PORT"].strip())
+              pulse_ms = int(raw_pulse_ms)
+              threshold = float(os.environ["INPUT_THRESHOLD"].strip())
+          except ValueError as exc:
+              sys.stderr.write(f"Invalid numeric parameter: {exc}\n"); sys.exit(1)
+
+          if not (1 <= poll_s <= 3600):
+              sys.stderr.write(f"facedb_poll_s must be between 1 and 3600 (got {poll_s}).\n"); sys.exit(1)
+          if not (1 <= mqtt_port <= 65535):
+              sys.stderr.write(f"mqtt_port must be between 1 and 65535 (got {mqtt_port}).\n"); sys.exit(1)
+          if not (500 <= pulse_ms <= 5000):
+              sys.stderr.write(f"pulse_ms must be between 500 and 5000 (got {pulse_ms}).\n"); sys.exit(1)
+          if not (math.isfinite(threshold) and 0.0 < threshold < 1.0):
+              sys.stderr.write(f"threshold must be a finite number in (0, 1) (got {threshold}).\n"); sys.exit(1)
+          if not mqtt_host or has_ctrl_or_space(mqtt_host):
+              sys.stderr.write("mqtt_host must be non-empty without whitespace or control characters.\n"); sys.exit(1)
+
+          active_high = parse_strict_bool(os.environ["INPUT_ACTIVE_HIGH"], "active_high")
+          mqtt_tls = parse_strict_bool(os.environ["INPUT_MQTT_TLS"], "mqtt_tls")
+
+          if relay_contact not in ("NO", "NC"):
+              sys.stderr.write(f"relay_contact must be 'NO' or 'NC' (got {relay_contact!r}).\n"); sys.exit(1)
+          if fail_mode not in ("fail_safe", "fail_secure"):
+              sys.stderr.write(f"fail_mode must be 'fail_safe' or 'fail_secure' (got {fail_mode!r}).\n"); sys.exit(1)
+          if (fail_mode == "fail_safe" and relay_contact != "NC") or (fail_mode == "fail_secure" and relay_contact != "NO"):
+              sys.stderr.write(
+                  f"Unsafe relay_contact/fail_mode pairing ({relay_contact} + {fail_mode}): "
+                  "fail_safe requires NC and fail_secure requires NO.\n"
+              )
+              sys.exit(1)
+
+          if gpio_backend == "libgpiod":
+              if not re.fullmatch(r"[0-9]+", gpio_line):
+                  sys.stderr.write("GPIO Interface is libgpiod; gpio_line must be a non-negative integer.\n"); sys.exit(1)
+              gpio_line_int = int(gpio_line)
+              if not re.fullmatch(r"gpiochip[0-9]+", gpiochip):
+                  sys.stderr.write(f"Invalid gpiochip: {gpiochip!r}\n"); sys.exit(1)
+              chardev = f"/dev/{gpiochip}"
+              if not os.path.exists(chardev):
+                  sys.stderr.write(f"{chardev} does not exist on this board; run gpioinfo.\n"); sys.exit(1)
+              ngpio_path = f"/sys/bus/gpio/devices/{gpiochip}/ngpio"
+              ngpio = None
+              if os.path.isfile(ngpio_path):
+                  try:
+                      with open(ngpio_path, encoding="utf-8") as nfh:
+                          val = int(nfh.read().strip())
+                      if val > 0:
+                          ngpio = val
+                  except (OSError, ValueError):
+                      ngpio = None
+              if ngpio is None:
+                  sys.stderr.write(f"Cannot determine valid line count for {chardev} (missing, unreadable, or malformed {ngpio_path}).\n")
+                  sys.exit(1)
+              if gpio_line_int >= ngpio:
+                  sys.stderr.write(f"gpio_line {gpio_line_int} is out of range for {gpiochip} (valid lines: 0..{ngpio - 1}).\n"); sys.exit(1)
+              gpio_sysfs_dir = os.path.join(workdir, "no-sysfs-gpio")
+              os.makedirs(gpio_sysfs_dir, exist_ok=True)
+          elif gpio_backend == "sysfs":
+              if not re.fullmatch(r"[0-9]+", do_gpio):
+                  sys.stderr.write("GPIO Interface is sysfs; do_gpio must be a non-negative integer.\n"); sys.exit(1)
+              do_gpio_int = int(do_gpio)
+              chardev = "/dev/null"
+              gpio_sysfs_dir = "/sys/class/gpio"
+              ranges = []
+              if os.path.isdir(gpio_sysfs_dir):
+                  for entry in sorted(os.listdir(gpio_sysfs_dir)):
+                      if entry.startswith("gpiochip"):
+                          base_p = os.path.join(gpio_sysfs_dir, entry, "base")
+                          ngpio_p = os.path.join(gpio_sysfs_dir, entry, "ngpio")
+                          if os.path.isfile(base_p) and os.path.isfile(ngpio_p):
+                              try:
+                                  with open(base_p, encoding="utf-8") as bfh:
+                                      b = int(bfh.read().strip())
+                                  with open(ngpio_p, encoding="utf-8") as nfh:
+                                      n = int(nfh.read().strip())
+                                  if b >= 0 and n > 0:
+                                      ranges.append((b, b + n))
+                              except (OSError, ValueError):
+                                  pass
+              if not ranges:
+                  sys.stderr.write(f"Cannot determine valid sysfs GPIO ranges under {gpio_sysfs_dir}; verify sysfs GPIO support or switch to libgpiod.\n")
+                  sys.exit(1)
+              if not any(lo <= do_gpio_int < hi for lo, hi in ranges):
+                  desc = ", ".join(f"{lo}..{hi - 1}" for lo, hi in ranges)
+                  sys.stderr.write(f"do_gpio {do_gpio_int} is not within any available sysfs gpiochip range ({desc}).\n"); sys.exit(1)
+          else:
+              sys.stderr.write(f"Unsupported gpio_backend: {gpio_backend!r}\n"); sys.exit(1)
+
+          if subprocess.run(["docker", "image", "inspect", face_img], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+              if face_img.startswith("localhost/"):
+                  sys.stderr.write(
+                      f"Local RKNN face recognition image {face_img} is not loaded in Docker on this board. "
+                      "Load the image tarball with `docker load -i usa-face-rec-rknn-0.1.0-arm64.tar.gz` "
+                      "or set face_rec_api_image to a reachable registry digest.\n"
+                  )
+                  sys.exit(1)
+              if subprocess.run(["docker", "pull", face_img], stdout=subprocess.DEVNULL).returncode != 0:
+                  sys.stderr.write(f"Failed to pull face recognition image: {face_img}\n"); sys.exit(1)
+
+          spec = importlib.util.find_spec("rknnlite")
+          if spec is None or not spec.origin:
+              sys.stderr.write("rknnlite not importable by system python3.\n"); sys.exit(1)
+          site_dir = os.path.dirname(os.path.dirname(spec.origin))
+          os.makedirs(staged_root, exist_ok=True)
+          stage_dir = tempfile.mkdtemp(dir=staged_root, prefix=".tmp.rknnsite.")
+          try:
+              shutil.copytree(os.path.join(site_dir, "rknnlite"), os.path.join(stage_dir, "rknnlite"), symlinks=True)
+              for pkg in ("ruamel", "ruamel.yaml", "psutil"):
+                  src_pkg = os.path.join(site_dir, pkg)
+                  if os.path.isdir(src_pkg):
+                      shutil.copytree(src_pkg, os.path.join(stage_dir, pkg), symlinks=True)
+                  elif os.path.isfile(src_pkg):
+                      shutil.copy2(src_pkg, os.path.join(stage_dir, pkg))
+              probe = subprocess.run(
+                  [
+                      "docker", "run", "--rm", "--entrypoint", "python3",
+                      "-e", "PYTHONPATH=/rknnsite:/app/src",
+                      "-v", f"{stage_dir}:/rknnsite:ro",
+                      "-v", "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                      face_img, "-c",
+                      "import rknnlite; from rknnlite.api import RKNNLite; print('RKNNLite import probe OK:', RKNNLite.__name__)",
+                  ],
+                  timeout=60,
+              )
+              if probe.returncode != 0:
+                  sys.exit(probe.returncode)
+              rknn_hash = tree_digest(stage_dir)
+              rknn_immutable = os.path.join(staged_root, f"rknnsite-{rknn_hash}")
+              if os.path.isdir(rknn_immutable):
+                  if tree_digest(rknn_immutable) != rknn_hash:
+                      sys.stderr.write(f"Corrupt staged rknnsite directory: {rknn_immutable}\n"); sys.exit(1)
+                  shutil.rmtree(stage_dir)
+              else:
+                  os.replace(stage_dir, rknn_immutable)
+              stage_dir = None
+          finally:
+              if stage_dir and os.path.exists(stage_dir):
+                  shutil.rmtree(stage_dir, ignore_errors=True)
+
+          with open(cfg_path if os.path.isfile(cfg_path) else tpl_path, encoding="utf-8") as fh:
+              cfg = json.load(fh)
+          cfg.pop("_comment", None)
+          cfg["device_id"] = device_id
+          cfg["door_id"] = door_id
+          act = cfg["actuator"]
+          act["kind"] = "sysfs_gpio"
+          act["backend"] = gpio_backend
+          act["actuator_id"] = device_id
+          if gpio_backend == "libgpiod":
+              act["gpio"] = None
+              act["gpiochip"] = gpiochip
+              act["line"] = gpio_line_int
+          else:
+              act["gpio"] = do_gpio_int
+              act["gpiochip"] = None
+              act["line"] = None
+          act["active_high"] = active_high
+          act["pulse_ms"] = pulse_ms
+          act["relay_contact"] = relay_contact
+          act["fail_mode"] = fail_mode
+          cfg["recognition"]["require_liveness_loaded"] = True
+          cfg["policy"]["threshold"] = threshold
+          cfg["policy"]["require_liveness"] = True
+          fdb = cfg["facedb"]
+          fdb["url"] = facedb_url
+          fdb["signature_key"] = signing_key or None
+          fdb["signature_key_id"] = "facedb-key-1"
+          fdb["model_tag"] = "insightface:scrfd500m+mbf512@onnx-fp32"
+          fdb["poll_interval_s"] = poll_s
+          mq = cfg["mqtt"]
+          mq["host"] = mqtt_host
+          mq["port"] = mqtt_port
+          mq["tls"] = mqtt_tls
+          cfg.setdefault("camera", {})["rtsp_url"] = rtsp_url
+
+          cfg_bytes = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
+          cfg_rev = hashlib.sha256(cfg_bytes + rknn_immutable.encode("utf-8")).hexdigest()[:12]
+          write_secure_bytes(cfg_path, cfg_bytes, 0o600)
+
+          env_lines = [
+              f"FACE_REC_RKNN_IMAGE={dotenv_quote(face_img)}",
+              f"ACCESS_NODE_IMAGE={dotenv_quote(node_img)}",
+              f"SCRFD_MODEL=scrfd_500m.{soc}.fp16.rknn",
+              f"ARCFACE_MODEL=arcface_mbf512.{soc}.fp16.rknn",
+              f"LIVENESS_MODEL=liveness_minifasnet.{soc}.fp16.rknn",
+              f"RKNNSITE_DIR={dotenv_quote(rknn_immutable)}",
+              f"MQTT_HOST={dotenv_quote(mqtt_host)}",
+              f"MQTT_PORT={mqtt_port}",
+              f"MQTT_TLS={'1' if mqtt_tls else '0'}",
+              f"DEVICE_ID={dotenv_quote(device_id)}",
+              f"DOOR_ID={dotenv_quote(door_id)}",
+              f"RTSP_URL={dotenv_quote(rtsp_url)}",
+              f"FACEDB_URL={dotenv_quote(facedb_url)}",
+              f"GPIO_CHARDEV={chardev}",
+              f"GPIO_SYSFS_DIR={dotenv_quote(gpio_sysfs_dir)}",
+              f"CONFIG_REV={cfg_rev}",
+          ]
+          write_secure_bytes(env_path, ("\n".join(env_lines) + "\n").encode("utf-8"), 0o600)
+          print(f"RK3576 door config written (model_tag={fdb['model_tag']}, rev={cfg_rev})")
+          PY
+
+    after:
+      - name: Confirm liveness loaded and model_tag aligned
+        name_i18n:
+          zh: 确认活体已加载且 model_tag 一致
+        timeout: 180
+        run: |
+          set -e
+          HEALTH=""
+          for i in $(seq 1 30); do
+            if HEALTH=$(curl -fsS http://127.0.0.1:18080/health 2>/dev/null); then
+              break
+            fi
+            sleep 3
+          done
+          [ -n "$HEALTH" ] || { echo "face-rec-api /health did not respond on 127.0.0.1:18080" >&2; exit 1; }
+          python3 - "$HEALTH" <<'PY'
+          import json, sys
+          doc = json.loads(sys.argv[1])
+          if doc.get("status") != "healthy":
+              sys.stderr.write(f"face-rec-api status is not healthy (got {doc.get('status')!r}).\n")
+              sys.exit(1)
+          if doc.get("backend") != "rknn":
+              sys.stderr.write(f"face-rec-api backend mismatch (got {doc.get('backend')!r}, want 'rknn').\n")
+              sys.exit(1)
+          if doc.get("liveness") != "loaded":
+              sys.stderr.write(f"LIVENESS IS NOT LOADED (got {doc.get('liveness')!r}); refusing.\n")
+              sys.exit(1)
+          want_tag = "insightface:scrfd500m+mbf512@onnx-fp32"
+          if doc.get("model_tag") != want_tag:
+              sys.stderr.write(f"model_tag mismatch: got {doc.get('model_tag')!r}, want {want_tag!r}\n")
+              sys.exit(1)
+          print("face-rec-api health OK:", doc.get("status"), doc.get("backend"), doc.get("model_tag"), "liveness=" + doc.get("liveness"))
+          PY
+          for cname in usa-face-rec-api usa-access-node; do
+            state=$(docker inspect -f '{{.State.Status}}' "$cname" 2>/dev/null || true)
+            [ "$state" = "running" ] || { echo "Container $cname is not running (state=${state:-missing})." >&2; exit 1; }
+          done
+          READY=0
+          for i in $(seq 1 15); do
+            if docker exec usa-access-node access-node healthcheck --url http://127.0.0.1:8099/readyz >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 2
+          done
+          [ "$READY" = "1" ] || { echo "usa-access-node /readyz did not become ready." >&2; exit 1; }
+
+  user_inputs:
+    - id: host
+      name: RK3576 IP
+      type: text
+      required: true
+      placeholder: "192.168.1.60"
+      name_i18n:
+        zh: RK3576 IP
+    - id: username
+      name: SSH Username
+      type: text
+      default: recomputer
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
+      name_i18n:
+        zh: SSH 用户名
+    - id: password
+      name: SSH Password
+      type: password
+      required: true
+      name_i18n:
+        zh: SSH 密码
+    - id: device_id
+      name: Door / Device Name
+      type: text
+      default: "door-front"
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_-]+$"
+      name_i18n:
+        zh: 门 / 设备名称
+    - id: door_id
+      name: Door ID (command topic)
+      type: text
+      default: "front"
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      name_i18n:
+        zh: 门编号（指令主题）
+    - id: rtsp_url
+      name: Camera RTSP URL
+      type: text
+      required: true
+      placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
+      name_i18n:
+        zh: 摄像头 RTSP 地址
+    - id: model_base_url
+      name: RKNN Model Mirror Base URL (optional)
+      type: text
+      required: false
+      default: ""
+      placeholder: "https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models"
+      description: Optional HTTP(S) mirror base URL for the three verified .rknn weights. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
+      name_i18n:
+        zh: RKNN 模型镜像基础地址（可选）
+      description_i18n:
+        zh: 可选：三个已校验 .rknn 权重的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
+    - id: face_rec_api_image
+      name: Recognition Image (RKNN)
+      type: text
+      required: true
+      default: "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d"
+      placeholder: "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d"
+      description: Digest-pinned RKNN face recognition image (or override with a local/private registry digest).
+      name_i18n:
+        zh: 识别服务镜像（RKNN）
+      description_i18n:
+        zh: 固定 digest 的 RKNN 人脸识别镜像（也可覆盖为本地或私有仓库 digest）。
+    - id: access_node_image
+      name: Access Node Image
+      type: text
+      required: true
+      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1"
+      name_i18n:
+        zh: 门禁节点镜像
+    - id: gpio_backend
+      name: GPIO Interface
+      type: select
+      required: true
+      default: "libgpiod"
+      options:
+        - value: "libgpiod"
+          label: libgpiod — /dev/gpiochipN (recommended on Linux 6.x)
+          label_i18n:
+            zh: libgpiod——/dev/gpiochipN（Linux 6.x 推荐）
+        - value: "sysfs"
+          label: sysfs — /sys/class/gpio (carrier DO)
+          label_i18n:
+            zh: sysfs——/sys/class/gpio（工业载板 DO）
+      name_i18n:
+        zh: GPIO 接口
+    - id: gpiochip
+      name: GPIO Chip
+      type: text
+      default: "gpiochip0"
+      required: true
+      validation:
+        pattern: "^gpiochip[0-9]+$"
+      name_i18n:
+        zh: GPIO 控制器
+    - id: gpio_line
+      name: GPIO Line Offset
+      type: text
+      required: false
+      placeholder: "12"
+      validation:
+        pattern: "^[0-9]*$"
+      name_i18n:
+        zh: GPIO 线号
+    - id: do_gpio
+      name: DO sysfs GPIO Number
+      type: text
+      required: false
+      placeholder: "463"
+      validation:
+        pattern: "^[0-9]*$"
+      name_i18n:
+        zh: DO 的 sysfs GPIO 编号
+    - id: active_high
+      name: Active Level
+      type: select
+      required: true
+      options:
+        - value: "true"
+          label: Active high — 1 triggers
+          label_i18n:
+            zh: 高有效——1 触发
+        - value: "false"
+          label: Active low — 0 triggers
+          label_i18n:
+            zh: 低有效——0 触发
+      name_i18n:
+        zh: 有效电平
+    - id: pulse_ms
+      name: Unlock Pulse (ms)
+      type: text
+      placeholder: "1500"
+      required: true
+      validation:
+        pattern: "^([5-9][0-9]{2}|[1-4][0-9]{3}|5000)$"
+      name_i18n:
+        zh: 开锁脉宽（毫秒）
+    - id: relay_contact
+      name: Relay Contact
+      type: select
+      required: true
+      options:
+        - value: "NC"
+          label: COM + NC — for fail-safe magnetic locks (unlock on power loss)
+          label_i18n:
+            zh: COM + NC——用于断电即开的电磁锁
+        - value: "NO"
+          label: COM + NO — for fail-secure strikes (stay locked on power loss)
+          label_i18n:
+            zh: COM + NO——用于断电即锁的电插锁
+      name_i18n:
+        zh: 继电器触点
+    - id: fail_mode
+      name: Fail Mode
+      type: select
+      required: true
+      options:
+        - value: "fail_safe"
+          label: fail_safe — door opens on power loss (egress-critical)
+          label_i18n:
+            zh: fail_safe——断电开门（疏散优先）
+        - value: "fail_secure"
+          label: fail_secure — door stays locked on power loss
+          label_i18n:
+            zh: fail_secure——断电保持锁闭
+      name_i18n:
+        zh: 失效模式
+    - id: threshold
+      name: Match Threshold
+      type: text
+      default: "0.40"
+      default_template: "{{match_threshold}}"
+      required: true
+      validation:
+        pattern: "^0\\.[0-9]+$"
+      name_i18n:
+        zh: 匹配阈值
+    - id: facedb_url
+      name: Face Library URL
+      type: text
+      required: true
+      placeholder: "http://192.168.1.50:8080"
+      name_i18n:
+        zh: 人脸库地址
+    - id: facedb_signing_key
+      name: Library Signing Key
+      type: password
+      required: true
+      default_template: "{{facedb_signing_key}}"
+      generate: hex32
+      name_i18n:
+        zh: 人脸库签名密钥
+    - id: facedb_poll_s
+      name: Library Poll Interval (s)
+      type: text
+      default: "30"
+      required: true
+      validation:
+        pattern: "^([1-9][0-9]{0,2}|[1-2][0-9]{3}|3[0-5][0-9]{2}|3600)$"
+      name_i18n:
+        zh: 人脸库轮询周期（秒）
+    - id: mqtt_host
+      name: MQTT Broker Host
+      type: text
+      required: true
+      placeholder: "192.168.1.50"
+      name_i18n:
+        zh: MQTT Broker 地址
+    - id: mqtt_port
+      name: MQTT Port
+      type: text
+      default: "1883"
+      required: true
+      validation:
+        pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+      name_i18n:
+        zh: MQTT 端口
+    - id: mqtt_tls
+      name: MQTT TLS
+      type: select
+      default: "false"
+      required: true
+      options:
+        - value: "false"
+          label: Off — bench only
+          label_i18n:
+            zh: 关闭——仅限台面测试
+        - value: "true"
+          label: On — with a broker that has certificates and per-device ACLs
+          label_i18n:
+            zh: 开启——配合有证书与按设备 ACL 的 broker
+      name_i18n:
+        zh: MQTT TLS

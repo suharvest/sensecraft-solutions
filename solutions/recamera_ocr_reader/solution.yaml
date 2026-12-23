@@ -7,11 +7,12 @@ name_i18n:
 intro:
   summary: >-
     Read Chinese and English text from production-line labels, batch codes, and
-    offline meter displays directly on reCamera 2002 or reCamera Pro, and
+    offline meter displays on reCamera 2002, reCamera Pro, or an IP camera
+    paired with an Edge AI Box (reComputer J40 / J30 / RK3588 / RK3576), and
     publish structured text events over MQTT to MES, SCADA, or Home Assistant.
   summary_i18n:
     zh: >-
-      在 reCamera 2002 或 reCamera Pro 端侧实时识别产线标签、批次号与非联网仪表屏中的中英文文字，并通过 MQTT 将结构化识别结果推送至 MES、SCADA 或 Home Assistant。
+      在 reCamera 2002、reCamera Pro 或「IP 摄像头 + 边缘 AI 主机（reComputer J40 / J30 / RK3588 / RK3576）」上实时识别产线标签、批次号与非联网仪表屏中的中英文文字，并通过 MQTT 将结构化识别结果推送至 MES、SCADA 或 Home Assistant。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -34,16 +35,21 @@ intro:
     - industrial-vision
     - mqtt
     - rtsp
+    - rknn
+    - tensorrt
+    - rk3588
+    - rk3576
+    - jetson
 
   output_interfaces:
     - type: mqtt
       port: 1883
       topic: recamera/ppocr-reader/results
-      description: Recognized text lines, confidence scores, and bounding boxes published as JSON on each inference cycle (reCamera Pro uses <device-name>/ocr/...).
+      description: Recognized text lines, confidence scores, and normalized bounding boxes published as one batched JSON per inference cycle (reCamera Pro uses <device-name>/ocr/...; Edge AI Box uses <device-name>/ocr/<stream-id>/results).
       schema_type: json
-      payload_example: '{"type":"ocr","texts":[{"text":"LOT-2026-0418","confidence":0.94}]}'
+      payload_example: '{"type":"ocr","version":"1.0.0","device":"rk3576-ocr","stream_id":"line1-cam1","timestamp":1734912000000,"frame_id":42,"inference_time_ms":{"detection":44.6,"recognition":14.6,"total":59.2},"text_count":1,"frame_width":1280,"frame_height":720,"texts":[{"id":0,"slot":0,"box":[[0.1,0.2],[0.45,0.2],[0.45,0.28],[0.1,0.28]],"text":"LOT-2026-0418","confidence":0.942,"det_confidence":0.91}]}'
       description_i18n:
-        zh: 每次推理发布的结构化识别文本、置信度与文本框坐标 JSON（reCamera Pro 主题前缀为 <device-name>/ocr/...）。
+        zh: 每次推理发布一条批量结构化识别文本、置信度与归一化文本框坐标 JSON（reCamera Pro 主题前缀为 <device-name>/ocr/...；边缘 AI 主机使用 <device-name>/ocr/<stream-id>/results）。
     - type: rtsp
       port: 8554
       endpoint: /live0
@@ -54,16 +60,27 @@ intro:
     - type: http
       port: 80
       endpoint: /
-      description: Camera web console showing live OCR preview, confidence overlays, and device settings.
+      description: Camera web console showing live OCR preview, confidence overlays, and device settings (on-camera presets).
       schema_type: html
       description_i18n:
-        zh: 摄像头自带 Web 控制台，可查看实时 OCR 识别叠加画面与设备配置。
+        zh: 摄像头自带 Web 控制台，可查看实时 OCR 识别叠加画面与设备配置（机载套餐）。
+    - type: http
+      port: 8080
+      endpoint: /healthz
+      description: Read-only commissioning console on the IP Camera + Edge AI Box preset exposing JSON health counters at /healthz and /events, plus live HTML/MJPEG/JPEG preview pages at /, /preview.mjpg, and /snapshot.jpg.
+      schema_type: json
+      description_i18n:
+        zh: 「IP 摄像头 + 边缘 AI 主机」套餐提供的只读调试页面，在 /healthz 与 /events 暴露 JSON 健康计数和最近识读事件，并在 /、/preview.mjpg 与 /snapshot.jpg 提供实时预览画面。
 
   input_requirements:
     - type: camera
-      description: Built-in reCamera optical sensor aimed at a well-lit label, nameplate, or non-networked digital meter screen.
+      description: Built-in reCamera optical sensor aimed at a well-lit label, nameplate, or non-networked digital meter screen (on-camera presets).
       description_i18n:
-        zh: 摄像头内置图像传感器，对准光照充足的产线标签、铭牌或非联网数显仪表屏幕。
+        zh: 摄像头内置图像传感器，对准光照充足的产线标签、铭牌或非联网数显仪表屏幕（机载套餐）。
+    - type: rtsp
+      description: Any fixed RTSP / IP camera aimed at the target label, nameplate, or meter display (IP Camera + Edge AI Box preset).
+      description_i18n:
+        zh: 任意一台对准目标标签、铭牌或仪表屏的固定 RTSP / IP 摄像头（「IP 摄像头 + 边缘 AI 主机」套餐）。
 
   device_catalog:
     recamera_2002:
@@ -74,6 +91,35 @@ intro:
       description: Higher-resolution all-in-one AI camera running the App Center OCR app with WebSocket live preview and optional MQTT event forwarding.
       description_i18n:
         zh: 高清一体化 AI 摄像头，通过设备应用中心运行 OCR 应用，支持实时预览与可选 MQTT 事件转发。
+    recomputer_j40:
+      description: NVIDIA Jetson Orin NX edge box running the shared PP-OCRv3 container with direct host TensorRT FP16 acceleration.
+      description_i18n:
+        zh: NVIDIA Jetson Orin NX 边缘主机，运行共享 PP-OCRv3 容器与宿主直连 TensorRT FP16 推理后端。
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
+    recomputer_j30:
+      description: NVIDIA Jetson Orin Nano 8GB edge box running the same shared PP-OCRv3 TensorRT FP16 container.
+      description_i18n:
+        zh: NVIDIA Jetson Orin Nano 8GB 边缘主机，运行同款共享 PP-OCRv3 TensorRT FP16 容器。
+      purchase:
+        require:
+          module: [orin_nano_8]
+    recomputer_rk3588:
+      description: Rockchip RK3588 edge box (6 TOPS NPU) running the shared PP-OCRv3 container with FP16 RKNN backend.
+      description_i18n:
+        zh: Rockchip RK3588 边缘主机（6 TOPS NPU），运行共享 PP-OCRv3 容器与 FP16 RKNN 推理后端。
+    recomputer_rk3576:
+      description: Rockchip RK3576 edge box (6 TOPS NPU) running the shared PP-OCRv3 container with FP16 RKNN backend.
+      description_i18n:
+        zh: Rockchip RK3576 边缘主机（6 TOPS NPU），运行共享 PP-OCRv3 容器与 FP16 RKNN 推理后端。
+    generic_ip_camera:
+      name: IP Camera
+      name_i18n:
+        zh: IP 摄像头
+      description: Any RTSP / IP camera pointed at the production label, nameplate, or meter screen.
+      description_i18n:
+        zh: 任意一台对准产线标签、铭牌或仪表屏的 RTSP / IP 摄像头。
 
   presets:
     - id: recamera_2002
@@ -113,6 +159,38 @@ intro:
           options:
             - device_ref: recamera_pro
           default: recamera_pro
+
+    - id: ip_camera_box
+      name: IP Camera + Edge AI Box
+      name_i18n:
+        zh: IP 摄像头 + 边缘 AI 主机
+      description: Pull an existing RTSP camera stream onto a reComputer J40 / J30 (TensorRT FP16) or reComputer RK3588 / RK3576 (RKNN FP16) running the shared PP-OCRv3 contract container and MQTT publisher.
+      description_i18n:
+        zh: 由 reComputer J40 / J30（TensorRT FP16）或 reComputer RK3588 / RK3576（RKNN FP16）拉取现有 RTSP 摄像头画面，运行共享 PP-OCRv3 契约容器并输出 MQTT。
+      device_groups:
+        - id: compute
+          name: Edge AI Host
+          name_i18n:
+            zh: 边缘 AI 主机
+          role: primary_host
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+            - device_ref: recomputer_j30
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_rk3576
+          default: recomputer_j40
+        - id: camera
+          name: IP Camera
+          name_i18n:
+            zh: IP 摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: generic_ip_camera
+          default: generic_ip_camera
 
   stats:
     deployed_count: 0

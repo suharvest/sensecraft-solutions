@@ -1,14 +1,14 @@
 ## What This Solution Does
 
-Point a **reCamera 2002** or **reCamera Pro** at a packaging label, serial nameplate, or legacy non-networked meter display and extract Chinese and English text directly on the camera. A two-stage PP-OCRv3 pipeline detects text regions first and decodes characters on-device, publishing structured JSON over MQTT without sending video to the cloud.
+Point a **reCamera 2002**, **reCamera Pro**, or an existing IP camera paired with a **reComputer J40 / J30 / RK3588 / RK3576** Edge AI Box at a packaging label, serial nameplate, or legacy non-networked meter display and extract Chinese and English text locally. A two-stage PP-OCRv3 pipeline detects text regions first and decodes characters on-device, publishing contract-validated JSON over MQTT without sending video to the cloud.
 
 ## Key Benefits
 
 | Benefit | Details |
 |---------|---------|
-| Fully on-device two-stage OCR | Text detection and character recognition run locally on the camera TPU/NPU; no cloud OCR API fees and no external video upload |
-| Chinese and English models | Switch between Chinese+alphanumeric (`ppocr_keys_v1.txt`) and dedicated English (`en_dict.txt`) recognition on reCamera 2002 |
-| Built-in image enhancement (reCamera 2002) | Optional `adaptive`, `clahe`, and `gray` preprocessing modes on reCamera 2002 improve contrast on glossy labels, low-contrast LCDs, and dim cabinets |
+| Fully local two-stage OCR | Text detection and character recognition run locally on the selected camera TPU/NPU or paired Edge AI Box NPU/GPU; no cloud OCR API fees and no external video upload |
+| Chinese and English models | Switch between Chinese+alphanumeric (`ppocr_keys_v1.txt`) and dedicated English (`en_dict.txt`) recognition on reCamera 2002 and Edge AI Box targets |
+| Built-in image enhancement | Optional `adaptive`, `clahe`, and `gray` preprocessing modes on reCamera 2002 and Edge AI Box improve contrast on glossy labels, low-contrast LCDs, and dim cabinets |
 | Ready for MES, SCADA & Home Assistant | Publishes recognized text lines over MQTT so factory MES systems, Node-RED flows, or Home Assistant dashboards can consume readings directly |
 
 ## Use Cases
@@ -23,9 +23,9 @@ Point a **reCamera 2002** or **reCamera Pro** at a packaging label, serial namep
 
 ### Hardware & Framing
 
-- **Supported cameras:** reCamera 2002 (native C++ `ppocr-reader` 0.6.0) or reCamera Pro (App Center `ocr` app).
+- **Supported hardware:** reCamera 2002 (native C++ `ppocr-reader` 0.6.0), reCamera Pro (App Center `ocr` app), or IP Camera + Edge AI Box (`reComputer J40 / J30` TensorRT FP16, `reComputer RK3588 / RK3576` RKNN FP16).
 - **Framing & illumination:** Mount the camera rigidly facing the text plane; keep character height clear in frame and avoid harsh specular glare on glossy screens or laminates.
-- **Image enhancement (reCamera 2002 only):** Start with `none`; switch to `clahe` for faded thermal prints or low-contrast LCD panels, or `gray` when color noise degrades recognition. (reCamera Pro uses the App Center `ocr` app's own built-in preprocessing.)
+- **Image enhancement:** Start with `none`; switch to `clahe` for faded thermal prints or low-contrast LCD panels, or `gray` when color noise degrades recognition. (reCamera Pro uses the App Center `ocr` app's own built-in preprocessing.)
 
 ### Network & Integration
 

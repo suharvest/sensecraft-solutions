@@ -1629,7 +1629,7 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
 
     # 1. Verify the 3 new A-class standalone RDs + exact artifact provenance against devices/apps/*.yaml
     a_class_expected = {
-        "recamera_ocr_reader": ["recamera_2002", "recamera_pro"],
+        "recamera_ocr_reader": ["recamera_2002", "recamera_pro", "ip_camera_box"],
         "recamera_drowsiness_detection": ["recamera_2002"],
         "recamera_face_analysis": ["recamera_2002"],
     }

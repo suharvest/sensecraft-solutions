@@ -1,0 +1,107 @@
+# Door-side stack for Rockchip RK3588 / RK3576 AI hosts (Preset D / b_ai_host).
+#
+# Runs the same two-container security boundary as assets/edge/docker-compose.yml:
+#   face-rec-api  RKNN NPU face detection (SCRFD-500M) + embedding (ArcFace MBF512)
+#                 + passive anti-spoofing (MiniFASNet), aligned to
+#                 MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32.
+#                 Does NOT bake in weights, librknnrt.so, or rknn-toolkit-lite2:
+#                 weights are verified in ./models/, and the board's own RKNN
+#                 runtime is bind-mounted/staged at deploy time so userland always
+#                 matches the kernel NPU driver.
+#                 Default image uses a local tag until published to the Seeed
+#                 registry; override via FACE_REC_RKNN_IMAGE.
+#   access-node   Same published access-node container as Jetson (J30/J40).
+#                 Enforces HMAC-SHA256 facedb signature + exact model_tag match
+#                 and refuses to start unless /health reports liveness == "loaded".
+
+name: unmanned-store-access-edge-rk
+
+x-logging: &bounded_logs
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  face-rec-api:
+    image: ${FACE_REC_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d}
+    container_name: usa-face-rec-api
+    restart: unless-stopped
+    <<: *bounded_logs
+    ports: ["18080:8080"]
+    # rknnlite checks /proc/device-tree/compatible (symlink into /sys/firmware/devicetree/base).
+    security_opt:
+      - systempaths=unconfined
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - ./models:/models:ro
+      - ${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro
+      - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
+    environment:
+      FACE_BACKEND: rknn
+      PYTHONUNBUFFERED: "1"
+      PYTHONPATH: /rknnsite:/app/src
+      HOST: 0.0.0.0
+      PORT: "8080"
+      MODEL_TAG: insightface:scrfd500m+mbf512@onnx-fp32
+      LIVENESS_ENABLED: "true"
+      FACE_DETECTION_MODEL: /models/${SCRFD_MODEL:?set SCRFD_MODEL}
+      FACE_RECOGNITION_MODEL: /models/${ARCFACE_MODEL:?set ARCFACE_MODEL}
+      FACE_LIVENESS_MODEL: /models/${LIVENESS_MODEL:?set LIVENESS_MODEL}
+      CONFIG_REV: ${CONFIG_REV:-0}
+    healthcheck:
+      test:
+        - "CMD"
+        - "python3"
+        - "-c"
+        - >-
+          import json, urllib.request, sys;
+          d = json.loads(urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=3).read());
+          ok = (d.get("status") == "healthy" and d.get("backend") == "rknn"
+          and d.get("liveness") == "loaded"
+          and d.get("model_tag") == "insightface:scrfd500m+mbf512@onnx-fp32");
+          sys.exit(0 if ok else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  access-node:
+    image: ${ACCESS_NODE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1}
+    container_name: usa-access-node
+    restart: unless-stopped
+    <<: *bounded_logs
+    depends_on:
+      face-rec-api:
+        condition: service_healthy
+    devices:
+      - ${GPIO_CHARDEV:-/dev/null}:${GPIO_CHARDEV:-/dev/null}
+    volumes:
+      - ${GPIO_SYSFS_DIR:-/sys/class/gpio}:/sys/class/gpio
+      - facedb:/var/lib/unmanned-store-access/facedb
+      - audit:/var/lib/unmanned-store-access/audit
+      - ./config/access-node.json:/etc/unmanned-store-access/access-node.json:ro
+      - /run/unmanned-store-access:/run/unmanned-store-access
+    environment:
+      USA_CONFIG: /etc/unmanned-store-access/access-node.json
+      USA_FACE_REC_API: http://face-rec-api:8080
+      USA_MQTT_HOST: ${MQTT_HOST:?set MQTT_HOST}
+      USA_MQTT_PORT: ${MQTT_PORT:-8883}
+      USA_MQTT_TLS: ${MQTT_TLS:-1}
+      USA_DEVICE_ID: ${DEVICE_ID:?set DEVICE_ID}
+      USA_DOOR_ID: ${DOOR_ID:-front}
+      USA_RTSP_URL: ${RTSP_URL:?set RTSP_URL}
+      USA_FACEDB_URL: ${FACEDB_URL:?set FACEDB_URL}
+      CONFIG_REV: ${CONFIG_REV:-0}
+    healthcheck:
+      test: ["CMD", "access-node", "healthcheck", "--url", "http://127.0.0.1:8099/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  facedb:
+  audit:
