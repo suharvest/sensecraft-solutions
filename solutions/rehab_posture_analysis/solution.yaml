@@ -39,10 +39,10 @@ intro:
     src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-f8fd1721.png
     src_i18n:
       zh: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-zh-06626ad0.png
-    caption: reCamera Pro (RV1126B) official gallery card with 24.0 FPS INT8 kinematics
+    caption: reCamera Pro (RV1126B) official gallery card with 33-keypoint INT8 kinematics
       and dual-view clinical metrics
     caption_i18n:
-      zh: reCamera Pro 官方硬件图：24.0 FPS INT8 运动学分析与双重视角临床度量
+      zh: reCamera Pro 官方硬件图：33 点 INT8 运动学分析与双重视角临床度量
   - type: image
     src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/live-demo-abdc6cbb.gif
     src_i18n:
