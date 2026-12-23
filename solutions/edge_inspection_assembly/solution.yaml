@@ -60,6 +60,9 @@ intro:
     - modbus
     - mqtt
     - yolox
+    - rknn
+    - rk3588
+    - rk3576
 
   output_interfaces:
     - type: mqtt
@@ -113,6 +116,14 @@ intro:
       purchase:
         require:
           ai_accelerator: [hailo-8]
+    recomputer_rk3588:
+      description: Rockchip RK3588 edge box (6 TOPS NPU), runs INT8 RKNN detector with Modbus TCP and MQTT
+      description_i18n:
+        zh: Rockchip RK3588 边缘主机（6 TOPS NPU），跑 INT8 RKNN 检测器与 Modbus TCP / MQTT
+    recomputer_rk3576:
+      description: Rockchip RK3576 edge box (6 TOPS NPU), runs INT8 RKNN detector with Modbus TCP and MQTT
+      description_i18n:
+        zh: Rockchip RK3576 边缘主机（6 TOPS NPU），跑 INT8 RKNN 检测器与 Modbus TCP / MQTT
     recamera_pro:
       description: All-in-one node; detection, OK/NG, Modbus/MQTT, on-camera NPU
       description_i18n:
@@ -130,9 +141,9 @@ intro:
       name: IP Camera + Edge AI Box
       name_i18n:
         zh: 摄像头 + 边缘 AI 主机
-      description: Deploy assembly comparison, dimension measurement, Modbus TCP and MQTT on a Jetson Orin (reComputer J30 / J40) or reComputer R2000 (Hailo-8).
+      description: Deploy assembly comparison, dimension measurement, Modbus TCP and MQTT on a Jetson Orin (reComputer J30 / J40), Rockchip NPU (reComputer RK3588 / RK3576), or reComputer R2000 (Hailo-8).
       description_i18n:
-        zh: 在 Jetson Orin（reComputer J30 / J40）或 reComputer R2000（Hailo-8）上部署缺件比对、尺寸测量、Modbus TCP 与 MQTT。
+        zh: 在 Jetson Orin（reComputer J30 / J40）、Rockchip NPU（reComputer RK3588 / RK3576）或 reComputer R2000（Hailo-8）上部署缺件比对、尺寸测量、Modbus TCP 与 MQTT。
       device_groups:
         - id: compute
           name: Inspection Host
@@ -144,6 +155,8 @@ intro:
           options:
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_rk3576
             - device_ref: recomputer_r20_industrial
           default: recomputer_j30
         - id: camera

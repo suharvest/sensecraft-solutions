@@ -1,0 +1,62 @@
+# Surface defect inspection on Rockchip RK3588 / RK3576 (RKNN NPU).
+#
+# Shares the unified YOLOX-Tiny RKNN runtime image (`edge-inspection-rknn`) with
+# `edge_inspection_assembly` by setting INSPECTION_MODE=surface. The image does
+# NOT bake in librknnrt.so or rknn_toolkit_lite2: both are staged/mounted from
+# the board so they always match the running kernel NPU driver (2.3.x).
+#
+# Default runtime image is digest-pinned on the Seeed registry; override via
+# INSPECTION_RKNN_IMAGE when using a custom or air-gapped local build.
+services:
+  inspection:
+    image: ${INSPECTION_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37}
+    container_name: edge-inspection-app
+    command: ["--config", "/app/config/config.json", "--device", "${DEVICE_NAME:-rk-surface}"]
+    restart: unless-stopped
+    ports:
+      - "502:502"
+      - "8080:8080"
+    depends_on:
+      - mosquitto
+    environment:
+      INSPECTION_MODE: surface
+      PYTHONUNBUFFERED: "1"
+      PYTHONPATH: /rknnsite:/app
+      CONFIG_REV: ${CONFIG_REV:-0}
+    security_opt:
+      - systempaths=unconfined
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - ./config/config.json:/app/config/config.json:ro
+      - ./models:/models:ro
+      - ./data:/data:ro
+      - ${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro
+      - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=3).status==200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: edge-inspection-mosquitto
+    restart: unless-stopped
+    # Bound strictly to host loopback so LAN clients cannot publish fabricated verdicts.
+    ports:
+      - "127.0.0.1:1883:1883"
+    command: ["mosquitto", "-c", "/mosquitto/config/mosquitto.conf"]
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

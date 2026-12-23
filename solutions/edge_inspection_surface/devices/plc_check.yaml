@@ -20,16 +20,16 @@ steps:
     name_i18n:
       zh: 读取线圈与保持寄存器
     description: >-
-      From a machine that can reach the device, poll unit 1 on port 502 and read
-      coils 0-1 and holding registers 0-7. The upstream repo's helper does this
-      directly:
-      `python evaluation/read_modbus.py --host <device-ip> --port 502 --unit 1`.
+      From a machine that can reach the device, poll your configured Modbus unit
+      ID (default 1) on port 502 and read coils 0-1 and holding registers 0-7.
+      The upstream repo's helper does this directly:
+      `python evaluation/read_modbus.py --host <device-ip> --port 502 --unit <unit-id>`.
       Any Modbus master (a PLC, modpoll, pymodbus) reads the same addresses.
     description_i18n:
       zh: >-
-        在能访问到设备的机器上，按 unit 1、端口 502 轮询，读线圈 0-1 与保持寄存器 0-7。
+        在能访问到设备的机器上，按部署时配置的 Modbus 从站号（默认 1）、端口 502 轮询，读线圈 0-1 与保持寄存器 0-7。
         上游仓库自带的脚本可以直接做这件事：
-        `python evaluation/read_modbus.py --host <设备 IP> --port 502 --unit 1`。
+        `python evaluation/read_modbus.py --host <设备 IP> --port 502 --unit <从站号>`。
         任何 Modbus 主站（PLC、modpoll、pymodbus）读的都是同一组地址。
     optional: false
 

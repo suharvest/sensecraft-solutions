@@ -55,11 +55,15 @@ intro:
     - rtdetrv2
     - anomaly-detection
     - industrial
+    - rknn
+    - rk3588
+    - rk3576
+    - recamera-pro
 
   output_interfaces:
     - type: modbus
       port: 502
-      endpoint: unit 1, coils 0-1 and holding registers 0-7
+      endpoint: configured unit ID (default 1 on Edge AI Box; fixed at unit 1 on reCamera Pro), coils 0-1 and holding registers 0-7
       description: >-
         Modbus TCP server. Coil 0 = NG, coil 1 = OK, always mutually exclusive.
         HR 0 primary defect class id, HR 1 defect count, HR 2-5 the primary box
@@ -78,31 +82,46 @@ intro:
       port: 1883
       topic: <device-name>/inspection/<stream-id>/results
       description: >-
-        One JSON message per frame, carrying the verdict and every detection in
-        that frame in one payload rather than one message per box. Boxes are
-        normalised [cx, cy, w, h]; "slot" is a within-frame index ordered by
-        score, not a track id. Every message is validated against the contract
-        schema before it is published; a message that fails is counted and
-        dropped rather than sent.
+        IP Camera + Edge AI Box preset: one JSON message per frame, carrying
+        the verdict and every detection in that frame in one payload rather
+        than one message per box. Boxes are normalised [cx, cy, w, h]; "slot"
+        is a within-frame index ordered by score, not a track id. Every message
+        is validated against the contract schema before it is published; a
+        message that fails is counted and dropped rather than sent.
       schema_type: json
       payload_example: '{"type":"surface_inspection_result","version":"1.0.0","device":"orin-nx","stream_id":"line1-cam1","frame_id":10423,"verdict":"NG","verdict_reason":"2 defect(s) >= min_defects=1","defect_count":2,"primary_class_id":1,"coordinate_space":"normalized_center_wh","inference_time_ms":6.4,"pipeline_ms":21.8,"detections":[{"slot":0,"class_id":1,"class_name":"inclusion","score":0.87,"bbox":[0.4125,0.5312,0.1094,0.2031]}]}'
       description_i18n:
         zh: >-
-          一帧一条 JSON，判定与该帧内所有检测框放在同一条消息里，不逐框发。
+          「IP 摄像头 + 边缘 AI 主机」套餐：一帧一条 JSON，判定与该帧内所有检测框放在同一条消息里，不逐框发。
           框是归一化的 [cx, cy, w, h]；「slot」 是帧内按分数降序的下标，不是 track id。
           每条消息发布前都过一遍契约 schema 校验，不合格的计数并丢弃，不发出去。
+    - type: mqtt
+      port: 1883
+      topic: inspection/<device-name>/results
+      description: >-
+        reCamera Pro preset (optional, active when an external MQTT broker is
+        configured): one JSON message per frame carrying the OK/NG verdict,
+        defect count, normalised detections and inference latency.
+      schema_type: json
+      description_i18n:
+        zh: >-
+          「reCamera Pro」套餐（可选，配置外部 MQTT broker 后生效）：每帧一条 JSON，
+          包含 OK/NG 判定、缺陷数、归一化检测框与推理耗时。
     - type: http
       port: 8080
       endpoint: /preview.mjpg, /healthz, /events, /snapshot.jpg
       description: >-
-        Read-only commissioning page. MJPEG preview with boxes drawn on it, a
-        health endpoint carrying inference time, capture-to-coil latency and the
-        MQTT/Modbus counters, and the most recent verdicts.
+        Read-only commissioning page provided by the IP Camera + Edge AI Box
+        preset (not exposed by the reCamera Pro preset, which uses the camera
+        App Center status panel and Modbus TCP 502). MJPEG preview with boxes
+        drawn on it, a health endpoint carrying inference time, capture-to-coil
+        latency and the MQTT/Modbus counters, and the most recent verdicts.
       schema_type: json
       description_i18n:
         zh: >-
-          只读的调试页面。带检测框的 MJPEG 预览、含推理耗时与 capture→coil 时延
-          以及 MQTT / Modbus 计数的健康接口，还有最近的判定记录。
+          仅由「IP 摄像头 + 边缘 AI 主机」套餐提供的只读调试页面（reCamera Pro 套餐不暴露
+          8080 页面，通过相机应用中心状态面板与 Modbus TCP 502 查看）。含带检测框的 MJPEG
+          预览、推理耗时与 capture→coil 时延以及 MQTT / Modbus 计数的健康接口与最近判定记录。
   input_requirements:
     - type: rtsp
       description: >-
@@ -119,12 +138,13 @@ intro:
     - type: modbus
       description: >-
         A PLC or line controller that can act as a Modbus TCP master on the same
-        network segment as the device. The register map is fixed at unit 1.
+        network segment as the device. Edge AI Box targets default to unit 1
+        (configurable 1-247 on RK3588 / RK3576); reCamera Pro uses fixed unit 1.
       required: false
       description_i18n:
         zh: >-
           与设备同网段、能做 Modbus TCP 主站的 PLC 或产线控制器。
-          寄存器表固定在 unit 1 上。
+          边缘 AI 主机默认 unit 1（RK3588 / RK3576 支持配置 1–247）；reCamera Pro 固定为 unit 1。
 
   device_catalog:
     recomputer_j40:
@@ -148,6 +168,18 @@ intro:
       purchase:
         require:
           ai_accelerator: [hailo-8]
+    recomputer_rk3588:
+      description: Rockchip RK3588 edge box (6 TOPS NPU), runs the INT8 RKNN YOLOX-Tiny detector with Modbus TCP and MQTT
+      description_i18n:
+        zh: Rockchip RK3588 边缘主机（6 TOPS NPU），跑 INT8 RKNN YOLOX-Tiny 检测器与 Modbus TCP / MQTT
+    recomputer_rk3576:
+      description: Rockchip RK3576 edge box (6 TOPS NPU), runs the INT8 RKNN YOLOX-Tiny detector with Modbus TCP and MQTT
+      description_i18n:
+        zh: Rockchip RK3576 边缘主机（6 TOPS NPU），跑 INT8 RKNN YOLOX-Tiny 检测器与 Modbus TCP / MQTT
+    recamera_pro:
+      description: All-in-one inspection camera node; YOLOX-Tiny INT8, OK/NG verdict and Modbus TCP (plus optional external MQTT) on the camera NPU
+      description_i18n:
+        zh: 一体化表面质检相机节点，在机载 NPU 上完成 YOLOX-Tiny INT8 检测、OK/NG 判定与 Modbus TCP（及可选外部 MQTT）输出
     generic_ip_camera:
       name: IP Camera
       name_i18n:
@@ -166,11 +198,12 @@ intro:
         zh: 推荐
       description: >-
         Deploy surface defect inspection on a Jetson Orin (reComputer J40 / J30,
-        TensorRT FP16) or reComputer R2000 (Hailo-8 INT8 HEF) connected to your
-        RTSP camera.
+        TensorRT FP16), Rockchip NPU (reComputer RK3588 / RK3576, RKNN INT8), or
+        reComputer R2000 (Hailo-8 INT8 HEF) connected to your RTSP camera.
       description_i18n:
         zh: >-
-          在连接 RTSP 摄像头的 Jetson Orin（reComputer J40 / J30，TensorRT FP16）或
+          在连接 RTSP 摄像头的 Jetson Orin（reComputer J40 / J30，TensorRT FP16）、
+          Rockchip NPU（reComputer RK3588 / RK3576，RKNN INT8）或
           reComputer R2000（Hailo-8 INT8 HEF）上部署表面缺陷质检。
       device_groups:
         - id: compute
@@ -183,6 +216,8 @@ intro:
           options:
             - device_ref: recomputer_j40
             - device_ref: recomputer_j30
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_rk3576
             - device_ref: recomputer_r20_industrial
           default: recomputer_j40
         - id: camera
@@ -195,6 +230,30 @@ intro:
           options:
             - device_ref: generic_ip_camera
           default: generic_ip_camera
+
+    - id: recamera_pro
+      name: reCamera Pro
+      name_i18n:
+        zh: reCamera Pro
+      description: >-
+        Camera and surface defect inspection node in one unit (YOLOX-Tiny INT8 on
+        the RV1126B NPU), outputting OK/NG verdicts over Modbus TCP (plus
+        optional external MQTT) with no external host.
+      description_i18n:
+        zh: >-
+          相机与表面缺陷质检节点一体（YOLOX-Tiny INT8 跑在 RV1126B NPU 上），无需外部主机，
+          直接通过 Modbus TCP（及可选外部 MQTT）输出 OK/NG 判定。
+      device_groups:
+        - id: compute
+          name: Camera and Inspection Node
+          name_i18n:
+            zh: 相机与质检节点
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: recamera_pro
+          default: recamera_pro
 
   stats:
     difficulty: advanced

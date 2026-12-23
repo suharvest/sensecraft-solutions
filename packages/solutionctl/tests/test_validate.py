@@ -1485,12 +1485,15 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
         "fire_smoke_detection": ["ip_camera_box"],
         "mall_customer_flow": ["ip_camera_box"],
         "gun_detection_frigate": ["ip_camera_box"],
-        "edge_inspection_surface": ["ip_camera_box"],
+        "edge_inspection_surface": ["ip_camera_box", "recamera_pro"],
         "edge_inspection_assembly": ["ip_camera_box", "recamera_pro"],
         "edge_security": ["single_box", "hub_only"],
     }
     remote_only_exceptions = {("edge_security", "single_box")}
-    non_docker_presets = {("edge_inspection_assembly", "recamera_pro")}
+    non_docker_presets = {
+        ("edge_inspection_assembly", "recamera_pro"),
+        ("edge_inspection_surface", "recamera_pro"),
+    }
 
     def _signature(guide):
         sig = []

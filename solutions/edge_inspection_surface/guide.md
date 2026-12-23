@@ -1,19 +1,20 @@
 ## Preset: IP Camera + Edge AI Box {#ip_camera_box}
 
-An edge AI box (`reComputer J40` / `reComputer J30` running TensorRT FP16, or `reComputer R2000` with Hailo-8 running precompiled INT8 HEF) pulls the camera's RTSP stream, detects surface defects, and outputs the verdict on Modbus TCP and MQTT; a PLC is optional.
+An edge AI box (`reComputer J40` / `reComputer J30` running TensorRT FP16, `reComputer RK3588` / `reComputer RK3576` running precompiled YOLOX-Tiny INT8 RKNN, or `reComputer R2000` with Hailo-8 running precompiled INT8 HEF) pulls the camera's RTSP stream, detects surface defects, and outputs the verdict on Modbus TCP and MQTT; a PLC is optional.
 
 - **Camera:** Any RTSP camera framed on the strip or part. Have the RTSP URL with credentials ready and test it in VLC first.
 - **Model licence:** Open-source models (Apache-2.0), deployable as-is. Training data is the public NEU-DET dataset; its original release carries no formal licence statement, so for commercial use, retrain on your own line images (contact us for custom training). Crazing has the lowest accuracy of the six classes and changing the threshold does not improve it; frame-level false alarms have to be measured on your own line images.
-- **Network:** The PLC or MES can reach ports 502 (Modbus) and 1883 (MQTT) on the device.
+- **Network:** The PLC can reach port 502 (Modbus) on the device. On RK3588 / RK3576, the bundled Mosquitto broker binds `127.0.0.1:1883` for local commissioning; point `mqtt.host` in `config/config.json` at an authenticated external broker for remote MES consumers.
 
 ## Step 1: Deploy Surface Inspection {#deploy_inspection type=docker_deploy required=true config=devices/jetson_inspection.yaml}
 
-Deploys the inspector on your edge AI host. On Jetson Orin, allow about 10 minutes for the first on-device TensorRT engine build; on reComputer R2000 (Hailo-8), the precompiled HEF is downloaded and verified without an on-device build.
+Deploys the inspector on your edge AI host. On Jetson Orin, allow about 10 minutes for the first on-device TensorRT engine build; on Rockchip RK3588/RK3576 and reComputer R2000 (Hailo-8), precompiled models are staged and verified without an on-device build.
 
 ### Prerequisites
 
 1. **Jetson (reComputer J40 / J30):** Downloads the selected track's ONNX (default `yolox_tiny_neu6.onnx`) from the CDN and verifies its sha256 (for offline devices, pre-place at `~/edge-inspection-surface/jetson_inspection/models/`). Verdict threshold defaults to `0.35` (calibrated for `yolox`; retune if switching to `dfine` or `rtdetrv2`).
-2. **Hailo-8 (reComputer R2000):** Downloads the precompiled HEF (default `yolox_tiny_neu6_o1.hef`, `yolox` only; for offline devices, pre-place at `~/edge-inspection-surface/hailo_inspection/models/`). Set the driver load option `echo 'options hailo_pci force_desc_page_size=4096' | sudo tee /etc/modprobe.d/hailo.conf` and reboot before deploying.
+2. **Rockchip NPU (reComputer RK3588 / RK3576):** Runs the default `yolox_tiny_neu6` INT8 RKNN model via the digest-pinned shared image `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` (`INSPECTION_MODE=surface`; override with `INSPECTION_RKNN_IMAGE`). Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`. Deployment automatically pulls the shared image and downloads the matching board model (`yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn`, sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`, or `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn`, sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`) from the Seeed CDN — for offline boards, pre-stage the model under `assets/rk/models/` (local) or `/home/<user>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/` (SSH), or supply an internal mirror via `model_url`.
+3. **Hailo-8 (reComputer R2000):** Downloads the precompiled HEF (default `yolox_tiny_neu6_o1.hef`, `yolox` only; for offline devices, pre-place at `~/edge-inspection-surface/hailo_inspection/models/`). Set the driver load option `echo 'options hailo_pci force_desc_page_size=4096' | sudo tee /etc/modprobe.d/hailo.conf` and reboot before deploying.
 
 ### Troubleshooting
 
@@ -22,7 +23,9 @@ Deploys the inspector on your edge AI host. On Jetson Orin, allow about 10 minut
 | `Static model does not take explicit shapes` during engine build (Jetson) | When building by hand with upstream `build_engine.sh`, set `TRT_STATIC_SHAPE=true` |
 | Engine build fails or stops part way (Jetson) | Confirm `/usr/src/tensorrt/bin/trtexec` exists and 10 GB is free; delete any leftover `.part` file and retry |
 | `numpy.core.multiarray` or `cv2` fails to import inside container (Jetson) | Mount only the host's `/usr/lib/python3.10/dist-packages/tensorrt`, not the whole `dist-packages` |
-| Deploy stops at `libhailort.so.4.21.0 not found` or `force_desc_page_size` (Hailo) | Install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), add the modprobe option from Prerequisite 2, and reboot |
+| Deploy stops at `libhailort.so.4.21.0 not found` or `force_desc_page_size` (Hailo) | Install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), add the modprobe option from Prerequisite 3, and reboot |
+| `librknnrt.so not found` or `rknnlite is not importable` (RK3588 / RK3576) | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy |
+| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, pre-load `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` / set `INSPECTION_RKNN_IMAGE` and stage the matching `.rknn` under `assets/rk/models/` or `/home/<user>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`, or supply `model_url`) |
 | Container exits on `_pyhailort` import error (Hailo) | Host must run Pi OS bookworm (Python 3.11); on Python 3.13, rebuild with `--build-arg RUNTIME_IMAGE=...trixie-slim` |
 | `AssembleError` or low recall (Hailo) | Verify `yolox_tiny_neu6_o1.hef` sha256 against `assets/models/hef_o1.manifest.json` |
 | `docker compose` fails reading `._docker-compose.yml` | Run `find . -name '._*' -delete` in the compose directory |
@@ -46,6 +49,22 @@ Deploy over SSH to a reComputer J30 (Jetson Orin Nano 8GB). Needs JetPack 6.x wi
 
 Deploy directly on this reComputer J30 (Jetson Orin Nano 8GB). Needs JetPack 6.x with NVIDIA container runtime and at least 10 GB free disk.
 
+### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_inspection.yaml}
+
+Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` image and downloads `yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn` (sha256 `a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4`) from the Seeed CDN automatically (or uses a pre-staged model under `/home/<user>/edge-inspection-surface-rk3588/rk3588_inspection/models/` / custom `model_url`).
+
+### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_inspection.yaml}
+
+Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU). Downloads the verified RKNN model from the Seeed CDN automatically (or uses a pre-staged file under `assets/rk/models/` / custom `model_url`); other requirements match the remote target.
+
+### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_inspection.yaml}
+
+Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` image and downloads `yolox_tiny_neu6.rk3576.int8.calib64.normal.rknn` (sha256 `5cb9f4b39457298ca65ff819696c43a845b4b44c6899ca8f3f231f0d92499978`) from the Seeed CDN automatically (or uses a pre-staged model under `/home/<user>/edge-inspection-surface-rk3576/rk3576_inspection/models/` / custom `model_url`).
+
+### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_inspection.yaml}
+
+Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU). Downloads the verified RKNN model from the Seeed CDN automatically (or uses a pre-staged file under `assets/rk/models/` / custom `model_url`); other requirements match the remote target.
+
 ### Target {#hailo_remote type=remote device=recomputer_r20_industrial device_name="reComputer R2000 (Hailo-8)" config=devices/hailo_inspection.yaml}
 
 Deploy over SSH to a reComputer R2000 with Hailo-8. Needs HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`) and at least 4 GB free disk.
@@ -62,14 +81,14 @@ Open the device's own page to see detection boxes on the live frames and the hea
 
 ### Deployment Complete
 
-Results go to `<device-name>/inspection/<stream-id>/results` on MQTT port 1883, and the verdict is written to Modbus TCP port 502, unit 1, coils 0 and 1.
+Results go to `<device-name>/inspection/<stream-id>/results` on MQTT port 1883 (bound to `127.0.0.1:1883` on RK3588 / RK3576), and the verdict is written to Modbus TCP port 502 on your configured unit ID (default 1), coils 0 and 1.
 
 #### Quick verification
 
 1. Open `http://<device-ip>:8080/`: the MJPEG preview is moving.
-2. Open `http://<device-ip>:8080/healthz`: `inference_time_ms` is a few milliseconds, `frames_dropped` is 0 at 10 FPS, and `mqtt.rejected` is 0.
+2. Open `http://<device-ip>:8080/healthz`: `frames_processed` advances steadily, `inference_time_ms` stays stable for your hardware tier (NPU inference only: ~9.4 ms / 106.75 FPS on Hailo-8, ~23.77 ms median on RK3588, ~29.49 ms median on RK3576; published capture-to-coil end-to-end P50 is 9.3–11.6 ms on Jetson / Hailo-8 and should be measured separately on RK boards), `frames_dropped` is 0 at 10 FPS, and `mqtt.rejected` is 0.
 3. Put a defective sample in front of the camera: a box appears with its class name and score.
-4. From another machine, run `mosquitto_sub -h <device-ip> -t '<device-name>/inspection/#' -v` and confirm messages arrive.
+4. Run `mosquitto_sub -h <device-ip> -t '<device-name>/inspection/#' -v` from another machine (on RK3588 / RK3576, the bundled broker listens on `127.0.0.1:1883` only, so subscribe directly on the board with `mosquitto_sub -h 127.0.0.1 ...` or via an SSH tunnel; for remote MES consumers, configure `mqtt.host` to an authenticated external broker post-deployment — non-loopback `mqtt` settings including `host`, `port`, custom `topic`, credentials, and TLS are preserved across redeploys, while the bundled broker uses `<device-name>/inspection/<stream-id>/results`).
 
 #### The MQTT message
 
@@ -99,11 +118,11 @@ Confirm a Modbus master reads the correct verdict. Skip this on an installation 
 ### Prerequisites
 
 1. A machine on the same network segment that can act as a Modbus TCP master.
-2. The device IP and the unit id set during deployment (the table below assumes unit 1).
+2. The device IP and the unit ID configured during deployment (default 1).
 
 ### Deployment Complete
 
-The register map, unit 1 on port 502:
+The register map on port 502 for your configured unit ID (default 1):
 
 | Address | Meaning |
 |---|---|
@@ -120,7 +139,7 @@ The register map, unit 1 on port 502:
 
 #### Quick verification
 
-1. Read coils 0-1 and HR 0-7 on unit 1, port 502, for example with the upstream repo's `python evaluation/read_modbus.py --host <device-ip> --port 502 --unit 1`.
+1. Read coils 0-1 and HR 0-7 on port 502 using your configured unit ID (default 1), for example with the upstream repo's `python evaluation/read_modbus.py --host <device-ip> --port 502 --unit <unit-id>`.
 2. Sample continuously while a defective sample passes the camera: the coil pair flips.
 3. The coils are never both 1 in the same sample; if you read `(1,1)`, stop and investigate.
 4. On an NG frame, HR 2-5 are within 0-10000 and match the box in the MQTT message; on an OK frame, HR 0-5 are all zero.
@@ -159,6 +178,64 @@ Optional. Runs EfficientAD-S (trained only on defect-free images; runs on CPU on
 | `anomaly_score` never appears in the MQTT event | Confirm `anomaly.enabled: true` was saved and the container restarted; check the container logs for a model-load error at `anomaly.path` |
 | `anomaly_score` stays near one value for every sample | Recalibrate `anomaly.threshold` on your own camera's OK set |
 | Judging a frame abnormal from a single `anomaly_score` gives inconsistent results | The single-frame score is near random; use the pixel/region signal (`heatmap_ref` plus the score) |
+
+### Next Steps
+
+- [Engineering Wiki](https://wiki.seeedstudio.com/solutions/edge-surface-defect-inspection/)
+
+## Preset: reCamera Pro {#recamera_pro}
+
+Surface defect detection (`yolox_tiny_neu6` INT8), the OK/NG verdict and Modbus TCP (plus optional external MQTT forwarding when a broker is configured) all run on the reCamera Pro (RV1126B NPU); no external host is needed.
+
+- **Known limits:** Runs the `yolox_tiny_neu6` detector only (no optional EfficientAD-S anomaly pass). The camera runs one App Center application at a time, so activating this one stops the running app.
+- **Account:** Admin credentials for the camera's web console.
+- **Network:** The PLC can reach port 502 on the camera; prepare a broker address if you want MQTT.
+
+## Step 1: Deploy the Inspection Node on reCamera Pro {#deploy_recamera_pro_inspection type=recamera_pro_app required=true config=devices/recamera_pro_inspection.yaml}
+
+Before running this step, complete two staging prerequisites on the camera (App Center catalog distribution is enabled only after catalog publication):
+
+1. Upload and install the signed `inspection-surface` `.tar.gz` release package locally in the camera web console (**App Center → Local Upload**).
+2. Separately download the RV1126B model [yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn](https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn) (sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`) into `/userdata/local/models/inspection-surface/` (the application package does not bundle the model).
+
+This step applies your settings and makes `inspection-surface` the active app. About 20 MB free on `/userdata` is needed.
+
+Fill in a device name, and a broker address if you want verdicts on a broker. With the broker empty, verdicts still leave the device over Modbus TCP.
+
+### Wiring
+
+With a broker configured, every processed frame publishes one JSON record to `inspection/<device name>/results` (QoS 0) carrying the verdict, defect count, boxes and inference time. (The HTTP 8080 commissioning page is provided by the IP Camera + Edge AI Box preset; on reCamera Pro, use the camera's App Center status panel and Modbus TCP 502.)
+
+#### What the PLC reads
+
+Modbus TCP on port 502, unit 1: coil 0 is NG, coil 1 is OK, and holding registers 0-7 carry the primary class, defect count, primary box and heartbeat.
+
+### Troubleshooting
+
+| Symptom | Fix |
+|------|------|
+| The app is not in the App Center list | Upload and install the signed `inspection-surface` `.tar.gz` release package locally in App Center first, and separately place `yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn` (sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`) in `/userdata/local/models/inspection-surface/` |
+| Activation stops another app | Expected; the App Center runs one application at a time |
+| No events on the broker, but the panel shows frames processed | Check the broker address and credentials, and `mqtt.last_error` on the status panel |
+| Nothing on Modbus 502 | Confirm the app is the active one and nothing else on the camera holds port 502 |
+
+## Step 2: Confirm One Verdict Leaves the Camera {#verify_recamera_pro_inspection type=manual required=true verify=true config=devices/verify_recamera_pro_inspection.yaml}
+
+Read Modbus TCP from the network to confirm verdicts are leaving the camera.
+
+1. Point the camera at the inspection station so the strip or workpiece is in frame
+2. From any machine on the network, read coil 0/1 and holding registers 0-7 on port 502, unit 1
+3. Read them again a second later
+
+The check passes when the heartbeat in HR 6/7 has advanced between the two reads and exactly one of coil 0 and coil 1 is set. With a defective sample in frame, coil 0 is set and HR 1 is the defect count; with a clean sample, coil 1 is set and HR 1 is 0.
+
+### Troubleshooting
+
+| Symptom | Fix |
+|------|------|
+| Connection refused on 502 | Confirm the app is the active one and no other process holds the port |
+| The heartbeat does not advance | The app reads the RTSP substream from the camera's built-in `rkipc`; confirm `rkipc` is running |
+| Both coils read 0 | The first frame has not completed yet; read again |
 
 ### Next Steps
 

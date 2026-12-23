@@ -2,15 +2,15 @@
 
 ## What it does
 
-A fixed camera watches a steel strip or workpiece. The device checks every frame for six surface defect classes (crazing, inclusion, patches, pitted_surface, rolled-in_scale, scratches) and sends the OK/NG verdict to the line over a Modbus TCP coil and MQTT at the same time. Everything runs on the device; images never leave it.
+A fixed camera watches a steel strip or workpiece. The device checks every frame for six surface defect classes (crazing, inclusion, patches, pitted_surface, rolled-in_scale, scratches) and sends the OK/NG verdict to the line over a Modbus TCP coil (plus MQTT on the Edge AI Box preset, or optional external MQTT on reCamera Pro). Inference runs locally on the device with no cloud upload; optional HTTP preview and snapshot endpoints on Edge AI Box stay on the local plant network.
 
 ## What you get
 
 - **A verdict a PLC can use directly**: coil 0 is NG, coil 1 is OK; registers carry defect class, count and position.
-- **One MQTT result per frame**: verdict, reasons and all detection boxes.
-- **Local debug page**: live view with boxes, timing and counters, recent verdicts.
-- **Several cameras per host**: 8 stable streams at 10 FPS.
-- **Optional anomaly detection**: trained on defect-free images only, highlights defect regions the detector never learned.
+- **One MQTT result per frame**: verdict, reasons and all detection boxes (bundled loopback/local broker on Edge AI Box; optional external broker on reCamera Pro).
+- **Local debug page (Edge AI Box preset)**: live view with boxes, timing and counters, recent verdicts.
+- **Several cameras per host (Edge AI Box preset)**: 8 stable streams at 10 FPS on Jetson Orin.
+- **Optional anomaly detection (Edge AI Box preset)**: trained on defect-free images only, highlights defect regions the detector never learned.
 
 ## Where it fits
 
@@ -49,29 +49,31 @@ EfficientAD-S trains on defect-free reference images only and highlights regions
 
 | Interface | Content |
 |---|---|
-| Modbus TCP 502, coils 0-1 | NG / OK verdict |
-| Modbus TCP 502, HR 0-7 | Defect class, count, primary defect position, heartbeat |
-| MQTT "&lt;device-name&gt;/inspection/&lt;stream-id&gt;/results" | Per-frame verdict, reasons and boxes |
-| HTTP 8080 "/preview.mjpg", "/healthz", "/events", "/snapshot.jpg" | Live view, health counters, recent verdicts |
+| Modbus TCP 502, coils 0-1 | NG / OK verdict (both presets) |
+| Modbus TCP 502, HR 0-7 | Defect class, count, primary defect position, heartbeat (both presets) |
+| MQTT "&lt;device-name&gt;/inspection/&lt;stream-id&gt;/results" (Edge AI Box) / "inspection/&lt;device-name&gt;/results" (reCamera Pro, optional external broker) | Per-frame verdict, reasons and boxes |
+| HTTP 8080 "/preview.mjpg", "/healthz", "/events", "/snapshot.jpg" (Edge AI Box only) | Live view, health counters, recent verdicts |
 
 ## Deployment Comparison
 
-| | IP camera + reComputer J30 / J40 | IP camera + reComputer R2000 (Hailo-8) |
-|---|---|---|
-| Coil latency P50 | **9.298 ms** (J40) / **10.56 ms** (J30) | **11.61 ms** |
-| mAP50 | **0.7577** | **0.7091** |
-| Optional DETR detectors | Yes | No |
-| Prerequisite | TensorRT engine built on device | Three Hailo version checks must pass |
+| | IP camera + reComputer J30 / J40 | IP camera + reComputer R2000 (Hailo-8) | IP camera + reComputer RK3588 / RK3576 (RKNN) | reCamera Pro (RV1126B) |
+|---|---|---|---|---|
+| End-to-end coil latency P50 | **9.298 ms** (J40) / **10.56 ms** (J30) | **11.61 ms** | Measure end-to-end on target board | Measure end-to-end on target camera |
+| NPU / detector inference | TensorRT FP16 | Hailo-8 **106.75 FPS** | RKNN INT8 median **23.77 ms** (RK3588) / **29.49 ms** (RK3576) | RV1126B RKNN INT8 |
+| mAP50 | **0.7577** | **0.7091** | — (same NEU-DET YOLOX-Tiny base weights; measure on target board) | — (same NEU-DET YOLOX-Tiny base weights; measure on target camera) |
+| Optional DETR detectors | Yes | No | No | No |
+| Optional anomaly / HTTP 8080 / multi-camera | Yes | Yes | Yes | No (single built-in camera, Modbus 502 + optional MQTT) |
+| Prerequisite | TensorRT engine built on device | Three Hailo version checks must pass | `rknpu2` 2.3.x & `rknn_toolkit_lite2` (RKNN model & shared image pulled from CDN/registry) | Signed `inspection-surface` package & RV1126B model from CDN |
 
 ## Usage Notes
 
 - The threshold is a business decision: raising it from 0.35 to 0.6 moves precision 0.765→0.865 and whole-frame misses from 7 to 39.
 - Every validation image has a defect; measure the false-alarm rate on your own line images.
-- The deploy steps configure one camera; add more to the on-device "streams" list and restart the container.
+- On the Edge AI Box preset, the deploy steps configure one camera; add more to the on-device `sources` list in `config/config.json` and restart the container.
 - Multiple streams share one Modbus register bank and the latest verdict wins; per-stream results come from MQTT.
 - The measured input was synthetic video; stress-test with your own video source before fixing a stream count.
-- The bundled MQTT broker is anonymous and for debugging; use a broker with credentials in production.
+- On Edge AI Box targets, the bundled MQTT broker is anonymous for local debugging (loopback-only on RK3588 / RK3576); point `mqtt.host` at an authenticated broker in production. On reCamera Pro, configure an external authenticated broker if MQTT is needed.
 
 ## Licensing note
 
-The runtime code and every model (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights, and deploy as-is from the CDN. The detectors are trained on a Roboflow re-host of NEU-DET (CC BY 4.0 on the re-host; the original release has no formal licence statement), and EfficientAD-S on DeepPCB (MIT). For commercial use, retrain on your own images; contact us for custom training.
+The runtime code and every model (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights. Jetson, Hailo-8, and Rockchip RK3588 / RK3576 targets pull verified ONNX / HEF / RKNN models directly from the Seeed CDN (the RV1126B RKNN weight for reCamera Pro is also hosted on the Seeed CDN, while the signed `inspection-surface` app package is staged locally until App Center catalog publication). The detectors are trained on a Roboflow re-host of NEU-DET (CC BY 4.0 on the re-host; the original release has no formal licence statement), and EfficientAD-S on DeepPCB (MIT). For commercial use, retrain on your own images; contact us for custom training.

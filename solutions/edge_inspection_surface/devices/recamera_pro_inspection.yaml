@@ -1,0 +1,100 @@
+version: "1.0"
+id: recamera_pro_inspection
+name: reCamera Pro
+name_i18n:
+  zh: reCamera Pro
+type: recamera_pro_app
+
+# Mirrors edge_inspection_assembly/devices/recamera_pro_assembly.yaml (shared
+# YOLOX-Tiny RKNN + Modbus TCP 502 + MQTT Pro App architecture).
+#
+# The App Center on reCamera Pro runs one app at a time. This step configures
+# the `inspection-surface` app and makes it the active one; installing the
+# signed `.tar.gz` release bundle (via local upload in App Center until catalog
+# publication — no unpublished App Center URL is referenced here) and placing
+# the published RV1126B model into `/userdata/local/models/inspection-surface/`
+# is performed first.
+#
+# RV1126B model artifacts converted with rknn-toolkit2 2.3.2 from
+# yolox_tiny_neu6.onnx (sha256 4eb5e4ff6144810e919f2a63ad8f7dcd1c1ac5309d207b1d9ff832ba6cd63aba):
+#   INT8 calib64 normal (default, published on Seeed CDN):
+#     https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn
+#     6,678,608 B, sha256 a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f
+#   FP16 (reference, not published): yolox_tiny_neu6.rv1126b.fp16.rknn
+#     11,583,350 B, sha256 b3b7b9142abc1435890611070a9614ba01c4c278523651ebaeaea63e9f1782af
+#
+# Release gate: complete signed package publication + on-device RV1126B
+# activation and Modbus verdict verification before promoting to customer
+# release; verified: [hardware] is intentionally withheld.
+
+recamera_pro_app:
+  app_id: inspection-surface
+  activation_timeout: 90
+  config:
+    stream_id: "{{device_name}}"
+    modbus_enabled: true
+    modbus_port: 502
+    modbus_unit_id: 1
+  config_when:
+    - when_present: mqtt_host
+      config:
+        mqtt_host: "{{mqtt_host}}"
+        mqtt_port: "{{mqtt_port}}"
+        mqtt_username: "{{mqtt_username}}"
+        mqtt_password: "{{mqtt_password}}"
+
+ssh:
+  port: 443
+  default_user: admin
+  connection_timeout: 30
+
+post_deployment:
+  open_browser: false
+
+user_inputs:
+  - id: device_name
+    name: Device Name
+    name_i18n:
+      zh: 设备名称
+    type: text
+    default: "recamera-pro"
+    required: true
+    description: Goes into every event payload and into the default topic inspection/<name>/results, so several cameras on one broker stay separable
+    description_i18n:
+      zh: 它会进每一条事件的 payload，也会进默认 topic inspection/<名称>/results，同一个 broker 上的多台相机才分得开
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+  - id: mqtt_host
+    name: MQTT Broker Address (optional)
+    name_i18n:
+      zh: MQTT Broker 地址（可选）
+    type: text
+    required: false
+    placeholder: "192.168.1.50"
+    description: Leave empty to read verdicts over Modbus TCP only; fill in a broker address to also forward per-frame JSON events
+    description_i18n:
+      zh: 留空则只通过 Modbus TCP 读取判定；填入 broker 地址后同时转发逐帧 JSON 事件
+  - id: mqtt_port
+    name: MQTT Broker Port
+    name_i18n:
+      zh: MQTT Broker 端口
+    type: text
+    default: "1883"
+    required: false
+    description: TCP port between 1 and 65535.
+    description_i18n:
+      zh: 1 到 65535 之间的 TCP 端口。
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+  - id: mqtt_username
+    name: MQTT Username (optional)
+    name_i18n:
+      zh: MQTT 用户名（可选）
+    type: text
+    required: false
+  - id: mqtt_password
+    name: MQTT Password (optional)
+    name_i18n:
+      zh: MQTT 密码（可选）
+    type: password
+    required: false
