@@ -107,10 +107,7 @@ Use templates from:
 - `templates/devices/preview.yaml.tmpl`
 - `templates/assets/jetson/docker-compose.yml.tmpl`
 
-The `devices/jetson.yaml` is authored as `type: docker_remote`. For the field
-shape and how a `docker_deploy` authoring form derives `docker_local` /
-`docker_remote` views, see `spec/CONTRACT.md` ("docker_deploy view 派生规则"
-and "Device schema fields").
+The `devices/jetson.yaml` is authored as `type: docker_deploy` (with `docker:` + `remote_overrides:`) so the engine derives both `docker_local` and `docker_remote` views, satisfying the dual-target (`local` + `remote`) contract in `spec/CONTRACT.md` ("docker_deploy view 派生规则" and "Device schema fields").
 
 ## Rendering Notes
 
@@ -138,35 +135,35 @@ Set these placeholders exactly as follows:
 
 1. `camera.mode=required`
 - `CAMERA_GUIDE_ROW_EN = Required camera input for inference`
-- `CAMERA_GUIDE_ROW_ZH = Required camera input for inference`
-- `CAMERA_WIRING_STEP_EN = Connect a USB camera to Jetson.`
-- `CAMERA_WIRING_STEP_ZH = Connect a USB camera to Jetson.`
+- `CAMERA_GUIDE_ROW_ZH = 推理必需的摄像头输入`
+- `WIRING_SECTION_EN = ### Wiring\n\n1. Connect a USB camera to Jetson.\n2. Connect Jetson and your computer to the same network.\n`
+- `WIRING_SECTION_ZH = ### 接线\n\n1. 将 USB 摄像头连接到 Jetson。\n2. 将 Jetson 与电脑连接到同一局域网。\n`
 
 2. `camera.mode=optional`
 - `CAMERA_GUIDE_ROW_EN = Optional camera input for inference`
-- `CAMERA_GUIDE_ROW_ZH = Optional camera input for inference`
-- `CAMERA_WIRING_STEP_EN = Connect a USB camera if your workload needs live camera inference.`
-- `CAMERA_WIRING_STEP_ZH = Connect a USB camera if your workload needs live camera inference.`
+- `CAMERA_GUIDE_ROW_ZH = 可选的摄像头输入（按需用于实时画面推理）`
+- `WIRING_SECTION_EN = ### Wiring\n\n1. Connect a USB camera if your workload needs live camera inference.\n2. Connect Jetson and your computer to the same network.\n`
+- `WIRING_SECTION_ZH = ### 接线\n\n1. 如需实时画面推理，将 USB 摄像头连接到 Jetson。\n2. 将 Jetson 与电脑连接到同一局域网。\n`
 
-3. `camera.mode=none`
+3. `camera.mode=none` (pure software step — **omit `### Wiring` / `### 接线`**)
 - `CAMERA_GUIDE_ROW_EN = Not used in this solution`
-- `CAMERA_GUIDE_ROW_ZH = Not used in this solution`
-- `CAMERA_WIRING_STEP_EN = Camera is not required for this workload.`
-- `CAMERA_WIRING_STEP_ZH = Camera is not required for this workload.`
+- `CAMERA_GUIDE_ROW_ZH = 本方案不使用摄像头`
+- `WIRING_SECTION_EN = ""`
+- `WIRING_SECTION_ZH = ""`
 
 4. `stream.type=rtsp`
-- `STREAM_DEPLOY_COMPLETE_EN = RTSP output is expected at {{RTSP_URL_TEMPLATE}}.`
-- `STREAM_DEPLOY_COMPLETE_ZH = RTSP output is expected at {{RTSP_URL_TEMPLATE}}.`
-- `VALIDATION_STREAM_EN = RTSP endpoint is reachable from the host machine.`
-- `VALIDATION_STREAM_ZH = RTSP endpoint is reachable from the host machine.`
+- `STREAM_DEPLOY_COMPLETE_EN = RTSP output is available at {{RTSP_URL_TEMPLATE}}.`
+- `STREAM_DEPLOY_COMPLETE_ZH = RTSP 视频流输出地址为 {{RTSP_URL_TEMPLATE}}。`
+- `VALIDATION_STREAM_EN = RTSP endpoint is reachable from your computer.`
+- `VALIDATION_STREAM_ZH = 电脑可正常访问该 RTSP 视频流地址。`
 - `PREVIEW_STEP_EN_BLOCK = templates/snippets/preview-step.en.md.tmpl content`
 - `PREVIEW_STEP_ZH_BLOCK = templates/snippets/preview-step.zh.md.tmpl content`
 
 5. `stream.type=none`
 - `STREAM_DEPLOY_COMPLETE_EN = No preview stream is configured for this solution.`
-- `STREAM_DEPLOY_COMPLETE_ZH = No preview stream is configured for this solution.`
+- `STREAM_DEPLOY_COMPLETE_ZH = 本方案未配置实时视频预览流。`
 - `VALIDATION_STREAM_EN = Preview stream validation is skipped.`
-- `VALIDATION_STREAM_ZH = Preview stream validation is skipped.`
+- `VALIDATION_STREAM_ZH = 无视频流预览，跳过该项检查。`
 - `PREVIEW_STEP_EN_BLOCK = ""`
 - `PREVIEW_STEP_ZH_BLOCK = ""`
 
@@ -203,15 +200,14 @@ a mirror.
 2. Validate input fields and defaults.
 3. Resolve decisions for preview and camera.
 4. Render templates into `solutions/<solution_id>/`.
-5. Run the offline validation command:
+5. Run the offline validation commands:
 
 ```bash
-uv run --package sensecraft-solutionctl solutionctl validate solutions/<solution_id> --spec-dir spec
+uv run python scripts/check.py --scope fast
+uv run --package sensecraft-solutionctl solutionctl validate solutions/<solution_id> --spec-dir spec --check-urls
 ```
 
-`solutionctl validate` checks the generated solution.yaml / device YAML against
-`spec/*.json`, plus guide.md Step/Target syntax and verify-step presence. It must
-pass before delivery.
+`scripts/check.py --scope fast` and `solutionctl validate` check the generated `solution.yaml` / device YAML against `spec/*.json`, product-family alignment (`recomputer_j40`), compose naming, guide.md Step/Target/Mode syntax, EN/ZH parity, and verify-step presence. Both must pass before delivery. Visually verify EN and ZH views in `app_collaboration` (see `skills/author-solution/references/verification-and-demo-video.md`).
 
 6. Return:
 - generated file list

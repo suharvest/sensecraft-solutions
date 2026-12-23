@@ -1,49 +1,48 @@
-## Preset: Jetson Default Preset {#jetson_default}
+## 套餐: 单机部署（Jetson） {#jetson_default}
 
-Deploy `{{SOLUTION_NAME_ZH}}` to your Jetson device with one click.
+一键在 reComputer J40（Jetson Orin）上部署 `{{SOLUTION_NAME_ZH}}`。
 
-| Device | Purpose |
-|--------|---------|
-| NVIDIA Jetson | Runs the containerized workload |
-| USB Camera | {{CAMERA_GUIDE_ROW_ZH}} |
+- **硬件要求：** reComputer J40（JetPack 6.x、已启用 Docker 与 NVIDIA 容器运行时、至少 6 GB 可用磁盘）；USB 摄像头（{{CAMERA_GUIDE_ROW_ZH}}）。
+- **网络与 SSH：** Jetson 与电脑在同一局域网；默认 SSH 用户名为 `recomputer`，密码为设备当前 SSH 密码。
 
-## Step 1: Deploy Application {#deploy_jetson_app type=docker_deploy required=true config=devices/jetson.yaml}
+## 步骤 1: 部署应用 {#deploy_jetson_app type=docker_deploy required=true config=devices/jetson.yaml}
 
-Deploy the containerized runtime to your Jetson over SSH.
+通过 SSH 远程或本机直接在 reComputer J40 上启动容器服务。
 
-### Target: Remote Deployment (Jetson) {#jetson_remote type=remote config=devices/jetson.yaml default=true}
+### 前置条件
 
-### Wiring
+- Jetson 已安装 JetPack 6.x、Docker 及 `nvidia` 容器运行时。
+- 设备至少有 6 GB 可用磁盘空间。
+- 若需从 HuggingFace 下载模型且处于国内网络环境，可设置 `HF_ENDPOINT=https://hf-mirror.com`。
 
-1. Connect Jetson and your computer to the same network.
-2. {{CAMERA_WIRING_STEP_ZH}}
-3. Fill in Jetson IP, SSH username, and password.
-4. Click **Deploy**.
+{{WIRING_SECTION_ZH}}
 
-### Deployment Complete
+### 故障排查
 
-1. The container is running on your Jetson.
-2. The app command is executed inside the container.
-3. {{STREAM_DEPLOY_COMPLETE_ZH}}
-
-### Troubleshooting
-
-| Issue | Solution |
+| 现象 | 处理 |
 |-------|----------|
-| SSH connection failed | Verify IP, username, password, and SSH service status |
-| Docker runtime check failed | Ensure Docker is installed and NVIDIA runtime is available |
-| Docker Compose unavailable | Install compose plugin or docker-compose binary |
-| App start failed | Check container logs: `docker logs {{SOLUTION_ID}}` |
+| SSH 连接失败 | 检查 Jetson IP、用户名（`recomputer`）、密码及 SSH 服务状态 |
+| Docker 运行时检查失败 | 确认已安装 JetPack 6.x、Docker 并配置 `nvidia-container-toolkit` |
+| Docker Compose 不可用 | 安装 `docker-compose-plugin` 或独立版 `docker-compose` |
+| 应用启动失败 | 在 Jetson 上执行 `cd /home/<user>/{{SOLUTION_ID}} && docker compose logs {{SOLUTION_ID}}` 查看日志 |
 
-{{PREVIEW_STEP_ZH_BLOCK}}
+### 部署目标 {#jetson_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml default=true}
 
-# Deployment Complete
+通过 SSH 远程部署到 reComputer J40。
 
-The solution has been deployed successfully.
+### 部署目标 {#jetson_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml}
 
-## Validation Checklist
+直接在本机 reComputer J40 上部署。
 
-1. Deployment status shows success.
-2. Container remains running on Jetson.
+### 部署完成
+
+1. 容器已在 Jetson 上运行（可执行 `cd /home/<user>/{{SOLUTION_ID}} && docker compose ps` 确认）。
+2. {{STREAM_DEPLOY_COMPLETE_ZH}}
+
+#### 验证清单
+
+1. 部署状态显示成功。
+2. Jetson 上的容器持续运行正常。
 3. {{VALIDATION_STREAM_ZH}}
 
+{{PREVIEW_STEP_ZH_BLOCK}}

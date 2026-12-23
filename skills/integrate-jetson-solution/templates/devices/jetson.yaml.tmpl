@@ -1,12 +1,16 @@
 version: "1.0"
 id: jetson
-name: NVIDIA Jetson
-name_zh: NVIDIA Jetson
-type: docker_remote
+name: reComputer J40 (Jetson)
+name_i18n:
+  zh: reComputer J40（Jetson）
+type: docker_deploy
 
 detection:
-  method: network_scan
-  manual_entry: true
+  method: local
+  requirements:
+    - docker_installed
+    - docker_running
+    - docker_compose_installed
 
 ssh:
   port: 22
@@ -14,7 +18,7 @@ ssh:
   auth_methods:
     - password
 
-docker_remote:
+docker:
   compose_file: assets/jetson/docker-compose.yml
   compose_dir: assets/jetson
   remote_path: /home/{{username}}/{{SOLUTION_ID}}
@@ -32,37 +36,53 @@ docker_remote:
       required: true
 
 user_inputs:
-  - id: host
-    name: Host / IP
-    name_zh: Host / IP
-    type: text
-    required: true
-    placeholder: "192.168.1.100"
-
-  - id: username
-    name: SSH Username
-    name_zh: SSH Username
-    type: text
-    default: recomputer
-    required: true
-
-  - id: password
-    name: SSH Password
-    name_zh: SSH Password
-    type: password
-    required: true
-
   - id: display
     name: X11 DISPLAY
-    name_zh: X11 DISPLAY
+    name_i18n:
+      zh: X11 DISPLAY
     type: text
     default: ":0"
     required: false
 
+remote_overrides:
+  remote_path: /home/{{username}}/{{SOLUTION_ID}}
+  user_inputs:
+    - id: host
+      name: Device IP
+      name_i18n:
+        zh: 设备 IP
+      type: text
+      required: true
+      placeholder: "192.168.1.100"
+
+    - id: username
+      name: SSH Username
+      name_i18n:
+        zh: SSH 用户名
+      type: text
+      default: recomputer
+      required: true
+
+    - id: password
+      name: SSH Password
+      name_i18n:
+        zh: SSH 密码
+      type: password
+      required: true
+
+    - id: display
+      name: X11 DISPLAY
+      name_i18n:
+        zh: X11 DISPLAY
+      type: text
+      default: ":0"
+      required: false
+
 actions:
   before:
     - name: Validate Jetson runtime
-      name_zh: Validate Jetson runtime
+      name_i18n:
+        zh: 校验 Jetson 运行环境
       run: |
         set -e
 
@@ -82,7 +102,8 @@ actions:
         }
 
     - name: Ensure docker compose command
-      name_zh: Ensure docker compose command
+      name_i18n:
+        zh: 检查 Docker Compose 命令
       sudo: true
       run: |
         set -e
@@ -136,4 +157,3 @@ actions:
 
 post_deployment:
   open_browser: false
-

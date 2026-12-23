@@ -42,6 +42,12 @@ SKILL=skills/solution-app-preview/preview.sh   # from the repo root
 "$SKILL" status
 ```
 
+## Visual Verification Checklist (EN & ZH)
+When previewing solution edits in the browser (`http://127.0.0.1:<port>`), always check all three views in both **EN** and **ZH** — do not rely on raw Markdown alone:
+1. **Home / Solution Card**: cover image loads with real running visuals (no blank grey card, no SVG/cutout placeholder, no locale mismatch), concise summary & accurate `estimated_time`.
+2. **Solution Detail Page**: user value clear in 30s (not backend API endpoints/status codes), `Usage Notes` / `Deployment Comparison` extracted cleanly, gallery media matches active locale.
+3. **`Start Deployment` First Screen**: preset intro box above Step 1 is calm and readable (no wall of red inline code), multi-device `docker_deploy` steps collapse into 2 method cards (`Local` / `Remote`) + Device dropdown, `### Mode` steps render as a single dropdown, no raw `{#...}` tags or swallowed `<device-ip>` placeholders.
+
 ## Notes / gotchas
 - **`preview` is the day-to-day path.** It starts the dev server (foreground). When invoking on the user's behalf, run it with `run_in_background: true` (or just print the command) — don't block.
 - **`bind` for publish requires a pushed commit.** The app submodule pin references a SHA that must exist on the solutions `origin`. `bind` warns when HEAD isn't pushed; push solutions first, then commit the app submodule bump.

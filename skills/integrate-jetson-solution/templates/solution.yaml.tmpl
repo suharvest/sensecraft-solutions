@@ -1,38 +1,45 @@
 version: "1.0"
 id: {{SOLUTION_ID}}
 name: {{SOLUTION_NAME}}
-name_zh: {{SOLUTION_NAME_ZH}}
+name_i18n:
+  zh: {{SOLUTION_NAME_ZH}}
 
 intro:
   summary: {{SUMMARY_EN}}
-  summary_zh: {{SUMMARY_ZH}}
+  summary_i18n:
+    zh: {{SUMMARY_ZH}}
   description_file: description.md
-  description_file_zh: description_zh.md
-  category: vision
+  description_file_i18n:
+    zh: description_zh.md
+  category: vision_video_ai
+  solution_type: technical
   tags: [jetson, docker, edge-ai]
 
   device_catalog:
-    jetson_device:
-      name: NVIDIA Jetson
-      name_zh: NVIDIA Jetson
-      description: Jetson edge device for containerized AI workloads
-      description_zh: Jetson edge device for containerized AI workloads
+    recomputer_j40:
+      description: Runs the containerized AI workload on Jetson Orin
+      description_i18n:
+        zh: 在 Jetson Orin 上运行容器化 AI 工作负载
 
   presets:
     - id: jetson_default
-      name: Jetson Default Preset
-      name_zh: Jetson Default Preset
-      description: One-click deployment to Jetson over SSH.
-      description_zh: One-click deployment to Jetson over SSH.
+      name: Single Box (Jetson)
+      name_i18n:
+        zh: 单机部署（Jetson）
+      description: One-click deployment to a reComputer J40 over SSH or locally.
+      description_i18n:
+        zh: 通过 SSH 远程或本机一键部署到 reComputer J40。
       device_groups:
         - id: edge_device
-          name: Edge Device
-          name_zh: Edge Device
+          name: Edge AI Box
+          name_i18n:
+            zh: 边缘 AI 主机
+          role: primary_host
           type: single
           required: true
           options:
-            - device_ref: jetson_device
-          default: jetson_device
+            - device_ref: recomputer_j40
+          default: recomputer_j40
 
   stats:
     difficulty: beginner
@@ -40,6 +47,6 @@ intro:
 
 deployment:
   guide_file: guide.md
-  guide_file_zh: guide_zh.md
+  guide_file_i18n:
+    zh: guide_zh.md
   selection_mode: sequential
-

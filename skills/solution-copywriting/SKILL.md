@@ -33,10 +33,12 @@ uv run --package sensecraft-solutionctl solutionctl validate solutions/$0 --spec
 
 以下规则已由脚本强制执行，**直接以脚本输出为准**：
 - `scripts/ci/lint_solution_content.py`：禁用内部开发词（`草稿`/`Draft`/`0.1.0-draft`/`验收受阻`/`发布顺序`/`prune-stale`/`M*/M*`/`暂存契约`/`可审查契约`）、孤立 `>` 引用块、指向 `docs/*.md` 的相对链接、介绍页 4 段式结构（zh/en/ja）。
+- `scripts/ci/lint_content_consistency.py`：`intro.stats.estimated_time` 缺失或与正文/单步耗时冲突、`industrial`/`fanless`/`工业` 套餐标题缺少 `purchase.require.form: [industrial]`、断裂的相对链接、禁用退役工具名（`solutionctl`/`sensecraft-engine`/`SenseCraft 技能工具`）、非规范中文术语（`参考设计`→`可部署方案`，`预设`/`套餐预设`→`套餐`）。
 - `scripts/ci/lint_untested_wording.py`：禁用“未实测/待测/需核实/理论值/外推/not yet tested/untested”等无法指导用户行动的措辞。
 - `scripts/ci/lint_product_names.py` + `scripts/ci/product-names.json`：产品名黑名单、实验板/内部主机名、型号真实性、J30/J40 交叉校验、正文优先写产品族名、preset 文案与 `device_ref` 一致性。
+- `scripts/ci/lint_solution_assets.py` + `scripts/ci/lint_no_local_gifs.py`：禁止提交 `tests/`/`node_modules/`/锁文件及本地 `.gif`。
 - `scripts/ci/validate_product_families.py`：`device_catalog` 产品族 ID 与 `purchase.require` 合法性（禁止在产品族条目重复写具体 SKU/产品名/图片/购买链接）。
-- `solutionctl validate`（`packages/sensecraft-solution-spec`）：Preset/Step/Target/Mode ID 中英文一致、规范标题关键字（`### 故障排查`/`### 故障排除`/`### Troubleshooting`/`### 部署目标:`/`### 模式:`）、孤儿 H2、合法 deployer `type=`、每 preset ≥1 verify step、死链检测。
+- `solutionctl validate`（`packages/sensecraft-solution-spec`）：Preset/Step/Target/Mode ID 与属性中英文一致、`Target.device`/`Mode.device` 与 `device_catalog` 对齐、多 Target `device=` 分组、双目标 `local`+`remote`、规范标题关键字（`### 故障排查`/`### 故障排除`/`### Troubleshooting`/`### 部署目标`/`### 模式:`）、孤儿 H2、合法 deployer `type=`、每 preset ≥1 verify step、死链检测。
 
 **Step 2：读取方案文件，只做需要写作判断的审查**
 - `solutions/$0/solution.yaml`
@@ -177,29 +179,37 @@ uv run --package sensecraft-solutionctl solutionctl validate solutions/$0 --spec
 
 ## 三、部署页文案标准
 
-> **语法与结构契约**：Step/Target/Mode 属性、`{#id ...}` 规则、合法 deployer 类型、规范 H2/H3 标题关键字均以 [`spec/CONTRACT.md`](../../spec/CONTRACT.md) 与 [`skills/author-solution/SKILL.md`](../author-solution/SKILL.md) 为准（由 `solutionctl validate` 自动校验）。本节只规定**面向用户的写作与排版质量**。
+> **语法、拆分与防泄漏契约**：Step/Target/Mode 属性、`{#id ...}` 规则、拆分决策与完整反泄漏清单见 [`spec/CONTRACT.md`](../../spec/CONTRACT.md)、[`skills/author-solution/references/preset-mode-target-guide.md`](../author-solution/references/preset-mode-target-guide.md) 与 [`skills/author-solution/references/guide-readability-and-anti-leak.md`](../author-solution/references/guide-readability-and-anti-leak.md)。本节规定**面向用户的写作、可读性与排版硬标准**。
 
-### 1. Preset 全局说明（推荐）
+### 1. Preset 全局说明与 `Start Deployment` 首屏可读性
 
-在 `## Preset:` / `## 套餐:` 与第一个步骤之间，用统一结构概括该套餐：
-- 1–2 句适用场景与特点；
-- 设备表格：`\| Device \| Purpose \|` / `\| 设备 \| 用途 \|`（用表格而非列表）；
-- 能力列表：`**What you'll get:**` / `**部署完成后你可以：**`（3–4 条）；
-- 一行前提：`**Requirements:**` / `**前提条件：**`（用 `·` 分隔，可带链接）。
+`## Preset:` / `## 套餐:` 与第一个步骤之间的内容会直接渲染在用户点击 **`Start Deployment` 后的首屏灰框**里，必须简洁友好、不能吓退小白：
+- 1–2 句白话说明适用场景与特点（**禁止**把端口清单、内部 REST 接口 `PUT /system/...`、`extra_hosts`、模拟器参数等满屏红色行内代码堆在首屏）；
+- 精简的硬件与前提摘要（设备数量须与 `device_groups` 和步骤一致；包含默认 IP / 开启 SSH 入口 / 默认凭据、账号与密钥获取方式、与 `stats.estimated_time` 一致的真实耗时、磁盘/显存/驱动要求，涉及 HuggingFace 下载时加 `HF_ENDPOINT=https://hf-mirror.com` 提示）；
+- **多套餐去重**：同拓扑硬件优先用 `### Target`（`device=`）或 `### Mode`（`device=`）收拢在一个套餐内；确需多个拓扑套餐时，**严禁**把相同步骤、排障表或 Wiki 框复制粘贴 4–8 遍，也不要在 10 个 Target 下逐条粘贴同一句套话。
 
-### 2. 步骤摘要与 Target 内容边界
+### 2. 防泄漏与代码墙硬红线（对齐 CI Guide Lint）
+
+- **严禁泄漏内部工程/QA/法务词汇**：`guide*.md`、`description*.md` 与用户可见的 `solution.yaml` 字段不得出现 `release hooks`、`deployer`、`release-state/`、`solution YAML`、`devices/deploy.yaml`、`provisioning-station`、`licence not cleared`、`/tmp/claude-`、`example.com` 假伙伴、`cat-remote`、`mock hub`、`fixture`、`._*`、`"Report it to us"`、内部测试脚本或私有 404 仓库链接。
+- **禁止代码墙与哈希墙**：不在 `guide*.md` 中贴 >40 行的内联迁移/回滚/巡检脚本，也不贴 64 位 SHA256 哈希或镜像 digest 墙。
+- **命令可执行且默认安全**：每条改配置或 `docker compose logs` 命令必须给出远程目录上下文（如 `cd /opt/<project>`）和重启生效命令（`docker compose up -d <service>`）；远程 Target 禁止写 `localhost:`；禁止把 `ha_local` 设为 `default=true`（macOS/Windows 必败）。
+- **官方组织仓库 & 严守语言隔离**：GitHub / Docker Hub 一律使用 `Seeed-Studio` 等官方组织仓库，不出现个人账号链接；英文文件严禁混入中文，截图/视频 UI 语言必须与页面语言一致（用 `gallery[].src_i18n`）。
+
+### 3. 步骤摘要与 Target / Mode 内容边界
 
 - **步骤副标题**：`## Step` / `## 步骤` 下方第一段纯文本会显示在折叠卡片 header。只写 **1 句**“这步做什么 / 看到什么算成功”（中文 ≤60 字，英文 ≤120 字符），不要塞 URL、命令或排障细节。
-- **Target 标题**：按 `author-solution` 规范省略方向词（不写“本地/远程/Local/Remote”），由前端按 `type=` + `device_name=` 自动渲染。
-- **Target 下方只放一行简短说明**：表格、列表、图片必须放进 `### Wiring` / `### 接线` 子节，否则会在选择卡片上显示原始 Markdown 文本。
+- **Target 标题**：按 `author-solution` 规范省略 `: 名称` 和方向词（不写“本地/远程/Local/Remote”），由前端按 `type=` + `device_name=` 自动渲染；多型号目标通过 `device=` 自动收敛为 `Local` / `Remote` 两卡 + 设备下拉框。
+- **Target 下方只放一行简短说明**：表格、列表、图片必须放进对应子节（物理连线放 `### Wiring` / `### 接线`，软件前提放 `### Prerequisites` / `### 前置条件`），否则会在选择卡片上显示原始 Markdown 文本；公共排障统一放到步骤级 `### Troubleshooting`，避免在每个 Target 下重复粘贴。
+- **Mode 步骤**：首个 `### Mode` / `### 模式` 之前保留步骤级 `### Troubleshooting` / `### 故障排查`，正文提示用户选择匹配硬件的模式；模式内只用正文、`### Prerequisites` 和 `### Troubleshooting`（不在模式内写 `### Deployment Complete`）。
 
-### 3. 步骤子节写作要求
+### 4. 步骤子节写作要求
 
 | 英文 | 中文 | 写作要点 |
 |---|---|---|
-| `### Prerequisites` | `### 前置条件` | 硬性前提（驱动版本、端口占用、磁盘余量），不要混在正文段 |
-| `### Wiring` | `### 接线` | 仅写硬件连接与前置物理操作（图片 + 有序步骤列表；列表外的说明/Note 渲染在列表下方） |
-| `### Deployment Complete` | `### 部署完成` | 部署后的具体下一步（打开地址、初始化账号、核验信号） |
+| `### Prerequisites` | `### 前置条件` | 硬性前提（驱动版本、端口占用、磁盘余量、账号/密钥获取、默认 IP/SSH），**纯软件步骤用此标题，不要借用 `Wiring`** |
+| `### Wiring` | `### 接线` | **仅限物理硬件连接**（电源、USB/网线、摄像头、传感器、GPIO）；纯软件/Docker/看板/预览步骤**严禁使用** |
+| `### What to check`（或正文 H3） | `### 检查内容` / `### 部署步骤` | 纯软件步骤的操作说明或检查项（解析器支持合法 H3，只拦截孤儿 H2） |
+| `### Deployment Complete` | `### 部署完成` | 部署后的具体下一步（打开地址、初始化账号、核验信号；子节用 `####` H4） |
 | `### Troubleshooting` | `### 故障排查` / `### 故障排除` | 必须是两列表格（`\| 现象 \| 处理 \|` / `\| Issue \| Action \|`），标题后不加额外字 |
 
 - **详细数据面板**：对外提供 API / 数据流的验证步骤，确认部署页展示了连接详情（自动生成或设备 YAML 中 `data_channels` 配置）。
@@ -207,7 +217,7 @@ uv run --package sensecraft-solutionctl solutionctl validate solutions/$0 --spec
   - **裸文本中必须转义**：`http://\<device-ip\>:8080`
   - **backtick 内与代码块内不要转义**：`` `<device-ip>` ``（反斜杠会原样显示）
 
-### 4. 工程参考与 Wiki 链接规范（面向 PGC / 方案贡献者）
+### 5. 工程参考与 Wiki 链接规范（面向 PGC / 方案贡献者）
 
 需要深入技术细节、工勘约束、协议定义或参数调优时，推荐链接到工程 Wiki（`wiki.seeedstudio.com`）：
 - **非强制**：无 Wiki 链接不阻断 CI。
@@ -246,11 +256,15 @@ uv run --package sensecraft-solutionctl solutionctl validate solutions/$0 --spec
 - [ ] **类型匹配**：`technical` 首屏讲能力产物与集成场景、无 `curl`/API 表抢屏；`solution` 有操作界面/看板描述与完整业务链路
 
 ### 部署页
-- [ ] **步骤摘要简洁**：首句 ≤60 中文字 / ≤120 英文字符，Target 下无未包裹进 `### Wiring` 的表格/列表
-- [ ] **接线与前提分明**：硬性前提在 `### 前置条件`，物理连接在 `### 接线`，不混在正文
-- [ ] **排障表实用**：每步有两列 `### 故障排查` / `### Troubleshooting` 表格，覆盖真实常见报错且表头干净
-- [ ] **部署后指引闭环**：有清晰的 `### 部署完成` 下一步操作与验收信号
-- [ ] **尖括号占位符转义**：裸文本用 `\<device-ip\>`，backtick/代码块内不转义
+- [ ] **首屏清爽、无代码墙**：`Start Deployment` 套餐简介简洁易懂，无满屏红色行内代码、无 >40 行内联脚本、无 64 位 SHA256 哈希墙
+- [ ] **零内部信息泄漏**：无 `release hooks`/`deployer`/`release-state/`/`solution YAML`/`devices/deploy.yaml`/`provisioning-station`/`licence not cleared`/`/tmp/claude-`/`example.com`/`cat-remote`/`mock hub`/`fixture`/`._*`/`"Report it to us"`，无个人 GitHub/Docker Hub 链接
+- [ ] **新手前提齐全**：套餐顶部写清硬件数量与账号/密钥来源、默认 IP/SSH 开启与凭据、与 `estimated_time` 一致的真实耗时、磁盘/驱动要求及 `HF_ENDPOINT=https://hf-mirror.com`（适用时）
+- [ ] **命令可执行 & 默认安全**：改配置/看日志命令含远程目录与 `docker compose up -d` 重启命令；远程 Target 无 `localhost:`；未把 `ha_local` 设为 `default=true`
+- [ ] **步骤摘要简洁 & 无多套餐冗余**：首句 ≤60 中文字 / ≤120 英文字符，Target 下无未包裹表格/列表，未把相同步骤/排障表跨套餐复制 4–8 遍
+- [ ] **纯软件不滥用 Wiring**：硬性前提在 `### 前置条件`，仅物理连线用 `### 接线`，纯软件步骤不用 `### Wiring` / `### 接线`
+- [ ] **排障表实用 & 闭环完整**：每步有两列 `### 故障排查` / `### Troubleshooting` 表格（表头干净）和清晰的 `### 部署完成` 下一步操作
+- [ ] **中英严格隔离 & 尖括号转义**：英文文件无中文，截图/视频语言匹配页面语言；裸文本用 `\<device-ip\>`，backtick/代码块内不转义
+- [ ] **浏览器视觉验收**：在 `app_collaboration`（EN/ZH）实际打开首页卡片、详情页与 `Start Deployment` 首屏确认无渲染错乱
 
 ---
 
@@ -258,19 +272,18 @@ uv run --package sensecraft-solutionctl solutionctl validate solutions/$0 --spec
 
 | 级别 | 问题类型 | 表现 | 修复方法 |
 |---|---|---|---|
-| **P0** | 术语堆砌 | 首段出现 3+ 未解释专业术语 | 按「术语通俗化对照表」替换 |
-| **P0** | 价值模糊 | 无法 30 秒说清“干什么用” | 重写「这个方案能帮你做什么」 |
-| **P0** | 类型错配 | `technical` 过度包装成业务方案，或 `solution` 缺少 UI/看板描述 | 按 `solution_type` 切换模板 |
-| **P0** | 暴露底层工具 / 贴定位标签 | 写“部署 Ollama”或“边缘网关”而非用户价值与职责 | 改为用户价值与设备实际作用 |
-| **P0** | 尖括号未转义 | `<device-ip>` 被浏览器当作 HTML 标签吞掉 | 裸文本转义 `\<device-ip\>`；代码内不转义 |
-| **P1** | Target 内容未包裹 | 选择卡片显示原始 Markdown 表格/列表 | 移入 `### Wiring` / `### 接线` |
-| **P1** | 缺接线/前提/排障 | 硬件步骤缺图或步骤缺故障排查表格 | 补齐对应子节 |
-| **P1** | `technical` 缺通俗接口说明 | 只堆端口或与 `output_interfaces` 脱节 | 补通俗能力翻译并与 YAML 对齐 |
-| **P2** | 场景抽象 / 边界不清 | 只罗列功能、缺少对话示例或限制说明 | 补具体示例与「使用须知」 |
+| **P0** | 内部工程/QA 信息泄漏 | 出现 `release hooks`、`deployer`、`solution YAML`、`provisioning-station`、`licence not cleared`、`/tmp/claude-`、`fixture`、`example.com` 假伙伴或内部验收/私有脚本 | 彻底删除或改写为用户可执行的操作指引 |
+| **P0** | 硬阻塞 / 自相矛盾 | 端口/型号/容器数/步骤号矛盾、缺密钥来源、模型或镜像不可获取、远程 Target 写 `localhost:`、设 `ha_local` 为 `default=true` | 逐项核对 YAML 与实机行为，补全缺失路径并修正默认值 |
+| **P0** | 术语堆砌 / 价值模糊 / 类型错配 | 首段 3+ 未解释术语、30 秒看不懂价值、详情页像后端 API 文档或 `solution_type` 模板错配 | 按「术语通俗化对照表」与对应类型模板重写 |
+| **P0** | 尖括号未转义 / 中英错配 | `<device-ip>` 被浏览器吞掉；英文页混入中文或贴中文后台截图 | 裸文本转义 `\<device-ip\>`；严格隔离 EN/ZH 并补 `src_i18n` |
+| **P1** | 首屏代码墙 / 缺新手前提 | `Start Deployment` 首屏堆满红色行内代码或 >40 行脚本/SHA256；缺默认 IP/SSH/磁盘/驱动/`HF_ENDPOINT`/命令目录与 `up -d` | 精简首屏、脚本移入 `actions` 或 Wiki、补齐前置条件与完整命令 |
+| **P1** | Target 内容未包裹 / 缺排障 | 选择卡片显示原始 Markdown 表格/列表；步骤缺排障表或 `technical` 缺通俗接口说明 | 移入 `### Wiring`/`### Prerequisites`；补齐排障表与通俗接口表 |
+| **P2** | 多套餐复制粘贴 / 纯软件滥用 Wiring / 个人仓库 | 跨套餐重复 4–8 遍相同步骤与排障表；纯软件步骤用 `### Wiring`；引用个人 GitHub/Docker Hub | 用 `### Target`/`### Mode` 收敛并抽离公共排障；改用 `### Prerequisites`；迁至官方组织仓库 |
 
 ---
 
 ## 七、参考范例
 
-- **介绍页**：`solutions/smart_warehouse/description.md` + `description_zh.md`（痛点直白、真实对话示例、多型号标注清晰、方案对比表置底）
-- **部署页**：`solutions/smart_warehouse/guide.md` + `guide_zh.md`（多 preset 说明规范、local/remote targets 完整、每步含排障表与部署后验证）
+- **多板卡 `docker_deploy`（`### Target` + `device=` 分组）**：`solutions/edge_security/description.md` + `guide.md` + `*_zh.md`（单套餐收敛 J40/J30/RK3588/RK3576/R2000，步骤级公共排障清晰）
+- **跨部署器 `### Mode` 单选**：`solutions/crayfish_behavior_recognition/guide.md` + `solutions/recamera_heatmap_grafana/guide.md`（单 `ai_camera` 套餐下用 `### Mode` 切换 reCamera Pro 与 reCamera 2002）
+- **简洁易懂的部署指南**：`solutions/parking-entry-exit-counting/guide.md`、`solutions/z_image_turbo/guide.md`（首屏清爽、前提明确、无内部泄漏）

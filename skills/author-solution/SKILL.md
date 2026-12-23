@@ -19,7 +19,10 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch
 
 `$ARGUMENTS` 包含：资料来源（URL 或本地路径）+ 可选的 solution_id。**如果用户指定了某个 preset，只复现该 preset。**
 
-所有 device YAML 字段、guide.md Step/Target 语法、`docker_deploy` 派生规则等**机器可读契约**以 **`spec/CONTRACT.md`** 为唯一权威来源（配套 `spec/*.json` schema）。本 skill 只讲创作流程；遇到字段细节一律查 CONTRACT。
+所有 device YAML 字段、guide.md Step/Target/Mode 语法、`docker_deploy` 派生规则等**机器可读契约**以 **`spec/CONTRACT.md`** 为唯一权威来源（配套 `spec/*.json` schema）。本 skill 讲创作、校验与交付闭环，配套三份专题参考文档（改动或新建方案前必读）：
+- [`references/preset-mode-target-guide.md`](references/preset-mode-target-guide.md) — `Preset` / `Target` / `Mode` 拆分决策矩阵、`app_collaboration` 渲染机制与多套餐防复制粘贴指南
+- [`references/guide-readability-and-anti-leak.md`](references/guide-readability-and-anti-leak.md) — 部署指南可读性、新手前提、防内部工程/QA 信息泄漏与纯软件标题规范（对齐 CI Guide Lint）
+- [`references/verification-and-demo-video.md`](references/verification-and-demo-video.md) — `app_collaboration` 浏览器视觉验收、实机验证门槛与 Mode 1 / Mode 2 双语演示视频规范
 
 ---
 
@@ -259,8 +262,9 @@ docker run --rm ${DOCKER_REGISTRY_PREFIX}library/alpine sh -c '...'
   ```
 - 当用户本机或局域网已存在运行中的 HA 及 Broker 时，引擎自动跳过容器安装。
 
-**3. 步骤可选性与现有服务复用（Step Optionality & Standalone Reuse）**
+**3. 步骤可选性、默认目标与现有服务复用（Step Optionality & Safe Defaults）**
 - 在 `guide.md` 和 `guide_zh.md` 中，部署步骤必须标记为可选：`required=false`（例如 `## Step 2: Deploy Home Assistant (Optional) {#deploy_ha type=docker_deploy required=false config=devices/homeassistant_deploy.yaml}`）。
+- **严禁把 `ha_local` 设为 `default=true`**：Home Assistant 容器依赖 Linux host 网络模式，在 macOS / Windows 上默认点部署必败。必须默认选中远程目标（如 `ha_remote`），或让用户显式切换本地。
 - 必须在前置条件和正文文案中明确说明：如果用户已经拥有运行中的独立 Home Assistant（例如另一台机器上的 HAOS 硬件设备）或外部 MQTT Broker，可以直接跳过/取消勾选此步骤，并将设备直接指向现有的 Broker 地址。
 
 **4. 部署后指引（Guide Post-Deployment Guidance）**
@@ -300,6 +304,10 @@ solutions/<solution_id>/
 └── assets/                # 部署产物（compose、flow.json 等）
 ```
 
+> **发布目录卫生硬边界**：
+> - 未完成的原型/实验品**严禁放进 `solutions/`**——每个 `solutions/<id>/` 目录必须齐全包含 `solution.yaml`、`description.md`、`description_zh.md`、`guide.md`、`guide_zh.md`。
+> - 严禁提交任何开发/测试/锁文件或系统垃圾：`tests/`、`test/`、`node_modules/`、`.venv/`、`.pytest_cache/`、`uv.lock`、`package-lock.json`、macOS `._*` 文件（`scripts/ci/lint_solution_assets.py` 会拦截）。
+
 **Step 9**：编写设备配置 YAML
 
 device YAML 的字段、各部署类型（`docker_local` / `docker_remote` / `esp32_usb` / `recamera_cpp` / ...）的必填字段，全部以 **`spec/CONTRACT.md`** 的「Device schema fields」和「Deployer capabilities」表为准（schema 文件：`spec/device.schema.json`）。关键映射：
@@ -324,16 +332,32 @@ device YAML 的字段、各部署类型（`docker_local` / `docker_remote` / `es
 
 **Step 10**：编写 guide.md
 
-每个 `## Step` 对应一个部署动作。Step / Target / Mode 的完整语法、`{#id ...}` 属性块解析规则见 **`spec/CONTRACT.md`**「guide.md Step/Target 语法」和「guide.md heading keywords」。标准格式：
+每个 `## Step` 对应一个部署动作。Step / Target / Mode 的完整语法、`{#id ...}` 属性块解析规则见 **`spec/CONTRACT.md`**「guide.md Step/Target 语法」和 **`docs/guide-heading-keywords.md`**；拆分决策与反复制粘贴规范详见 [`references/preset-mode-target-guide.md`](references/preset-mode-target-guide.md)。
+
+#### 架构拆分决策：`Preset` vs `Target` vs `Mode`
+
+| 维度 | `## Preset:` / `## 套餐:` | `### Target` / `### 部署目标` | `### Mode:` / `### 模式:` |
+|---|---|---|---|
+| **拆分依据** | **仅按接线或部署拓扑**（如 AI 摄像头一体 vs 现有 IP 摄像头+AI 盒子；单机一体 vs 独立中心）——**禁止按芯片/SKU 拆套餐** | **`docker_deploy`**（本地 vs 远程，以及同拓扑下的多型号 AI 盒子如 J40/J30/RK3588/RK3576/R2000）和 `recamera_cpp` | **非 Docker 步骤**（`recamera_pro_app`、`recamera_console_app`、`esp32_usb`、`ha_integration`、verify 步等）下的型号/应用/验证变体单选 |
+| **前端渲染 (`app_collaboration`)** | 详情页独立套餐卡，各自对应一套步骤流 | `Local` / `Remote` 两张方式卡；同方式下 ≥2 个 target 且声明 `device=` 时，卡内自动收敛为**设备下拉框** | 同一折叠步骤卡片内的**模式下拉框**（`renderModeSectionContent`），切换后按该模式的 `type`/`config`/`user_inputs`/`inherit_host_from` 渲染虚拟设备 |
+| **硬约束** | `industrial`/`fanless` 标题配合多形态设备族须写 `purchase.require.form: [industrial]` | 新 `docker_deploy` 步必须同时提供 `local` 和 `remote`；同方式 ≥2 target 必须全部带唯一 `device=`；`Target.device === device_ref` | `docker_deploy` **严禁**定义 Mode；单步严禁混用 Target 与 Mode；`Mode.device === device_ref`；首个 `### Mode` 前须保留步骤级 `### Troubleshooting` |
+
+> **避免多套餐复制粘贴膨胀**：先用 `### Target`（带 `device=`）或 `### Mode`（带 `device=`）收拢同拓扑硬件，不要把同一套步骤和 15 行排障表复制 4–8 遍；跨套餐对比只写一次在 `description.md`（`## 方案对比`）；公共排障放步骤级 `### Troubleshooting`，每个 `### Target` 正文控制在 1 句话。
+
+标准格式：
 
 ```markdown
 ## Step 1: Deploy Services {#backend type=docker_deploy required=true config=devices/docker.yaml}
 
 One-line description.
 
-### Target {#local type=local config=devices/docker.yaml default=true}
+### Target {#j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml default=true}
 
-### Target {#rk3576 type=remote device_name="RK3576" config=devices/docker_remote.yaml}
+Deploy over SSH to a reComputer J40.
+
+### Target {#j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml}
+
+Deploy directly on this reComputer J40.
 
 ### Troubleshooting
 | Issue | Solution |
@@ -341,44 +365,36 @@ One-line description.
 | Docker not found | Install Docker Desktop |
 ```
 
-> **Step 摘要不要太长**：
+> **Step 摘要与 `Start Deployment` 首屏简洁性**：
 >
-> `## Step ...` 后、首个 `###` 子标题前的正文会显示在折叠步骤卡片上。这里只写 1 句“用户现在做什么 / 看到什么算成功”，不要塞 URL、参数解释、排障判据、命令或长背景。详细检查项放到 `### What to check` / `### 检查内容`，排障放到 `### Troubleshooting` / `### 故障排查`。目标长度：中文不超过 60 字，英文不超过 120 个字符。
+> - **`Start Deployment` 套餐简介**（`## Preset:` 与 `## Step 1:` 之间）直接渲染在部署向导首屏灰框里：只写 1–2 句白话适用说明 + 精简硬件/前提清单，**不要堆满红色行内代码**（端口列表、内部接口路径、`extra_hosts`、CLI 参数等）。
+> - **`## Step ...` 摘要**（标题后、首个 `###` 前的正文）显示在折叠步骤卡片上：只写 **1 句**“用户现在做什么 / 看到什么算成功”（中文 ≤60 字，英文 ≤120 字符），不要塞 URL、命令或长背景。详细检查项放 `### What to check` / `### 检查内容`，排障放 `### Troubleshooting` / `### 故障排查`。
 
-> **Target 命名规范**：
+> **Target 命名、分组与安全默认规范**：
 >
-> **Target 标题不写名字** — 写成 `### Target {#id ...}`，冒号和名字都省略。前端会根据 `type=` + `device_name=` 自动从 i18n 决定显示名：
->
-> | markdown | 用户看到（中文） | 用户看到（英文） |
-> |---|---|---|
-> | `type=local` | 在这台电脑上部署 | Deploy on This Machine |
-> | `type=remote`（无 device_name） | 部署到另一台设备 | Deploy to Another Device |
-> | `type=remote device_name="Jetson"` | 部署到 Jetson | Deploy to Jetson |
->
-> **禁止写"本地/远程/Local/Remote"** 等方向词作为 Target 名。
->
-> **`device_name=` 只写芯片/产品名**，不带括号备注 — ❌ `"RK3576 (reComputer / ROCK 5T)"` → ✓ `"RK3576"`。
->
-> **Target ID 命名**：
-> - `type` 是部署类型识别依据（local / remote），不是 ID
-> - 本地部署 ID 可叫 `local` 或加前缀（`backend_local`）
-> - 远程部署 ID 用具体设备/服务名（如 `rk3576`），不要笼统叫 `remote`
+> - **Target 标题不写名字** — 写成 `### Target {#id ...}`（中文 `### 部署目标 {#id ...}`），冒号和名字都省略。**禁止写"本地/远程/Local/Remote/本机/远端"**等方向词，前端根据 `type=` + `device_name=` 自动从 i18n 渲染显示名（`type=local` → `在这台电脑上部署 / Deploy on This Machine`；`type=remote device_name="Jetson"` → `部署到 Jetson / Deploy to Jetson`）。
+> - **`device_name=` 只写芯片/产品族名**，不带括号备注 — ❌ `"RK3576 (reComputer / ROCK 5T)"` → ✓ `"reComputer RK3576"`。
+> - **双目标 + `device=` 分组**：新建 `docker_deploy` 步骤必须同时暴露 `local` 与 `remote`；同一方式（`local` 或 `remote`）下有 ≥2 个 Target 时，**每个 Target 都必须带唯一 `device=<device_ref>`**（与 `intro.device_catalog` 键名一致），否则前端会退化成平铺多张卡片且校验报错。
+> - **远程 Target 禁止出现 `localhost:` / `127.0.0.1:`**（改用 `http://\<device-ip\>:port` 或 `{{deploy.host}}`）；**Home Assistant 禁止设 `ha_local` 为 `default=true`**（macOS/Windows 必败）。
 
 > **Target 与 Mode 架构正交互斥规范（强制，与 `spec/CONTRACT.md` / `docs/guide-heading-keywords.md` 一致）**：
 >
-> 步骤如果提供不同分支选择，分为两类互斥机制，**单个步骤内严禁混用**：
-> - **`### Target` / `### 部署目标`（部署目标）**：解析器仅对 `docker_deploy`（主力：本地 vs 远程容器部署及多硬件目标选择）与 `recamera_cpp` 步骤解析 Target。`docker_deploy` 步骤**严禁定义 `### Mode`**；当 Target 声明 `device=` 时，值必须直接等于 `intro.device_catalog` 的键名（即 **`Target.device === device_ref`**）。
-> - **`### Mode` / `### 模式`（型号/应用变体）**：用于非 Docker 步骤下同一业务逻辑的不同硬件型号、应用或验证端点的单选（例如 reCamera SG2002 单板应用 vs reCamera Pro RK3576 视觉应用，或不同验证模式）。**拥有 Modes 的步骤严禁定义 `### Target`**。
+> - **`### Target` / `### 部署目标`**：解析器仅对 `docker_deploy` 与 `recamera_cpp` 解析 Target；`docker_deploy` 步骤**严禁定义 `### Mode`**；`Target.device === device_ref`。
+> - **`### Mode` / `### 模式`**：用于非 Docker 步骤下同一业务逻辑的不同硬件型号、应用或验证端点单选（支持跨 deployer，例如同一步下 `reCamera Pro` App Center + `reCamera 2002` SSH C++）。**拥有 Modes 的步骤严禁定义 `### Target`**。
+> - **Mode 语法与属性**：
+>   - 英文：`### Mode: <Display Name> {#<id> device=<device_ref> device_name="<Name>" config=devices/<file>.yaml default=true}`
+>   - 中文：`### 模式: <显示名称> {#<id> device=<device_ref> device_name="<Name>" config=devices/<file>.yaml default=true}`
+>   - `{#id}` 步骤内唯一，禁止用保留词 `target` / `mode`；每步最多 1 个 `default=true`；`Mode.device === device_ref`。
+>   - **引擎兼容细节**：(1) 首个 `### Mode` **之前**必须保留步骤级 `### Troubleshooting` / `### 故障排查`（`sensecraft-engine package validate` 要求）；(2) `ModeInfo` 只解析 `description`、`### Prerequisites`、`### Troubleshooting`，不要在 Mode 内写 `### Deployment Complete`；(3) 旧版 `sensecraft-engine <= 0.0.20` 不会输出 `Mode.device`，正文仍须提示用户选择匹配自己设备的模式。
+>   - 双语 Guide 的 Mode 数量、ID、顺序、`device`、`config`、`default` 必须严格一致。
+
+> **部署指南可读性与防泄漏硬红线（对齐 CI Guide Lint，完整规则见 [`references/guide-readability-and-anti-leak.md`](references/guide-readability-and-anti-leak.md)）**：
 >
-> 前端会将带 Modes 的步骤渲染为**下拉选择框**（同一折叠卡片内统一选择，避免出现多个分离的独立部署按钮）。
->
-> **Mode 语法与属性**：
-> - 英文：`### Mode: <Display Name> {#<id> config=devices/<file>.yaml default=true}`
-> - 中文：`### 模式: <显示名称> {#<id> config=devices/<file>.yaml default=true}`
-> - `{#id}`：Mode 的唯一标识符（步骤内唯一，禁止使用 `target` 或 `mode` 等保留词）。
-> - `config=`：该模式对应的独立 device YAML（必须真实存在，定义该模式的 deployer type 与独立 user_inputs）。
-> - `default=true`：标记默认选中的模式（每个步骤最多 1 个 default）。
-> - 双语 Guide 必须一一对应：`guide.md` 与 `guide_zh.md` 中的 Mode 数量、ID、顺序、config 与 default 必须严格一致。
+> 1. **严禁泄漏内部工程/QA/法务信息**：`guide*.md`、`description*.md` 和用户可见的 `solution.yaml` 字段中**禁止**出现 `release hooks`、`deployer`、`release-state/`、`solution YAML`、`devices/deploy.yaml`、`provisioning-station`、`solutionctl`、`sensecraft-engine`、`licence not cleared`、`/tmp/claude-...`、`example.com` 假伙伴、`cat-remote`、`mock hub`、`fixture`、`._*`、`"Report it to us"`、内部测试脚本或未公开私有仓库链接。
+> 2. **禁止代码墙与哈希墙**：不要在 `guide*.md` 中内联 >40 行的迁移/回滚/巡检脚本，也不要粘贴 64 位 SHA256 哈希或镜像 digest 墙；自动化逻辑写进 `devices/*.yaml` 的 `actions` 或 `assets/scripts/`，深度排障放工程 Wiki。
+> 3. **每个套餐顶部补齐新手前提**：明确硬件数量与账号/密钥获取途径（与 `device_groups` 和步骤一致）、默认 IP / 安全页开启 SSH 方法与一致的默认凭据、与正文一致的真实 `estimated_time`、磁盘/显存/驱动版本检查命令（JetPack / `librknnrt.so` / HailoRT / `udev`），以及涉及 HuggingFace 下载时的 `HF_ENDPOINT=https://hf-mirror.com` 提示。
+> 4. **命令可直接执行**：每次让用户改配置文件（如 `config.yaml`）或看 `docker compose logs`，必须写清远程部署目录（如 `cd /opt/<project>`，与 `remote_path` 一致）和生效重启命令（改 compose/环境变量必须用 `docker compose up -d <service>`，而非 `restart`）。
+> 5. **仅用官方组织仓库 & 严守中英隔离**：GitHub / Docker Hub / 镜像仓库一律用 `Seeed-Studio` 等官方组织链接，**禁止个人账号仓库**；英文指南/描述严禁混入中文，截图与视频界面语言必须匹配页面语言。
 
 > **多语言 guide 语法与可见文案（必须检查）**：
 >
@@ -422,9 +438,10 @@ One-line description.
 >   description: 页面能加载出数据即代表部署成功。
 > ```
 
-> **`### Wiring` 段严格限定为接线说明**，不要塞 Docker 安装、API key 获取等非接线内容。
->
-> 该段里**列表项**渲染成编号步骤，**列表之外的内容**（引子、列表后的说明、`> **Note:**` 提示、代码块）渲染在编号列表下方。所以"为什么要等几分钟""这个填充是有意为之"这类解释可以直接写在列表后面，不必硬塞进某一条。
+> **`### Wiring` / `### 接线` 严格限定为物理硬件接线说明**，纯软件/Docker/云端/看板/预览步骤**禁止使用 `### Wiring` / `### 接线`**！
+> - 纯软件步骤的硬性前提（Docker、端口、磁盘、驱动、账号）→ 写 **`### Prerequisites` / `### 前置条件`**；
+> - 纯软件步骤的操作说明或核验项 → 写在步骤正文或合法的 H3 子标题下（如 `### What to check` / `### 部署步骤` / `### 检查内容`，解析器支持任意 H3，只拦截孤儿 H2）。
+> - 在 `### Wiring` 中，**列表项**渲染成编号步骤，**列表之外的内容**（引子、列表后的说明、`> **Note:**` 提示、代码块）渲染在编号列表下方。
 
 > **guide.md 里 H2 只能是 `## Preset:` 或 `## Step N:`（必带 `{#id}`）** —— 其他任何顶层 `## ...`（如 `## Quick Verification` / `## API Reference` / `## Next Steps`）都是孤儿 H2，校验会拦。
 >
@@ -451,19 +468,19 @@ Your service is now running.
 
 **Step 11**：编写 solution.yaml + description
 
-字段以 `spec/solution.schema.json` 和 `spec/CONTRACT.md`「Solution schema fields」为准。关键点：
-- 方案类型（solution / technical）必须明确
-- technical 类需声明输出接口（含路由标识 port/endpoint/topic/path/url）
-- 需要外部输入的方案声明输入要求
-- `device_ref` 必须能在 `intro.device_catalog` 中找到
-- 产品硬件必须先检索 `spec/product-family-manifest.json`：选中的 `family_id`
-  直接作为 `device_catalog` key、`device_ref` 和 device group 的 `default`，
-  不再建立第二层映射
-- 能力要求只用 manifest 中声明的 axis/value 写到 `purchase.require`；禁止写
-  具体 SKU，也禁止在产品族 entry 重复具体产品名、图片和购买 URL
-- 只有 manifest 中确实没有对应产品族，才使用 `generic_` / `external_` key，
-  并在交付说明中写明原因；禁止凭产品名自造 key
-- 设备/封面图片用稳定可达的源：方案自带本地图（`gallery/cover.png`，相对路径）或公共 CDN（`files.seeedstudio.com`、`media-cdn.seeedstudio.com`、`sensecraft-statics.seeed.cc` 都行）。`--check-urls` 只把 404/410 当死链；`files.seeedstudio.com` 的 Cloudflare 403 会被放过，可放心用。
+字段以 `spec/solution.schema.json`、`spec/device.schema.json` 和 `spec/CONTRACT.md` 为准（注意 `solutionctl validate` 会拒绝 `solution.yaml` 中未在 schema 声明的未知字段，避免 `extra="ignore"` 静默丢数据）。关键点：
+- **统一使用 `*_i18n: { zh: ... }`**：不要再写旧式 `name_zh` / `summary_zh` / `guide_file_zh` 字段。
+- **方案类型与接口契约**：
+  - `intro.solution_type`（`solution` | `technical`）必须明确。
+  - `technical` 类需声明 `intro.output_interfaces[]`（`type`、`description`/`description_i18n`，以及 `port`/`endpoint`/`topic`/`method`/`schema_type`/`payload_example`）。
+  - 需要外部输入的方案声明 `intro.input_requirements[]`（`type`、`description`/`description_i18n`）。
+- **产品族与 `device_groups`**：
+  - 先检索 `spec/product-family-manifest.json`：选中的 `family_id` 直接作为 `device_catalog` key、`device_groups[].options[].device_ref`、`default` 以及 `guide.md` 中 `Target`/`Mode` 的 `device=`（单一键绑定）。
+  - 为每个 `device_groups[]` 填上准确 `role`（`primary_host` / `edge_camera` / `gateway` / `sensor` / `display_terminal` / `accessory` / `hub`）；能力要求只用 manifest 声明的 axis/value 写进 `purchase.require`（如套餐名含 `industrial`/`工业` 且为多形态产品族，须写 `form: [industrial]`）；禁止写具体 SKU、产品图或购买 URL。
+  - 只有 manifest 中确实没有对应产品族，才使用 `generic_` / `external_` key，并在交付说明中写明原因。
+- **`user_inputs`（`devices/*.yaml`）**：支持 `type`（`text`/`password`/`select`/`serial_port` 等）、`default`、`default_i18n`、`default_template`、`options`/`options_source`、`show_when`、`reconfigurable`、`validation`；文件路径/模型路径类输入请用 `type: text`（不要用不存在的输入类型）。
+- **`stats.estimated_time` 一致性**：必须反映真实首次部署时间（含下载模型或构建 TRT 引擎），且与 `description*.md`、`guide*.md` 正文耗时一致（`lint_content_consistency.py` 强制检查）。
+- **`gallery` 媒体与双语本地化**：`intro.gallery[]` 每条支持 `type: image | video`、`src`、`src_i18n: { zh: ... }`、`thumbnail`、`thumbnail_i18n: { zh: ... }`、`caption`、`caption_i18n: { zh: ... }`。英文页和中文页截图/视频必须使用对应语言 UI；禁止本地 `.gif`（用压缩动态 `.webp` 或 Seeed CDN 链接）；封面图用真实运行画面（不用 SVG 框图、产品抠图或灰白占位）。`--check-urls` 只把 404/410 当死链，`files.seeedstudio.com` 的 Cloudflare 403 会被放过。
 
 #### 最小可复制的 `solution.yaml` 骨架（solution 类型）
 
@@ -591,12 +608,17 @@ uv run --package sensecraft-solutionctl solutionctl validate <solution_path> --s
 
 ---
 
-## Phase 5: 输出文档与素材
+## Phase 5: 输出文档与素材（截图与演示视频）
 
-**Step 13**：截图和封面图
-- 优先复用 Wiki 原图
-- 有 dashboard 的方案，用 dashboard 实拍截图当 cover，1280x720，必须有真实数据
-- 录屏作为 Demo
+**Step 13**：封面图、截图与演示视频（完整规范见 [`references/verification-and-demo-video.md`](references/verification-and-demo-video.md)）
+- **封面图与截图**：
+  - 使用真实运行中的看板/画面实拍（1280×720，必须有真实数据，禁止空看板、loading 状态、SVG 框图或抠图当 `cover_image`）。
+  - 截图界面语言必须匹配页面语言（通过 `gallery[].src_i18n` 和中英文文档分别引用对应语言截图）；禁止提交本地 `.gif`（改用动态 `.webp` 或 CDN）。
+- **演示视频（Mode 1 / Mode 2 规范）**：
+  - **只录有信息量的步骤**：跳过纯“点击部署 / 看进度条 / 点完成”等无信息操作，只录配置校准、实时视觉效果、语音对话或硬件压测。
+  - **Mode 1（结合界面的效果演示）**：聚焦真实业务 UI（裁掉空侧边栏与杂乱筛选条）；视觉类保持流畅前向推理画面（15+ fps，严禁把 1 Hz JPEG 轮询冒充实时视频，严禁倒放/往复循环）；语音类用**自然云端 TTS（如 MiniMax）模拟真人提问输入**，并**保留被测设备真实系统的语音输出**与界面字幕同步。
+  - **Mode 2（设备性能与支持路数演示）**：压测前先停掉目标设备上的无关服务（测完恢复）；视觉类用全屏多路视频 + 紧凑半透明 HUD 叠加（≤6% 画面面积，展示路数、总/单路 FPS、推理延迟与 GPU/NPU 利用率）；语音类用 HUD 展示多路并发路数（单轨聚焦当前高亮路播报，避免叠音）或单路端到端延迟（`ASR / LLM TTFT / TTS TTFA / E2E / RTF`）。
+  - **强制双语交付**：默认产出纯中文（`_zh.mp4`）与纯英文（`_en.mp4`）两份视频（H.264 `yuv420p` + AAC），在 `solution.yaml` 的 `intro.gallery[]` 通过 `src` + `src_i18n.zh` 分别挂载，Mode 2 复用同一底片仅替换本地化 HUD。
 
 **Step 14**：确保 description / guide 文件完整。所有文件存在、步骤定义齐全。
 
@@ -608,9 +630,9 @@ uv run --package sensecraft-solutionctl solutionctl validate <solution_path> --s
 
 ---
 
-## Phase 7: 交付前自检
+## Phase 7: 交付前自检（CLI 门禁 + 浏览器视觉验收）
 
-**Step 16**：跑统一校验门禁 —— 失败必须修复后再交付。
+**Step 16**：跑统一校验门禁并在真实浏览器中验收（详细流程见 [`references/verification-and-demo-video.md`](references/verification-and-demo-video.md)）—— 任何失败必须修复后再交付。
 
 ```bash
 uv run python scripts/check.py --scope full
@@ -618,20 +640,20 @@ uv run --package sensecraft-solutionctl solutionctl validate solutions/<solution
 sh scripts/public-repo-guard.sh
 ```
 
+**强制浏览器视觉检查（`app_collaboration`）**：用 `preview-solution-content` 或 `solution-app-preview` 加载本地改动，在真实浏览器里分别切 **EN** 和 **ZH** 检查三屏——只看原始 Markdown 很容易漏掉真实渲染问题：
+- [ ] **首页方案卡片**：封面图正常加载、有真实运行数据（无空白灰块、无 SVG/抠图占位、无中英文错配），卡片摘要与 `estimated_time` 清晰准确
+- [ ] **方案详情页**：30 秒内看懂业务价值（不是后端 REST 接口文档），`使用须知` / `方案对比` 区块抽取正常，图库/视频语言与当前页面语言一致且无重复长图
+- [ ] **`Start Deployment` 部署首屏与步骤**：套餐简介清爽易读（无满屏红色行内代码墙吓退小白），多板卡 `docker_deploy` 收敛为 `Local` / `Remote` 两卡 + 设备下拉框，`### Mode` 渲染为单卡下拉框，无 `{#...}` 泄漏、无被吞掉的 `<device-ip>`、无裸表格泄漏到 Target 选择卡
+
 **人眼自检清单**（工具查不到的）：
-- [ ] 打开 cover_image，画面有真实数据、无空 dashboard、无 loading 状态
-- [ ] 每个 deploy step 都对得上一个 verify step（看 guide.md 步骤列表）
-- [ ] RTSP + HTTP 结果类方案使用 `video_stream` 在 App 内预览并叠加结果，不把预览和 API 查询拆成两步
-- [ ] reCamera C++ 长驻应用使用 `.deb + init script`，不使用裸二进制 `files:` + `chmod/nohup`
-- [ ] 严禁在应用方案中包含控制台升级/安装步骤（如 `update_console`/`deploy_console` 或 `recamera_console.yaml`），运行时环境由 `solution-cli` / engine hooks 统一管理
-- [ ] `### Wiring` 段确实只放接线说明
-- [ ] description 风格匹配类型（solution: 四段式 / technical: 能力产物 → 集成场景 → 接口详情）
-- [ ] technical 首屏不是端口表或 curl；首段专业缩写不超过 2 个，并有通俗解释
-- [ ] 产品硬件已从 `spec/product-family-manifest.json` 选择 family；能力要求只写 `purchase.require`，没有具体 SKU
-- [ ] `device_catalog` key、`device_ref` 和 default 使用同一 `family_id`；只有确无 family 时才使用并说明 `generic_` / `external_`
-- [ ] compose 文件名以 `docker-compose` / `compose` 开头（见 Phase 2.6）；否则镜像源重写被静默跳过，受限网络下拉公共镜像超时
-- [ ] action 脚本里自己 `docker run` / `docker pull` 的镜像带上 `${DOCKER_REGISTRY_PREFIX}` 前缀，官方镜像写 `library/<name>`
-- [ ] 自建 registry 的镜像国内可达（引擎不会给私有 registry 加镜像源前缀）
+- [ ] **零内部信息泄漏**：`guide*.md`、`description*.md`、`solution.yaml` 无 `release hooks`/`deployer`/`release-state/`/`solution YAML`/`devices/deploy.yaml`/`provisioning-station`/`licence not cleared`/`/tmp/claude-`/`example.com`/`cat-remote`/`mock hub`/`fixture`/`._*`/`"Report it to us"` 等内部工程或 QA 痕迹
+- [ ] **无代码墙 / 哈希墙 & 无多套餐复制粘贴**：`guide*.md` 无 >40 行内联脚本和 64 位 SHA256 哈希墙；未按芯片/SKU 拆出重复套餐，同拓扑板卡已收敛为 `### Target`（`device=`）或 `### Mode`
+- [ ] **新手前提齐全 & 命令可执行**：每套餐开头写清硬件数量/账号密钥来源、默认 IP/SSH 开启方法/凭据、真实 `estimated_time` 与磁盘/驱动要求、`HF_ENDPOINT=https://hf-mirror.com`（适用时）；每条改配置/看日志命令都带目录上下文与 `docker compose up -d` 重启命令；远程 Target 无 `localhost:`；未把 `ha_local` 设为 `default=true`
+- [ ] **中英严格隔离 & 官方仓库**：英文页无残留中文，中文页无英文模板表头；所有 GitHub / Docker Hub 链接均为官方组织仓库（无个人账号）
+- [ ] **步骤结构正确**：每个 deploy step 对得上 verify step；RTSP + HTTP 结果类优先用 `video_stream` 叠加 overlay；reCamera C++ 长驻应用用 `.deb + init script`；严禁包含控制台升级/安装步骤（`update_console`/`deploy_console`/`recamera_console.yaml`）；纯软件步骤**未**滥用 `### Wiring` / `### 接线`
+- [ ] **介绍页与产品族契约**：description 风格匹配 `solution_type`（technical 首屏无端口表/curl，首段缩写 ≤2）；产品硬件来自 `spec/product-family-manifest.json`，`device_catalog`/`device_ref`/`default`/`Target.device`/`Mode.device` 单一键绑定，无具体 SKU
+- [ ] **镜像与受限网络**：compose 文件名以 `docker-compose` / `compose` 开头；action 脚本内自拉镜像带 `${DOCKER_REGISTRY_PREFIX}library/<name>`；自建 registry 国内可达
+- [ ] **演示视频（如有）**：符合 Mode 1 / Mode 2 规范、跳过纯点击部署、双语 `_zh`/`_en` 交付、语音类用自然云 TTS 模拟人声输入并保留真实系统输出、H.264 `yuv420p` + AAC 且单向前进无卡顿黑屏
 
 ---
 
@@ -649,7 +671,8 @@ sh scripts/public-repo-guard.sh
 - [ ] 手动部署通过（Phase 2）
 - [ ] `uv run python scripts/check.py --scope full` 与 `sh scripts/public-repo-guard.sh` 全绿（Phase 4 / Phase 7）
 - [ ] `solutionctl validate solutions/<id> --spec-dir spec --check-urls` 无死链（Phase 4 / Phase 7）
-- [ ] 文案优化完成（Phase 6）
+- [ ] `app_collaboration` 浏览器 EN/ZH 三屏（卡片、详情页、`Start Deployment` 首屏）视觉验收通过（Phase 7）
+- [ ] 文案优化与防泄漏自检完成（Phase 6 / Phase 7）
 
 ---
 
@@ -657,14 +680,19 @@ sh scripts/public-repo-guard.sh
 
 | 资源 | 内容 |
 |---|---|
-| `spec/CONTRACT.md` | 机器可读契约：device/solution schema 字段、guide.md Step/Target 语法、docker_deploy 派生规则、heading 关键字 |
+| `references/preset-mode-target-guide.md` | `Preset` / `Target` / `Mode` 决策矩阵、`app_collaboration` 渲染机制、防多套餐复制粘贴 |
+| `references/guide-readability-and-anti-leak.md` | 部署指南可读性、防内部工程/QA 泄漏清单、新手前提、可执行命令与标题规范 |
+| `references/verification-and-demo-video.md` | `app_collaboration` 浏览器视觉验收、实机验证门槛、Mode 1 / Mode 2 双语演示视频规范 |
+| `spec/CONTRACT.md` | 机器可读契约：device/solution schema 字段、guide.md Step/Target/Mode 语法、docker_deploy 派生规则、heading 关键字 |
+| `docs/guide-heading-keywords.md` | 权威标题关键字与 Target/Mode 互斥规范 |
 | `spec/*.json` | solution / device / capabilities / plugin schema |
 | `spec/product-family-manifest.json` | 产品族 family id、标题、能力轴与离线 SKU 属性快照 |
 | `docs/product-family-contract.md` | 产品族选型、`purchase.require` 与快照刷新流程 |
-| `skills/solution-copywriting` | 文案优化规范（介绍页四段式、术语通俗化、质量检查） |
+| `skills/solution-copywriting` | 文案优化规范（介绍页四段式、术语通俗化、部署指南可读性审查） |
+| `skills/preview-solution-content` / `skills/solution-app-preview` | 在桌面 App 或本地 dev 服务中实时预览方案渲染效果 |
 | `skills/prepare-docker-images` | 准备 Docker 镜像与 compose 文件 |
 | `skills/prepare-recamera-nodered` | 准备 reCamera Node-RED flow |
 | `skills/prepare-esp32-firmware` | 准备 ESP32 固件 |
 | `skills/prepare-himax-firmware` | 准备 Himax WE2 固件与 AI 模型 |
 | `skills/prepare-deb-package` | 准备 reCamera C++ deb 包 |
-| `skills/integrate-jetson-solution` | 从结构化输入生成 Jetson docker_remote 方案 |
+| `skills/integrate-jetson-solution` | 从结构化输入生成 Jetson 方案 |
