@@ -101,14 +101,15 @@ curl -fsS -X POST "$BASE/api/solutions/import/apply" \
 
 If `CONFLICT=false` (brand new solution being imported), still pass `overwrite` — it's a no-op for the non-conflict case.
 
-### Step 6 — Verify in the app
+### Step 6 — Verify in the app (both EN and ZH)
 
-Ask the user to:
+Ask the user to refresh the solution list page in the app (or restart if cached) and visually inspect **three screens** in both **EN** and **ZH**:
 
-1. Refresh the solution list page in the app (or restart the app if cached aggressively)
-2. Open the solution detail page and confirm their edits are visible
+1. **Solution Card (Home)**: cover image loads with real data (no blank grey card, no wrong-language screenshot), summary and `estimated_time` look clean.
+2. **Solution Detail Page**: 30-second user value readable (not backend API docs), `Usage Notes` / `使用须知` and `Deployment Comparison` / `方案对比` render in their dedicated blocks, gallery screenshots/videos match the active language.
+3. **`Start Deployment` First Screen & Steps**: preset intro above Step 1 is short and readable (no wall of red inline-code snippets), multi-device Targets group into `Local` / `Remote` + Device dropdown, Mode steps render as a single dropdown, no raw `{#...}` markers or swallowed `<device-ip>` placeholders.
 
-If they see the new content → done. No further action.
+If all three screens look clean → done. No further action.
 
 ## Constraints
 

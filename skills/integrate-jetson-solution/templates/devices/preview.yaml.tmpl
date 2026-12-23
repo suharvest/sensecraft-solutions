@@ -1,8 +1,10 @@
 version: "1.0"
 id: preview_stream
 name: Live Stream Preview
-name_zh: Live Stream Preview
-type: preview
+name_i18n:
+  zh: 实时视频流预览
+type: video_stream
+inherit_host_from: deploy_jetson_app
 
 video:
   type: rtsp_proxy
@@ -15,11 +17,12 @@ display:
 user_inputs:
   - id: rtsp_url
     name: RTSP URL
-    name_zh: RTSP URL
+    name_i18n:
+      zh: RTSP 视频流地址
     type: text
     required: true
     default_template: "{{RTSP_URL_TEMPLATE}}"
     placeholder: "rtsp://<jetson-ip>:{{RTSP_PORT}}/{{RTSP_PATH}}"
     description: RTSP output URL from the Jetson inference pipeline
-    description_zh: RTSP output URL from the Jetson inference pipeline
-
+    description_i18n:
+      zh: Jetson 推理服务输出的 RTSP 视频流地址

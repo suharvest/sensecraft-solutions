@@ -1,23 +1,21 @@
-## Step 2: Preview Stream {#preview_stream type=preview required=false config=devices/preview.yaml}
+## 步骤 2: 预览视频流 {#preview_stream type=video_stream required=true config=devices/preview.yaml}
 
-Use this step to preview the RTSP stream in the platform UI.
+直接在预览窗口中查看步骤 1 输出的实时 RTSP 视频画面。
 
-### Wiring
+### 前置条件
 
-1. Ensure the Jetson app is already running from Step 1.
-2. Enter RTSP URL in this step.
-3. Click **Connect**.
+- 步骤 1 已部署完成，且 Jetson 上的容器正在运行。
+- 当前电脑可访问 Jetson 的 `{{RTSP_PORT}}` 端口。
 
-### Deployment Complete
+### 部署完成
 
-1. Live stream is visible in the preview window.
-2. You can disconnect and reconnect without redeploying Step 1.
+1. 预览窗口正常显示实时视频画面。
+2. 断开后可随时重连，无需重新部署步骤 1。
 
-### Troubleshooting
+### 故障排查
 
-| Issue | Solution |
+| 现象 | 处理 |
 |-------|----------|
-| Preview black screen | Verify RTSP URL with VLC/ffplay first |
-| Connection timeout | Confirm RTSP port is reachable from this machine |
-| ffmpeg not found | Install ffmpeg on the machine running this platform |
-
+| 预览黑屏 | 先在本机用 VLC / ffplay 验证 RTSP 地址是否可播放 |
+| 连接超时 | 确认局域网内可访问 Jetson 的 `{{RTSP_PORT}}` 端口 |
+| 画面无法启动 | 在 Jetson 上执行 `cd /home/<user>/{{SOLUTION_ID}} && docker compose logs {{SOLUTION_ID}}` 查看日志 |

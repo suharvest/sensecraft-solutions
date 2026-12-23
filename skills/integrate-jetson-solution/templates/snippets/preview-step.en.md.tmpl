@@ -1,12 +1,11 @@
-## Step 2: Preview Stream {#preview_stream type=preview required=false config=devices/preview.yaml}
+## Step 2: Preview Stream {#preview_stream type=video_stream required=true config=devices/preview.yaml}
 
-Use this step to preview the RTSP stream in the platform UI.
+Open the live RTSP video stream from Step 1 directly in the preview panel.
 
-### Wiring
+### Prerequisites
 
-1. Ensure the Jetson app is already running from Step 1.
-2. Enter RTSP URL in this step.
-3. Click **Connect**.
+- Step 1 completed and the container is running on your Jetson.
+- Port `{{RTSP_PORT}}` is reachable from this computer.
 
 ### Deployment Complete
 
@@ -17,7 +16,6 @@ Use this step to preview the RTSP stream in the platform UI.
 
 | Issue | Solution |
 |-------|----------|
-| Preview black screen | Verify RTSP URL with VLC/ffplay first |
-| Connection timeout | Confirm RTSP port is reachable from this machine |
-| ffmpeg not found | Install ffmpeg on the machine running this platform |
-
+| Preview black screen | Verify the RTSP URL in VLC/ffplay from this computer first |
+| Connection timeout | Confirm port `{{RTSP_PORT}}` on the Jetson is reachable over the LAN |
+| Stream fails to start | Run `cd /home/<user>/{{SOLUTION_ID}} && docker compose logs {{SOLUTION_ID}}` on the Jetson |

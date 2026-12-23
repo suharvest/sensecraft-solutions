@@ -43,6 +43,8 @@ seeedstudio/warehouse-frontend:stable
 seeedstudio/mcp-bridge:v1.0.0
 ```
 
+Publish under official organization registries (`seeedstudio/...` or official Seeed registries) — never reference personal Docker Hub or GitHub accounts in published solutions.
+
 Use `:stable` only after that tag has been published and verified. Use
 `:candidate` for pre-promotion testing and keep a distinct versioned tag
 pointing to the same image.
@@ -121,7 +123,8 @@ Create `devices/[device_id].yaml`:
 version: "1.0"
 id: recomputer
 name: Local Docker Deployment
-name_zh: 本地 Docker 部署
+name_i18n:
+  zh: 本地 Docker 部署
 type: docker_local
 
 detection:
@@ -135,7 +138,7 @@ docker:
   compose_file: assets/docker/docker-compose.yml
 
   environment:
-    DB_PATH: /opt/provisioning-station/data/warehouse
+    DB_PATH: /opt/warehouse/data
     LOG_LEVEL: INFO
 
   options:
@@ -170,16 +173,20 @@ pre_checks:
 steps:
   - id: pull_images
     name: Pull Docker Images
-    name_zh: 拉取 Docker 镜像
+    name_i18n:
+      zh: 拉取 Docker 镜像
   - id: create_volumes
     name: Create Data Volumes
-    name_zh: 创建数据卷
+    name_i18n:
+      zh: 创建数据卷
   - id: start_services
     name: Start Services
-    name_zh: 启动服务
+    name_i18n:
+      zh: 启动服务
   - id: health_check
     name: Health Check
-    name_zh: 健康检查
+    name_i18n:
+      zh: 健康检查
 
 post_deployment:
   open_browser: true
@@ -245,42 +252,41 @@ async def health_check():
 
 ## Update guide.md
 
-Add deployment step in `guide.md`:
+Add deployment step in `guide.md` (follow `docs/guide-heading-keywords.md` and `skills/author-solution/references/preset-mode-target-guide.md`):
+
+- Omit `: Name` on `### Target` (never write bare direction words like `Local` / `Remote`); the UI derives labels from `type=` + `device_name=`.
+- Every new `docker_deploy` step must expose both `type=local` and `type=remote` targets.
+- When ≥2 targets share one method (e.g., multiple remote boards), give every target a unique `device=<device_ref>` matching `intro.device_catalog`.
+- Never use `### Wiring` on a pure Docker/software step (use `### Prerequisites`), and never put `localhost:` in a remote target.
+- Keep compose filenames starting with `docker-compose` or `compose` (`scripts/check_compose_naming.py`) so restricted-network mirror rewriting activates.
 
 ```markdown
 ## Step 1: Deploy Backend Services {#backend type=docker_deploy required=true config=devices/recomputer.yaml}
 
-Deploy the backend services using Docker.
+Start the backend and web containers on this computer or a remote edge device.
 
-### Target: Local Deployment {#backend_local type=local config=devices/recomputer.yaml default=true}
+### Prerequisites
 
-![Architecture](gallery/architecture.png)
-
-1. Ensure Docker is installed and running
-2. Click Deploy button to start services
+- Docker and Docker Compose installed, ports `2124` and `2125` free, and at least 2 GB free disk.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |-------|----------|
-| Port 2124 busy | Stop other services using this port |
-| Docker not found | Install Docker Desktop |
+| Port 2124 busy | Stop other services using port `2124` |
+| Docker not found | Start Docker Desktop (local) or verify the Docker service on the target device (remote) |
+| SSH connection failed | Check IP address, SSH service status, and credentials |
 
-### Target: Remote Deployment {#backend_remote type=remote config=devices/warehouse_remote.yaml}
+### Target {#backend_local type=local config=devices/recomputer.yaml default=true}
 
-1. Connect target device to network
-2. Enter IP address and SSH credentials
-3. Click Deploy to install on remote device
+Deploy directly on this machine.
 
-### Troubleshooting
+### Target {#backend_remote type=remote device=recomputer_r11 device_name="reComputer R1100" config=devices/warehouse_remote.yaml}
 
-| Issue | Solution |
-|-------|----------|
-| SSH connection failed | Check IP address and credentials |
-| Timeout | Ensure target device is online |
+Deploy over SSH to a remote reComputer R1100.
 ```
 
-> **Note**: Device step configuration is now defined in `guide.md` / `guide_zh.md` using markdown format. The `config_file` path points to the device YAML configuration.
+> **Note**: Device step configuration is defined in `guide.md` / `guide_zh.md` using Markdown format. The `config=` attribute points to the device YAML configuration. For multi-service config edits in guides, always include the remote directory context (`cd /opt/<project>`) and apply changes with `docker compose up -d <service>` (not `restart`).
 
 ## 镜像源自动加速 (Mirror Resolver)
 
