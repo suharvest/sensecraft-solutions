@@ -14,7 +14,7 @@ services:
     environment:
       GST_PLUGIN_PATH: "/opt/vb/host-gst"
       GST_PLUGIN_SYSTEM_PATH: "/usr/lib/aarch64-linux-gnu/gstreamer-1.0"
-      LD_LIBRARY_PATH: "/opt/vb/host-gst-runtime:/opt/vb/lib:/opt/vb/host-libs:/usr/lib/aarch64-linux-gnu:/usr/lib"
+      LD_LIBRARY_PATH: "/opt/vb/host-gst-runtime:/opt/vb/lib:/opt/vb/host-libs:/opt/onnxruntime/lib:/usr/lib/aarch64-linux-gnu:/usr/lib"
       GST_REGISTRY_1_0: "/tmp/gst-registry.bin"
     tmpfs:
       - /root/.cache
