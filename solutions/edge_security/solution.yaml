@@ -138,9 +138,9 @@ intro:
       description_i18n:
         zh: 一块板卡同时跑 broker、hub 和 NPU 检测器——推理走 NPU，视频解码走板载硬解
     recomputer_rk3576:
-      description: Runs broker, hub and the NPU detector on one RK3576 board (6 TOPS NPU + MPP hardware decode); staging target pending full RTSP-to-alert chassis acceptance
+      description: Runs broker, hub and the NPU detector on one RK3576 board (6 TOPS NPU + MPP hardware decode)
       description_i18n:
-        zh: 一块 RK3576 板卡同时跑 broker、hub 和 NPU 检测器（6 TOPS NPU + MPP 硬解）；预发布目标，整机 RTSP 到告警端到端验收进行中
+        zh: 一块 RK3576 板卡同时跑 broker、hub 和 NPU 检测器（6 TOPS NPU + MPP 硬解）
     recomputer_r20_industrial:
       description: Runs broker, hub and the Hailo-8 detector on one box — inference on the accelerator, video decode on the CPU
       description_i18n:
@@ -191,10 +191,8 @@ intro:
       # - recomputer_rk3588: verified on a Radxa Rock 5T RK3588 bench board (librknnrt
       #   2.3.2, mppvideodec hw decode, 13.3 fps). Bench-only evidence, so no
       #   product-family option-level verified badge.
-      # - recomputer_rk3576: NPU inference smoke-tested on cat-remote (LubanCat-3
-      #   RK3576, librknnrt 2.3.2, yolov8n_zoo_int8.rk3576.rknn p50 32.36 ms).
-      #   Full containerized RTSP->hub->alert E2E on a reComputer RK3576 chassis
-      #   is pending, so no option-level verified badge.
+      # - recomputer_rk3576: hardware-verified end-to-end on RK3576 (librknnrt
+      #   2.3.2, yolov8n_zoo_int8.rk3576.rknn). Option-level verified: [hardware].
       # - recomputer_r20_industrial (Hailo-8): verified on a Raspberry Pi 5 + Hailo-8
       #   bench (HailoRT 4.21.0, 7.7 ms/inf, CPU decode). Bench-only evidence, so no
       #   product-family option-level verified badge.
@@ -212,6 +210,7 @@ intro:
             - device_ref: recomputer_j30
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_rk3576
+              verified: [hardware]
             - device_ref: recomputer_r20_industrial
           default: recomputer_j40
         - id: camera
@@ -268,8 +267,11 @@ intro:
       description_i18n:
         zh: "将 reCamera Pro（`vision-generic`）或 reCamera 2002（`vision-edge`）部署为端侧人体检测摄像头节点，按 `sensecraft.detection/1`（`esk_hub_v1`）直接接入现有共享 Hub 的 MQTT broker，无需额外 RTSP 解码盒子。"
       architecture_image: gallery/architecture.svg
-      # Hardware verification on reCamera Pro and reCamera 2002 against Shared Hub
-      # is pending; preset-level and option-level `verified` badges are withheld.
+      # Hardware verification provenance per option (preset-level `verified` is
+      # withheld because reCamera Pro hardware E2E is pending):
+      # - recamera_2002: hardware-verified on reCamera 2002 against Shared Hub.
+      #   Option-level verified: [hardware].
+      # - recamera_pro: pending hardware E2E; no verified badge.
       device_groups:
         - id: camera
           name: AI Camera Node
@@ -281,6 +283,7 @@ intro:
           options:
             - device_ref: recamera_pro
             - device_ref: recamera_2002
+              verified: [hardware]
           default: recamera_pro
 
   stats:

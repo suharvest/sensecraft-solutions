@@ -133,14 +133,18 @@ def test_fire_smoke_j30_and_ai_camera_contract():
         if g["id"] == "compute"
         for o in g["options"]
     }
-    assert "recomputer_j30" in compute_opts and not compute_opts["recomputer_j30"].get("verified")
+    assert "recomputer_j30" in compute_opts and compute_opts["recomputer_j30"].get("verified") == ["hardware"]
+    for ref in ("recomputer_rk3576", "recomputer_rk3588", "recomputer_j40"):
+        assert not compute_opts[ref].get("verified")
 
     ai_cam = presets["ai_camera"]
     assert not ai_cam.get("verified")
     cam_group = ai_cam["device_groups"][0]
     assert cam_group["default"] == "recamera_pro"
     assert [o["device_ref"] for o in cam_group["options"]] == ["recamera_pro", "recamera_2002"]
-    assert all(not o.get("verified") for o in cam_group["options"])
+    cam_opts = {o["device_ref"]: o for o in cam_group["options"]}
+    assert not cam_opts["recamera_pro"].get("verified")
+    assert cam_opts["recamera_2002"].get("verified") == ["hardware"]
 
     en_guide, zh_guide, _, validation = _parse_guides("fire_smoke_detection")
     assert not en_guide.errors and not zh_guide.errors and validation.valid
@@ -197,8 +201,9 @@ def test_edge_security_ai_camera_contract():
     cam_group = ai_cam["device_groups"][0]
     assert cam_group["default"] == "recamera_pro"
     assert [o["device_ref"] for o in cam_group["options"]] == ["recamera_pro", "recamera_2002"]
-    for opt in cam_group["options"]:
-        assert not opt.get("verified")
+    cam_opts = {o["device_ref"]: o for o in cam_group["options"]}
+    assert not cam_opts["recamera_pro"].get("verified")
+    assert cam_opts["recamera_2002"].get("verified") == ["hardware"]
 
     en_guide, zh_guide, _, validation = _parse_guides("edge_security")
     assert not en_guide.errors and not zh_guide.errors and validation.valid
@@ -736,3 +741,157 @@ def test_config_writer_actions_do_not_interpolate_placeholders_in_shell():
         for hook in ("before", "after"):
             for act in (doc.get("actions") or {}).get(hook) or []:
                 assert not re.search(r"\{\{", act.get("run", "")), f"Inline {{{{ in {rel}: {hook}/{act['name']}"
+
+
+def _fake_root_ls_prefix(meta_by_path: dict[str, tuple[str, str]]) -> str:
+    """Build POSIX shell overrides for `id` (returns 0) and `ls` (controlled mode/owner)."""
+    real_ls = shutil.which("ls")
+    assert real_ls
+    cases = []
+    for path_str, (mode, owner) in meta_by_path.items():
+        cases.append(f'      "{path_str}") printf "%s 2 %s %s 4096 Jan 1 00:00 %s\\n" "{mode}" "{owner}" "{owner}" "$2"; return 0 ;;')
+    case_body = "\n".join(cases)
+    return f"""id() {{
+  if [ "${{1:-}}" = "-u" ]; then echo 0; return 0; fi
+  command id "$@"
+}}
+ls() {{
+  if [ "${{1:-}}" = "-ld" ] && [ "$#" -eq 2 ]; then
+    case "$2" in
+{case_body}
+      *)
+        if [ -d "$2" ]; then
+          printf "drwxr-xr-x 2 root root 4096 Jan 1 00:00 %s\\n" "$2"
+        else
+          printf -- "-rw------- 1 root root 10 Jan 1 00:00 %s\\n" "$2"
+        fi
+        return 0
+        ;;
+    esac
+  fi
+  "{real_ls}" "$@"
+}}
+"""
+
+
+@pytest.mark.parametrize("shell_cmd", SHELLS)
+@pytest.mark.parametrize(
+    "rel,pre_name,act_name,base",
+    [
+        (
+            "solutions/fire_smoke_detection/devices/recamera_2002_fire_smoke.yaml",
+            "Preflight inputs and device prerequisites for fire & smoke",
+            "Write vision-edge configuration for fire & smoke detection",
+            {
+                "VE_DEVICE_ID": "yard-cam-01",
+                "VE_STREAM_ID": "cam-01",
+                "VE_CONFIDENCE": "0.35",
+                "VE_WINDOW_SIZE": "8",
+                "VE_MIN_HITS": "5",
+                "VE_COOLDOWN_S": "5.0",
+                "VE_MQTT_HOST": "192.168.1.50",
+                "VE_MQTT_PORT": "1883",
+                "VE_MQTT_USERNAME": "",
+                "VE_DEBUG_STREAM": "disabled",
+            },
+        ),
+        (
+            "solutions/edge_security/devices/recamera_2002_security.yaml",
+            "Preflight inputs and device prerequisites for Edge Security",
+            "Write vision-edge configuration for Edge Security Shared Hub",
+            {
+                "VE_DEVICE_ID": "gate-cam-01",
+                "VE_STREAM_ID": "cam-0",
+                "VE_CONFIDENCE": "0.35",
+                "VE_MQTT_HOST": "192.168.1.50",
+                "VE_MQTT_PORT": "1883",
+                "VE_MQTT_USERNAME": "",
+                "VE_PREVIEW_ADVERTISE_HOST": "",
+                "VE_DEBUG_STREAM": "disabled",
+            },
+        ),
+    ],
+)
+def test_userdata_owner_allowance_and_strict_boundaries(tmp_path, shell_cmd, rel, pre_name, act_name, base):
+    """Allow recamera owner ONLY on exact /userdata ancestor (0755, non-symlink); enforce root everywhere else."""
+    fake_ud = tmp_path / "userdata"
+    fake_local = fake_ud / "local"
+    fake_apps = fake_local / "apps"
+    fake_apps.mkdir(parents=True)
+    etc_dir = tmp_path / "etc"
+    etc_dir.mkdir(parents=True)
+
+    def _run_mapped(hook: str, name: str, apps_dir: Path, meta_map: dict[str, tuple[str, str]], *, remap_exact: bool = True):
+        act = _get_action(rel, hook, name)
+        body = act["run"]
+        if remap_exact:
+            assert body.count('"/userdata"') == 2
+            body = body.replace('"/userdata"', f'"{fake_ud}"')
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "VE_APPS_DIR": str(apps_dir),
+            "VE_CONF_PATH": str(etc_dir / "vision-edge.conf"),
+            "VE_SECRETS_PATH": str(etc_dir / "vision-edge.secrets"),
+            **base,
+        }
+        prefix = _fake_root_ls_prefix(meta_map)
+        return subprocess.run(shell_cmd + [prefix + body], env=env, capture_output=True, text=True)
+
+    # 1. Stock reCamera OS layout: /userdata is recamera 0755, /userdata/local and apps are root -> PASS
+    stock_meta = {
+        str(fake_ud): ("drwxr-xr-x", "recamera"),
+        str(fake_local): ("drwx------", "root"),
+        str(fake_apps): ("drwx------", "root"),
+    }
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_apps, stock_meta, remap_exact=True)
+        assert res.returncode == 0, f"{hook} failed on stock layout: {res.stderr}"
+
+    # 2. Unmodified script rejects non-exact */userdata owned by recamera
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_apps, stock_meta, remap_exact=False)
+        assert res.returncode != 0 and "Untrusted owner (recamera)" in res.stderr
+
+    # 3. Group-writable or world-writable /userdata owned by recamera -> REJECT
+    for bad_mode in ("drwxrwxr-x", "drwxr-xrwx"):
+        bad_meta = {**stock_meta, str(fake_ud): (bad_mode, "recamera")}
+        for hook, name in (("before", pre_name), ("after", act_name)):
+            res = _run_mapped(hook, name, fake_apps, bad_meta, remap_exact=True)
+            assert res.returncode != 0 and "Untrusted writable permissions" in res.stderr
+
+    # 4. Non-root, non-recamera owner on /userdata -> REJECT
+    nobody_meta = {**stock_meta, str(fake_ud): ("drwxr-xr-x", "nobody")}
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_apps, nobody_meta, remap_exact=True)
+        assert res.returncode != 0 and "Untrusted owner (nobody)" in res.stderr
+
+    # 5. /userdata/local owned by recamera -> REJECT (root required below /userdata)
+    local_recam = {**stock_meta, str(fake_local): ("drwxr-xr-x", "recamera")}
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_apps, local_recam, remap_exact=True)
+        assert res.returncode != 0 and f"Untrusted owner (recamera) for {fake_local}" in res.stderr
+
+    # 6. Leaf VE_APPS_DIR=/userdata owned by recamera -> REJECT
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        res = _run_mapped(hook, name, fake_ud, stock_meta, remap_exact=True)
+        assert res.returncode != 0 and f"Untrusted owner (recamera) for {fake_ud}" in res.stderr
+
+    # 7. Symlink /userdata -> REJECT
+    sym_case = tmp_path / "sym_ud_case"
+    sym_case.mkdir()
+    real_dir = sym_case / "real_ud"
+    (real_dir / "local" / "apps").mkdir(parents=True)
+    sym_ud = sym_case / "userdata"
+    sym_ud.symlink_to(real_dir)
+    for hook, name in (("before", pre_name), ("after", act_name)):
+        act = _get_action(rel, hook, name)
+        body = act["run"].replace('"/userdata"', f'"{sym_ud}"')
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "VE_APPS_DIR": str(sym_ud / "local" / "apps"),
+            "VE_CONF_PATH": str(etc_dir / "vision-edge.conf"),
+            "VE_SECRETS_PATH": str(etc_dir / "vision-edge.secrets"),
+            **base,
+        }
+        res = subprocess.run(shell_cmd + [_fake_root_ls_prefix({}) + body], env=env, capture_output=True, text=True)
+        assert res.returncode != 0 and "Refusing symlink ancestor" in res.stderr

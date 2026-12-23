@@ -171,8 +171,11 @@ intro:
           options:
             - device_ref: recomputer_j40
             - device_ref: recomputer_j30
+              verified: [hardware]
             - device_ref: recomputer_rk3588
+              verified: [hardware]
             - device_ref: recomputer_rk3576
+              verified: [hardware]
           default: recomputer_j40
         - id: camera
           name: IP Camera

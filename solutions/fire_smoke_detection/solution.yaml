@@ -119,6 +119,7 @@ intro:
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_j40
             - device_ref: recomputer_j30
+              verified: [hardware]
           default: recomputer_rk3576
         - id: camera
           name: IP Camera
@@ -148,6 +149,7 @@ intro:
           options:
             - device_ref: recamera_pro
             - device_ref: recamera_2002
+              verified: [hardware]
           default: recamera_pro
 
 deployment:

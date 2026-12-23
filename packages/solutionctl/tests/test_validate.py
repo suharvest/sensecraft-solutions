@@ -1603,24 +1603,33 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
 
     # Verification provenance guard:
     # - edge_security/single_box must NOT claim preset-level hardware verification, and across all
-    #   its device_groups only recomputer_j40 carries option-level verified: [hardware].
+    #   its device_groups only recomputer_j40 and recomputer_rk3576 carry option-level verified: [hardware].
     # - edge_security/hub_only keeps its independently documented preset-level verified: [hardware].
+    # - edge_security/ai_camera must NOT claim preset-level verification; only recamera_2002 is
+    #   hardware-verified while recamera_pro remains unmarked.
     # - retail_voice makes no unverified hardware claim at preset or option level.
     sec = yaml.safe_load((REPO_ROOT / "solutions/edge_security/solution.yaml").read_text(encoding="utf-8"))
     sec_by_id = {p["id"]: p for p in sec["intro"]["presets"]}
     assert not sec_by_id["single_box"].get("verified")
     assert sec_by_id["hub_only"].get("verified") == ["hardware"]
     assert not sec_by_id["ai_camera"].get("verified")
-    for g in sec_by_id["ai_camera"]["device_groups"]:
-        for o in g.get("options") or []:
-            assert not o.get("verified"), f"edge_security/ai_camera/{o['device_ref']} must not claim verified"
+    verified_ai_camera_opts = {
+        o["device_ref"]: o.get("verified")
+        for g in sec_by_id["ai_camera"]["device_groups"]
+        for o in (g.get("options") or [])
+        if o.get("verified")
+    }
+    assert verified_ai_camera_opts == {"recamera_2002": ["hardware"]}
     verified_single_box_opts = {
         o["device_ref"]: o.get("verified")
         for g in sec_by_id["single_box"]["device_groups"]
         for o in (g.get("options") or [])
         if o.get("verified")
     }
-    assert verified_single_box_opts == {"recomputer_j40": ["hardware"]}
+    assert verified_single_box_opts == {
+        "recomputer_j40": ["hardware"],
+        "recomputer_rk3576": ["hardware"],
+    }
 
     rv = yaml.safe_load((REPO_ROOT / "solutions/retail_voice/solution.yaml").read_text(encoding="utf-8"))
     for pr in rv["intro"]["presets"]:
@@ -1685,12 +1694,23 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
             assert meta["intro"]["solution_type"] == "solution"
             presets = meta["intro"]["presets"]
             assert [p["id"] for p in presets] == exp_presets, sol_id
+            expected_verified_opts = {
+                ("recamera_ocr_reader", "ip_camera_box"): {
+                    "recomputer_j30",
+                    "recomputer_rk3588",
+                    "recomputer_rk3576",
+                },
+            }
             for pr in presets:
                 assert not pr.get("verified"), f"{sol_id}/{pr['id']} must not fabricate hardware verification"
+                allowed_hw = expected_verified_opts.get((sol_id, pr["id"]), set())
                 for g in pr["device_groups"]:
                     assert g.get("role") in valid_roles, (sol_id, pr["id"], g["id"])
                     for o in g.get("options") or []:
-                        assert not o.get("verified"), f"{sol_id}/{pr['id']}/{o['device_ref']}"
+                        if o["device_ref"] in allowed_hw:
+                            assert o.get("verified") == ["hardware"], f"{sol_id}/{pr['id']}/{o['device_ref']}"
+                        else:
+                            assert not o.get("verified"), f"{sol_id}/{pr['id']}/{o['device_ref']}"
 
             en_text = (sol_dir / "guide.md").read_text(encoding="utf-8")
             zh_text = (sol_dir / "guide_zh.md").read_text(encoding="utf-8")

@@ -27,7 +27,7 @@ services:
       - PANEL_HEIGHT=${PANEL_HEIGHT:-360}
       - MAX_POINTS=${MAX_POINTS:-8000}
       - POINT_RADIUS=${POINT_RADIUS:-1}
-      - LD_LIBRARY_PATH=/host-libs:/host-cuda:/host-syslibs:/usr/lib/aarch64-linux-gnu/nvidia:/opt/ros/humble/lib:/usr/local/lib:/usr/lib/aarch64-linux-gnu:/usr/lib
+      - LD_LIBRARY_PATH=/opt/ros/humble/lib:/usr/local/lib:/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/usr/lib:/host-cuda:/usr/lib/aarch64-linux-gnu/nvidia:/host-libs:/host-syslibs
       - PYTHONPATH=/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages
       - RMW_IMPLEMENTATION=rmw_fastrtps_cpp
     volumes:

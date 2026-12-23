@@ -181,6 +181,7 @@ intro:
           options:
             - device_ref: recamera_pro
             - device_ref: recamera_2002
+              verified: [hardware]
           default: recamera_pro
   stats:
     difficulty: intermediate
