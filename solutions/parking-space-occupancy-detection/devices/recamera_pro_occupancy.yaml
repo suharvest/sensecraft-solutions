@@ -1,0 +1,183 @@
+version: "1.0"
+id: recamera_pro_occupancy
+name: reCamera Pro — Parking Bay Occupancy (vision-generic)
+name_i18n:
+  zh: reCamera Pro——停车位占用检测（vision-generic）
+type: recamera_pro_app
+device_class: recamera
+
+# Configures and activates the pre-installed `vision-generic` App Center app
+# (0.1.1; reference archive:
+#   https://sensecraft-statics.seeed.cc/solution-app/vision-generic/packages/vision-generic-0.1.1-arm64.tar.gz
+#   sha256: 73ebe6033859a5b9af2ac3e3b0f671dd7826cd758ede6d51e3ba9d57a5aba3a5)
+# in `parking_slots_v1` profile with `slot_coverage` analyzer and its bundled
+# RV1126B INT8 COCO 80-class model:
+#   models/yolo8n_rawhead_int8.rknn
+#   sha256: 5379721bb9b16fa3b9caceb8958175b2e8b0665d4ebcfe4e2524ad1db80d30da
+#
+# Key invariants:
+# - `package` is intentionally omitted because `recamera_pro_app` triggers
+#   automatic installation + `.sig` lookup whenever `package` is populated.
+# - All 35 `vision-generic` 0.1.1 config keys are explicitly set in base
+#   `config` so redeployment never retains stale App Center values.
+# - `site_id` and `camera_id` require a leading lowercase letter (`^[a-z][a-z0-9-]{0,31}$`)
+#   so they satisfy both `_PARKING_ID_RE` and remain strings (never coerced to numbers).
+# - `mqtt_password` is only forwarded when `mqtt_username` is present.
+recamera_pro_app:
+  app_id: vision-generic
+  activation_timeout: 90
+  require_installed: true
+  config:
+    profile: "parking_slots_v1"
+    model_path: ""
+    model_sha256: "5379721bb9b16fa3b9caceb8958175b2e8b0665d4ebcfe4e2524ad1db80d30da"
+    tracker_enabled: false
+    device_id: "{{camera_id}}"
+    stream_id: "{{camera_id}}"
+    site_id: "{{site_id}}"
+    capacity: 50
+    initial_occupancy: 0
+    entry_direction: "forward"
+    unknown_after_s: "{{unknown_after_s}}"
+    state_dir: ""
+    confidence: "{{confidence}}"
+    iou: 0.45
+    track_iou: 0.2
+    track_max_lost: 0.75
+    max_fps: 2.0
+    publish_hz: 1.0
+    window_size: 8
+    min_hits: 5
+    cooldown_s: 5.0
+    labels_json: '{"2":"car","3":"motorcycle","5":"bus","7":"truck"}'
+    classes_filter: "2,3,5,7"
+    analyzers_json: '[{"name":"slot_coverage","config":{"occupied_ratio":0.3,"free_ratio":0.15,"occupied_hold_s":3.0,"free_hold_s":5.0,"classes":[2,3,5,7],"slots":{{slots_json}}}}]'
+    vb_config_json: ""
+    topic_root: ""
+    mqtt_host: "{{mqtt_host}}"
+    mqtt_port: "{{mqtt_port}}"
+    mqtt_username: ""
+    mqtt_password: ""
+    status_interval: 30
+    preview_port: 0
+    preview_bind: "127.0.0.1"
+    preview_token: ""
+    preview_advertise_host: ""
+  config_when:
+    - when_present: mqtt_username
+      config:
+        mqtt_username: "{{mqtt_username}}"
+        mqtt_password: "{{mqtt_password}}"
+
+ssh:
+  port: 443
+  default_user: admin
+  connection_timeout: 30
+
+user_inputs:
+  - id: site_id
+    name: Site ID
+    name_i18n:
+      zh: 停车场站点编号
+    type: text
+    default: "my-lot"
+    required: true
+    validation:
+      pattern: "^[a-z][a-z0-9-]{0,31}$"
+    description: Lowercase site identifier (start with a-z; a-z, 0-9, - only, max 32 chars) used in `<site_id>/parking/<camera_id>/slots`
+    description_i18n:
+      zh: 停车场站点编号（须以小写字母开头，仅限小写字母、数字和 -，最长 32 字符），用于 `<site_id>/parking/<camera_id>/slots`
+  - id: camera_id
+    name: Camera ID
+    name_i18n:
+      zh: 摄像头编号
+    type: text
+    default: "cam-01"
+    required: true
+    validation:
+      pattern: "^[a-z][a-z0-9-]{0,31}$"
+    description: Lowercase camera identifier (start with a-z; a-z, 0-9, - only, max 32 chars)
+    description_i18n:
+      zh: 摄像头编号（须以小写字母开头，仅限小写字母、数字和 -，最长 32 字符）
+  - id: slots_json
+    name: Parking Bays JSON
+    name_i18n:
+      zh: 车位多边形配置 JSON
+    type: text
+    default: '[{"id":"P-01","polygon":[[0.35,0.55],[0.65,0.55],[0.65,0.90],[0.35,0.90]]}]'
+    required: true
+    validation:
+      pattern: "^\\[[ -~]{10,8190}\\]$"
+    description: JSON array of 1–64 bays; each bay needs a unique `id` and a convex `polygon` of 3–16 normalized `[x, y]` points in `[0.0, 1.0]`
+    description_i18n:
+      zh: 1–64 个车位的 JSON 数组；每个车位需包含唯一 `id` 与 3–16 个 `[0.0, 1.0]` 归一化顶点的凸多边形 `polygon`
+  - id: unknown_after_s
+    name: Unknown Timeout (Seconds)
+    name_i18n:
+      zh: 失联置未知超时（秒）
+    type: text
+    default: "10.0"
+    required: true
+    validation:
+      pattern: "^(0\\.[5-9][0-9]*|[1-9][0-9]{0,2}(\\.[0-9]+)?|[12][0-9]{3}(\\.[0-9]+)?|3[0-5][0-9]{2}(\\.[0-9]+)?|3600(\\.0+)?)$"
+    description: Seconds without frames before bays transition to `unknown` (0.5–3600, default 10.0)
+    description_i18n:
+      zh: 无画面超时后将车位标记为 `unknown` 的秒数（0.5–3600，默认 10.0）
+  - id: confidence
+    name: Vehicle Detection Threshold
+    name_i18n:
+      zh: 车辆检测置信度阈值
+    type: text
+    default: "0.30"
+    required: true
+    validation:
+      pattern: "^(0\\.(0[5-9]|[1-8][0-9]|9[0-5])|0\\.[1-9])$"
+    description: Minimum score in [0.05, 0.95] matching the App Center manifest range (default 0.30)
+    description_i18n:
+      zh: 最低检测置信度，范围 [0.05, 0.95]（与应用中心 manifest 一致，默认 0.30）
+  - id: mqtt_host
+    name: MQTT Broker Host
+    name_i18n:
+      zh: MQTT 服务器地址
+    type: text
+    required: true
+    placeholder: "192.168.1.50"
+    validation:
+      pattern: "^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
+    description: LAN IPv4 address or letter-prefixed hostname of your MQTT broker
+    description_i18n:
+      zh: 接收车位状态消息的 MQTT 服务器局域网 IPv4 地址或字母开头主机名
+  - id: mqtt_port
+    name: MQTT Broker Port
+    name_i18n:
+      zh: MQTT 端口
+    type: text
+    default: "1883"
+    required: true
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+  - id: mqtt_username
+    name: MQTT Username (Optional)
+    name_i18n:
+      zh: MQTT 用户名（可选）
+    type: text
+    required: false
+    validation:
+      pattern: "^(|[!-~]*[!-*,/:-DF-df-~][!-~]*)$"
+    description: Leave empty for anonymous broker access; if set, use non-whitespace ASCII containing at least one character outside numeric syntax (0-9, +, -, ., e/E) so the deployer preserves it as a string
+    description_i18n:
+      zh: 匿名连接可留空；填写时须使用不含空白的可见 ASCII 且至少包含一个非数值语法字符（0-9、+、-、.、e/E 以外），避免被部署器转为数值而被应用中心拒收
+  - id: mqtt_password
+    name: MQTT Password (Optional, requires MQTT Username)
+    name_i18n:
+      zh: MQTT 密码（可选，需同时填写用户名）
+    type: password
+    required: false
+    validation:
+      pattern: "^(|[!-~]*[!-*,/:-DF-df-~][!-~]*)$"
+    description: Applied only when MQTT Username is also set; use non-whitespace ASCII containing at least one character outside numeric syntax (0-9, +, -, ., e/E)
+    description_i18n:
+      zh: 仅在同时填写 MQTT 用户名时生效；填写时须使用不含空白的可见 ASCII 且至少包含一个非数值语法字符（0-9、+、-、.、e/E 以外）
+
+post_deployment:
+  open_browser: false

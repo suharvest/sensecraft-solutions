@@ -1,0 +1,752 @@
+version: "1.0"
+id: recamera_2002_occupancy
+name: reCamera 2002 — Parking Bay Occupancy (vision-edge)
+name_i18n:
+  zh: reCamera 2002——停车位占用检测（vision-edge）
+type: recamera_cpp
+device_class: recamera
+
+detection:
+  method: network_scan
+  manual_entry: true
+  requirements: []
+
+ssh:
+  port: 22
+  default_user: recamera
+  default_host: 192.168.42.1
+  connection_timeout: 30
+  command_timeout: 300
+
+binary:
+  deb_package:
+    path: https://sensecraft-statics.seeed.cc/solution-app/vision-edge/packages/vision-edge_0.2.0_riscv64.deb
+    name: vision-edge
+    includes_init_script: true
+    checksum:
+      sha256: 954ab45da06e9524b79383bccea80114bf26c4aefb8c44ff28e9f0abd82ac3f0
+  models:
+    - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolo11n_detection_cv181x_int8.cvimodel
+      target_path: /userdata/local/models
+      filename: yolo11n_detection_cv181x_int8.cvimodel
+      checksum:
+        sha256: bf8a6ffaec83c512c497384b922ba292f4005f2c7dc1424c905c683d01e3bb40
+  service_name: vision-edge
+  service_priority: 92
+  auto_start: true
+
+actions:
+  before:
+    - name: Preflight inputs and device prerequisites for parking bay occupancy
+      name_i18n:
+        zh: 预检车位占用检测参数与设备前置条件
+      sudo: true
+      env:
+        VE_SITE_ID: "{{site_id}}"
+        VE_CAMERA_ID: "{{camera_id}}"
+        VE_SLOTS_JSON: "{{slots_json}}"
+        VE_UNKNOWN_AFTER_S: "{{unknown_after_s}}"
+        VE_CONFIDENCE: "{{confidence}}"
+        VE_MQTT_HOST: "{{mqtt_host}}"
+        VE_MQTT_PORT: "{{mqtt_port}}"
+        VE_MQTT_USERNAME: "{{mqtt_username}}"
+        VE_DEBUG_STREAM: "{{debug_stream}}"
+      run: |
+        set -eu
+        APPS_DIR="${VE_APPS_DIR:-/userdata/local/apps}"
+        CONF_PATH="${VE_CONF_PATH:-/etc/vision-edge.conf}"
+        SECRETS_PATH="${VE_SECRETS_PATH:-/etc/vision-edge.secrets}"
+        MODEL_PATH="${VE_MODEL_PATH:-/userdata/local/models/yolo11n_detection_cv181x_int8.cvimodel}"
+
+        SITE_ID="${VE_SITE_ID:-}"
+        CAMERA_ID="${VE_CAMERA_ID:-}"
+        SLOTS_JSON="${VE_SLOTS_JSON:-}"
+        UNKNOWN_AFTER_S="${VE_UNKNOWN_AFTER_S:-10.0}"
+        CONFIDENCE="${VE_CONFIDENCE:-0.30}"
+        MQTT_HOST="${VE_MQTT_HOST:-}"
+        MQTT_PORT="${VE_MQTT_PORT:-1883}"
+        MQTT_USER="${VE_MQTT_USERNAME:-}"
+        DEBUG_STREAM="${VE_DEBUG_STREAM:-disabled}"
+
+        CR=$(printf '\r')
+        NL='
+        '
+
+        reject_ascii() {
+          case "$1" in *"$CR"*|*"$NL"*) echo "Invalid $2: multiline forbidden" >&2; exit 1 ;; esac
+          [ -z "$(printf '%s' "$1" | LC_ALL=C tr -d '\040-\176')" ] || { echo "Invalid $2: control/non-ASCII forbidden" >&2; exit 1; }
+        }
+        reject_path() {
+          reject_ascii "$1" "$2"
+          case "$1" in /*) ;; *) echo "Invalid $2: must be absolute path" >&2; exit 1 ;; esac
+          case "$1" in *\"*|*\\*) echo "Invalid $2: unsafe path chars" >&2; exit 1 ;; esac
+        }
+        check_host() {
+          [ "${#1}" -le 253 ] || { echo "Invalid $2: exceeds 253 chars" >&2; exit 1; }
+          printf '%s\n' "$1" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $2" >&2; exit 1; }
+        }
+
+        validate_slots_json() {
+          raw="$1"
+          [ "${#raw}" -ge 12 ] && [ "${#raw}" -le 8192 ] || { echo "Invalid slots_json: length must be 12..8192" >&2; exit 1; }
+          case "$raw" in '['*']') ;; *) echo "Invalid slots_json: must be a JSON array" >&2; exit 1 ;; esac
+          if command -v python3 >/dev/null 2>&1; then
+            VE_SLOTS_CHECK="$raw" python3 - <<'PY'
+        import json, math, os, re
+        raw = os.environ["VE_SLOTS_CHECK"]
+        slots = json.loads(raw)
+        if not isinstance(slots, list) or not (1 <= len(slots) <= 64):
+            raise SystemExit("Invalid slots_json: expected 1..64 slot objects")
+        seen = set()
+        id_re = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+        for idx, item in enumerate(slots):
+            if not isinstance(item, dict) or not {"id", "polygon"}.issubset(item):
+                raise SystemExit(f"Invalid slots_json[{idx}]: require id and polygon")
+            sid = item["id"]
+            if not isinstance(sid, str) or not id_re.fullmatch(sid) or sid in seen:
+                raise SystemExit(f"Invalid or duplicate slot id: {sid!r}")
+            seen.add(sid)
+            poly = item["polygon"]
+            if not isinstance(poly, list) or not (3 <= len(poly) <= 16):
+                raise SystemExit(f"Invalid polygon for {sid}: expected 3..16 vertices")
+            pts = []
+            for p in poly:
+                if not isinstance(p, list) or len(p) != 2:
+                    raise SystemExit(f"Invalid vertex in {sid}")
+                x, y = p[0], p[1]
+                if isinstance(x, bool) or isinstance(y, bool) or not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+                    raise SystemExit(f"Non-numeric vertex in {sid}")
+                fx, fy = float(x), float(y)
+                if not (math.isfinite(fx) and math.isfinite(fy) and 0.0 <= fx <= 1.0 and 0.0 <= fy <= 1.0):
+                    raise SystemExit(f"Vertex out of [0, 1] in {sid}")
+                pts.append((fx, fy))
+            area2 = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
+            if abs(area2) <= 1e-8:
+                raise SystemExit(f"Degenerate polygon for {sid}")
+            sign = 0
+            for i in range(len(pts)):
+                x0, y0 = pts[i]
+                x1, y1 = pts[(i + 1) % len(pts)]
+                x2, y2 = pts[(i + 2) % len(pts)]
+                cross = (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1)
+                if abs(cross) > 1e-12:
+                    cur = 1 if cross > 0 else -1
+                    if sign == 0:
+                        sign = cur
+                    elif cur != sign:
+                        raise SystemExit(f"Non-convex polygon for {sid}")
+        PY
+          else
+            # Pure POSIX fallback when python3 is absent: restrict to safe JSON slot characters + balanced brackets.
+            [ -z "$(printf '%s' "$raw" | LC_ALL=C tr -d 'A-Za-z0-9_.,:[]{}" -')" ] || { echo "Invalid slots_json: forbidden characters" >&2; exit 1; }
+            printf '%s\n' "$raw" | awk '{
+              sb=0; cb=0; q=0; n=length($0)
+              for (i=1; i<=n; i++) {
+                c=substr($0,i,1)
+                if (c=="\"") { q=1-q; continue }
+                if (q) continue
+                if (c=="[") sb++; else if (c=="]") { sb--; if (sb<0) exit 1 }
+                else if (c=="{") cb++; else if (c=="}") { cb--; if (cb<0) exit 1 }
+              }
+              if (q || sb!=0 || cb!=0) exit 1
+              if ($0 !~ /"id"[[:space:]]*:/ || $0 !~ /"polygon"[[:space:]]*:/) exit 1
+            }' || { echo "Invalid slots_json: malformed JSON structure" >&2; exit 1; }
+          fi
+        }
+
+        for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH"; do
+          reject_path "${pair#*:}" "${pair%%:*}"
+        done
+        for pair in "site_id:$SITE_ID" "camera_id:$CAMERA_ID" "slots_json:$SLOTS_JSON" "unknown_after_s:$UNKNOWN_AFTER_S" "confidence:$CONFIDENCE" "mqtt_host:$MQTT_HOST" "mqtt_port:$MQTT_PORT" "mqtt_username:$MQTT_USER" "debug_stream:$DEBUG_STREAM"; do
+          reject_ascii "${pair#*:}" "${pair%%:*}"
+        done
+
+        printf '%s\n' "$SITE_ID" | LC_ALL=C grep -qE '^[a-z][a-z0-9-]{0,31}$' || { echo "Invalid site_id" >&2; exit 1; }
+        printf '%s\n' "$CAMERA_ID" | LC_ALL=C grep -qE '^[a-z][a-z0-9-]{0,31}$' || { echo "Invalid camera_id" >&2; exit 1; }
+        validate_slots_json "$SLOTS_JSON"
+        printf '%s\n' "$UNKNOWN_AFTER_S" | LC_ALL=C grep -qE '^(0\.[5-9][0-9]*|[1-9][0-9]{0,2}(\.[0-9]+)?|[12][0-9]{3}(\.[0-9]+)?|3[0-5][0-9]{2}(\.[0-9]+)?|3600(\.0+)?)$' || { echo "Invalid unknown_after_s: must be in [0.5, 3600]" >&2; exit 1; }
+        printf '%s\n' "$CONFIDENCE" | LC_ALL=C grep -qE '^(0\.(0[5-9]|[1-8][0-9]|9[0-5])|0\.[1-9])$' || { echo "Invalid confidence: must be in [0.05, 0.95]" >&2; exit 1; }
+        [ -n "$MQTT_HOST" ] || { echo "mqtt_host is required for parking_slots_v1" >&2; exit 1; }
+        check_host "$MQTT_HOST" "mqtt_host"
+        printf '%s\n' "$MQTT_PORT" | LC_ALL=C grep -qE '^[1-9][0-9]{0,4}$' && [ "$MQTT_PORT" -ge 1 ] && [ "$MQTT_PORT" -le 65535 ] || { echo "Invalid mqtt_port: must be 1..65535" >&2; exit 1; }
+        if [ -n "$MQTT_USER" ]; then
+          printf '%s\n' "$MQTT_USER" | LC_ALL=C grep -qE '^[A-Za-z0-9._:@+-]{1,128}$' || { echo "Invalid mqtt_username" >&2; exit 1; }
+        fi
+        case "$DEBUG_STREAM" in
+          disabled|ws_lan) ;;
+          *) echo "Invalid debug_stream" >&2; exit 1 ;;
+        esac
+
+        check_ancestors() {
+          target="$1"; cur=""; old_ifs="$IFS"; IFS='/'; set -f
+          for part in $target; do
+            [ -n "$part" ] || continue
+            cur="$cur/$part"
+            [ ! -L "$cur" ] || { set +f; IFS="$old_ifs"; echo "Refusing symlink ancestor: $cur" >&2; exit 1; }
+            if [ -e "$cur" ]; then
+              [ -d "$cur" ] || { set +f; IFS="$old_ifs"; echo "Ancestor is not a directory: $cur" >&2; exit 1; }
+              if [ "$(id -u)" = "0" ]; then
+                meta=$(ls -ld "$cur"); mode=$(printf '%s\n' "$meta" | awk '{print $1}'); owner=$(printf '%s\n' "$meta" | awk '{print $3}')
+                [ "$owner" = "root" ] || { set +f; IFS="$old_ifs"; echo "Untrusted owner ($owner) for $cur" >&2; exit 1; }
+                case "$mode" in d????-??-*) ;; *) set +f; IFS="$old_ifs"; echo "Untrusted writable permissions ($mode) for $cur" >&2; exit 1 ;; esac
+              fi
+            fi
+          done
+          set +f; IFS="$old_ifs"
+        }
+
+        STATE_DIR="$APPS_DIR/parking-state"
+        STATE_FILE="$STATE_DIR/slots-$SITE_ID-$CAMERA_ID.json"
+        check_ancestors "$STATE_DIR"
+        check_ancestors "$(dirname "$CONF_PATH")"
+        check_ancestors "$(dirname "$SECRETS_PATH")"
+
+        CFG_PATH="$APPS_DIR/vision-edge.config.json"
+        PW_PATH="$APPS_DIR/vision-edge.mqtt.password"
+        PW_CAND="$APPS_DIR/vision-edge.mqtt.password.new"
+        for p in "$CFG_PATH" "$PW_PATH" "$PW_CAND" "$CONF_PATH" "$SECRETS_PATH" "$STATE_FILE"; do
+          [ ! -L "$p" ] || { echo "Refusing symlink destination: $p" >&2; exit 1; }
+          if [ -e "$p" ] && { [ -d "$p" ] || [ ! -f "$p" ]; }; then echo "Refusing non-regular destination: $p" >&2; exit 1; fi
+        done
+        if [ -e "$STATE_FILE" ]; then
+          st_size=$(wc -c < "$STATE_FILE" | tr -d ' ')
+          [ "$st_size" -le 65536 ] || { echo "Existing $STATE_FILE exceeds 64 KiB limit" >&2; exit 1; }
+        fi
+
+        # Match vision-edge postinst deterministic prerequisites before opkg touches the device.
+        if [ -e "$CFG_PATH" ]; then
+          command -v python3 >/dev/null 2>&1 || { echo "Existing $CFG_PATH requires python3 for vision-edge postinst verification" >&2; exit 1; }
+          [ -r "$CFG_PATH" ] || { echo "Existing $CFG_PATH is unreadable" >&2; exit 1; }
+        fi
+        if [ -e "$SECRETS_PATH" ]; then
+          [ -r "$SECRETS_PATH" ] || { echo "Existing $SECRETS_PATH is unreadable" >&2; exit 1; }
+          s_meta=$(ls -ld "$SECRETS_PATH"); s_mode=$(printf '%s\n' "$s_meta" | awk '{print $1}'); s_owner=$(printf '%s\n' "$s_meta" | awk '{print $3}')
+          case "$s_mode" in
+            -r??------*|-?w?------*|----------*) ;;
+            *) echo "Unsafe permissions ($s_mode) on $SECRETS_PATH" >&2; exit 1 ;;
+          esac
+          if [ "$(id -u)" = "0" ] && [ "$s_owner" != "root" ]; then
+            echo "Untrusted owner ($s_owner) on $SECRETS_PATH; require root" >&2; exit 1
+          fi
+        fi
+
+        if [ -n "$MQTT_USER" ]; then
+          if [ -f "$PW_CAND" ]; then PW_SRC="$PW_CAND"
+          elif [ -f "$PW_PATH" ]; then PW_SRC="$PW_PATH"
+          else echo "Missing on-device MQTT password file ($PW_CAND or $PW_PATH)" >&2; exit 1
+          fi
+          pw_meta=$(ls -ld "$PW_SRC"); pw_mode=$(printf '%s\n' "$pw_meta" | awk '{print $1}'); pw_owner=$(printf '%s\n' "$pw_meta" | awk '{print $3}')
+          case "$pw_mode" in -rw-------*) ;; *) echo "Unsafe permissions ($pw_mode) on $PW_SRC; require exact 0600" >&2; exit 1 ;; esac
+          if [ "$(id -u)" = "0" ] && [ "$pw_owner" != "root" ]; then echo "Untrusted owner ($pw_owner) on $PW_SRC; require root" >&2; exit 1; fi
+          pw_size=$(wc -c < "$PW_SRC" | tr -d ' ')
+          [ "$pw_size" -ge 1 ] && [ "$pw_size" -le 4096 ] || { echo "Invalid $PW_SRC: must be 1..4096 bytes" >&2; exit 1; }
+          if LC_ALL=C grep -q "$CR" "$PW_SRC" || [ "$(wc -l < "$PW_SRC" | tr -d ' ')" -gt 0 ]; then
+            echo "Invalid $PW_SRC: must be a single line with no CR/LF" >&2; exit 1
+          fi
+        fi
+
+  after:
+    - name: Write vision-edge configuration for parking bay occupancy
+      name_i18n:
+        zh: 写入 vision-edge 车位占用检测配置
+      sudo: true
+      env:
+        VE_SITE_ID: "{{site_id}}"
+        VE_CAMERA_ID: "{{camera_id}}"
+        VE_SLOTS_JSON: "{{slots_json}}"
+        VE_UNKNOWN_AFTER_S: "{{unknown_after_s}}"
+        VE_CONFIDENCE: "{{confidence}}"
+        VE_MQTT_HOST: "{{mqtt_host}}"
+        VE_MQTT_PORT: "{{mqtt_port}}"
+        VE_MQTT_USERNAME: "{{mqtt_username}}"
+        VE_DEBUG_STREAM: "{{debug_stream}}"
+      run: |
+        set -eu
+        APPS_DIR="${VE_APPS_DIR:-/userdata/local/apps}"
+        CONF_PATH="${VE_CONF_PATH:-/etc/vision-edge.conf}"
+        SECRETS_PATH="${VE_SECRETS_PATH:-/etc/vision-edge.secrets}"
+        MODEL_PATH="${VE_MODEL_PATH:-/userdata/local/models/yolo11n_detection_cv181x_int8.cvimodel}"
+        MODEL_SHA256="bf8a6ffaec83c512c497384b922ba292f4005f2c7dc1424c905c683d01e3bb40"
+
+        SITE_ID="${VE_SITE_ID:-}"
+        CAMERA_ID="${VE_CAMERA_ID:-}"
+        SLOTS_JSON="${VE_SLOTS_JSON:-}"
+        UNKNOWN_AFTER_S="${VE_UNKNOWN_AFTER_S:-10.0}"
+        CONFIDENCE="${VE_CONFIDENCE:-0.30}"
+        MQTT_HOST="${VE_MQTT_HOST:-}"
+        MQTT_PORT="${VE_MQTT_PORT:-1883}"
+        MQTT_USER="${VE_MQTT_USERNAME:-}"
+        DEBUG_STREAM="${VE_DEBUG_STREAM:-disabled}"
+
+        CR=$(printf '\r')
+        NL='
+        '
+
+        reject_ascii() {
+          case "$1" in *"$CR"*|*"$NL"*) echo "Invalid $2: multiline forbidden" >&2; exit 1 ;; esac
+          [ -z "$(printf '%s' "$1" | LC_ALL=C tr -d '\040-\176')" ] || { echo "Invalid $2: control/non-ASCII forbidden" >&2; exit 1; }
+        }
+        reject_path() {
+          reject_ascii "$1" "$2"
+          case "$1" in /*) ;; *) echo "Invalid $2: must be absolute path" >&2; exit 1 ;; esac
+          case "$1" in *\"*|*\\*) echo "Invalid $2: unsafe path chars" >&2; exit 1 ;; esac
+        }
+        check_host() {
+          [ "${#1}" -le 253 ] || { echo "Invalid $2: exceeds 253 chars" >&2; exit 1; }
+          printf '%s\n' "$1" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $2" >&2; exit 1; }
+        }
+
+        for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH"; do
+          reject_path "${pair#*:}" "${pair%%:*}"
+        done
+        for pair in "site_id:$SITE_ID" "camera_id:$CAMERA_ID" "slots_json:$SLOTS_JSON" "unknown_after_s:$UNKNOWN_AFTER_S" "confidence:$CONFIDENCE" "mqtt_host:$MQTT_HOST" "mqtt_port:$MQTT_PORT" "mqtt_username:$MQTT_USER" "debug_stream:$DEBUG_STREAM"; do
+          reject_ascii "${pair#*:}" "${pair%%:*}"
+        done
+
+        printf '%s\n' "$SITE_ID" | LC_ALL=C grep -qE '^[a-z][a-z0-9-]{0,31}$' || { echo "Invalid site_id" >&2; exit 1; }
+        printf '%s\n' "$CAMERA_ID" | LC_ALL=C grep -qE '^[a-z][a-z0-9-]{0,31}$' || { echo "Invalid camera_id" >&2; exit 1; }
+        [ "${#SLOTS_JSON}" -ge 12 ] && [ "${#SLOTS_JSON}" -le 8192 ] || { echo "Invalid slots_json" >&2; exit 1; }
+        case "$SLOTS_JSON" in '['*']') ;; *) echo "Invalid slots_json: must be JSON array" >&2; exit 1 ;; esac
+        if command -v python3 >/dev/null 2>&1; then
+          SLOTS_JSON=$(VE_SLOTS_CHECK="$SLOTS_JSON" python3 - <<'PY'
+        import json, math, os, re
+        slots = json.loads(os.environ["VE_SLOTS_CHECK"])
+        if not isinstance(slots, list) or not (1 <= len(slots) <= 64):
+            raise SystemExit("Invalid slots_json: expected 1..64 slot objects")
+        seen = set()
+        id_re = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+        clean = []
+        for idx, item in enumerate(slots):
+            if not isinstance(item, dict) or not {"id", "polygon"}.issubset(item):
+                raise SystemExit(f"Invalid slots_json[{idx}]")
+            sid = item["id"]
+            if not isinstance(sid, str) or not id_re.fullmatch(sid) or sid in seen:
+                raise SystemExit(f"Invalid or duplicate slot id: {sid!r}")
+            seen.add(sid)
+            poly = item["polygon"]
+            if not isinstance(poly, list) or not (3 <= len(poly) <= 16):
+                raise SystemExit(f"Invalid polygon for {sid}")
+            pts = []
+            for p in poly:
+                if not isinstance(p, list) or len(p) != 2:
+                    raise SystemExit(f"Invalid vertex in {sid}")
+                x, y = p[0], p[1]
+                if isinstance(x, bool) or isinstance(y, bool) or not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+                    raise SystemExit(f"Non-numeric vertex in {sid}")
+                fx, fy = float(x), float(y)
+                if not (math.isfinite(fx) and math.isfinite(fy) and 0.0 <= fx <= 1.0 and 0.0 <= fy <= 1.0):
+                    raise SystemExit(f"Vertex out of [0, 1] in {sid}")
+                pts.append([fx, fy])
+            area2 = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
+            if abs(area2) <= 1e-8:
+                raise SystemExit(f"Degenerate polygon for {sid}")
+            sign = 0
+            for i in range(len(pts)):
+                x0, y0 = pts[i]
+                x1, y1 = pts[(i + 1) % len(pts)]
+                x2, y2 = pts[(i + 2) % len(pts)]
+                cross = (x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1)
+                if abs(cross) > 1e-12:
+                    cur = 1 if cross > 0 else -1
+                    if sign == 0:
+                        sign = cur
+                    elif cur != sign:
+                        raise SystemExit(f"Non-convex polygon for {sid}")
+            clean.append({"id": sid, "polygon": pts})
+        print(json.dumps(clean, separators=(",", ":")))
+        PY
+          )
+        else
+          [ -z "$(printf '%s' "$SLOTS_JSON" | LC_ALL=C tr -d 'A-Za-z0-9_.,:[]{}" -')" ] || { echo "Invalid slots_json: forbidden characters" >&2; exit 1; }
+          printf '%s\n' "$SLOTS_JSON" | awk '{
+            sb=0; cb=0; q=0; n=length($0)
+            for (i=1; i<=n; i++) {
+              c=substr($0,i,1)
+              if (c=="\"") { q=1-q; continue }
+              if (q) continue
+              if (c=="[") sb++; else if (c=="]") { sb--; if (sb<0) exit 1 }
+              else if (c=="{") cb++; else if (c=="}") { cb--; if (cb<0) exit 1 }
+            }
+            if (q || sb!=0 || cb!=0) exit 1
+            if ($0 !~ /"id"[[:space:]]*:/ || $0 !~ /"polygon"[[:space:]]*:/) exit 1
+          }' || { echo "Invalid slots_json: malformed JSON structure" >&2; exit 1; }
+        fi
+        printf '%s\n' "$UNKNOWN_AFTER_S" | LC_ALL=C grep -qE '^(0\.[5-9][0-9]*|[1-9][0-9]{0,2}(\.[0-9]+)?|[12][0-9]{3}(\.[0-9]+)?|3[0-5][0-9]{2}(\.[0-9]+)?|3600(\.0+)?)$' || { echo "Invalid unknown_after_s" >&2; exit 1; }
+        printf '%s\n' "$CONFIDENCE" | LC_ALL=C grep -qE '^(0\.(0[5-9]|[1-8][0-9]|9[0-5])|0\.[1-9])$' || { echo "Invalid confidence" >&2; exit 1; }
+        [ -n "$MQTT_HOST" ] || { echo "mqtt_host is required for parking_slots_v1" >&2; exit 1; }
+        check_host "$MQTT_HOST" "mqtt_host"
+        printf '%s\n' "$MQTT_PORT" | LC_ALL=C grep -qE '^[1-9][0-9]{0,4}$' && [ "$MQTT_PORT" -ge 1 ] && [ "$MQTT_PORT" -le 65535 ] || { echo "Invalid mqtt_port" >&2; exit 1; }
+        if [ -n "$MQTT_USER" ]; then
+          printf '%s\n' "$MQTT_USER" | LC_ALL=C grep -qE '^[A-Za-z0-9._:@+-]{1,128}$' || { echo "Invalid mqtt_username" >&2; exit 1; }
+        fi
+        case "$DEBUG_STREAM" in
+          disabled) STREAM_MODE="none"; DEBUG_ENABLED="0" ;;
+          ws_lan) STREAM_MODE="ws"; DEBUG_ENABLED="1" ;;
+          *) echo "Invalid debug_stream" >&2; exit 1 ;;
+        esac
+
+        ensure_dir_safe() {
+          target="$1"; cur=""; old_ifs="$IFS"; IFS='/'; set -f
+          for part in $target; do
+            [ -n "$part" ] || continue
+            cur="$cur/$part"
+            [ ! -L "$cur" ] || { set +f; IFS="$old_ifs"; echo "Refusing symlink ancestor: $cur" >&2; exit 1; }
+            if [ -e "$cur" ]; then
+              [ -d "$cur" ] || { set +f; IFS="$old_ifs"; echo "Ancestor is not a directory: $cur" >&2; exit 1; }
+              if [ "$(id -u)" = "0" ]; then
+                meta=$(ls -ld "$cur"); mode=$(printf '%s\n' "$meta" | awk '{print $1}'); owner=$(printf '%s\n' "$meta" | awk '{print $3}')
+                [ "$owner" = "root" ] || { set +f; IFS="$old_ifs"; echo "Untrusted owner ($owner) for $cur" >&2; exit 1; }
+                case "$mode" in d????-??-*) ;; *) set +f; IFS="$old_ifs"; echo "Untrusted writable permissions ($mode) for $cur" >&2; exit 1 ;; esac
+              fi
+            else
+              mkdir "$cur"
+              chmod 755 "$cur"
+            fi
+          done
+          set +f; IFS="$old_ifs"
+        }
+
+        CONF_DIR=$(dirname "$CONF_PATH")
+        SECRETS_DIR=$(dirname "$SECRETS_PATH")
+        STATE_DIR="$APPS_DIR/parking-state"
+        STATE_FILE="$STATE_DIR/slots-$SITE_ID-$CAMERA_ID.json"
+        ensure_dir_safe "$APPS_DIR"
+        ensure_dir_safe "$STATE_DIR"
+        chmod 700 "$STATE_DIR"
+        ensure_dir_safe "$CONF_DIR"
+        ensure_dir_safe "$SECRETS_DIR"
+
+        CFG_PATH="$APPS_DIR/vision-edge.config.json"
+        PW_PATH="$APPS_DIR/vision-edge.mqtt.password"
+        PW_CAND="$APPS_DIR/vision-edge.mqtt.password.new"
+        for p in "$CFG_PATH" "$PW_PATH" "$PW_CAND" "$CONF_PATH" "$SECRETS_PATH" "$STATE_FILE"; do
+          [ ! -L "$p" ] || { echo "Refusing symlink destination: $p" >&2; exit 1; }
+          if [ -e "$p" ] && { [ -d "$p" ] || [ ! -f "$p" ]; }; then echo "Refusing non-regular destination: $p" >&2; exit 1; fi
+        done
+
+        CFG_TMP=""; CONF_TMP=""; SEC_TMP=""; PW_TMP=""
+        CFG_BAK=""; PW_BAK=""; CONF_BAK=""; SEC_BAK=""
+        HAD_CFG=0; HAD_PW=0; HAD_CONF=0; HAD_SEC=0
+        USE_PW=0; PROMOTE_PW=0; REPLACE_SEC=0; TOUCH_PW=0; COMMIT_ACTIVE=0
+
+        restore_file() {
+          if [ "$1" -eq 1 ]; then
+            if [ -n "$2" ] && [ -f "$2" ] && mv -f "$2" "$3"; then return 0; fi
+            echo "ERROR: failed to restore $3 from $2 (backup preserved)" >&2
+            return 1
+          elif [ -e "$3" ] && [ ! -d "$3" ]; then
+            rm -f "$3" && return 0
+            echo "ERROR: failed to remove $3 during rollback" >&2
+            return 1
+          fi
+          return 0
+        }
+
+        cleanup() {
+          rc=$?; rb_fail=0
+          if [ "$rc" -ne 0 ] && [ "$COMMIT_ACTIVE" -eq 1 ]; then
+            if restore_file "$HAD_CFG" "$CFG_BAK" "$CFG_PATH"; then CFG_BAK=""; else rb_fail=1; fi
+            if [ "$TOUCH_PW" -eq 1 ]; then
+              if restore_file "$HAD_PW" "$PW_BAK" "$PW_PATH"; then PW_BAK=""; else rb_fail=1; fi
+            fi
+            if restore_file "$HAD_CONF" "$CONF_BAK" "$CONF_PATH"; then CONF_BAK=""; else rb_fail=1; fi
+            if [ "$REPLACE_SEC" -eq 1 ]; then
+              if restore_file "$HAD_SEC" "$SEC_BAK" "$SECRETS_PATH"; then SEC_BAK=""; else rb_fail=1; fi
+            fi
+          fi
+          rm -f "${CFG_TMP:-}" "${CONF_TMP:-}" "${SEC_TMP:-}" "${PW_TMP:-}" 2>/dev/null || true
+          if [ "$rb_fail" -eq 0 ]; then
+            rm -f "${CFG_BAK:-}" "${PW_BAK:-}" "${CONF_BAK:-}" "${SEC_BAK:-}" 2>/dev/null || true
+          else
+            echo "ERROR: rollback incomplete; preserved remaining backup file(s)" >&2
+          fi
+        }
+        trap 'cleanup' EXIT
+        trap 'exit 129' HUP
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+
+        if [ -n "$MQTT_USER" ]; then
+          if [ -f "$PW_CAND" ]; then PW_SRC="$PW_CAND"; PROMOTE_PW=1
+          elif [ -f "$PW_PATH" ]; then PW_SRC="$PW_PATH"
+          else echo "Missing on-device MQTT password file ($PW_CAND or $PW_PATH)" >&2; exit 1
+          fi
+          pw_meta=$(ls -ld "$PW_SRC"); pw_mode=$(printf '%s\n' "$pw_meta" | awk '{print $1}'); pw_owner=$(printf '%s\n' "$pw_meta" | awk '{print $3}')
+          case "$pw_mode" in -rw-------*) ;; *) echo "Unsafe permissions ($pw_mode) on $PW_SRC; require exact 0600" >&2; exit 1 ;; esac
+          if [ "$(id -u)" = "0" ] && [ "$pw_owner" != "root" ]; then echo "Untrusted owner ($pw_owner) on $PW_SRC; require root" >&2; exit 1; fi
+          pw_size=$(wc -c < "$PW_SRC" | tr -d ' ')
+          [ "$pw_size" -ge 1 ] && [ "$pw_size" -le 4096 ] || { echo "Invalid $PW_SRC: must be 1..4096 bytes" >&2; exit 1; }
+          if LC_ALL=C grep -q "$CR" "$PW_SRC" || [ "$(wc -l < "$PW_SRC" | tr -d ' ')" -gt 0 ]; then
+            echo "Invalid $PW_SRC: must be a single line with no CR/LF" >&2; exit 1
+          fi
+          if [ "$PROMOTE_PW" -eq 1 ]; then
+            PW_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_pw.XXXXXX")
+            cp "$PW_CAND" "$PW_TMP"
+            chmod 600 "$PW_TMP"
+          fi
+          USE_PW=1
+        fi
+
+        # Stage vb.config/1 JSON and service conf before touching any live file.
+        CFG_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg.XXXXXX")
+        {
+          printf '{\n'
+          printf '  "schema": "vb.config/1",\n'
+          printf '  "device_id": "%s",\n' "$CAMERA_ID"
+          printf '  "backend": {\n'
+          printf '    "name": "cvi",\n'
+          printf '    "model_path": "%s",\n' "$MODEL_PATH"
+          printf '    "model_sha256": "%s",\n' "$MODEL_SHA256"
+          printf '    "input_size": [640, 640],\n'
+          printf '    "align": "center",\n'
+          printf '    "score_threshold": %s,\n' "$CONFIDENCE"
+          printf '    "nms_threshold": 0.45,\n'
+          printf '    "decoder": {\n'
+          printf '      "type": "yolov8_dfl",\n'
+          printf '      "num_classes": 80,\n'
+          printf '      "reg_max": 16,\n'
+          printf '      "strides": [8, 16, 32]\n'
+          printf '    }\n'
+          printf '  },\n'
+          printf '  "tracker": { "enabled": false },\n'
+          printf '  "mqtt": {\n'
+          printf '    "enabled": true,\n'
+          printf '    "host": "%s",\n' "$MQTT_HOST"
+          printf '    "port": %s,\n' "$MQTT_PORT"
+          printf '    "topic_root": "%s/parking/%s",\n' "$SITE_ID" "$CAMERA_ID"
+          printf '    "status_interval_s": 30,\n'
+          printf '    "queue_limit": 32'
+          if [ -n "$MQTT_USER" ]; then printf ',\n    "username": "%s"' "$MQTT_USER"; fi
+          if [ "$USE_PW" -eq 1 ]; then printf ',\n    "password_file": "%s"' "$PW_PATH"; fi
+          printf '\n  },\n'
+          printf '  "streams": [\n'
+          printf '    {\n'
+          printf '      "stream_id": "%s",\n' "$CAMERA_ID"
+          printf '      "url": "camera://vpss0",\n'
+          printf '      "options": {\n'
+          printf '        "max_fps": 2,\n'
+          printf '        "classes_filter": [2, 3, 5, 7],\n'
+          printf '        "analyzers": [\n'
+          printf '          {\n'
+          printf '            "name": "slot_coverage",\n'
+          printf '            "config": {\n'
+          printf '              "occupied_ratio": 0.30,\n'
+          printf '              "free_ratio": 0.15,\n'
+          printf '              "occupied_hold_s": 3.0,\n'
+          printf '              "free_hold_s": 5.0,\n'
+          printf '              "classes": [2, 3, 5, 7],\n'
+          printf '              "slots": %s\n' "$SLOTS_JSON"
+          printf '            }\n'
+          printf '          }\n'
+          printf '        ]\n'
+          printf '      }\n'
+          printf '    }\n'
+          printf '  ],\n'
+          printf '  "app": {\n'
+          printf '    "name": "parking-slots-vision",\n'
+          printf '    "module": "vision_base.apps:GenericVisionApp",\n'
+          printf '    "options": {\n'
+          printf '      "labels": { "2": "car", "3": "motorcycle", "5": "bus", "7": "truck" },\n'
+          printf '      "privacy_blur": { "enabled": false },\n'
+          printf '      "output": {\n'
+          printf '        "profile": "parking_slots_v1",\n'
+          printf '        "site_id": "%s",\n' "$SITE_ID"
+          printf '        "camera_id": "%s",\n' "$CAMERA_ID"
+          printf '        "publish_on_change": true,\n'
+          printf '        "unknown_after_s": %s,\n' "$UNKNOWN_AFTER_S"
+          printf '        "state_file": "%s"\n' "$STATE_FILE"
+          printf '      }\n'
+          printf '    }\n'
+          printf '  }\n'
+          printf '}\n'
+        } > "$CFG_TMP"
+        chmod 600 "$CFG_TMP"
+        if command -v python3 >/dev/null 2>&1; then
+          python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$CFG_TMP"
+        fi
+
+        CONF_TMP=$(umask 022 && mktemp "$CONF_DIR/.ve_conf.XXXXXX")
+        {
+          printf '# Managed by SenseCraft parking-space-occupancy-detection (reCamera 2002)\n'
+          printf 'CONFIG_PATH=%s\n' "$CFG_PATH"
+          printf 'STREAM_MODE=%s\n' "$STREAM_MODE"
+          printf 'DEBUG_ENABLED=%s\n' "$DEBUG_ENABLED"
+          printf 'PREVIEW_ENABLED=1\n'
+          printf 'PREVIEW_PORT=8099\n'
+          printf 'ALLOW_UNAUTH_RTSP=0\n'
+        } > "$CONF_TMP"
+        chmod 644 "$CONF_TMP"
+
+        if [ -f "$SECRETS_PATH" ]; then
+          [ -r "$SECRETS_PATH" ] || { echo "Cannot read $SECRETS_PATH" >&2; exit 1; }
+          SEC_TMP=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec.XXXXXX")
+          ORIG_BYTES=$(wc -c < "$SECRETS_PATH" | tr -d ' ')
+          DROP_BYTES=$(awk 'BEGIN { ok=0; d=0 } { ok=1; if ($0 ~ /^[[:space:]]*VE_MQTT_PASSWORD=/) { d += length($0) + 1; next } print } END { if (!ok) exit 0; print d > "/dev/stderr" }' "$SECRETS_PATH" > "$SEC_TMP" 2>&1)
+          [ -n "$DROP_BYTES" ] || DROP_BYTES=0
+          STAGED_BYTES=$(wc -c < "$SEC_TMP" | tr -d ' ')
+          if [ "$ORIG_BYTES" -gt 0 ] && [ "$STAGED_BYTES" -eq 0 ] && [ "$DROP_BYTES" -lt "$ORIG_BYTES" ]; then
+            echo "ERROR: failed to filter $SECRETS_PATH without data loss" >&2; exit 1
+          fi
+          chmod 600 "$SEC_TMP"
+          cmp_rc=0
+          cmp -s "$SECRETS_PATH" "$SEC_TMP" || cmp_rc=$?
+          if [ "$cmp_rc" -eq 1 ]; then
+            REPLACE_SEC=1
+          elif [ "$cmp_rc" -eq 0 ]; then
+            rm -f "$SEC_TMP"; SEC_TMP=""
+          else
+            echo "ERROR: failed to compare staged secrets against $SECRETS_PATH (cmp exit $cmp_rc)" >&2; exit 1
+          fi
+        fi
+
+        # Back up live files right before the rename sequence so any mid-commit
+        # failure restores all promoted files as a unit; engine `auto_start: true`
+        # handles K->S / active_app registration + single start.
+        if [ "$PROMOTE_PW" -eq 1 ] || { [ "$USE_PW" -eq 0 ] && [ -f "$PW_PATH" ]; }; then TOUCH_PW=1; fi
+        if [ -f "$CFG_PATH" ]; then HAD_CFG=1; CFG_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg_bak.XXXXXX"); cp -p "$CFG_PATH" "$CFG_BAK"; fi
+        if [ "$TOUCH_PW" -eq 1 ] && [ -f "$PW_PATH" ]; then HAD_PW=1; PW_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_pw_bak.XXXXXX"); cp -p "$PW_PATH" "$PW_BAK"; fi
+        if [ -f "$CONF_PATH" ]; then HAD_CONF=1; CONF_BAK=$(umask 077 && mktemp "$CONF_DIR/.ve_conf_bak.XXXXXX"); cp -p "$CONF_PATH" "$CONF_BAK"; fi
+        if [ "$REPLACE_SEC" -eq 1 ] && [ -f "$SECRETS_PATH" ]; then HAD_SEC=1; SEC_BAK=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec_bak.XXXXXX"); cp -p "$SECRETS_PATH" "$SEC_BAK"; fi
+
+        COMMIT_ACTIVE=1
+        if [ "$PROMOTE_PW" -eq 1 ]; then mv -f "$PW_TMP" "$PW_PATH"; PW_TMP=""; fi
+        mv -f "$CFG_TMP" "$CFG_PATH"; CFG_TMP=""
+        mv -f "$CONF_TMP" "$CONF_PATH"; CONF_TMP=""
+        if [ "$REPLACE_SEC" -eq 1 ]; then mv -f "$SEC_TMP" "$SECRETS_PATH"; SEC_TMP=""; fi
+        if [ "$USE_PW" -eq 0 ] && [ -f "$PW_PATH" ]; then rm -f "$PW_PATH"; fi
+        if [ "$PROMOTE_PW" -eq 1 ]; then rm -f "$PW_CAND"; fi
+        COMMIT_ACTIVE=0
+
+user_inputs:
+  - id: host
+    name: Device IP Address
+    name_i18n:
+      zh: 设备 IP 地址
+    type: text
+    default: "192.168.42.1"
+    placeholder: "192.168.42.1"
+    description: IP address of your reCamera 2002 (USB default 192.168.42.1)
+    description_i18n:
+      zh: reCamera 2002 的 IP 地址（USB 直连默认 192.168.42.1）
+  - id: username
+    name: SSH Username
+    name_i18n:
+      zh: SSH 用户名
+    type: text
+    default: "recamera"
+    description: SSH login username (default recamera)
+    description_i18n:
+      zh: SSH 登录用户名（默认 recamera）
+  - id: password
+    name: SSH Password
+    name_i18n:
+      zh: SSH 密码
+    type: password
+    required: true
+    placeholder: "Enter SSH password"
+    description: SSH password for reCamera 2002
+    description_i18n:
+      zh: reCamera 2002 的 SSH 登录密码
+  - id: site_id
+    name: Site ID
+    name_i18n:
+      zh: 停车场站点编号
+    type: text
+    default: "my-lot"
+    required: true
+    validation:
+      pattern: "^[a-z][a-z0-9-]{0,31}$"
+    description: Lowercase site identifier (start with a-z; a-z, 0-9, - only, max 32 chars)
+    description_i18n:
+      zh: 停车场站点编号（须以小写字母开头，仅限小写字母、数字和 -，最长 32 字符）
+  - id: camera_id
+    name: Camera ID
+    name_i18n:
+      zh: 摄像头编号
+    type: text
+    default: "cam-01"
+    required: true
+    validation:
+      pattern: "^[a-z][a-z0-9-]{0,31}$"
+    description: Lowercase camera identifier (start with a-z; a-z, 0-9, - only, max 32 chars)
+    description_i18n:
+      zh: 摄像头编号（须以小写字母开头，仅限小写字母、数字和 -，最长 32 字符）
+  - id: slots_json
+    name: Parking Bays JSON
+    name_i18n:
+      zh: 车位多边形配置 JSON
+    type: text
+    default: '[{"id":"P-01","polygon":[[0.35,0.55],[0.65,0.55],[0.65,0.90],[0.35,0.90]]}]'
+    required: true
+    validation:
+      pattern: "^\\[[ -~]{10,8190}\\]$"
+    description: JSON array of 1–64 bays; each bay needs a unique `id` and a convex `polygon` of 3–16 normalized `[x, y]` points in `[0.0, 1.0]`
+    description_i18n:
+      zh: 1–64 个车位的 JSON 数组；每个车位需包含唯一 `id` 与 3–16 个 `[0.0, 1.0]` 归一化顶点的凸多边形 `polygon`
+  - id: unknown_after_s
+    name: Unknown Timeout (Seconds)
+    name_i18n:
+      zh: 失联置未知超时（秒）
+    type: text
+    default: "10.0"
+    required: true
+    validation:
+      pattern: "^(0\\.[5-9][0-9]*|[1-9][0-9]{0,2}(\\.[0-9]+)?|[12][0-9]{3}(\\.[0-9]+)?|3[0-5][0-9]{2}(\\.[0-9]+)?|3600(\\.0+)?)$"
+  - id: confidence
+    name: Vehicle Detection Threshold
+    name_i18n:
+      zh: 车辆检测置信度阈值
+    type: text
+    default: "0.30"
+    required: true
+    validation:
+      pattern: "^(0\\.(0[5-9]|[1-8][0-9]|9[0-5])|0\\.[1-9])$"
+  - id: mqtt_host
+    name: MQTT Broker Host
+    name_i18n:
+      zh: MQTT 服务器地址
+    type: text
+    required: true
+    placeholder: "192.168.1.50"
+    validation:
+      pattern: "^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
+    description: LAN IPv4 address or valid DNS hostname of your MQTT broker (required for parking_slots_v1)
+    description_i18n:
+      zh: MQTT 服务器局域网 IPv4 地址或有效 DNS 主机名（parking_slots_v1 必填）
+  - id: mqtt_port
+    name: MQTT Broker Port
+    name_i18n:
+      zh: MQTT 端口
+    type: text
+    default: "1883"
+    required: true
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+  - id: mqtt_username
+    name: MQTT Username (Optional)
+    name_i18n:
+      zh: MQTT 用户名（可选）
+    type: text
+    required: false
+    description: Leave empty for anonymous broker access. If set, pre-stage the candidate password directly on the camera as exact `0600` `/userdata/local/apps/vision-edge.mqtt.password.new` (or retain existing `vision-edge.mqtt.password`) over SSH so secrets never appear in remote command arguments.
+    description_i18n:
+      zh: 匿名访问可留空。填写用户名时，请先通过 SSH 在摄像头本机创建严格 `0600` 权限的候选文件 `/userdata/local/apps/vision-edge.mqtt.password.new`（或沿用已有 `vision-edge.mqtt.password`），避免密码出现在远程命令行参数中。
+  - id: debug_stream
+    name: LAN Debug WebSocket Stream (Port 8001)
+    name_i18n:
+      zh: 局域网调试 WebSocket 视频流（8001 端口）
+    type: select
+    default: "disabled"
+    required: true
+    options:
+      - value: "disabled"
+        label: "Disabled (recommended — loopback preview only)"
+        label_i18n:
+          zh: "关闭（推荐——仅保留本机回环预览）"
+      - value: "ws_lan"
+        label: "Enabled on LAN (unauthenticated port 8001 — isolated network only)"
+        label_i18n:
+          zh: "仅限内网调试开启（无鉴权 8001 端口，仅在隔离网段使用）"
+
+post_deployment:
+  open_browser: false
