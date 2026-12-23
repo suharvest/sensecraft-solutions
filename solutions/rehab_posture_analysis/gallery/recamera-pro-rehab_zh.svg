@@ -18,7 +18,7 @@
     <text x="80" y="19" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="12" font-weight="700" fill="#00E5FF" text-anchor="middle">临床康复边缘 AI</text>
 
     <rect x="175" y="0" width="180" height="28" rx="14" fill="#00E676" fill-opacity="0.18" stroke="#00E676" stroke-width="1.2"/>
-    <text x="265" y="19" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="12" font-weight="700" fill="#00E676" text-anchor="middle">24.0 FPS · 41.7ms</text>
+    <text x="265" y="19" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="12" font-weight="700" fill="#00E676" text-anchor="middle">33-KPT · INT8</text>
 
     <!-- Title -->
     <text x="0" y="65" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="34" font-weight="800" fill="#FFFFFF">边缘 AI 康复姿态与动作分析方案</text>
@@ -111,7 +111,7 @@
     <!-- Telemetry Footer -->
     <g transform="translate(25, 365)">
       <text x="0" y="15" font-family="monospace" font-size="11" fill="#8EA2C6">reCamera Pro (RV1126B · 3 TOPS)</text>
-      <text x="0" y="32" font-family="monospace" font-size="10" fill="#64748B">reCamera Pro (RV1126B · 3 TOPS) | 24.0 FPS · 41.7ms | NPU INT8 · DMA 零拷贝 | 视频裸流不出摄像头</text>
+      <text x="0" y="32" font-family="monospace" font-size="10" fill="#64748B">reCamera Pro (RV1126B · 3 TOPS) | NPU INT8 · DMA 零拷贝 | 视频裸流不出摄像头</text>
     </g>
   </g>
 </svg>

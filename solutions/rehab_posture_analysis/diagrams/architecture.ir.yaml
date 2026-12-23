@@ -111,7 +111,7 @@ links:
     to: clinical-hud
     carrier: ethernet
     protocol: WebSocket
-    label: {zh-hans: 24 FPS 零抖动渲染, en: 24 FPS Low Latency, ja: 24 FPS 低遅延表示}
+    label: {zh-hans: 实时骨架与代偿提示, en: Live HUD & Alerts, ja: 骨格表示・代償警告}
   - from: ws-stream
     to: hospital-emr
     carrier: ethernet

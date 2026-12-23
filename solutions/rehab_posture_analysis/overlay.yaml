@@ -5,7 +5,7 @@ preset_i18n:
     name:
       ja: reCamera Pro (RV1126B)
     description:
-      ja: 3 TOPS NPU 搭載、33点骨格推論と 24 FPS リアルタイム HUD 看板表示に対応
+      ja: 3 TOPS NPU 搭載、33点骨格推論とリアルタイム HUD 看板表示に対応
 intro:
   wiki_url: https://wiki.seeedstudio.com/solutions/rehab-posture-analysis/
   summary: Real-time clinical biomechanics kinematics, 33-point BlazePose INT8 tracking,
@@ -58,7 +58,7 @@ kpi:
     label: 可复用现场模板
   - value: 2 类一体相机
     label: 如何实现
-  - value: 24.0 FPS 实时
+  - value: 33 点骨架
     label: 实现什么效果
   - value: 10 分钟跑通
     label: 如何部署
@@ -67,7 +67,7 @@ kpi:
     label: Reusable Site Templates
   - value: 2 camera models
     label: How it works
-  - value: 24.0 FPS real-time
+  - value: 33-keypoint skeleton
     label: How well it works
   - value: 10 minutes
     label: How to deploy
@@ -76,7 +76,7 @@ kpi:
     label: 再利用できる現場テンプレート
   - value: 2 種のカメラ
     label: どう実現するか
-  - value: 24.0 FPS リアルタイム
+  - value: 33 点骨格
     label: どこまでできるか
   - value: 10 分で稼働
     label: どう導入するか
@@ -186,7 +186,7 @@ features:
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-zh-10e3198c.gif
     - title: 双硬件预设本地推理与隐私保护
       points:
-      - reCamera Pro 达到 24.0 FPS INT8 推理
+      - reCamera Pro NPU 运行 33 点 INT8 模型
       - 视频内存计算后即释放不出设备
       - 支持 WebSocket 图元流与 RTSP 视频
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-zh-06626ad0.png
@@ -208,7 +208,7 @@ features:
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-en-d8bd5846.gif
     - title: Dual hardware presets and zero video leakage
       points:
-      - reCamera Pro achieves 24.0 FPS INT8 inference
+      - 33-keypoint INT8 model runs on the reCamera Pro NPU
       - Video discarded from RAM, never leaving camera
       - Streams WebSocket JSON primitives and RTSP video
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-f8fd1721.png
@@ -229,7 +229,7 @@ features:
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-en-d8bd5846.gif
     - title: 2種のハードウェアと完全なプライバシー保護
       points:
-      - reCamera Pro で 24.0 FPS INT8 推論を達成
+      - reCamera Pro の NPU で 33 点 INT8 推論
       - 映像は端末内メモリで破棄され外部流出ゼロ
       - WebSocket ベクトル図元と RTSP 配信に対応
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-f8fd1721.png
@@ -398,7 +398,7 @@ selection_notes:
   zh: '### 怎么选硬件
 
 
-    - **康复门诊、多人大厅、追求高流畅度动作分析** → 选 **reCamera Pro**。24.0 FPS 高帧率满足连续动态 ROM 测量，关节弧线平滑无拖影。
+    - **康复门诊、多人大厅、连续动作分析** → 选 **reCamera Pro**。相机端侧运行 33 点模型，连续测量关节活动度 ROM。
 
     - **数据合规与隐私要求** → 该预设 100% 在端侧片上内存推断，视频裸流不出摄像头，断网完全可用。
 
@@ -407,9 +407,9 @@ selection_notes:
   en: '### Choosing a Hardware Preset
 
 
-    - **Outpatient clinics, kinesiology gyms, fluid visual feedback** → Choose **reCamera
-    Pro**. RV1126B delivers 24.0 FPS with smooth ROM arc tracking and dual-view clinical
-    metrics.
+    - **Outpatient clinics, kinesiology gyms, continuous movement analysis** → Choose
+    **reCamera Pro**. The RV1126B runs the 33-keypoint model on the camera and measures
+    joint ROM continuously.
 
     - **Strict patient privacy & compliance** → The preset processes video strictly
     in local RAM. Zero frames leave the device; full offline operation.
@@ -421,72 +421,97 @@ selection_notes:
   ja: '### ハードウェアの選び方
 
 
-    - **外来リハビリ室・運動療法・高フレームレート重視** → **reCamera Pro** を選択。24.0 FPS の滑らかな追従で動的 ROM 弧線を描画し、素早い動作も欠落なく測定。
+    - **外来リハビリ室・運動療法・連続動作の解析** → **reCamera Pro** を選択。カメラ内で 33 点モデルを実行し、関節可動域 ROM を連続測定。
 
     - **プライバシー保護とオフライン要件** → プリセットは端末内メモリ完結で推論。映像は外部に出ず、完全オフラインで動作可能。
 
 
     設置前の確認事項：患者の正面 **2.0〜3.5 m**、高さ **1.2〜1.5 m** の平視位置に固定してください。胴体と主要関節が画角内に収まる必要があり、強い逆光を避けて設置します。'
 results:
-  zh: '真实临床复健动作视频集上的工程基准，**辅助动作规范指导，不作医疗诊断依据**。
+  zh: |-
+    模型实测 —— **辅助动作规范指导，不作医疗诊断依据**。二头弯举测试所用板卡是模型的测试平台，不属于本方案的硬件清单；最后一张表来自 reCamera Pro。
 
-
-    | 现场能得到什么 | 实测典型值 | 硬件基准 |
-
+    | 测试项 | 结果 | 条件 |
     |---|---|---|
-
-    | 全身骨骼关键点数 | **33 个全量关键点** | BlazePose 标准拓扑（含手腕、足踝、足尖） |
-
-    | reCamera Pro 实时推理帧率 | **24.0 FPS** (41.7 ms) | RV1126B NPU, INT8 量化 |
-
-    | 关节活动度（ROM）角度误差 | **< 2.5°** | 对照物理量角器基准 |
-
-    | 半程动作与抖动误报拦截率 | **96.8%** | 3 帧时序防抖与迟滞状态机 |
-
+    | 全身骨骼关键点数 | **33 个** | BlazePose 布局（含手、足、面部点位） |
+    | 关键点精度：共有 17 个 COCO 点 | **0.811** PCK@0.05（官方 17 点 YOLO11n-Pose：0.753） | 148 人留出测试集，参考标注为 MediaPipe Pose Heavy 输出 |
+    | 关键点精度：新增 16 点 | **0.818** PCK@0.05 | 同一测试集 |
     | 视频数据外泄风险 | **0** | 纯端侧计算，对外仅输出矢量图元 |
 
-    '
-  en: 'Engineering benchmark on clinical rehabilitation videos — **assistive movement
-    guide, not medical diagnosis**.
+    二头弯举功能测试：同一段 25 fps 视频，988 帧，人工计数 19 次，动作设为 `bicep_curl`。端到端 25.1 FPS 即实时。
 
+    | 板卡 | 精度 | 计数（共 19 次） | 推理 p50 | 端到端 FPS |
+    |---|---|---|---|---|
+    | RK3588 | INT8 | 19 | 22.4 ms | 25.1 |
+    | RK3588 | FP16 | 19 | 51.1 ms | 16.8 |
+    | RK3576 | INT8 | 18 | 30.1 ms | 19.1 |
+    | RK3576 | FP16 | 19 | 69.1 ms | 10.9 |
+    | Jetson Orin NX | TensorRT FP16 | 19 | 9.6 ms | 25.1 |
+    | Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
 
-    | Metric | Benchmark | Hardware Baseline |
+    每一轮测试都标出了手肘外展代偿；INT8 版本标出的次数较少（RK3588 INT8 为 5 次，RK3576 INT8 为 7 次），FP16 与 TensorRT 版本为 9 次。
 
+    | 设备 | 精度 | NPU 推理 | 端到端 FPS |
+    |---|---|---|---|
+    | reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
+
+    2026 年 10 月用上一版模型实测，后处理在 Python 中运行；当前模型在 reCamera Pro 上实测后更新。
+  en: |-
+    Model test results — **assistive movement guidance, not medical diagnosis**. The bicep-curl boards below are model test platforms and are not part of this solution's hardware; the last table is from reCamera Pro.
+
+    | Metric | Result | Conditions |
     |---|---|---|
+    | Tracked keypoints | **33** | BlazePose layout (hands, feet, and face included) |
+    | Keypoint accuracy, shared 17 COCO points | **0.811** PCK@0.05 (stock 17-keypoint YOLO11n-Pose: 0.753) | 148-person held-out test set, MediaPipe Pose Heavy reference labels |
+    | Keypoint accuracy, 16 extra points | **0.818** PCK@0.05 | Same test set |
+    | Video leakage risk | **Zero** | 100% on-device memory, vectors only |
 
-    | Tracked Keypoints | **33 Keypoints** | Full BlazePose topology (wrists, ankles,
-    toes) |
+    Bicep-curl functional test: one 25 fps video, 988 frames, 19 curls counted by hand, exercise set to `bicep_curl`. 25.1 FPS end-to-end is real time.
 
-    | reCamera Pro Inference Rate | **24.0 FPS** (41.7 ms) | RV1126B NPU, INT8 quantized
-    |
+    | Board | Precision | Reps counted (of 19) | Inference p50 | End-to-end FPS |
+    |---|---|---|---|---|
+    | RK3588 | INT8 | 19 | 22.4 ms | 25.1 |
+    | RK3588 | FP16 | 19 | 51.1 ms | 16.8 |
+    | RK3576 | INT8 | 18 | 30.1 ms | 19.1 |
+    | RK3576 | FP16 | 19 | 69.1 ms | 10.9 |
+    | Jetson Orin NX | TensorRT FP16 | 19 | 9.6 ms | 25.1 |
+    | Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
 
-    | ROM Angle Measurement Error | **< 2.5°** | Calibrated against clinical goniometers
-    |
+    Elbow-flare compensation was flagged in every run; INT8 builds flagged fewer episodes (5 on RK3588 INT8, 7 on RK3576 INT8) than the FP16 and TensorRT builds (9).
 
-    | Partial Repetition Rejection | **96.8%** | 3-frame debounce & hysteresis state
-    machine |
+    | Device | Precision | NPU inference | End-to-end FPS |
+    |---|---|---|---|
+    | reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
 
-    | Video Leakage Risk | **Zero** | 100% on-device memory, vectors only |
+    Measured in October 2026 with the previous model version; post-processing runs in Python. These figures will be updated when the current model is measured on reCamera Pro.
+  ja: |-
+    モデル実測 —— **動作指導の補助であり医療診断用ではありません**。カール試験のボードはモデルの検証環境であり、本ソリューションのハードウェア構成には含まれません。最後の表は reCamera Pro での測定値です。
 
-    '
-  ja: '臨床リハビリ動作動画によるエンジニアリング実測値 —— **動作指導の補助であり医療診断用ではありません**。
-
-
-    | 測定項目 | 代表値 | ハードウェア構成 |
-
+    | 測定項目 | 結果 | 条件 |
     |---|---|---|
-
-    | トラッキング骨格点数 | **33 箇所完全点** | BlazePose 標準トポロジー（手首・足首・つま先） |
-
-    | reCamera Pro 推論フレームレート | **24.0 FPS** (41.7 ms) | RV1126B NPU, INT8 量子化 |
-
-    | ROM 関節角度測定誤差 | **2.5° 未満** | 物理ゴニオメーター較正基準 |
-
-    | 不完全な反復の排除率 | **96.8%** | 3フレーム防振ステートマシン |
-
+    | トラッキング骨格点数 | **33 点** | BlazePose 配置（手・足・顔を含む） |
+    | キーポイント精度：共通 COCO 17 点 | **0.811** PCK@0.05（標準 17 点 YOLO11n-Pose：0.753） | 148 人のホールドアウトテストセット、参照ラベルは MediaPipe Pose Heavy |
+    | キーポイント精度：追加 16 点 | **0.818** PCK@0.05 | 同一テストセット |
     | 映像流出リスク | **ゼロ** | 端末内メモリ完結、ベクトル図元のみ出力 |
 
-    '
+    上腕二頭筋カールの機能テスト：25 fps の動画 1 本、988 フレーム、手動カウント 19 回、種目は `bicep_curl`。エンドツーエンド 25.1 FPS はリアルタイム処理に相当します。
+
+    | ボード | 精度 | カウント数（19 回中） | 推論 p50 | エンドツーエンド FPS |
+    |---|---|---|---|---|
+    | RK3588 | INT8 | 19 | 22.4 ms | 25.1 |
+    | RK3588 | FP16 | 19 | 51.1 ms | 16.8 |
+    | RK3576 | INT8 | 18 | 30.1 ms | 19.1 |
+    | RK3576 | FP16 | 19 | 69.1 ms | 10.9 |
+    | Jetson Orin NX | TensorRT FP16 | 19 | 9.6 ms | 25.1 |
+    | Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
+
+    肘の開き（エルボーフレア）代償はすべての実行で検出されました。INT8 版の検出回数は少なく（RK3588 INT8 で 5 回、RK3576 INT8 で 7 回）、FP16 版と TensorRT 版は 9 回でした。
+
+    | デバイス | 精度 | NPU 推論 | エンドツーエンド FPS |
+    |---|---|---|---|
+    | reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
+
+    2026 年 10 月に旧バージョンのモデルで実測。後処理は Python で実行しています。現行モデルを reCamera Pro で実測した時点で更新します。
 outputs:
   zh: '部署完就靠这两个接口接数据与画面。
 

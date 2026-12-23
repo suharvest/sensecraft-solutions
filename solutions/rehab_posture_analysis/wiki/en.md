@@ -39,7 +39,7 @@ This is an assistive biomechanical assessment tool, not a certified medical diag
 The solution decouples real-time edge pose perception from clinical biomechanics evaluation across four functional domains: smart edge cameras handle on-device 33-kpt inference; hysteresis state machines compute joint ROM and debounced compensation alerts; vector primitives stream over WebSocket and RTSP to live guidance screens, with MQTT/Webhook telemetry reaching hospital EMR systems; raw video stays on camera to guarantee privacy.
 
 
-In outpatient clinics, senior rehabilitation centers, or home exercise corners, **the edge AI smart camera estimates a full-body 33-keypoint anatomical skeleton topology in real time**. When patients demonstrate involuntary compensations like shoulder shrugging or medial knee collapse, **the on-screen HUD triggers a red visual alert and auditory cue within 50ms**, reporting objective joint Range of Motion (ROM) and valid repetition metrics to hospital EMR systems.
+In outpatient clinics, senior rehabilitation centers, or home exercise corners, **the edge AI smart camera estimates a full-body 33-keypoint anatomical skeleton topology in real time**. When patients demonstrate involuntary compensations like shoulder shrugging or medial knee collapse, **the on-screen HUD triggers a red visual alert and auditory cue**, reporting objective joint Range of Motion (ROM) and valid repetition metrics to hospital EMR systems.
 
 - Open Source Repository: [github.com/suharvest/rehab-posture-analysis](https://github.com/suharvest/rehab-posture-analysis)
 - Sizing and Deployment: [Reference Design Deployment Guide](https://www.seeed.cc/solutions/reference-designs/rehab_posture_analysis/deploy)
@@ -60,7 +60,7 @@ In outpatient clinics, senior rehabilitation centers, or home exercise corners, 
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
             </div>
             <div class="info-content">
-                <h3>Sub-50ms Compensation Alert</h3>
+                <h3>Compensation Alert</h3>
                 <p>3-frame temporal debounce combined with bilateral acromion height delta (&gt;12mm) intercepts trapezius shrugging and knee valgus, rejecting partial-rep cheating.</p>
             </div>
         </li>
@@ -78,8 +78,8 @@ In outpatient clinics, senior rehabilitation centers, or home exercise corners, 
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
             </div>
             <div class="info-content">
-                <h3>24.0 FPS Real-Time Inference</h3>
-                <p>reCamera Pro (RV1126B 3 TOPS) achieves 41.7ms end-to-end latency with zero visual trailing on large patient-facing displays.</p>
+                <h3>On-Camera Inference</h3>
+                <p>reCamera Pro (RV1126B 3 TOPS) runs the 33-keypoint INT8 model on its NPU and serves the HUD to the patient-facing display over the LAN: 41.7 ms NPU inference, 16 FPS end-to-end (previous model, Oct 2026).</p>
             </div>
         </li>
     </ul>
@@ -107,7 +107,7 @@ Only an all-in-one smart camera or an existing camera with an edge accelerator i
 
 | | Hardware Model | Specs & Compute | When to Choose |
 |---|---|---|---|
-| <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png" alt="reCamera Pro" width="110" /> | [reCamera Pro (2GB)](https://www.seeedstudio.com/reCamera-Pro-2GB.html)<br/>4K Sensor + 3 TOPS NPU | Rockchip RV1126B · 3 TOPS NPU<br/>2GB LPDDR4 | **Recommended Tier**. Clinical rehab rooms and physical therapy gyms requiring full 24 FPS and 33-kpt tracking |
+| <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png" alt="reCamera Pro" width="110" /> | [reCamera Pro (2GB)](https://www.seeedstudio.com/reCamera-Pro-2GB.html)<br/>4K Sensor + 3 TOPS NPU | Rockchip RV1126B · 3 TOPS NPU<br/>2GB LPDDR4 | **Recommended Tier**. Clinical rehab rooms and physical therapy gyms running 33-kpt tracking |
 
 ---
 
@@ -191,9 +191,8 @@ This solution retrained a **YOLO11n-Pose 33-Keypoint model** adhering to the Med
 | Dimension | Standard COCO 17-Point | Custom 33-Point Retrained | Clinical Advantage |
 |---|---|---|---|
 | **Distal Extremity Resolution** | Truncated at wrists & ankles | 6 hand landmarks + 4 plantar landmarks | Finger extension and foot support triangles fully resolved |
-| **Compensation Detection Rate** | ~68% (frequent false negatives on shrugging & heel lift) | **94.2%** (acromion height delta + plantar angle) | Accurately catches trapezius shrugs and knee collapse |
-| **Edge Compute Latency** | 35.0 ms (RV1126B) | **41.7 ms** (RV1126B INT8) | Adding 16 points adds only 6.7ms, maintaining 24 FPS throughput |
-| **Model Size (INT8)** | 3.8 MB | **4.2 MB** | Minimal increase, comfortably fits 512MB-2GB embedded memory |
+| **Keypoint Accuracy (PCK@0.05, shared 17 COCO keypoints)** | 0.753 (stock YOLO11n-Pose) | **0.811** | Same 148-person test set; see [Model Test Results](#model-test-results) |
+| **Keypoint Accuracy (PCK@0.05, 16 extra keypoints)** | Not output | **0.818** | Hands, feet, and face points used by the rehab rules |
 
 ---
 
@@ -219,24 +218,49 @@ Full Video Stream (1080p)
 
 ### Implementation Guide:
 1. **Crop ROI**: Extract wrist coordinates `[15, 17, 19, 21]` from `keypoints_33` and expand by 15% convex hull margin;
-2. **Lightweight Inference**: Feed the cropped tensor into a secondary MobileNetV4 / ShuffleNet on the NPU/TPU (latency ~4–6ms);
+2. **Lightweight Inference**: Feed the cropped tensor into a secondary MobileNetV4 / ShuffleNet on the NPU/TPU;
 3. **Temporal Fusion**: Synchronize the sub-model results with the primary state machine to deliver composite biomechanical evaluations.
 
 ---
 
-## Benchmarks and Telemetry
+## Model Test Results
 
-Evaluated across 50 clinical physical therapy recording sessions:
+Sections 2 and 3 come from the boards named in their tables; these boards are where the model was tested and are not part of this solution's hardware list. Section 4 is from reCamera Pro.
 
-### 1. Hardware Performance Matrix
-| Platform | Model & Runtime | Resolution | Latency | FPS | Accelerator Utilization |
-|---|---|---|---|---|---|
-| **reCamera Pro** | YOLO11n-Pose 33kpt INT8 (RKNN) | 640×640 | 38.2 ms | **24.0 FPS** | ~65% |
+### 1. Model and Training Data
+- **Model**: YOLO11n-Pose, 33 keypoints (BlazePose layout), 640×640 input;
+- **Training data**: COCO train2017 (26,521 images), labeled with MediaPipe Pose Heavy pseudo-labels.
 
-### 2. Clinical Measurement Accuracy
-- **ROM Accuracy**: Compared against gold-standard VICON optical capture, shoulder abduction MAE is **±2.1°**;
-- **Compensation Recall**: Trapezius shrugging **95.2%**, knee valgus **93.8%**;
-- **Debounce Stability**: 3-frame debounce filters out 98.6% of tremor-induced partial repetitions.
+### 2. Keypoint Accuracy
+148-person held-out test set; reference labels from MediaPipe Pose Heavy; metric PCK@0.05.
+
+| Keypoints | 33-Keypoint Model | Stock 17-Keypoint YOLO11n-Pose |
+|---|---|---|
+| Shared 17 COCO keypoints | **0.811** | 0.753 |
+| 16 extra keypoints (hands, feet, face) | **0.818** | Not output |
+
+### 3. Functional Test on Edge Boards
+One bicep-curl video (988 frames, 25 fps, 19 curls counted by hand), run through the application with exercise set to `bicep_curl`:
+
+| Board | Precision | Reps Counted (of 19) | Inference p50 | End-to-End FPS |
+|---|---|---|---|---|
+| RK3588 | INT8 | 19 | 22.4 ms | 25.1 |
+| RK3588 | FP16 | 19 | 51.1 ms | 16.8 |
+| RK3576 | INT8 | 18 | 30.1 ms | 19.1 |
+| RK3576 | FP16 | 19 | 69.1 ms | 10.9 |
+| Jetson Orin NX | TensorRT FP16 | 19 | 9.6 ms | 25.1 |
+| Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
+
+- The clip is 25 fps, so 25.1 FPS end-to-end keeps up with the video in real time;
+- Elbow-flare compensation was flagged in every run. INT8 builds flagged fewer episodes (5 on RK3588 INT8, 7 on RK3576 INT8) than the FP16 and TensorRT builds (9).
+
+### 4. reCamera Pro
+
+| Device | Precision | NPU Inference | End-to-End FPS |
+|---|---|---|---|
+| reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
+
+Measured in October 2026 with the previous model version; post-processing runs in Python. These figures will be updated when the current model is measured on reCamera Pro.
 
 ---
 
