@@ -85,12 +85,12 @@ In outpatient clinics, senior rehabilitation centers, or home exercise corners, 
     </ul>
 </div>
 
-### Live Device Demonstration
+### App Output Demonstration
 
-Actual video output from the edge smart camera: all 33 keypoints and anatomical skeleton lines are superimposed over the patient, with the live joint angle labeled at the joint and exercise phase, valid reps, and quality score rendered in the panel on the right.
+Output of the app: all 33 keypoints and anatomical skeleton lines are superimposed over the patient, with the live joint angle labeled at the joint and exercise phase, valid reps, and quality score rendered in the panel on the right.
 
 <div align="center">
-  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif" alt="Live rehabilitation kinematics tracking on reCamera Pro: 33-keypoint skeleton overlay with clinical HUD metrics"/>
+  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif" alt="Rehabilitation kinematics tracking: 33-keypoint skeleton overlay with clinical HUD metrics"/>
 </div>
 
 When the trunk leans too far forward while standing up, the trunk line turns red and the panel shows an excessive trunk lean alert (as shown below):

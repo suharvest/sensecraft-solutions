@@ -85,12 +85,12 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
     </ul>
 </div>
 
-### 真机演示
+### 应用输出演示
 
-设备实际输出的画面：训练者身上实时叠着 33 个彩色关键点及解剖骨骼线，关节旁动态标注当前活动度角度，右侧面板实时显示训练时相、有效计次与动作质量得分。
+应用输出的画面：训练者身上实时叠着 33 个彩色关键点及解剖骨骼线，关节旁动态标注当前活动度角度，右侧面板实时显示训练时相、有效计次与动作质量得分。
 
 <div align="center">
-  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif" alt="reCamera Pro 上的实时康复姿态追踪：33 关键点骨架拓扑叠加与 HUD 实时显示"/>
+  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif" alt="实时康复姿态追踪：33 关键点骨架拓扑叠加与 HUD 实时显示"/>
 </div>
 
 画面中包含完整的双臂手腕、拇指/食指/小指点位及下肢足跟/脚尖连线。起身时躯干过度前倾，躯干连线变红，面板显示躯干过度前倾告警（如下图）：
