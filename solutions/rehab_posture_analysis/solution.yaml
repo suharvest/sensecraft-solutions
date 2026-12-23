@@ -31,10 +31,9 @@ intro:
     src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png
     src_i18n:
       zh: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-zh-49df730f.png
-    caption: Real-time 33-keypoint rehabilitation pose tracking and Result Hub v2
-      HUD dashboard
+    caption: Real-time 33-keypoint rehabilitation pose tracking and live web dashboard
     caption_i18n:
-      zh: 实时 33 关键点康复姿态跟踪与 Result Hub v2 HUD 看板
+      zh: 实时 33 关键点康复姿态跟踪与交互式 Web 看板
   - type: image
     src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-f8fd1721.png
     src_i18n:
@@ -55,10 +54,10 @@ intro:
   - type: websocket
     port: 8080
     endpoint: /ws
-    description: Result Hub v2 geometry[] vector primitives carrying 33 skeleton joints
-      and real-time HUD metrics card.
+    description: Live WebSocket stream carrying 33 skeleton keypoints and real-time
+      rehabilitation metrics.
     description_i18n:
-      zh: Result Hub v2 geometry[] 矢量图元流，包含 33 骨骼关键点拓扑与实时 HUD 评估看板卡片。
+      zh: 实时 WebSocket 数据流，包含 33 个骨骼关键点与康复评估指标。
   - type: http
     port: 8080
     endpoint: /appcenter

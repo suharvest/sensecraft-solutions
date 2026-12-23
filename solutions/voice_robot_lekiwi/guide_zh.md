@@ -15,7 +15,7 @@
 - Groq AI 驱动：Whisper（语音识别）+ Llama 3（推理决策）+ Orpheus（语音回复）
 - Kiwi-drive 全向移动 + 紧急停止
 
-**需要准备：** LeKiwi 套件 · XIAO ESP32S3 · 第五代树莓派（8GB 版） · reSpeaker Flex XVF3800 · 音箱 · Groq API 密钥（免费） · 树莓派能上网
+**需要准备：** LeKiwi 套件 · XIAO ESP32S3 · 第五代树莓派（8GB 版） · reSpeaker Flex XVF3800 · 音箱 · Groq API 密钥（免费，需先在 [console.groq.com](https://console.groq.com) 注册并接受模型使用条款） · 树莓派能上网
 
 ## 步骤 1: 组装硬件 {#hardware type=manual required=true}
 
@@ -25,8 +25,9 @@
 
 1. **组装底盘**——参考 [LeKiwi 组装教程](https://wiki.seeedstudio.com/lerobot_lekiwi/#assembly) 搭建框架并安装轮子/舵机。先不要把舵机总线接到 XIAO —— 步骤 2、3 会烧录配置固件并逐个设置舵机 ID。
 2. **连接 reSpeaker Flex**——将 reSpeaker Flex 插入树莓派的 USB 口
-3. **连接 XIAO ESP32S3**——用 USB-C 线将 XIAO 连接到树莓派
-4. **连接音箱**——将音箱插入树莓派的音频口或 USB 口
+3. **连接音箱**——将音箱插入树莓派的音频口或 USB 口
+
+> 此时先不要把 XIAO ESP32S3 插到树莓派上——步骤 2–4 需要先用电脑给 XIAO 烧录固件，待步骤 4 烧录完成后再通过 USB-C 连接到树莓派。
 
 ### 故障排查
 
@@ -82,7 +83,7 @@
 
 1. 用 USB-C 线将 XIAO ESP32 连接到电脑
 2. 点击**部署**烧录固件
-3. 烧录完成后，将 XIAO 重新连接到树莓派，给舵机上电
+3. 烧录完成后，用 USB-C 线将 XIAO ESP32S3 连接到树莓派，并给舵机上电
 
 ### 验证
 

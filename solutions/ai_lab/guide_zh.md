@@ -68,14 +68,15 @@
 
 部署到本机。本机须为已安装 Docker 的 RK3576 设备。首次启动需要 5-10 分钟。
 
-### 接线
+### 前置条件
 
 1. 确认本机已安装 Docker
 2. 点击 **部署**
 
 ### 部署完成
 
-在浏览器打开 **http://localhost:8000**，能看到检测服务在运行。
+1. 检测 API：`http://localhost:8000/api/models/yolo11/predict`
+2. 实时视频流：`http://localhost:8000/api/video_feed`
 
 ### 故障排查
 
@@ -89,14 +90,15 @@
 
 部署到本机。本机须为已安装 Docker 的 RK3588 设备。首次启动需要 5-10 分钟。
 
-### 接线
+### 前置条件
 
 1. 确认本机已安装 Docker
 2. 点击 **部署**
 
 ### 部署完成
 
-在浏览器打开 **http://localhost:8000**，能看到检测服务在运行。
+1. 检测 API：`http://localhost:8000/api/models/yolo11/predict`
+2. 实时视频流：`http://localhost:8000/api/video_feed`
 
 ### 故障排查
 
@@ -128,6 +130,20 @@
 |------|------|
 | 黑屏 | 检查 USB 摄像头连接，且编号与 **视频来源** 一致 |
 | 无视频流 | 检查 MJPEG 地址 |
+
+### 部署完成
+
+#### 目标检测 —— 图片上传
+
+```bash
+curl -X POST http://<设备IP>:8000/api/models/yolo11/predict \
+  -F "file=@photo.jpg" \
+  -F "conf=0.5"
+```
+
+#### 目标检测 —— 实时视频流
+
+在浏览器中打开：`http://<设备IP>:8000/api/video_feed`
 
 
 ## 套餐: 大模型对话 {#llm_chat}
@@ -170,7 +186,7 @@
 
 部署到本机。本机须为已安装 Docker 的 RK3576 设备。首次启动需要 10-20 分钟。
 
-### 接线
+### 前置条件
 
 1. 确认本机已安装 Docker
 2. 点击 **部署**
@@ -200,6 +216,29 @@
 | 连接被拒绝 | 等 30-60 秒让模型加载 |
 | 超时 | 7B 模型加载较慢，最多等 2 分钟 |
 | 空响应 | 执行 `docker logs ai_lab_llm` 查看原因 |
+
+### 部署完成
+
+#### 大模型对话 —— 快速调用
+
+```bash
+curl http://<设备IP>:8001/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{"model": "rkllm-model", "messages": [{"role": "user", "content": "你好！"}], "max_tokens": 256}'
+```
+
+#### Python（OpenAI 客户端）—— 大模型对话
+
+```python
+import openai
+client = openai.OpenAI(base_url="http://<设备IP>:8001/v1", api_key="dummy")
+response = client.chat.completions.create(
+    model="rkllm-model",
+    messages=[{"role": "user", "content": "你好！"}],
+    max_tokens=256
+)
+print(response.choices[0].message.content)
+```
 
 
 ## 套餐: 视觉对话 {#vlm_chat}
@@ -241,14 +280,15 @@
 
 部署到本机。本机须为已安装 Docker 的 RK3576 设备。首次启动需要 10-20 分钟。
 
-### 接线
+### 前置条件
 
 1. 确认本机已安装 Docker
 2. 点击 **部署**
 
 ### 部署完成
 
-在浏览器打开 **http://localhost:8002**，能看到视觉对话界面。
+1. 视觉对话 API：`http://localhost:8002/v1/chat/completions`
+2. API 文档：`http://localhost:8002/docs`
 
 ### 故障排查
 
@@ -281,26 +321,6 @@
 | 空响应 | 执行 `docker logs ai_lab_vlm` 查看原因 |
 ### 部署完成
 
-#### 目标检测 —— 图片上传
-
-```bash
-curl -X POST http://<设备IP>:8000/api/models/yolo11/predict \
-  -F "file=@photo.jpg" \
-  -F "conf=0.5"
-```
-
-#### 目标检测 —— 实时视频流
-
-在浏览器中打开：`http://<设备IP>:8000/api/video_feed`
-
-#### 大模型对话 —— 快速调用
-
-```bash
-curl http://<设备IP>:8001/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{"model": "rkllm-model", "messages": [{"role": "user", "content": "你好！"}], "max_tokens": 256}'
-```
-
 #### 视觉对话 —— 图片 + 提问
 
 ```bash
@@ -319,14 +339,20 @@ curl -X POST http://<设备IP>:8002/v1/chat/completions \
   }'
 ```
 
-#### Python（OpenAI 客户端）—— 适用于大模型对话和视觉对话
+#### Python（OpenAI 客户端）—— 视觉对话
 
 ```python
 import openai
-client = openai.OpenAI(base_url="http://<设备IP>:8001/v1", api_key="dummy")
+client = openai.OpenAI(base_url="http://<设备IP>:8002/v1", api_key="dummy")
 response = client.chat.completions.create(
-    model="rkllm-model",
-    messages=[{"role": "user", "content": "你好！"}],
+    model="rkllm-vision",
+    messages=[{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "这张图片里有什么？"},
+            {"type": "image_url", "image_url": {"url": "https://example.com/photo.jpg"}}
+        ]
+    }],
     max_tokens=256
 )
 print(response.choices[0].message.content)

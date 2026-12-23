@@ -54,9 +54,9 @@ Deploy on the local Docker host running SenseCraft Solution for evaluation or wh
 
 | Symptom | Fix |
 |---|---|
-| Port `8290` already in use | Prefer freeing port `8290` on the host. If you remap the host port in `assets/docker/docker-compose.yml` (e.g., `8291:8290`), synchronously update `solution.yaml` (`output_interfaces[].port`, `deployment.post_deployment.autostart.url`) and `devices/deploy.yaml` (`pre_checks.ports`, `services[].port`, `post_deployment.url`, `remote_overrides.post_deployment.url`), then use the new port for `/readyz`, `/metrics`, and the status UI (keep container-internal port `8290` unchanged). |
+| Port `8290` already in use | Stop the conflicting service to free port `8290` on the host before deploying, or map a different host port in your deployment configuration and open `/readyz`, `/metrics`, and the status page on that port. |
 | Container fails `/readyz` check | Run `docker logs edge_energy_dispatch` to inspect config YAML syntax or file permissions on `./data` and `./log`. |
-| `PermissionError` on `/var/lib/planetai` | Verify `volume-init` completed successfully (`docker ps -a`) and owns `./data` and `./log` as `10001:10001`. |
+| `PermissionError` on `/var/lib/planetai` | Verify `./data` and `./log` in the deployment directory are writable by the container and restart the service (`docker compose -p edge_energy_dispatch up -d --force-recreate`). |
 
 ### Target {#remote type=remote config=devices/deploy.yaml}
 
@@ -65,7 +65,7 @@ Deploy over SSH to a remote reComputer Industrial RK3576 Series, reComputer RK35
 ### Wiring
 
 1. Connect the edge host's Ethernet port to the site LAN and note its IP address and SSH credentials.
-2. Connect the edge host to the site LAN. Note that the container does not pass through `/dev/tty*` serial devices—it communicates over **Modbus TCP** (connect any RS-485 meters/inverters via a host or LAN **Modbus RTU-to-TCP gateway**) or Home Assistant API. For `reComputer Industrial RK3576` Series (9–36V DC via the 2-pin terminal block) and `reComputer R1100` Series, prepare and connect an appropriate site DC power supply.
+2. Note that the container does not pass through `/dev/tty*` serial devices—it communicates over **Modbus TCP** (connect any RS-485 meters/inverters via a host or LAN **Modbus RTU-to-TCP gateway**) or Home Assistant API. For `reComputer Industrial RK3576` Series (9–36V DC via the 2-pin terminal block) and `reComputer R1100` Series, prepare and connect an appropriate site DC power supply.
 3. Confirm firewall rules allow inbound TCP `8290` from your commissioning workstation if you want to view the status UI remotely.
 
 ### Troubleshooting

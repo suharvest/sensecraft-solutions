@@ -575,7 +575,7 @@ per camera.
 | Symptom | Action |
 |-------|----------|
 | Video but no overlay | The preview reads MQTT separately; confirm port 1883 on the board is reachable |
-| Skeleton offset from the person | Report it to Seeed |
+| Skeleton offset from the person | Check that the RTSP stream resolution and aspect ratio are stable, improve room lighting and full-body framing (2–3 m side or corner view), and restart the detector container if the stream resolution changed |
 | Boxes flicker between people | Raise the tracker IoU threshold, or reframe so people overlap less |
 
 ---

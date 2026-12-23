@@ -12,11 +12,17 @@ Deploy Depth Anything V3 to your Jetson device with one click from this platform
 - Preconfigured Docker container with GPU runtime
 - Ready-to-run Depth Anything V3 environment on Jetson
 
-**Requirements:** Jetson on Linux + SSH reachable + Docker available
+**Requirements:** Jetson Orin with JetPack 6.x · Docker and NVIDIA Container Toolkit installed · SSH reachable (for remote deploy) · At least 15 GB free disk space · Internet access on first deployment
 
 ## Step 1: Deploy Depth Anything V3 {#deploy_depth_anything type=docker_deploy required=true config=devices/jetson_deploy.yaml}
 
-Deploy the Depth Anything V3 container to your Jetson.
+Deploy the Depth Anything V3 container to your Jetson. Once started, the container automatically runs depth inference and publishes the live RTSP stream at `rtsp://<jetson-ip>:8554/depth`.
+
+### Prerequisites
+
+- NVIDIA Jetson Orin running JetPack 6.x with Docker and NVIDIA Container Toolkit installed.
+- At least 15 GB of free disk space for the container image and model files.
+- SSH enabled on the Jetson (for remote deployment) and internet access for the first pull.
 
 ### Target {#jetson_remote type=remote config=devices/jetson_deploy.yaml default=true}
 
@@ -51,7 +57,7 @@ Deploy to your Jetson over SSH with one click.
 
 Deploy directly on the current machine (requires NVIDIA GPU).
 
-### Wiring
+### Prerequisites
 
 1. Ensure Docker and NVIDIA Container Toolkit are installed
 2. Click **Deploy** to start installation
@@ -75,33 +81,31 @@ Deploy directly on the current machine (requires NVIDIA GPU).
 
 ## Step 2: Preview Depth Video Stream {#preview_depth_stream type=preview required=false config=devices/preview.yaml}
 
-Use this step to view your Jetson RTSP inference stream directly in the platform UI.
+Use this step to view the depth RTSP stream already published by Step 1 (`rtsp://<jetson-ip>:8554/depth`, or `rtsp://localhost:8554/depth` for local deployment) directly in the platform UI.
 
-### Wiring
+### Deployment Steps
 
-1. Connect a USB camera to Jetson (check it appears as `/dev/video0` or another `/dev/video*`)
-2. Ensure your inference pipeline publishes RTSP on Jetson (recommended path: `rtsp://<jetson-ip>:8554/depth`)
-3. In this step, enter that RTSP URL
-4. Click **Connect** to start preview
+1. Confirm Step 1 completed and the `depth_anything_v3` container is running (with a USB camera connected if using live input)
+2. Enter the RTSP URL published by Step 1 (`rtsp://<jetson-ip>:8554/depth`, or `rtsp://localhost:8554/depth` for local deployment)
+3. Click **Connect** to start preview
 
 ### Deployment Complete
 
-1. Live stream is visible in the preview window
-2. If your pipeline outputs depth/overlay frames, they are shown in real time
-3. You can disconnect/reconnect without redeploying Step 1
+Depth Anything V3 runtime has been deployed successfully on your Jetson.
+
+1. Live depth estimation stream is visible in the preview window
+2. You can disconnect/reconnect without redeploying Step 1
+
+#### Validation Checklist
+
+1. Step 1 deployment status shows success
+2. The `depth_anything_v3` container stays in running state
+3. Step 2 displays the live depth stream from `rtsp://<jetson-ip>:8554/depth`
 
 ### Troubleshooting
 
 | Issue | Solution |
 |-------|----------|
-| Preview black screen | Verify RTSP URL with VLC first, then retry in this page |
+| Preview black screen | Verify `rtsp://<jetson-ip>:8554/depth` with VLC first, then retry in this page |
 | Connection timeout | Confirm Jetson port `8554` is reachable from the machine running this platform |
-| Only raw camera seen | Your Jetson pipeline is likely publishing camera passthrough; switch RTSP source to your inference output stream |
-### Deployment Complete
-
-Depth Anything V3 runtime has been deployed successfully on your Jetson.
-
-#### Validation Checklist
-
-1. Deployment status shows success in this page
-2. The service container stays in running state
+| Only raw camera seen | Confirm the RTSP URL ends with `/depth` and inspect `docker logs depth_anything_v3` |

@@ -8,7 +8,13 @@ Deploy GPT OSS 20B to your Jetson device with one click from this platform.
 
 ## Step 1: Deploy GPT OSS 20B Service {#deploy_got_oss type=docker_deploy required=true config=devices/jetson_deploy.yaml}
 
-Deploy the containerized GPT OSS 20B runtime to your Jetson over SSH.
+Deploy the containerized GPT OSS 20B runtime to your Jetson over SSH or directly on the local device.
+
+### Prerequisites
+
+- **Hardware:** NVIDIA Jetson Orin NX 16GB (reComputer J40) or a local Linux host with an NVIDIA GPU with at least 16 GB VRAM.
+- **Software:** Docker and NVIDIA Container Toolkit installed and running (plus SSH access for remote deployment).
+- **Disk & Time:** At least 20 GB of free disk space; first startup takes 15-30 minutes for Docker image download and model loading.
 
 ### Target {#jetson_remote type=remote config=devices/jetson_deploy.yaml default=true}
 
@@ -36,7 +42,7 @@ Deploy to your Jetson over SSH with one click.
 | Docker Compose unavailable | Ensure `docker compose` or `docker-compose` is installed |
 | Service start failed | Inspect logs on Jetson: `docker compose logs --tail=200` |
 | `503 {"message":"Loading model"}` on `/v1/models` | Model is still warming up; first run can take several minutes |
-| Out-of-memory at startup | Reduce settings, for example set `Llama NGL=16` and `Llama Context=512` |
+| Out-of-memory at startup | Reduce GPU offload settings in the deployment form, for example set `Llama NGL=16` (number of model layers offloaded to GPU) and `Llama Context=512` |
 
 ### Target {#jetson_local type=local config=devices/jetson_deploy.yaml}
 
@@ -76,8 +82,16 @@ Use this step to open the Jetson service URL directly in a new browser tab.
 
 ### Deployment Complete
 
-1. The service page opens in your browser.
+GPT OSS 20B runtime has been deployed successfully on your Jetson.
+
+1. The service page opens in your browser (`http://<jetson-ip>:8080`).
 2. You can return here and click **Connect** again to reopen it.
+
+#### Validation Checklist
+
+1. Step 1 deployment status shows success.
+2. The GPT OSS 20B container stays in running state.
+3. Clicking **Connect** in Step 2 opens `http://<jetson-ip>:8080`.
 
 ### Troubleshooting
 
@@ -86,12 +100,3 @@ Use this step to open the Jetson service URL directly in a new browser tab.
 | Invalid host input | Enter a valid IP or hostname, for example `192.168.1.100` |
 | New tab not opened | Allow pop-ups for this site and retry |
 | Service page not reachable | Confirm Jetson service is listening on `8080` and network is reachable |
-### Deployment Complete
-
-GPT OSS 20B runtime has been deployed successfully on your Jetson.
-
-#### Validation Checklist
-
-1. Step 1 deployment status shows success.
-2. The GPT OSS 20B container stays in running state.
-3. Clicking **Connect** in Step 2 opens `http://<jetson-ip>:8080`.

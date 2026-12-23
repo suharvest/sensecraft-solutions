@@ -284,7 +284,7 @@ Same format as the Orin preset, with `model.accelerator` set to `hailo`:
 | Trigger counter does not move | Check `trigger.sources` in `config/config.json`. |
 | Two messages per button press | Raise `trigger.debounce_ms` to at least about 300 ms. |
 | `configure(hef)` crashes | Set `force_desc_page_size=4096` and reboot the device. |
-| Predictions collapse toward one class | Report it to us. |
+| Predictions collapse toward one class | Check camera lighting, framing (item should fill most of the frame without glare or shadows), and confirm the model input resolution/format matches the deployed HEF file. |
 | Want open-vocabulary classification | Not supported on this preset; use the Orin preset. |
 
 ## Preset: reCamera (SG2002) {#recamera}

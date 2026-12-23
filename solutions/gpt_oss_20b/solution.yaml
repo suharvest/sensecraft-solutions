@@ -54,7 +54,7 @@ intro:
         zh: 一键将 GPT OSS 20B 推理服务部署到 Jetson。
   stats:
     difficulty: beginner
-    estimated_time: 10min
+    estimated_time: 30min
 
   summary_i18n:
     zh: 一键通过 SSH 在 NVIDIA Jetson 上部署 GPT OSS 20B，使用预构建 Docker 镜像，自动启动推理服务。

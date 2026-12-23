@@ -11,7 +11,7 @@ Deploy a small always-on bridge that connects your SenseCAP PaaS account to a Xi
 - An outbound WebSocket connection to your XiaoZhi MCP access point — no inbound ports, no public exposure
 - Credentials passed in at deploy time only, never baked into the image — update them any time by redeploying
 
-**Requirements:** Docker installed · A SenseCAP PaaS Access ID/Key (sensecap.seeed.cc → API keys) · A XiaoZhi MCP access point URL from your XiaoZhi console
+**Requirements:** Docker installed · A SenseCAP PaaS Access ID/Key (`sensecap.seeed.cc` for Global or `sensecap.seeed.cn` for Mainland China → API keys) · A XiaoZhi MCP access point URL (in the XiaoZhi console, open your agent → **Role Configuration** → **Edit Functions** → **MCP Endpoint** and copy the full URL including `?token=`)
 
 ## Step 1: Deploy MCP Bridge {#deploy type=docker_deploy required=true config=devices/mcp_bridge.yaml}
 
@@ -24,9 +24,9 @@ The bridge is now running and connected to your XiaoZhi MCP endpoint.
 #### Try It
 
 1. Open your XiaoZhi app or device and start a conversation
-2. Ask something like "我的设备现在怎么样" (or in English, "how are my devices doing")
+2. Ask something like "How are my devices doing?"
 3. XiaoZhi should call the bridge's `get_farm_overview` tool and read back how many devices you have and whether any need attention
-4. Then try asking about one device by name, e.g. "大棚气象站现在怎么样" — XiaoZhi should call `get_device_reading` and read back that device's current readings across every channel
+4. Then try asking about one device by name, e.g. "How is the greenhouse weather station doing?" — XiaoZhi should call `get_device_reading` and read back that device's current readings across every channel
 
 #### Next Steps
 
