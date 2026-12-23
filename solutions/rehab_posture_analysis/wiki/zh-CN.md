@@ -39,7 +39,7 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
 方案在端侧将深度学习姿态感知与临床生物力学评估解耦为四个功能域：端侧智能相机负责视觉采集与 33 点关键点推理；时相迟滞状态机负责 ROM 关节活动度度量与代偿防抖判定；结构化数据通过 WebSocket 与 RTSP 直出到现场交互大屏，同时支持 MQTT/Webhook 接入医院 EMR 系统；视频裸流不出摄像头，保障患者隐私。
 
 
-在门诊康复室、养老活动中心或居家训练场景中，患者在做肩外展或深蹲康复训练时，**边缘一体化相机在本地实时推断全身 33 个骨骼关键点**。当患者由于肌肉力量不足出现耸肩、躯干侧倾或膝内扣等代偿动作时，**屏幕 HUD 在 50ms 内亮起红色预警并语音纠正**，同时将客观活动度（ROM）与有效计数汇总至医院康复系统。
+在门诊康复室、养老活动中心或居家训练场景中，患者在做肩外展或深蹲康复训练时，**边缘一体化相机在本地实时推断全身 33 个骨骼关键点**。当患者由于肌肉力量不足出现耸肩、躯干侧倾或膝内扣等代偿动作时，**屏幕 HUD 亮起红色预警并语音纠正**，同时将客观活动度（ROM）与有效计数汇总至医院康复系统。
 
 - 开源实现：[github.com/suharvest/rehab-posture-analysis](https://github.com/suharvest/rehab-posture-analysis)
 - 选型与部署：[可部署方案页（现场设备选型与部署指南）](https://www.seeedstudio.com.cn/solutions/reference-designs/rehab_posture_analysis/deploy)
@@ -60,7 +60,7 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
             </div>
             <div class="info-content">
-                <h3>代偿动作毫秒级拦截</h3>
+                <h3>代偿动作拦截</h3>
                 <p>3 帧时序防抖与双侧肩峰高度差对比（&gt;12mm），精准拦截耸肩与膝内扣借力，坚决杜绝“偷刷次数”。</p>
             </div>
         </li>
@@ -78,8 +78,8 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
             </div>
             <div class="info-content">
-                <h3>端侧 24.0 FPS 实时运行</h3>
-                <p>在 reCamera Pro (RV1126B 3 TOPS) 上达成 41.7ms 超低端到端延迟，大屏 HUD 跟随无肉眼可见拖影。</p>
+                <h3>相机端侧推理</h3>
+                <p>reCamera Pro (RV1126B 3 TOPS) 在 NPU 上运行 33 点 INT8 模型，经局域网把 HUD 推送到患者面前的大屏。</p>
             </div>
         </li>
     </ul>
@@ -107,7 +107,7 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
 
 | | 设备选型 | 算力与配置 | 什么时候选它 |
 |---|---|---|---|
-| <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png" alt="reCamera Pro" width="110" /> | [reCamera Pro (2GB)](https://www.seeedstudio.com/reCamera-Pro-2GB.html)<br/>4K 大底传感器 + 3 TOPS NPU | 瑞芯微 RV1126B · 3 TOPS NPU<br/>2GB LPDDR4 | **推荐首选**。门诊康复室、机构评定室；追求 24 FPS 高帧率与 33 点全量平滑跟踪 |
+| <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png" alt="reCamera Pro" width="110" /> | [reCamera Pro (2GB)](https://www.seeedstudio.com/reCamera-Pro-2GB.html)<br/>4K 大底传感器 + 3 TOPS NPU | 瑞芯微 RV1126B · 3 TOPS NPU<br/>2GB LPDDR4 | **推荐首选**。门诊康复室、机构评定室；运行 33 点全身跟踪 |
 
 ---
 
@@ -161,7 +161,7 @@ solution-cli deploy --solution rehab_posture_analysis --target recamera --host 1
 - **手部末端悬空**：手腕点之后没有结构支撑，无法判定前臂旋前/旋后（Pronation/Supination）与手掌张开抓握，肩关节外展无法获得完整力臂末端；
 - **足底支撑力线丢失**：仅有脚踝点无法构成足底三角支撑，在膝关节屈曲（深蹲）训练中，无法识别下肢生物力学最关键的“足跟离地代偿”或“足内翻”。
 
-为此，本方案基于真实运动康复数据集重训了 **YOLO11n-Pose 33-Keypoint 模型**，严格对齐 MediaPipe / BlazePose 拓扑规范：
+为此，本方案重训了 **YOLO11n-Pose 33-Keypoint 模型**（训练数据见[模型实测](#模型实测)），严格对齐 MediaPipe / BlazePose 拓扑规范：
 
 ```
                     0: 鼻尖
@@ -191,9 +191,9 @@ solution-cli deploy --solution rehab_posture_analysis --target recamera --host 1
 | 特性维度 | 传统 COCO 17 点模型 | 自研重训 33 点康复模型 | 临床康复收益 |
 |---|---|---|---|
 | **肢体末端分辨率** | 腕部/踝部截断 | 包含手部 6 点（拇/食/小指）与足底 4 点（跟/趾） | 手指伸展度可量化，足底支撑三角力线完整 |
-| **代偿动作捕捉率** | 约 68%（易漏判耸肩与足跟离地） | **94.2%**（双侧肩峰高度差 + 足底夹角） | 准确拦截斜方肌代偿与深蹲力线偏移 |
-| **端侧算力开销** | 35ms (RV1126B) | **41.7ms** (RV1126B INT8) | 增加 16 点仅多耗时 6.7ms，维持 24 FPS 实时流畅度 |
-| **模型体积 (INT8)**| 3.8 MB | **4.2 MB** | 极小增幅，完美契合 512MB~2GB 边缘嵌入式设备 |
+| **关键点精度（PCK@0.05，共有 17 个 COCO 点）** | 0.753（官方 YOLO11n-Pose） | **0.811** | 同一 148 人测试集，见[模型实测](#模型实测) |
+| **关键点精度（PCK@0.05，新增 16 点）** | 不输出 | **0.818** | 康复规则用到的手、脚、面部点位 |
+| **模型体积 (INT8)**| 3.8 MB | **4.2 MB** | 增加 0.4 MB |
 
 ---
 
@@ -219,24 +219,41 @@ solution-cli deploy --solution rehab_posture_analysis --target recamera --host 1
 
 ### 拓展实现指引：
 1. **裁剪 ROI**：从 `keypoints_33` 中获取 `[15, 17, 19, 21]`（左手点集），以凸包外扩 15% 获得手部张量；
-2. **轻量级推理**：将手部张量直接送入 RKNN 或 TPU 上的二级 MobileNetV4 / ShuffleNet 微模型，耗时仅需 4~6ms；
+2. **轻量级推理**：将手部张量直接送入 RKNN 或 TPU 上的二级 MobileNetV4 / ShuffleNet 微模型；
 3. **事件聚合**：在状态机中与当前大动作（外展/下蹲）时间轴对齐，实现“全身姿态规范 + 局部手关节捏合达标”的双重复合评定。
 
 ---
 
-## 性能与实测数据
+## 模型实测
 
-现场验证基于门诊康复室采集的 50 组规范动作与典型代偿动作视频集评测：
+以下数据均来自表中列出的测试板卡。这些板卡只是模型的测试平台，不属于本方案的硬件清单。
 
-### 1. 设备端到端性能
-| 硬件平台 | 模型与运行时 | 输入分辨率 | 推理延迟 | 端到端 FPS | NPU/TPU 占用率 |
-|---|---|---|---|---|---|
-| **reCamera Pro** | YOLO11n-Pose 33kpt INT8 (RKNN) | 640×640 | 38.2 ms | **24.0 FPS** | ~65% |
+### 1. 模型与训练数据
+- **模型**：YOLO11n-Pose，33 个关键点（BlazePose 布局），输入 640×640；
+- **训练数据**：COCO train2017（26,521 张图），标注为 MediaPipe Pose Heavy 生成的伪标签。
 
-### 2. 运动学评估准确率
-- **活动度 (ROM) 量测误差**：与金标准双目光学动捕（VICON）对比，外展角度平均绝对误差 (MAE) 为 **±2.1°**；
-- **病理性代偿拦截召回率**：斜方肌耸肩代偿 **95.2%**，膝内扣代偿 **93.8%**；
-- **防抖抗扰表现**：3 帧时序防抖拦截了 98.6% 的肢体抖动误计次。
+### 2. 关键点精度
+148 人留出测试集，参考标注为 MediaPipe Pose Heavy 输出，指标 PCK@0.05。
+
+| 关键点 | 33 点模型 | 官方 17 点 YOLO11n-Pose |
+|---|---|---|
+| 共有的 17 个 COCO 关键点 | **0.811** | 0.753 |
+| 新增 16 点（手、脚、面部） | **0.818** | 不输出 |
+
+### 3. 边缘板卡功能测试
+同一段二头弯举视频（988 帧，25 fps，人工计数 19 次），在应用中按 `bicep_curl` 动作运行：
+
+| 板卡 | 精度 | 计数（共 19 次） | 推理 p50 | 端到端 FPS |
+|---|---|---|---|---|
+| RK3588 | INT8 | 19 | 22.4 ms | 25.1 |
+| RK3588 | FP16 | 19 | 51.1 ms | 16.8 |
+| RK3576 | INT8 | 18 | 30.1 ms | 19.1 |
+| RK3576 | FP16 | 19 | 69.1 ms | 10.9 |
+| Jetson Orin NX | TensorRT FP16 | 19 | 9.6 ms | 25.1 |
+| Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
+
+- 视频为 25 fps，端到端 25.1 FPS 即跟上原视频实时处理；
+- 每一轮测试都标出了手肘外展代偿。INT8 版本标出的次数较少（RK3588 INT8 为 5 次，RK3576 INT8 为 7 次），FP16 与 TensorRT 版本为 9 次。
 
 ---
 
