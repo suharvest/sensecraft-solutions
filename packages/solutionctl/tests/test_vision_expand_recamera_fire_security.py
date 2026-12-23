@@ -7,12 +7,8 @@ import json
 import os
 import re
 import shutil
-import signal
 import stat
 import subprocess
-import threading
-import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
@@ -64,60 +60,6 @@ def _get_action(rel: str, hook: str, name: str) -> dict:
     raise AssertionError(f"Action {hook}/{name!r} not found in {rel}")
 
 
-class _HealthzServer:
-    """Ephemeral localhost HTTP server serving configurable /healthz JSON."""
-
-    def __init__(self, payload: dict):
-        self.payload = payload
-        outer = self
-
-        class Handler(BaseHTTPRequestHandler):
-            def do_GET(self):
-                body = json.dumps(outer.payload).encode("utf-8")
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def log_message(self, format, *args):
-                return
-
-        self._server = HTTPServer(("127.0.0.1", 0), Handler)
-        self.url = f"http://127.0.0.1:{self._server.server_port}/healthz"
-        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
-
-    def __enter__(self):
-        self._thread.start()
-        return self
-
-    def __exit__(self, *exc):
-        self._server.shutdown()
-        self._server.server_close()
-        self._thread.join(timeout=2)
-
-
-def _make_mock_init(tmp_path: Path, *, fail_on: str = "", sleep_on: str = "", log_name: str = "init.log") -> tuple[Path, Path]:
-    log_file = tmp_path / log_name
-    script = tmp_path / f"mock-init-{log_name}.sh"
-    script.write_text(
-        f"""#!/bin/sh
-echo "$1" >> "{log_file}"
-if [ -n "{sleep_on}" ] && [ "$1" = "{sleep_on}" ]; then
-  sleep 10
-fi
-if [ -n "{fail_on}" ] && [ "$1" = "{fail_on}" ]; then
-  echo "mock init failure on $1" >&2
-  exit 1
-fi
-exit 0
-""",
-        encoding="utf-8",
-    )
-    script.chmod(0o755)
-    return script, log_file
-
-
 def _run_hook(
     rel: str,
     hook: str,
@@ -126,17 +68,14 @@ def _run_hook(
     tmp_path: Path,
     *,
     shell_cmd: list[str] | None = None,
-    init_script: Path | None = None,
-    healthz_url: str | None = None,
     extra_path: Path | None = None,
+    replace_path: str | None = None,
 ):
     act = _get_action(rel, hook, action_name)
     apps_dir = tmp_path / "apps"
     conf_path = tmp_path / "etc" / "vision-edge.conf"
     secrets_path = tmp_path / "etc" / "vision-edge.secrets"
-    if init_script is None:
-        init_script, _ = _make_mock_init(tmp_path)
-    path_val = os.environ.get("PATH", "/usr/bin:/bin")
+    path_val = replace_path if replace_path is not None else os.environ.get("PATH", "/usr/bin:/bin")
     if extra_path is not None:
         path_val = f"{extra_path}:{path_val}"
     env = {
@@ -144,10 +83,6 @@ def _run_hook(
         "VE_APPS_DIR": str(apps_dir),
         "VE_CONF_PATH": str(conf_path),
         "VE_SECRETS_PATH": str(secrets_path),
-        "VE_INIT_SCRIPT": str(init_script),
-        "VE_HEALTHZ_TRIES": "2",
-        "VE_HEALTHZ_SLEEP": "0.05",
-        **({"VE_HEALTHZ_URL": healthz_url} if healthz_url else {}),
         **env_overrides,
     }
     cmd = (shell_cmd or ["/bin/sh", "-c"]) + [act["run"]]
@@ -224,19 +159,19 @@ def test_fire_smoke_j30_and_ai_camera_contract():
     assert c2002["binary"]["models"][0]["path"] == FIRE_SMOKE_CVI_URL
     assert c2002["binary"]["models"][0]["checksum"]["sha256"] == FIRE_SMOKE_CVI_SHA256
     assert c2002["binary"]["auto_start"] is True
-    assert len(c2002["actions"]["before"]) == 1
-    assert len(c2002["actions"]["after"]) == 1
+    assert len(c2002["actions"]["before"]) == 1 and len(c2002["actions"]["after"]) == 1
     inputs_by_id = {i["id"]: i for i in c2002["user_inputs"]}
     assert "mqtt_password" not in inputs_by_id
     for hook in ("before", "after"):
         for act in c2002["actions"][hook]:
             assert "VE_MQTT_PASSWORD" not in (act.get("env") or {})
     assert inputs_by_id["debug_stream"]["default"] == "disabled"
-    host_re = re.compile(inputs_by_id["host"]["validation"]["pattern"])
-    assert host_re.fullmatch("192.168.42.1") and not host_re.fullmatch("999.999.999.999")
+
+    # Hostname regex bounds total length <= 253 and rejects malformed labels/octets
     mh_re = re.compile(inputs_by_id["mqtt_host"]["validation"]["pattern"])
     assert mh_re.fullmatch("") and mh_re.fullmatch("broker.local") and mh_re.fullmatch("192.168.1.50")
-    for bad in ("hub..local", "hub-", "999.1.1.1"):
+    oversized = ".".join(["a" * 60] * 5)
+    for bad in ("hub..local", "hub-", "999.1.1.1", oversized):
         assert not mh_re.fullmatch(bad)
 
 
@@ -309,7 +244,8 @@ def test_edge_security_ai_camera_contract():
     assert "default" not in inputs_by_id["mqtt_host"] and inputs_by_id["mqtt_host"]["required"] is True
     host_re = re.compile(inputs_by_id["mqtt_host"]["validation"]["pattern"])
     assert host_re.fullmatch("192.168.1.50") and host_re.fullmatch("hub.local")
-    for bad_host in ("12345", "12.34", "999.999.999.999", "hub..local", "hub-"):
+    oversized = ".".join(["a" * 60] * 5)
+    for bad_host in ("12345", "12.34", "999.999.999.999", "hub..local", "hub-", oversized):
         assert not host_re.fullmatch(bad_host)
 
     for cred_id in ("mqtt_username", "mqtt_password"):
@@ -323,21 +259,22 @@ def test_edge_security_ai_camera_contract():
     assert len(c2002["actions"]["before"]) == 1 and len(c2002["actions"]["after"]) == 1
     assert "mqtt_password" not in {i["id"] for i in c2002["user_inputs"]}
 
-    # M-R3-01: dashboard URL resolves directly from Step 1's `mqtt_host` (present in both camera modes)
+    # R4-01: dashboard works on BOTH desktop (default_template from Step 1 mqtt_host) and CLI (hub_host user_input)
     dash = _load_yaml("solutions/edge_security/devices/ai_camera_dashboard.yaml")
     assert dash["inherit_host_from"] == "deploy_edge_security_ai_camera"
-    assert dash["web_dashboard"]["url"] == "http://{{deploy.mqtt_host}}:8090"
-    assert not dash.get("user_inputs")
+    assert dash["web_dashboard"]["url"] == "http://{{hub_host}}:8090"
+    hub_in = next(i for i in dash["user_inputs"] if i["id"] == "hub_host")
+    assert "default" not in hub_in and hub_in["required"] is True
+    assert hub_in["default_template"] == "{{deploy_edge_security_ai_camera.mqtt_host}}"
     assert "mqtt_host" in {i["id"] for i in pro["user_inputs"]}
     assert "mqtt_host" in {i["id"] for i in c2002["user_inputs"]}
 
 
 @pytest.mark.parametrize("shell_cmd", SHELLS)
-def test_fire_smoke_recamera_2002_lifecycle_and_candidate_pw(tmp_path, shell_cmd):
+def test_fire_smoke_recamera_2002_writer_and_secrets_filtering(tmp_path, shell_cmd):
     rel = "solutions/fire_smoke_detection/devices/recamera_2002_fire_smoke.yaml"
-    pre_name = "Preflight inputs and on-device credentials for fire & smoke"
-    act_name = "Configure and validate vision-edge for fire & smoke detection"
-    init_script, init_log = _make_mock_init(tmp_path)
+    pre_name = "Preflight inputs and device prerequisites for fire & smoke"
+    act_name = "Write vision-edge configuration for fire & smoke detection"
 
     apps_dir = tmp_path / "apps"
     etc_dir = tmp_path / "etc"
@@ -363,55 +300,52 @@ def test_fire_smoke_recamera_2002_lifecycle_and_candidate_pw(tmp_path, shell_cmd
         "VE_DEBUG_STREAM": "disabled",
     }
 
-    # Preflight passes without mutating disk
     res_pre, _, _, _ = _run_hook(rel, "before", pre_name, env_auth, tmp_path, shell_cmd=shell_cmd)
     assert res_pre.returncode == 0, res_pre.stderr
     assert not (apps_dir / "vision-edge.config.json").exists()
 
-    healthy = {
-        "status": "ok",
-        "device_id": "yard-cam-01",
-        "model_sha256": FIRE_SMOKE_CVI_SHA256,
-        "infer_failed": False,
-        "frame_stale": False,
-        "frames": 12,
-        "mqtt_connected": True,
-    }
-    with _HealthzServer(healthy) as srv:
-        res, apps_dir, conf_path, secrets_path = _run_hook(
-            rel, "after", act_name, env_auth, tmp_path,
-            shell_cmd=shell_cmd, init_script=init_script, healthz_url=srv.url,
-        )
+    res, apps_dir, conf_path, secrets_path = _run_hook(rel, "after", act_name, env_auth, tmp_path, shell_cmd=shell_cmd)
     assert res.returncode == 0, res.stderr
     pw_live = apps_dir / "vision-edge.mqtt.password"
     assert pw_live.read_text(encoding="utf-8") == 's3cr3t!$%"\\ok'
     assert stat.S_IMODE(pw_live.stat().st_mode) == 0o600
     assert not pw_cand.exists()
-    assert init_log.read_text(encoding="utf-8").splitlines() == ["restart", "status", "stop"]
 
     cfg = json.loads((apps_dir / "vision-edge.config.json").read_text(encoding="utf-8"))
+    assert cfg["schema"] == "vb.config/1"
+    assert cfg["backend"]["model_sha256"] == FIRE_SMOKE_CVI_SHA256
     assert cfg["mqtt"]["password_file"] == str(pw_live)
     assert "password" not in cfg["mqtt"]
-    sec_lines = secrets_path.read_text(encoding="utf-8").splitlines()
-    assert sec_lines == ["VE_RTSP_USER=admin", "VE_RTSP_PASS=keepme"]
+    assert cfg["streams"][0]["options"]["analyzers"][0]["name"] == "temporal_debounce"
+    assert cfg["app"]["options"]["output"]["profile"] == "fire_smoke_v1"
+    assert secrets_path.read_text(encoding="utf-8").splitlines() == ["VE_RTSP_USER=admin", "VE_RTSP_PASS=keepme"]
     kv = _parse_kv_lines(conf_path)
+    assert kv["CONFIG_PATH"] == str(apps_dir / "vision-edge.config.json")
     assert kv["STREAM_MODE"] == "none" and kv["DEBUG_ENABLED"] == "0"
+
+    # Switch to anonymous + ws_lan opt-in -> removes live password file
+    res2, _, _, _ = _run_hook(
+        rel, "after", act_name, {**env_auth, "VE_MQTT_HOST": "", "VE_MQTT_USERNAME": "", "VE_DEBUG_STREAM": "ws_lan"},
+        tmp_path, shell_cmd=shell_cmd,
+    )
+    assert res2.returncode == 0, res2.stderr
+    assert not pw_live.exists()
+    kv2 = _parse_kv_lines(conf_path)
+    assert kv2["STREAM_MODE"] == "ws" and kv2["DEBUG_ENABLED"] == "1"
 
 
 @pytest.mark.parametrize("shell_cmd", SHELLS)
-def test_edge_security_recamera_2002_lifecycle_and_readiness_rollback(tmp_path, shell_cmd):
+def test_edge_security_recamera_2002_writer_behavior(tmp_path, shell_cmd):
     rel = "solutions/edge_security/devices/recamera_2002_security.yaml"
-    act_name = "Configure and validate vision-edge for Edge Security Shared Hub"
+    act_name = "Write vision-edge configuration for Edge Security Shared Hub"
     apps_dir = tmp_path / "apps"
-    etc_dir = tmp_path / "etc"
     apps_dir.mkdir(parents=True)
-    etc_dir.mkdir(parents=True)
-    pw_live = apps_dir / "vision-edge.mqtt.password"
-    pw_live.write_text("old-pw", encoding="utf-8")
-    pw_live.chmod(0o600)
+    pw_cand = apps_dir / "vision-edge.mqtt.password.new"
+    pw_cand.write_text("hub-secret", encoding="utf-8")
+    pw_cand.chmod(0o600)
 
-    old_env = {
-        "VE_DEVICE_ID": "gate-old",
+    env = {
+        "VE_DEVICE_ID": "gate-cam-01",
         "VE_STREAM_ID": "cam-0",
         "VE_CONFIDENCE": "0.35",
         "VE_MQTT_HOST": "192.168.10.20",
@@ -420,105 +354,27 @@ def test_edge_security_recamera_2002_lifecycle_and_readiness_rollback(tmp_path, 
         "VE_PREVIEW_ADVERTISE_HOST": "",
         "VE_DEBUG_STREAM": "disabled",
     }
-    init_ok, _ = _make_mock_init(tmp_path, log_name="ok.log")
-    with _HealthzServer({
-        "status": "ok",
-        "device_id": "gate-old",
-        "model_sha256": YOLOV8N_CVI_SHA256,
-        "infer_failed": False,
-        "frame_stale": False,
-        "frames": 5,
-        "mqtt_connected": True,
-    }) as srv_ok:
-        res_ok, apps_dir, conf_path, _ = _run_hook(
-            rel, "after", act_name, old_env, tmp_path,
-            shell_cmd=shell_cmd, init_script=init_ok, healthz_url=srv_ok.url,
-        )
-    assert res_ok.returncode == 0, res_ok.stderr
-    orig_cfg = (apps_dir / "vision-edge.config.json").read_text(encoding="utf-8")
-    orig_conf = conf_path.read_text(encoding="utf-8")
-
-    # Rotate password via candidate file, but simulate degraded /healthz (mqtt_connected=False) -> full rollback!
-    pw_cand = apps_dir / "vision-edge.mqtt.password.new"
-    pw_cand.write_text("rotated-new-pw", encoding="utf-8")
-    pw_cand.chmod(0o600)
-    init_deg, deg_log = _make_mock_init(tmp_path, log_name="deg.log")
-    with _HealthzServer({
-        "status": "degraded",
-        "device_id": "gate-new",
-        "model_sha256": YOLOV8N_CVI_SHA256,
-        "infer_failed": False,
-        "frame_stale": False,
-        "frames": 5,
-        "mqtt_connected": False,
-    }) as srv_deg:
-        res_deg, _, _, _ = _run_hook(
-            rel, "after", act_name, {**old_env, "VE_DEVICE_ID": "gate-new"}, tmp_path,
-            shell_cmd=shell_cmd, init_script=init_deg, healthz_url=srv_deg.url,
-        )
-    assert res_deg.returncode != 0
-    assert (apps_dir / "vision-edge.config.json").read_text(encoding="utf-8") == orig_cfg
-    assert conf_path.read_text(encoding="utf-8") == orig_conf
-    # M-R3-04: old live password restored and candidate file preserved for retry
-    assert pw_live.read_text(encoding="utf-8") == "old-pw"
-    assert pw_cand.read_text(encoding="utf-8") == "rotated-new-pw"
-    # M-R3-05: failed activation explicitly stopped before restoring files and restarting old config
-    assert deg_log.read_text(encoding="utf-8").splitlines() == ["restart", "status", "stop", "restart"]
-
-
-@pytest.mark.parametrize("shell_cmd", SHELLS)
-def test_sigterm_during_activation_stops_daemon_and_cleans_initial_deploy(tmp_path, shell_cmd):
-    """M-R3-05: SIGTERM during initial activation triggers cleanup trap, stops daemon, removes new files."""
-    rel = "solutions/edge_security/devices/recamera_2002_security.yaml"
-    act_name = "Configure and validate vision-edge for Edge Security Shared Hub"
-    act = _get_action(rel, "after", act_name)
-    init_script, init_log = _make_mock_init(tmp_path, log_name="sig.log")
-    apps_dir = tmp_path / "apps"
-    conf_path = tmp_path / "etc" / "vision-edge.conf"
-    secrets_path = tmp_path / "etc" / "vision-edge.secrets"
-    with _HealthzServer({"status": "warming", "frames": 0}) as srv:
-        env = {
-            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-            "VE_APPS_DIR": str(apps_dir),
-            "VE_CONF_PATH": str(conf_path),
-            "VE_SECRETS_PATH": str(secrets_path),
-            "VE_INIT_SCRIPT": str(init_script),
-            "VE_HEALTHZ_URL": srv.url,
-            "VE_HEALTHZ_TRIES": "50",
-            "VE_HEALTHZ_SLEEP": "0.1",
-            "VE_DEVICE_ID": "gate-init",
-            "VE_STREAM_ID": "cam-0",
-            "VE_CONFIDENCE": "0.35",
-            "VE_MQTT_HOST": "192.168.10.20",
-            "VE_MQTT_PORT": "1883",
-            "VE_MQTT_USERNAME": "",
-            "VE_PREVIEW_ADVERTISE_HOST": "",
-            "VE_DEBUG_STREAM": "disabled",
-        }
-        proc = subprocess.Popen(
-            shell_cmd + [act["run"]], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
-        )
-        # Wait until init status completes and script enters /healthz readiness loop
-        deadline = time.monotonic() + 5.0
-        while time.monotonic() < deadline:
-            if init_log.exists() and "status" in init_log.read_text(encoding="utf-8"):
-                time.sleep(0.15)
-                break
-            time.sleep(0.05)
-        proc.send_signal(signal.SIGTERM)
-        proc.communicate(timeout=5)
-    assert proc.returncode == 143
-    assert init_log.read_text(encoding="utf-8").splitlines() == ["restart", "status", "stop"]
-    assert not (apps_dir / "vision-edge.config.json").exists()
-    assert not conf_path.exists()
+    res, apps_dir, conf_path, _ = _run_hook(rel, "after", act_name, env, tmp_path, shell_cmd=shell_cmd)
+    assert res.returncode == 0, res.stderr
+    cfg = json.loads((apps_dir / "vision-edge.config.json").read_text(encoding="utf-8"))
+    assert cfg["backend"]["model_sha256"] == YOLOV8N_CVI_SHA256
+    assert cfg["tracker"]["enabled"] is True
+    assert cfg["streams"][0]["options"]["classes_filter"] == [0]
+    assert cfg["app"]["options"]["output"]["profile"] == "esk_hub_v1"
+    assert cfg["app"]["options"]["output"]["preview_bind_host"] == "127.0.0.1"
+    assert cfg["mqtt"]["password_file"] == str(apps_dir / "vision-edge.mqtt.password")
+    assert not pw_cand.exists()
+    kv = _parse_kv_lines(conf_path)
+    assert kv["STREAM_MODE"] == "none" and kv["DEBUG_ENABLED"] == "0"
 
 
 @pytest.mark.parametrize(
-    "rel,pre_name,base",
+    "rel,pre_name,act_name,base",
     [
         (
             "solutions/fire_smoke_detection/devices/recamera_2002_fire_smoke.yaml",
-            "Preflight inputs and on-device credentials for fire & smoke",
+            "Preflight inputs and device prerequisites for fire & smoke",
+            "Write vision-edge configuration for fire & smoke detection",
             {
                 "VE_DEVICE_ID": "yard-cam-01",
                 "VE_STREAM_ID": "cam-01",
@@ -534,7 +390,8 @@ def test_sigterm_during_activation_stops_daemon_and_cleans_initial_deploy(tmp_pa
         ),
         (
             "solutions/edge_security/devices/recamera_2002_security.yaml",
-            "Preflight inputs and on-device credentials for Edge Security",
+            "Preflight inputs and device prerequisites for Edge Security",
+            "Write vision-edge configuration for Edge Security Shared Hub",
             {
                 "VE_DEVICE_ID": "gate-cam-01",
                 "VE_STREAM_ID": "cam-0",
@@ -548,20 +405,32 @@ def test_sigterm_during_activation_stops_daemon_and_cleans_initial_deploy(tmp_pa
         ),
     ],
 )
-def test_preflight_rejects_bad_inputs_hostnames_and_non_0600_pw(tmp_path, rel, pre_name, base):
-    """M-R3-03 + m-R3-01 + m-R3-03: preflight catches bad inputs, malformed DNS labels, and non-0600 password files."""
-    for bad_overrides in (
+def test_preflight_and_secrets_fail_closed(tmp_path, rel, pre_name, act_name, base):
+    """R4-05 + R4-06 + Minor R4-01: preflight enforces postinst prereqs & host length; awk fails closed on read errors."""
+    oversized = ".".join(["a" * 60] * 5)
+    for bad in (
         {"VE_DEVICE_ID": "cam1\ncam2"},
         {"VE_MQTT_HOST": "hub..local"},
         {"VE_MQTT_HOST": "hub-"},
         {"VE_MQTT_HOST": "999.999.999.999"},
+        {"VE_MQTT_HOST": oversized},
         {"VE_CONFIDENCE": "1.0"},
         {"VE_MQTT_USERNAME": "missing_pw_user"},
     ):
-        res, _, _, _ = _run_hook(rel, "before", pre_name, {**base, **bad_overrides}, tmp_path)
+        res, _, _, _ = _run_hook(rel, "before", pre_name, {**base, **bad}, tmp_path)
         assert res.returncode != 0
 
-    # m-R3-01: exact 0600 required (0400 and 0700 rejected)
+    # R4-06: unsafe vision-edge.secrets permissions rejected in preflight
+    etc_dir = tmp_path / "etc"
+    etc_dir.mkdir(parents=True)
+    sec = etc_dir / "vision-edge.secrets"
+    sec.write_text("VE_RTSP_USER=a\nVE_MQTT_PASSWORD=stale\n", encoding="utf-8")
+    sec.chmod(0o644)
+    res_sec, _, _, _ = _run_hook(rel, "before", pre_name, base, tmp_path)
+    assert res_sec.returncode != 0
+    sec.chmod(0o600)
+
+    # Exact 0600 required on password file
     apps_dir = tmp_path / "apps"
     apps_dir.mkdir(parents=True)
     pw_cand = apps_dir / "vision-edge.mqtt.password.new"
@@ -569,99 +438,27 @@ def test_preflight_rejects_bad_inputs_hostnames_and_non_0600_pw(tmp_path, rel, p
     for bad_mode in (0o400, 0o700, 0o644):
         pw_cand.chmod(bad_mode)
         res_m, _, _, _ = _run_hook(rel, "before", pre_name, {**base, "VE_MQTT_USERNAME": "u"}, tmp_path)
-        assert res_m.returncode != 0, f"mode {oct(bad_mode)} must be rejected"
+        assert res_m.returncode != 0
+    pw_cand.unlink()
 
-
-@pytest.mark.parametrize(
-    "rel,act_name,base_env,model_sha",
-    [
-        (
-            "solutions/fire_smoke_detection/devices/recamera_2002_fire_smoke.yaml",
-            "Configure and validate vision-edge for fire & smoke detection",
-            {
-                "VE_DEVICE_ID": "yard-old",
-                "VE_STREAM_ID": "cam-01",
-                "VE_CONFIDENCE": "0.35",
-                "VE_WINDOW_SIZE": "8",
-                "VE_MIN_HITS": "5",
-                "VE_COOLDOWN_S": "5.0",
-                "VE_MQTT_HOST": "192.168.1.50",
-                "VE_MQTT_PORT": "1883",
-                "VE_MQTT_USERNAME": "",
-                "VE_DEBUG_STREAM": "disabled",
-            },
-            FIRE_SMOKE_CVI_SHA256,
-        ),
-        (
-            "solutions/edge_security/devices/recamera_2002_security.yaml",
-            "Configure and validate vision-edge for Edge Security Shared Hub",
-            {
-                "VE_DEVICE_ID": "gate-old",
-                "VE_STREAM_ID": "cam-0",
-                "VE_CONFIDENCE": "0.35",
-                "VE_MQTT_HOST": "192.168.1.50",
-                "VE_MQTT_PORT": "1883",
-                "VE_MQTT_USERNAME": "",
-                "VE_PREVIEW_ADVERTISE_HOST": "",
-                "VE_DEBUG_STREAM": "disabled",
-            },
-            YOLOV8N_CVI_SHA256,
-        ),
-    ],
-)
-def test_deterministic_restore_failure_preserves_backup_both_writers(tmp_path, rel, act_name, base_env, model_sha):
-    """M-R3-05 + m-R3-04: deterministic mv failure injection works even as root on both writers."""
-    init_ok, _ = _make_mock_init(tmp_path, log_name="ok.log")
-    with _HealthzServer({
-        "status": "ok",
-        "device_id": base_env["VE_DEVICE_ID"],
-        "model_sha256": model_sha,
-        "infer_failed": False,
-        "frame_stale": False,
-        "frames": 4,
-        "mqtt_connected": True,
-    }) as srv_ok:
-        res_ok, apps_dir, _, _ = _run_hook(
-            rel, "after", act_name, base_env, tmp_path, init_script=init_ok, healthz_url=srv_ok.url
-        )
-    assert res_ok.returncode == 0, res_ok.stderr
-
-    # Deterministic mv wrapper that fails ONLY when restoring `.ve_cfg_bak.*`
-    real_mv = shutil.which("mv")
-    assert real_mv
-    bin_dir = tmp_path / "fakebin"
+    # R4-05: injected awk I/O failure on vision-edge.secrets fails closed without overwriting secrets or config
+    bin_dir = tmp_path / "fail_awk"
     bin_dir.mkdir()
-    mv_wrap = bin_dir / "mv"
-    mv_wrap.write_text(
-        f"""#!/bin/sh
-for arg in "$@"; do
-  case "$arg" in
-    *.ve_cfg_bak.*) echo "injected restore mv failure" >&2; exit 1 ;;
-  esac
-done
-exec "{real_mv}" "$@"
-""",
-        encoding="utf-8",
-    )
-    mv_wrap.chmod(0o755)
-
-    init_fail, _ = _make_mock_init(tmp_path, fail_on="status", log_name="fail.log")
-    res_fail, _, _, _ = _run_hook(
-        rel, "after", act_name, {**base_env, "VE_DEVICE_ID": "dev-new"}, tmp_path,
-        init_script=init_fail, extra_path=bin_dir,
-    )
-    assert res_fail.returncode != 0
-    assert "failed to restore" in res_fail.stderr
-    assert "rollback incomplete" in res_fail.stderr
-    backups = list(apps_dir.glob(".ve_cfg_bak.*"))
-    assert len(backups) == 1
-    assert json.loads(backups[0].read_text(encoding="utf-8"))["device_id"] == base_env["VE_DEVICE_ID"]
+    bad_awk = bin_dir / "awk"
+    bad_awk.write_text("#!/bin/sh\necho 'injected awk read error' >&2\nexit 2\n", encoding="utf-8")
+    bad_awk.chmod(0o755)
+    orig_sec = sec.read_text(encoding="utf-8")
+    res_io, _, _, _ = _run_hook(rel, "after", act_name, base, tmp_path, extra_path=bin_dir)
+    assert res_io.returncode != 0
+    assert sec.read_text(encoding="utf-8") == orig_sec
+    assert not (apps_dir / "vision-edge.config.json").exists()
+    assert not list(etc_dir.glob(".ve_sec.*"))
 
 
 def test_filesystem_hardening_rejects_symlinks_and_dirs(tmp_path):
-    """Ancestor symlink & directory-destination protection in preflight and writer."""
+    """Ancestor symlink & directory-destination protection in preflight."""
     rel = "solutions/edge_security/devices/recamera_2002_security.yaml"
-    pre_name = "Preflight inputs and on-device credentials for Edge Security"
+    pre_name = "Preflight inputs and device prerequisites for Edge Security"
     base = {
         "VE_DEVICE_ID": "gate-cam-01",
         "VE_STREAM_ID": "cam-0",

@@ -37,9 +37,9 @@ binary:
 
 actions:
   before:
-    - name: Preflight inputs and on-device credentials for fire & smoke
+    - name: Preflight inputs and device prerequisites for fire & smoke
       name_i18n:
-        zh: 预检明火烟雾参数与端侧凭据文件
+        zh: 预检明火烟雾参数与设备前置条件
       sudo: true
       env:
         VE_DEVICE_ID: "{{device_name}}"
@@ -58,7 +58,6 @@ actions:
         CONF_PATH="${VE_CONF_PATH:-/etc/vision-edge.conf}"
         SECRETS_PATH="${VE_SECRETS_PATH:-/etc/vision-edge.secrets}"
         MODEL_PATH="${VE_MODEL_PATH:-/userdata/local/models/fire_smoke_yolo11n_cv181x_int8.cvimodel}"
-        INIT_SCRIPT="${VE_INIT_SCRIPT:-/etc/init.d/K92vision-edge}"
 
         DEVICE_ID="${VE_DEVICE_ID:-}"
         STREAM_ID="${VE_STREAM_ID:-}"
@@ -75,30 +74,30 @@ actions:
         NL='
         '
 
-        reject_single_line_ascii() {
+        reject_ascii() {
           val="$1"; label="$2"
-          case "$val" in
-            *"$CR"*|*"$NL"*) echo "Invalid $label: multiline value forbidden" >&2; exit 1 ;;
-          esac
-          bad=$(printf '%s' "$val" | LC_ALL=C tr -d '\040-\176')
-          [ -z "$bad" ] || { echo "Invalid $label: control or non-ASCII characters forbidden" >&2; exit 1; }
+          case "$val" in *"$CR"*|*"$NL"*) echo "Invalid $label: multiline forbidden" >&2; exit 1 ;; esac
+          [ -z "$(printf '%s' "$val" | LC_ALL=C tr -d '\040-\176')" ] || { echo "Invalid $label: control/non-ASCII forbidden" >&2; exit 1; }
         }
 
-        reject_json_path() {
-          val="$1"; label="$2"
-          reject_single_line_ascii "$val" "$label"
-          case "$val" in /*) ;; *) echo "Invalid $label: must be an absolute path" >&2; exit 1 ;; esac
-          case "$val" in *\"*|*\\*) echo "Invalid $label: unsafe path characters" >&2; exit 1 ;; esac
+        reject_path() {
+          reject_ascii "$1" "$2"
+          case "$1" in /*) ;; *) echo "Invalid $2: must be absolute path" >&2; exit 1 ;; esac
+          case "$1" in *\"*|*\\*) echo "Invalid $2: unsafe path chars" >&2; exit 1 ;; esac
         }
 
-        for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH" "init_script:$INIT_SCRIPT"; do
-          reject_json_path "${pair#*:}" "${pair%%:*}"
+        check_host() {
+          h="$1"; label="$2"
+          [ "${#h}" -le 253 ] || { echo "Invalid $label: exceeds 253 chars" >&2; exit 1; }
+          printf '%s\n' "$h" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $label" >&2; exit 1; }
+        }
+
+        for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH"; do
+          reject_path "${pair#*:}" "${pair%%:*}"
         done
         for pair in "device_name:$DEVICE_ID" "stream_id:$STREAM_ID" "confidence:$CONFIDENCE" "window_size:$WINDOW_SIZE" "min_hits:$MIN_HITS" "cooldown_s:$COOLDOWN_S" "mqtt_host:$MQTT_HOST" "mqtt_port:$MQTT_PORT" "mqtt_username:$MQTT_USER" "debug_stream:$DEBUG_STREAM"; do
-          reject_single_line_ascii "${pair#*:}" "${pair%%:*}"
+          reject_ascii "${pair#*:}" "${pair%%:*}"
         done
-
-        HOST_RE='^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$'
 
         printf '%s\n' "$DEVICE_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid device_name" >&2; exit 1; }
         printf '%s\n' "$STREAM_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid stream_id" >&2; exit 1; }
@@ -108,24 +107,22 @@ actions:
         printf '%s\n' "$COOLDOWN_S" | LC_ALL=C grep -qE '^((0|[1-9][0-9]?|[12][0-9]{2})(\.[0-9]+)?|300(\.0+)?)$' || { echo "Invalid cooldown_s: must be 0..300" >&2; exit 1; }
         printf '%s\n' "$MQTT_PORT" | LC_ALL=C grep -qE '^[1-9][0-9]{0,4}$' && [ "$MQTT_PORT" -ge 1 ] && [ "$MQTT_PORT" -le 65535 ] || { echo "Invalid mqtt_port: must be 1..65535" >&2; exit 1; }
 
-        if [ -n "$MQTT_HOST" ]; then
-          printf '%s\n' "$MQTT_HOST" | LC_ALL=C grep -qE "$HOST_RE" || { echo "Invalid mqtt_host" >&2; exit 1; }
-        fi
+        [ -z "$MQTT_HOST" ] || check_host "$MQTT_HOST" "mqtt_host"
         if [ -n "$MQTT_USER" ]; then
           [ -n "$MQTT_HOST" ] || { echo "mqtt_username requires mqtt_host" >&2; exit 1; }
           printf '%s\n' "$MQTT_USER" | LC_ALL=C grep -qE '^[A-Za-z0-9._:@+-]{1,128}$' || { echo "Invalid mqtt_username" >&2; exit 1; }
         fi
         case "$DEBUG_STREAM" in
           disabled|ws_lan) ;;
-          *) echo "Invalid debug_stream: must be disabled or ws_lan" >&2; exit 1 ;;
+          *) echo "Invalid debug_stream" >&2; exit 1 ;;
         esac
 
-        check_ancestors_ro() {
+        check_ancestors() {
           target="$1"; cur=""; old_ifs="$IFS"; IFS='/'; set -f
           for part in $target; do
             [ -n "$part" ] || continue
             cur="$cur/$part"
-            if [ -L "$cur" ]; then set +f; IFS="$old_ifs"; echo "Refusing symlink ancestor: $cur" >&2; exit 1; fi
+            [ ! -L "$cur" ] || { set +f; IFS="$old_ifs"; echo "Refusing symlink ancestor: $cur" >&2; exit 1; }
             if [ -e "$cur" ]; then
               [ -d "$cur" ] || { set +f; IFS="$old_ifs"; echo "Ancestor is not a directory: $cur" >&2; exit 1; }
               if [ "$(id -u)" = "0" ]; then
@@ -138,35 +135,43 @@ actions:
           set +f; IFS="$old_ifs"
         }
 
-        check_ancestors_ro "$APPS_DIR"
-        check_ancestors_ro "$(dirname "$CONF_PATH")"
-        check_ancestors_ro "$(dirname "$SECRETS_PATH")"
+        check_ancestors "$APPS_DIR"
+        check_ancestors "$(dirname "$CONF_PATH")"
+        check_ancestors "$(dirname "$SECRETS_PATH")"
 
+        CFG_PATH="$APPS_DIR/vision-edge.config.json"
         PW_PATH="$APPS_DIR/vision-edge.mqtt.password"
         PW_CAND="$APPS_DIR/vision-edge.mqtt.password.new"
-        for p in "$APPS_DIR/vision-edge.config.json" "$PW_PATH" "$PW_CAND" "$CONF_PATH" "$SECRETS_PATH"; do
-          if [ -L "$p" ]; then echo "Refusing symlink destination: $p" >&2; exit 1; fi
+        for p in "$CFG_PATH" "$PW_PATH" "$PW_CAND" "$CONF_PATH" "$SECRETS_PATH"; do
+          [ ! -L "$p" ] || { echo "Refusing symlink destination: $p" >&2; exit 1; }
           if [ -e "$p" ] && { [ -d "$p" ] || [ ! -f "$p" ]; }; then echo "Refusing non-regular destination: $p" >&2; exit 1; fi
         done
 
+        # Match vision-edge postinst deterministic prerequisites before opkg touches the device.
+        if [ -e "$CFG_PATH" ]; then
+          command -v python3 >/dev/null 2>&1 || { echo "Existing $CFG_PATH requires python3 for vision-edge postinst verification" >&2; exit 1; }
+          [ -r "$CFG_PATH" ] || { echo "Existing $CFG_PATH is unreadable" >&2; exit 1; }
+        fi
+        if [ -e "$SECRETS_PATH" ]; then
+          [ -r "$SECRETS_PATH" ] || { echo "Existing $SECRETS_PATH is unreadable" >&2; exit 1; }
+          s_meta=$(ls -ld "$SECRETS_PATH"); s_mode=$(printf '%s\n' "$s_meta" | awk '{print $1}'); s_owner=$(printf '%s\n' "$s_meta" | awk '{print $3}')
+          case "$s_mode" in
+            -r??------*|-?w?------*|----------*) ;;
+            *) echo "Unsafe permissions ($s_mode) on $SECRETS_PATH" >&2; exit 1 ;;
+          esac
+          if [ "$(id -u)" = "0" ] && [ "$s_owner" != "root" ]; then
+            echo "Untrusted owner ($s_owner) on $SECRETS_PATH; require root" >&2; exit 1
+          fi
+        fi
+
         if [ -n "$MQTT_USER" ]; then
-          PW_SRC=""
-          if [ -e "$PW_CAND" ]; then
-            PW_SRC="$PW_CAND"
-          elif [ -e "$PW_PATH" ]; then
-            PW_SRC="$PW_PATH"
-          else
-            echo "Missing on-device MQTT password file ($PW_CAND or $PW_PATH). Create it over SSH (strict mode 0600, single line) before deploying with mqtt_username." >&2
-            exit 1
+          if [ -f "$PW_CAND" ]; then PW_SRC="$PW_CAND"
+          elif [ -f "$PW_PATH" ]; then PW_SRC="$PW_PATH"
+          else echo "Missing on-device MQTT password file ($PW_CAND or $PW_PATH)" >&2; exit 1
           fi
           pw_meta=$(ls -ld "$PW_SRC"); pw_mode=$(printf '%s\n' "$pw_meta" | awk '{print $1}'); pw_owner=$(printf '%s\n' "$pw_meta" | awk '{print $3}')
-          case "$pw_mode" in
-            -rw-------*) ;;
-            *) echo "Unsafe permissions ($pw_mode) on $PW_SRC; require exact 0600" >&2; exit 1 ;;
-          esac
-          if [ "$(id -u)" = "0" ] && [ "$pw_owner" != "root" ]; then
-            echo "Untrusted owner ($pw_owner) on $PW_SRC; require root" >&2; exit 1
-          fi
+          case "$pw_mode" in -rw-------*) ;; *) echo "Unsafe permissions ($pw_mode) on $PW_SRC; require exact 0600" >&2; exit 1 ;; esac
+          if [ "$(id -u)" = "0" ] && [ "$pw_owner" != "root" ]; then echo "Untrusted owner ($pw_owner) on $PW_SRC; require root" >&2; exit 1; fi
           pw_size=$(wc -c < "$PW_SRC" | tr -d ' ')
           [ "$pw_size" -ge 1 ] && [ "$pw_size" -le 4096 ] || { echo "Invalid $PW_SRC: must be 1..4096 bytes" >&2; exit 1; }
           if LC_ALL=C grep -q "$CR" "$PW_SRC" || [ "$(wc -l < "$PW_SRC" | tr -d ' ')" -gt 0 ]; then
@@ -175,9 +180,9 @@ actions:
         fi
 
   after:
-    - name: Configure and validate vision-edge for fire & smoke detection
+    - name: Write vision-edge configuration for fire & smoke detection
       name_i18n:
-        zh: 生成并验证 vision-edge 明火烟雾配置
+        zh: 写入 vision-edge 明火烟雾配置
       sudo: true
       env:
         VE_DEVICE_ID: "{{device_name}}"
@@ -196,10 +201,6 @@ actions:
         CONF_PATH="${VE_CONF_PATH:-/etc/vision-edge.conf}"
         SECRETS_PATH="${VE_SECRETS_PATH:-/etc/vision-edge.secrets}"
         MODEL_PATH="${VE_MODEL_PATH:-/userdata/local/models/fire_smoke_yolo11n_cv181x_int8.cvimodel}"
-        INIT_SCRIPT="${VE_INIT_SCRIPT:-/etc/init.d/K92vision-edge}"
-        HEALTHZ_URL="${VE_HEALTHZ_URL:-http://127.0.0.1:8099/healthz}"
-        HEALTHZ_TRIES="${VE_HEALTHZ_TRIES:-20}"
-        HEALTHZ_SLEEP="${VE_HEALTHZ_SLEEP:-0.5}"
         MODEL_SHA256="5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b"
 
         DEVICE_ID="${VE_DEVICE_ID:-}"
@@ -217,28 +218,26 @@ actions:
         NL='
         '
 
-        reject_single_line_ascii() {
-          val="$1"; label="$2"
-          case "$val" in *"$CR"*|*"$NL"*) echo "Invalid $label: multiline value forbidden" >&2; exit 1 ;; esac
-          bad=$(printf '%s' "$val" | LC_ALL=C tr -d '\040-\176')
-          [ -z "$bad" ] || { echo "Invalid $label: control or non-ASCII characters forbidden" >&2; exit 1; }
+        reject_ascii() {
+          case "$1" in *"$CR"*|*"$NL"*) echo "Invalid $2: multiline forbidden" >&2; exit 1 ;; esac
+          [ -z "$(printf '%s' "$1" | LC_ALL=C tr -d '\040-\176')" ] || { echo "Invalid $2: control/non-ASCII forbidden" >&2; exit 1; }
+        }
+        reject_path() {
+          reject_ascii "$1" "$2"
+          case "$1" in /*) ;; *) echo "Invalid $2: must be absolute path" >&2; exit 1 ;; esac
+          case "$1" in *\"*|*\\*) echo "Invalid $2: unsafe path chars" >&2; exit 1 ;; esac
+        }
+        check_host() {
+          [ "${#1}" -le 253 ] || { echo "Invalid $2: exceeds 253 chars" >&2; exit 1; }
+          printf '%s\n' "$1" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $2" >&2; exit 1; }
         }
 
-        reject_json_path() {
-          val="$1"; label="$2"
-          reject_single_line_ascii "$val" "$label"
-          case "$val" in /*) ;; *) echo "Invalid $label: must be an absolute path" >&2; exit 1 ;; esac
-          case "$val" in *\"*|*\\*) echo "Invalid $label: unsafe path characters" >&2; exit 1 ;; esac
-        }
-
-        for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH" "init_script:$INIT_SCRIPT"; do
-          reject_json_path "${pair#*:}" "${pair%%:*}"
+        for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH"; do
+          reject_path "${pair#*:}" "${pair%%:*}"
         done
         for pair in "device_name:$DEVICE_ID" "stream_id:$STREAM_ID" "confidence:$CONFIDENCE" "window_size:$WINDOW_SIZE" "min_hits:$MIN_HITS" "cooldown_s:$COOLDOWN_S" "mqtt_host:$MQTT_HOST" "mqtt_port:$MQTT_PORT" "mqtt_username:$MQTT_USER" "debug_stream:$DEBUG_STREAM"; do
-          reject_single_line_ascii "${pair#*:}" "${pair%%:*}"
+          reject_ascii "${pair#*:}" "${pair%%:*}"
         done
-
-        HOST_RE='^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$'
 
         printf '%s\n' "$DEVICE_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid device_name" >&2; exit 1; }
         printf '%s\n' "$STREAM_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid stream_id" >&2; exit 1; }
@@ -248,162 +247,81 @@ actions:
         printf '%s\n' "$COOLDOWN_S" | LC_ALL=C grep -qE '^((0|[1-9][0-9]?|[12][0-9]{2})(\.[0-9]+)?|300(\.0+)?)$' || { echo "Invalid cooldown_s" >&2; exit 1; }
         printf '%s\n' "$MQTT_PORT" | LC_ALL=C grep -qE '^[1-9][0-9]{0,4}$' && [ "$MQTT_PORT" -ge 1 ] && [ "$MQTT_PORT" -le 65535 ] || { echo "Invalid mqtt_port" >&2; exit 1; }
 
-        if [ -n "$MQTT_HOST" ]; then
-          printf '%s\n' "$MQTT_HOST" | LC_ALL=C grep -qE "$HOST_RE" || { echo "Invalid mqtt_host" >&2; exit 1; }
-          MQTT_ENABLED="true"
-        else
-          MQTT_ENABLED="false"
-        fi
+        if [ -n "$MQTT_HOST" ]; then check_host "$MQTT_HOST" "mqtt_host"; MQTT_ENABLED="true"; else MQTT_ENABLED="false"; fi
         if [ -n "$MQTT_USER" ]; then
           [ -n "$MQTT_HOST" ] || { echo "mqtt_username requires mqtt_host" >&2; exit 1; }
           printf '%s\n' "$MQTT_USER" | LC_ALL=C grep -qE '^[A-Za-z0-9._:@+-]{1,128}$' || { echo "Invalid mqtt_username" >&2; exit 1; }
         fi
-
         case "$DEBUG_STREAM" in
           disabled) STREAM_MODE_VAL="none"; DEBUG_ENABLED_VAL="0" ;;
           ws_lan)   STREAM_MODE_VAL="ws";   DEBUG_ENABLED_VAL="1" ;;
           *) echo "Invalid debug_stream" >&2; exit 1 ;;
         esac
 
-        CONF_DIR=$(dirname "$CONF_PATH")
-        SECRETS_DIR=$(dirname "$SECRETS_PATH")
-
-        check_dir_trust() {
-          d="$1"
-          [ ! -L "$d" ] || { echo "Refusing symlink directory: $d" >&2; exit 1; }
-          [ -d "$d" ] || { echo "Expected directory: $d" >&2; exit 1; }
-          if [ "$(id -u)" = "0" ]; then
-            meta=$(ls -ld "$d"); mode=$(printf '%s\n' "$meta" | awk '{print $1}'); owner=$(printf '%s\n' "$meta" | awk '{print $3}')
-            [ "$owner" = "root" ] || { echo "Untrusted owner ($owner) for $d" >&2; exit 1; }
-            case "$mode" in d????-??-*) ;; *) echo "Untrusted writable permissions ($mode) for $d" >&2; exit 1 ;; esac
-          fi
-        }
-
-        check_parent_dir() {
+        ensure_dir() {
           target="$1"; cur=""; old_ifs="$IFS"; IFS='/'; set -f
           for part in $target; do
             [ -n "$part" ] || continue
             cur="$cur/$part"
-            if [ -L "$cur" ]; then set +f; IFS="$old_ifs"; echo "Refusing symlink ancestor: $cur" >&2; exit 1; fi
+            [ ! -L "$cur" ] || { set +f; IFS="$old_ifs"; echo "Refusing symlink ancestor: $cur" >&2; exit 1; }
             if [ -e "$cur" ]; then
               [ -d "$cur" ] || { set +f; IFS="$old_ifs"; echo "Ancestor is not a directory: $cur" >&2; exit 1; }
-              check_dir_trust "$cur"
             else
-              mkdir "$cur"; chmod 755 "$cur"; check_dir_trust "$cur"
+              mkdir "$cur"; chmod 755 "$cur"
+            fi
+            if [ "$(id -u)" = "0" ]; then
+              meta=$(ls -ld "$cur"); mode=$(printf '%s\n' "$meta" | awk '{print $1}'); owner=$(printf '%s\n' "$meta" | awk '{print $3}')
+              [ "$owner" = "root" ] || { set +f; IFS="$old_ifs"; echo "Untrusted owner ($owner) for $cur" >&2; exit 1; }
+              case "$mode" in d????-??-*) ;; *) set +f; IFS="$old_ifs"; echo "Untrusted writable permissions ($mode) for $cur" >&2; exit 1 ;; esac
             fi
           done
           set +f; IFS="$old_ifs"
         }
 
-        check_dest_file() {
-          p="$1"
-          if [ -L "$p" ]; then echo "Refusing symlink destination: $p" >&2; exit 1; fi
-          if [ -e "$p" ] && { [ -d "$p" ] || [ ! -f "$p" ]; }; then echo "Refusing non-regular destination path: $p" >&2; exit 1; fi
-        }
-
-        check_parent_dir "$APPS_DIR"
-        check_parent_dir "$CONF_DIR"
-        check_parent_dir "$SECRETS_DIR"
+        CONF_DIR=$(dirname "$CONF_PATH")
+        SECRETS_DIR=$(dirname "$SECRETS_PATH")
+        ensure_dir "$APPS_DIR"
+        ensure_dir "$CONF_DIR"
+        ensure_dir "$SECRETS_DIR"
 
         CFG_PATH="$APPS_DIR/vision-edge.config.json"
         PW_PATH="$APPS_DIR/vision-edge.mqtt.password"
         PW_CAND="$APPS_DIR/vision-edge.mqtt.password.new"
-        check_dest_file "$CFG_PATH"
-        check_dest_file "$PW_PATH"
-        check_dest_file "$PW_CAND"
-        check_dest_file "$CONF_PATH"
-        check_dest_file "$SECRETS_PATH"
+        for p in "$CFG_PATH" "$PW_PATH" "$PW_CAND" "$CONF_PATH" "$SECRETS_PATH"; do
+          [ ! -L "$p" ] || { echo "Refusing symlink destination: $p" >&2; exit 1; }
+          if [ -e "$p" ] && { [ -d "$p" ] || [ ! -f "$p" ]; }; then echo "Refusing non-regular destination: $p" >&2; exit 1; fi
+        done
 
-        USE_PW_FILE=0
-        PROMOTE_PW_CAND=0
+        CFG_TMP=""; CONF_TMP=""; SEC_TMP=""; PW_TMP=""
+        trap 'rm -f "${CFG_TMP:-}" "${CONF_TMP:-}" "${SEC_TMP:-}" "${PW_TMP:-}" 2>/dev/null || true' EXIT
+        trap 'exit 129' HUP
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+
+        USE_PW=0
+        PROMOTE_PW=0
         if [ -n "$MQTT_USER" ]; then
-          if [ -f "$PW_CAND" ]; then
-            PW_SRC="$PW_CAND"; PROMOTE_PW_CAND=1
-          elif [ -f "$PW_PATH" ]; then
-            PW_SRC="$PW_PATH"
-          else
-            echo "Missing on-device MQTT password file ($PW_CAND or $PW_PATH)" >&2; exit 1
+          if [ -f "$PW_CAND" ]; then PW_SRC="$PW_CAND"; PROMOTE_PW=1
+          elif [ -f "$PW_PATH" ]; then PW_SRC="$PW_PATH"
+          else echo "Missing on-device MQTT password file ($PW_CAND or $PW_PATH)" >&2; exit 1
           fi
           pw_meta=$(ls -ld "$PW_SRC"); pw_mode=$(printf '%s\n' "$pw_meta" | awk '{print $1}'); pw_owner=$(printf '%s\n' "$pw_meta" | awk '{print $3}')
-          case "$pw_mode" in
-            -rw-------*) ;;
-            *) echo "Unsafe permissions ($pw_mode) on $PW_SRC; require exact 0600" >&2; exit 1 ;;
-          esac
-          if [ "$(id -u)" = "0" ] && [ "$pw_owner" != "root" ]; then
-            echo "Untrusted owner ($pw_owner) on $PW_SRC; require root" >&2; exit 1
-          fi
+          case "$pw_mode" in -rw-------*) ;; *) echo "Unsafe permissions ($pw_mode) on $PW_SRC; require exact 0600" >&2; exit 1 ;; esac
+          if [ "$(id -u)" = "0" ] && [ "$pw_owner" != "root" ]; then echo "Untrusted owner ($pw_owner) on $PW_SRC; require root" >&2; exit 1; fi
           pw_size=$(wc -c < "$PW_SRC" | tr -d ' ')
           [ "$pw_size" -ge 1 ] && [ "$pw_size" -le 4096 ] || { echo "Invalid $PW_SRC: must be 1..4096 bytes" >&2; exit 1; }
           if LC_ALL=C grep -q "$CR" "$PW_SRC" || [ "$(wc -l < "$PW_SRC" | tr -d ' ')" -gt 0 ]; then
             echo "Invalid $PW_SRC: must be a single line with no CR/LF" >&2; exit 1
           fi
-          USE_PW_FILE=1
+          if [ "$PROMOTE_PW" -eq 1 ]; then
+            PW_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_pw.XXXXXX")
+            cp "$PW_CAND" "$PW_TMP"
+            chmod 600 "$PW_TMP"
+          fi
+          USE_PW=1
         fi
 
-        CFG_TMP=""; CONF_TMP=""; SEC_TMP=""; PW_TMP=""
-        CFG_BAK=""; PW_BAK=""; CONF_BAK=""; SEC_BAK=""
-        HAD_CFG=0; HAD_PW=0; HAD_CONF=0; HAD_SEC=0
-        UPDATE_SEC=0; TOUCH_PW=0; COMMIT_STARTED=0; ACTIVATION_STARTED=0
-
-        restore_one() {
-          had="$1"; bak="$2"; dest="$3"
-          if [ "$had" -eq 1 ]; then
-            if [ -n "$bak" ] && [ -f "$bak" ]; then
-              if mv -f "$bak" "$dest"; then return 0; fi
-              echo "ERROR: failed to restore $dest from backup $bak (backup preserved)" >&2
-              return 1
-            fi
-            echo "ERROR: missing backup while restoring $dest" >&2
-            return 1
-          elif [ -e "$dest" ] && [ ! -d "$dest" ]; then
-            if rm -f "$dest"; then return 0; fi
-            echo "ERROR: failed to remove newly created $dest during rollback" >&2
-            return 1
-          fi
-          return 0
-        }
-
-        cleanup_on_exit() {
-          rc=$?
-          rb_fail=0
-          if [ "$rc" -ne 0 ] && [ "$COMMIT_STARTED" -eq 1 ]; then
-            if [ "$ACTIVATION_STARTED" -eq 1 ] && [ -x "$INIT_SCRIPT" ]; then
-              "$INIT_SCRIPT" stop >/dev/null 2>&1 || echo "ERROR: failed to stop failed vision-edge activation during rollback" >&2
-            fi
-            if restore_one "$HAD_CFG" "$CFG_BAK" "$CFG_PATH"; then CFG_BAK=""; else rb_fail=1; fi
-            if [ "$TOUCH_PW" -eq 1 ]; then
-              if restore_one "$HAD_PW" "$PW_BAK" "$PW_PATH"; then PW_BAK=""; else rb_fail=1; fi
-            fi
-            if restore_one "$HAD_CONF" "$CONF_BAK" "$CONF_PATH"; then CONF_BAK=""; else rb_fail=1; fi
-            if [ "$UPDATE_SEC" -eq 1 ]; then
-              if restore_one "$HAD_SEC" "$SEC_BAK" "$SECRETS_PATH"; then SEC_BAK=""; else rb_fail=1; fi
-            fi
-            if [ "$rb_fail" -eq 0 ] && [ "$HAD_CFG" -eq 1 ] && [ -x "$INIT_SCRIPT" ]; then
-              "$INIT_SCRIPT" restart >/dev/null 2>&1 || echo "ERROR: failed to restart previous vision-edge config after rollback" >&2
-            fi
-          fi
-          rm -f "${CFG_TMP:-}" "${CONF_TMP:-}" "${SEC_TMP:-}" "${PW_TMP:-}" 2>/dev/null || true
-          if [ "$rb_fail" -eq 0 ]; then
-            rm -f "${CFG_BAK:-}" "${PW_BAK:-}" "${CONF_BAK:-}" "${SEC_BAK:-}" 2>/dev/null || true
-          else
-            echo "ERROR: rollback incomplete; preserved remaining backup file(s)" >&2
-          fi
-        }
-        trap 'cleanup_on_exit' EXIT
-        trap 'exit 129' HUP
-        trap 'exit 130' INT
-        trap 'exit 143' TERM
-
-        # Stage all artifacts before mutating any live file.
-        if [ "$PROMOTE_PW_CAND" -eq 1 ]; then
-          PW_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_pw.XXXXXX")
-          cp "$PW_CAND" "$PW_TMP"
-          chmod 600 "$PW_TMP"
-          TOUCH_PW=1
-        elif [ "$USE_PW_FILE" -eq 0 ] && [ -f "$PW_PATH" ]; then
-          TOUCH_PW=1
-        fi
-
+        # Stage config JSON and service conf before touching any live file.
         CFG_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg.XXXXXX")
         {
           printf '{\n'
@@ -424,9 +342,7 @@ actions:
           printf '      "strides": [8, 16, 32]\n'
           printf '    }\n'
           printf '  },\n'
-          printf '  "tracker": {\n'
-          printf '    "enabled": false\n'
-          printf '  },\n'
+          printf '  "tracker": { "enabled": false },\n'
           printf '  "mqtt": {\n'
           printf '    "enabled": %s,\n' "$MQTT_ENABLED"
           printf '    "host": "%s",\n' "$MQTT_HOST"
@@ -434,7 +350,7 @@ actions:
           printf '    "topic_root": "vision/fire-smoke/%s",\n' "$DEVICE_ID"
           printf '    "status_interval_s": 30'
           if [ -n "$MQTT_USER" ]; then printf ',\n    "username": "%s"' "$MQTT_USER"; fi
-          if [ "$USE_PW_FILE" -eq 1 ]; then printf ',\n    "password_file": "%s"' "$PW_PATH"; fi
+          if [ "$USE_PW" -eq 1 ]; then printf ',\n    "password_file": "%s"' "$PW_PATH"; fi
           printf '\n  },\n'
           printf '  "streams": [\n'
           printf '    {\n'
@@ -461,13 +377,8 @@ actions:
           printf '    "name": "fire-smoke-vision",\n'
           printf '    "module": "vision_base.apps:GenericVisionApp",\n'
           printf '    "options": {\n'
-          printf '      "labels": {\n'
-          printf '        "0": "smoke",\n'
-          printf '        "1": "fire"\n'
-          printf '      },\n'
-          printf '      "privacy_blur": {\n'
-          printf '        "enabled": false\n'
-          printf '      },\n'
+          printf '      "labels": { "0": "smoke", "1": "fire" },\n'
+          printf '      "privacy_blur": { "enabled": false },\n'
           printf '      "output": {\n'
           printf '        "profile": "fire_smoke_v1",\n'
           printf '        "publish_hz": 1.0,\n'
@@ -485,9 +396,6 @@ actions:
         CONF_TMP=$(umask 022 && mktemp "$CONF_DIR/.ve_conf.XXXXXX")
         {
           printf '# Managed by SenseCraft fire_smoke_detection deployment.\n'
-          printf '# Network debug streaming is disabled by default (STREAM_MODE=none, DEBUG_ENABLED=0).\n'
-          printf '# To enable authenticated RTSP, add VE_RTSP_USER/VE_RTSP_PASS to 0600 /etc/vision-edge.secrets\n'
-          printf '# and switch STREAM_MODE=both.\n'
           printf 'CONFIG_PATH=%s\n' "$CFG_PATH"
           printf 'STREAM_MODE=%s\n' "$STREAM_MODE_VAL"
           printf 'PREVIEW_ENABLED=1\n'
@@ -495,108 +403,24 @@ actions:
         } > "$CONF_TMP"
         chmod 644 "$CONF_TMP"
 
-        # Strip legacy VE_MQTT_PASSWORD via awk (fails closed on read/write error; preserves RTSP keys).
-        if [ -f "$SECRETS_PATH" ] && awk '/^VE_MQTT_PASSWORD=/{found=1} END{exit !found}' "$SECRETS_PATH"; then
-          UPDATE_SEC=1
+        # Unconditionally filter legacy VE_MQTT_PASSWORD via awk (fails closed on read/write error).
+        REPLACE_SEC=0
+        if [ -f "$SECRETS_PATH" ]; then
           SEC_TMP=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec.XXXXXX")
-          EXPECTED_KEPT=$(awk '!/^VE_MQTT_PASSWORD=/{n++} END{print n+0}' "$SECRETS_PATH")
           awk '!/^VE_MQTT_PASSWORD=/' "$SECRETS_PATH" > "$SEC_TMP"
-          ACTUAL_KEPT=$(awk '{n++} END{print n+0}' "$SEC_TMP")
-          [ "$ACTUAL_KEPT" -eq "$EXPECTED_KEPT" ] || { echo "Staged secrets line-count mismatch" >&2; exit 1; }
           chmod 600 "$SEC_TMP"
-        fi
-
-        # Back up existing live files before commit + activation check.
-        if [ -f "$CFG_PATH" ]; then
-          HAD_CFG=1
-          CFG_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg_bak.XXXXXX")
-          cp -p "$CFG_PATH" "$CFG_BAK"
-        fi
-        if [ "$TOUCH_PW" -eq 1 ] && [ -f "$PW_PATH" ]; then
-          HAD_PW=1
-          PW_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_pw_bak.XXXXXX")
-          cp -p "$PW_PATH" "$PW_BAK"
-        fi
-        if [ -f "$CONF_PATH" ]; then
-          HAD_CONF=1
-          CONF_BAK=$(umask 077 && mktemp "$CONF_DIR/.ve_conf_bak.XXXXXX")
-          cp -p "$CONF_PATH" "$CONF_BAK"
-        fi
-        if [ "$UPDATE_SEC" -eq 1 ] && [ -f "$SECRETS_PATH" ]; then
-          HAD_SEC=1
-          SEC_BAK=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec_bak.XXXXXX")
-          cp -p "$SECRETS_PATH" "$SEC_BAK"
-        fi
-
-        COMMIT_STARTED=1
-        check_dest_file "$CFG_PATH"
-        check_dest_file "$PW_PATH"
-        check_dest_file "$CONF_PATH"
-        check_dest_file "$SECRETS_PATH"
-
-        if [ "$PROMOTE_PW_CAND" -eq 1 ]; then
-          mv -f "$PW_TMP" "$PW_PATH"
-          PW_TMP=""
-        fi
-        mv -f "$CFG_TMP" "$CFG_PATH"
-        CFG_TMP=""
-        mv -f "$CONF_TMP" "$CONF_PATH"
-        CONF_TMP=""
-        if [ "$UPDATE_SEC" -eq 1 ]; then
-          mv -f "$SEC_TMP" "$SECRETS_PATH"
-          SEC_TMP=""
-        fi
-        if [ "$USE_PW_FILE" -eq 0 ] && [ -f "$PW_PATH" ]; then
-          rm -f "$PW_PATH"
-        fi
-
-        # Verify live daemon startup + bounded /healthz readiness (frames, inference, model_sha256, MQTT).
-        [ -x "$INIT_SCRIPT" ] || { echo "Missing executable init script: $INIT_SCRIPT" >&2; exit 1; }
-        ACTIVATION_STARTED=1
-        "$INIT_SCRIPT" restart
-        "$INIT_SCRIPT" status
-
-        fetch_healthz() {
-          if command -v curl >/dev/null 2>&1; then
-            curl -fsS --max-time 2 "$HEALTHZ_URL" 2>/dev/null
-          elif command -v wget >/dev/null 2>&1; then
-            wget -qO- -T 2 "$HEALTHZ_URL" 2>/dev/null
-          else
-            echo "Neither curl nor wget available to verify $HEALTHZ_URL" >&2
-            return 2
+          if ! cmp -s "$SECRETS_PATH" "$SEC_TMP"; then
+            REPLACE_SEC=1
           fi
-        }
-
-        READY=0
-        i=0
-        while [ "$i" -lt "$HEALTHZ_TRIES" ]; do
-          if body=$(fetch_healthz); then
-            if printf '%s' "$body" | LC_ALL=C grep -qE '"status"[[:space:]]*:[[:space:]]*"ok"' \
-              && printf '%s' "$body" | LC_ALL=C grep -qE "\"device_id\"[[:space:]]*:[[:space:]]*\"$DEVICE_ID\"" \
-              && printf '%s' "$body" | LC_ALL=C grep -qE "\"model_sha256\"[[:space:]]*:[[:space:]]*\"$MODEL_SHA256\"" \
-              && printf '%s' "$body" | LC_ALL=C grep -qE '"infer_failed"[[:space:]]*:[[:space:]]*false' \
-              && printf '%s' "$body" | LC_ALL=C grep -qE '"frame_stale"[[:space:]]*:[[:space:]]*false' \
-              && printf '%s' "$body" | LC_ALL=C grep -qE '"frames"[[:space:]]*:[[:space:]]*[1-9][0-9]*' \
-              && { [ "$MQTT_ENABLED" != "true" ] || printf '%s' "$body" | LC_ALL=C grep -qE '"mqtt_connected"[[:space:]]*:[[:space:]]*true'; }; then
-              READY=1
-              break
-            fi
-          fi
-          sleep "$HEALTHZ_SLEEP"
-          i=$((i + 1))
-        done
-        if [ "$READY" -ne 1 ]; then
-          echo "vision-edge failed /healthz readiness check ($HEALTHZ_URL)" >&2
-          exit 1
         fi
 
-        # Clean handoff so engine `auto_start: true` handles K->S / active_app registration + final start.
-        "$INIT_SCRIPT" stop
-        ACTIVATION_STARTED=0
-        if [ "$PROMOTE_PW_CAND" -eq 1 ] && [ -f "$PW_CAND" ]; then
-          rm -f "$PW_CAND"
-        fi
-        COMMIT_STARTED=0
+        # Atomic commit; engine `auto_start: true` handles K->S / active_app registration + single start.
+        if [ "$PROMOTE_PW" -eq 1 ]; then mv -f "$PW_TMP" "$PW_PATH"; PW_TMP=""; fi
+        mv -f "$CFG_TMP" "$CFG_PATH"; CFG_TMP=""
+        mv -f "$CONF_TMP" "$CONF_PATH"; CONF_TMP=""
+        if [ "$REPLACE_SEC" -eq 1 ]; then mv -f "$SEC_TMP" "$SECRETS_PATH"; SEC_TMP=""; fi
+        if [ "$PROMOTE_PW" -eq 1 ]; then rm -f "$PW_CAND"; fi
+        if [ "$USE_PW" -eq 0 ] && [ -f "$PW_PATH" ]; then rm -f "$PW_PATH"; fi
 
 user_inputs:
   - id: host
@@ -675,7 +499,7 @@ user_inputs:
     required: true
     validation:
       pattern: "^([1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])$"
-    description: Required positive frames inside the window (must satisfy 1 <= min_hits <= window_size; checked in preflight before modifying device state)
+    description: Required positive frames inside the window (must satisfy 1 <= min_hits <= window_size; checked in preflight)
     description_i18n:
       zh: 滑窗内触发告警所需的最少命中帧数（须满足 1 <= min_hits <= window_size，预检阶段强校验）
   - id: cooldown_s
@@ -698,7 +522,7 @@ user_inputs:
     required: false
     placeholder: "192.168.1.50"
     validation:
-      pattern: "^(|[A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
+      pattern: "^(|[A-Za-z]([A-Za-z0-9-]{0,60}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,60}[A-Za-z0-9])?){0,3}|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
     description: Leave empty for local loopback health/preview only; fill in to publish `fire_smoke.alert/1` to your broker
     description_i18n:
       zh: 留空仅启用本机回环健康检查/预览；填写后向该服务器发布 `fire_smoke.alert/1` 告警

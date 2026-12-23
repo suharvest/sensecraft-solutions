@@ -258,13 +258,13 @@ Jetson、RK3588 与 Hailo 检测器已与共享 Hub 联调通过；RK3576 复用
 
 ### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002_security.yaml}
 
-通过 SSH 安装 `vision-edge_0.1.0_riscv64.deb` 与 `yolo8n_cv181x_int8.cvimodel`，写入 `/userdata/local/apps/vision-edge.config.json`（`vb.config/1`、`esk_hub_v1`、开启跟踪并仅过滤 `0: person`），在事务内完成 `K92vision-edge` 启动校验后交由引擎 `auto_start: true` 注册开机自启，并默认关闭无鉴权局域网调试视频流（`STREAM_MODE=none`、`DEBUG_ENABLED=0`）。
+预检输入参数与设备前置条件，通过 SSH 安装 `vision-edge_0.1.0_riscv64.deb` 与 `yolo8n_cv181x_int8.cvimodel`，原子写入 `/userdata/local/apps/vision-edge.config.json`（`vb.config/1`、`esk_hub_v1`、开启跟踪并仅过滤 `0: person`），交由引擎 `auto_start: true` 统一启动并注册开机自启，默认关闭无鉴权局域网调试视频流（`STREAM_MODE=none`、`DEBUG_ENABLED=0`）。
 
 ### 前置条件
 
 1. 将 reCamera 2002 接入与共享 Hub 互通的局域网/VLAN（初次配置也可先通过 USB `192.168.42.1` 连接）。
 2. 准备好 SSH 用户 `recamera`、设备密码以及共享 Hub 的局域网 IP（`mqtt_host`）。
-3. 鉴权 MQTT 服务器（可选）：为避免密码出现在远程命令行参数中或在激活前覆盖线上密码，填写 `mqtt_username` 前请先通过 SSH 在摄像头本机通过标准输入创建独立的严格 `0600` 候选文件（拒绝符号链接）：`sudo sh -c 'set -eu; [ ! -L /userdata ] && [ ! -L /userdata/local ] && [ ! -L /userdata/local/apps ]; mkdir -p /userdata/local/apps; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); IFS= read -r pw; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" /userdata/local/apps/vision-edge.mqtt.password.new'`（输入密码后回车）。
+3. 鉴权 MQTT 服务器（可选）：为避免密码出现在远程命令行参数中或在部署前覆盖线上密码，填写 `mqtt_username` 前请先通过 SSH 在摄像头本机关闭回显读取输入、显式拒绝符号链接祖先并创建严格 `0600` 候选文件：`sudo sh -c 'set -eu; tmp=""; trap '\''stty echo 2>/dev/null || true; rm -f "${tmp:-}"'\'' EXIT; for d in /userdata /userdata/local /userdata/local/apps; do [ ! -L "$d" ] || exit 1; if [ -e "$d" ]; then [ -d "$d" ] || exit 1; else mkdir "$d"; chmod 755 "$d"; fi; done; dst=/userdata/local/apps/vision-edge.mqtt.password.new; [ ! -L "$dst" ] && [ ! -d "$dst" ] || exit 1; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); stty -echo 2>/dev/null || true; IFS= read -r pw; stty echo 2>/dev/null || true; printf "\n"; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" "$dst"; tmp=""'`（输入密码后回车）。
 4. 可选 Hub 规则编辑器预览底图：将 `preview_advertise_host` 设为摄像头局域网 IP（建议在摄像头 VLAN 内使用），即可让共享 Hub 代理 `8099` 端口的 `/preview/<stream_id>.jpg`；留空则保持 HTTP 预览仅监听 `127.0.0.1`。无鉴权 WebSocket `8001` 端口由 `debug_stream` 独立控制（默认 `disabled` 关闭）。
 
 ### 故障排查
