@@ -181,7 +181,7 @@ features:
     - title: 规范临床动作视频与代偿检测
       points:
       - 连续测量关节活动度 ROM 弧线
-      - 膝内扣与耸肩借力变红高亮闪烁
+      - 躯干过度前倾时连线变红并告警
       - 3 帧时序防抖拦截半程刷次数
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-c5b2a15d.gif
     - title: 双硬件预设本地推理与隐私保护
@@ -203,7 +203,7 @@ features:
     - title: Clinical kinematics and compensation alert
       points:
       - Continuous joint Range of Motion measurement
-      - Red highlighted alert on knee valgus or shoulder shrug
+      - Red highlighted alert on excessive trunk lean
       - 3-frame debounce prevents partial-rep counting
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-c5b2a15d.gif
     - title: Dual hardware presets and zero video leakage
@@ -224,7 +224,7 @@ features:
     - title: 運動力学解析と代償動作アラート
       points:
       - 関節可動域 ROM 角度の連続測定
-      - 膝の内倒れや肩の代償を赤色警告表示
+      - 体幹の過度な前傾を赤色警告表示
       - 3フレーム防振で不完全な反復を排除
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-c5b2a15d.gif
     - title: 2種のハードウェアと完全なプライバシー保護
