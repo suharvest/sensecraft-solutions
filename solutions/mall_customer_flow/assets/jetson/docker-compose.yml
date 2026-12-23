@@ -1,6 +1,6 @@
 services:
   mallflow:
-    image: sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:jetson-v1.0.1@sha256:1ded8842993641b17e84418cc18060814118c09174ba06d2916bfd65a8d6575f
+    image: sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:jetson-v1.0.2@sha256:3252e5fcc5f464a54fbf9f9128255168dd305e27a3bd63fb73ae06dfd910b660
     container_name: mallflow-jetson
     runtime: nvidia
     network_mode: host
