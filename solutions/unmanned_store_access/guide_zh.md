@@ -650,7 +650,7 @@ pin 1/17 是 3V3，2/4 是 5V，6/9/14/20/25/30/34/39 是 GND。
 
 ### 部署目标 {#p2_rk3588 type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/p2_rk3588.yaml}
 
-在 reComputer RK3588（6 TOPS NPU）上部署 RKNN FP16 人脸识别栈（`scrfd_500m`、`arcface_mbf512`、`liveness_minifasnet`，锁定 `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`）与 `access-node`。请先在主机系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载三个 SHA-256 校验的 RK3588 `.rknn` 权重——离线设备可预置至 `/home/<user>/unmanned-store-access-rk3588/p2_rk3588/models/` 或覆盖 `model_base_url` / `face_rec_api_image`。
+在 reComputer RK3588（6 TOPS NPU）上部署 RKNN FP16 人脸识别栈（`scrfd_500m`、`arcface_mbf512`、`liveness_minifasnet`，锁定 `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`）与 `access-node`。请先在主机系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载三个 SHA-256 校验的 RK3588 `.rknn` 权重。离线设备须同时准备：（1）预加载容器镜像（或通过 `face_rec_api_image` / `access_node_image` 指向内网镜像库）；（2）在 `/home/<user>/unmanned-store-access-rk3588/p2_rk3588/models/` 预置三个已校验 `.rknn` 文件（或通过 `model_base_url` 指定内网镜像地址）。
 
 ### 接线
 
@@ -673,7 +673,7 @@ pin 1/17 是 3V3，2/4 是 5V，6/9/14/20/25/30/34/39 是 GND。
 
 ### 部署目标 {#p2_rk3576 type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/p2_rk3576.yaml}
 
-在 reComputer RK3576（6 TOPS NPU）上部署 RKNN FP16 人脸识别栈（`scrfd_500m`、`arcface_mbf512`、`liveness_minifasnet`，锁定 `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`）与 `access-node`。请先在主机系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载三个 SHA-256 校验的 RK3576 `.rknn` 权重——离线设备可预置至 `/home/<user>/unmanned-store-access-rk3576/p2_rk3576/models/` 或覆盖 `model_base_url` / `face_rec_api_image`。
+在 reComputer RK3576（6 TOPS NPU）上部署 RKNN FP16 人脸识别栈（`scrfd_500m`、`arcface_mbf512`、`liveness_minifasnet`，锁定 `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`）与 `access-node`。请先在主机系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载三个 SHA-256 校验的 RK3576 `.rknn` 权重。离线设备须同时准备：（1）预加载容器镜像（或通过 `face_rec_api_image` / `access_node_image` 指向内网镜像库）；（2）在 `/home/<user>/unmanned-store-access-rk3576/p2_rk3576/models/` 预置三个已校验 `.rknn` 文件（或通过 `model_base_url` 指定内网镜像地址）。
 
 ### 接线
 

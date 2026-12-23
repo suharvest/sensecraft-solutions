@@ -126,8 +126,8 @@
 
 ### 前置条件
 
-1. **Jetson（reComputer J40 / J30）：** 需 JetPack 6.x、NVIDIA 容器运行时、`/usr/src/tensorrt/bin/trtexec` 与 `/usr/lib/python3.10/dist-packages/tensorrt`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载已校验的 PP-OCRv3 ONNX 文件在设备端构建 FP16 引擎（Orin NX 约 5–8 分钟）；离线设备可预置至 `models/` 或设置 `model_base_url` / `ocr_image`。
-2. **Rockchip NPU（reComputer RK3588 / RK3576）：** 需系统 `python3` 已装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载对应板卡的已校验 `.rknn` 权重；离线设备可预置至 `models/` 或设置 `model_base_url` / `ocr_image`。
+1. **Jetson（reComputer J40 / J30）：** 需 JetPack 6.x、NVIDIA 容器运行时、`/usr/src/tensorrt/bin/trtexec` 与 `/usr/lib/python3.10/dist-packages/tensorrt`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载已校验的 PP-OCRv3 ONNX 文件在设备端构建 FP16 引擎（Orin NX 约 5–8 分钟）。离线设备须同时准备：（1）预加载容器镜像（或通过 `ocr_image` 指向内网镜像库）；（2）在 `models/` 预置已校验 ONNX 文件（或通过 `model_base_url` 指定内网镜像地址）。
+2. **Rockchip NPU（reComputer RK3588 / RK3576）：** 需系统 `python3` 已装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载对应板卡的已校验 `.rknn` 权重。离线设备须同时准备：（1）预加载容器镜像（或通过 `ocr_image` 指向内网镜像库）；（2）在 `models/` 预置已校验 `.rknn` 文件（或通过 `model_base_url` 指定内网镜像地址）。
 
 ### 故障排查
 

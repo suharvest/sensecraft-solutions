@@ -941,3 +941,80 @@ def test_export_excludes_track_a_runtime_secrets_and_artifacts(tmp_path: Path):
         assert f"assets/{sub}/config/.tmp.xyz" not in names
         assert not any(n.startswith(f"assets/{sub}/models/") for n in names)
     assert not any(n.startswith("assets/rk/.staged/") for n in names)
+
+
+def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_path: Path):
+    """Verify invalid model_base_url ('/' or port 0) fails validation across all local & remote model-download actions without falling back to CDN."""
+    stub_bin = _make_stub_bin(
+        tmp_path / "fail_curl_bin",
+        {"curl": 'echo "UNEXPECTED_CURL_INVOCATION: $*" >&2; exit 99'},
+    )
+    bad_urls = ("/", "https://mirror.example:0/models", "http://mirror.example:65536/models", "ftp://mirror.example/models")
+
+    # 1. unmanned_store_access remote RK actions
+    for soc in ("rk3576", "rk3588"):
+        workdir = tmp_path / f"usa_{soc}"
+        workdir.mkdir()
+        act = _find_action(f"solutions/unmanned_store_access/devices/p2_{soc}.yaml", f"Verify {soc.upper()} RKNN face models", remote=True)
+        script = act["run"].replace(f"/home/$INPUT_USERNAME/unmanned-store-access-{soc}/p2_{soc}", str(workdir))
+        for bad_url in bad_urls:
+            res = subprocess.run(
+                ["/bin/sh", "-c", script],
+                env={**os.environ, "PATH": stub_bin, "INPUT_USERNAME": "recomputer", "INPUT_MODEL_BASE_URL": bad_url},
+                capture_output=True,
+                text=True,
+            )
+            assert res.returncode != 0, (soc, bad_url)
+            assert "UNEXPECTED_CURL_INVOCATION" not in res.stderr, (soc, bad_url, res.stderr)
+
+    # 2. recamera_ocr_reader RK local & remote actions
+    for soc in ("rk3576", "rk3588"):
+        for remote_flag in (False, True):
+            workdir = tmp_path / f"ocr_{soc}_{remote_flag}"
+            shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/rk", workdir)
+            act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Verify {soc.upper()} PP-OCRv3 RKNN models", remote=remote_flag)
+            script = act["run"]
+            if remote_flag:
+                script = script.replace(f"/home/$INPUT_USERNAME/recamera-ocr-{soc}/{soc}_ocr", str(workdir))
+            for bad_url in bad_urls:
+                res = subprocess.run(
+                    ["/bin/sh", "-c", script],
+                    cwd=workdir,
+                    env={
+                        **os.environ,
+                        "PATH": stub_bin,
+                        "INPUT_USERNAME": "recomputer",
+                        "INPUT_LANGUAGE": "english",
+                        "INPUT_MODEL_BASE_URL": bad_url,
+                    },
+                    capture_output=True,
+                    text=True,
+                )
+                assert res.returncode != 0, (soc, remote_flag, bad_url)
+                assert "UNEXPECTED_CURL_INVOCATION" not in res.stderr, (soc, remote_flag, bad_url, res.stderr)
+
+    # 3. recamera_ocr_reader Jetson local & remote actions
+    for remote_flag in (False, True):
+        workdir = tmp_path / f"ocr_jetson_{remote_flag}"
+        shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/jetson", workdir)
+        act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines", remote=remote_flag)
+        script = act["run"]
+        if remote_flag:
+            script = script.replace("/home/$INPUT_USERNAME/recamera-ocr-jetson/jetson_ocr", str(workdir))
+        for bad_url in bad_urls:
+            res = subprocess.run(
+                ["/bin/sh", "-c", script],
+                cwd=workdir,
+                env={
+                    **os.environ,
+                    "PATH": stub_bin,
+                    "INPUT_USERNAME": "recomputer",
+                    "INPUT_LANGUAGE": "english",
+                    "INPUT_MODEL_BASE_URL": bad_url,
+                },
+                capture_output=True,
+                text=True,
+            )
+            assert res.returncode != 0, ("jetson", remote_flag, bad_url)
+            assert "UNEXPECTED_CURL_INVOCATION" not in res.stderr, ("jetson", remote_flag, bad_url, res.stderr)
+            assert "model_base_url" in res.stderr.lower(), ("jetson", remote_flag, bad_url, res.stderr)

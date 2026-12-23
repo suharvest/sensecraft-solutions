@@ -158,16 +158,28 @@ actions:
         ABS_WORKDIR=$(cd "$WORKDIR" && pwd)
         python3 - "$ABS_WORKDIR" <<'PY'
         from __future__ import annotations
-        import hashlib, json, os, subprocess, sys, tempfile
+        import hashlib, json, os, subprocess, sys, tempfile, unicodedata
+        from urllib.parse import urlsplit
 
         workdir = sys.argv[1]
         models_dir = os.path.join(workdir, "models")
         os.makedirs(models_dir, exist_ok=True)
         lang = os.environ["INPUT_LANGUAGE"].strip()
         DEFAULT_BASE_URL = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
-        base_url = os.environ.get("INPUT_MODEL_BASE_URL", "").strip().rstrip("/") or DEFAULT_BASE_URL
-        if not base_url.lower().startswith(("http://", "https://")):
-            sys.stderr.write("model_base_url must start with http:// or https://\n"); sys.exit(1)
+        raw_base_url = os.environ.get("INPUT_MODEL_BASE_URL", "").strip()
+        if not raw_base_url:
+            base_url = DEFAULT_BASE_URL.rstrip("/")
+        else:
+            if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in raw_base_url):
+                sys.stderr.write("model_base_url must not contain whitespace or control characters.\n"); sys.exit(1)
+            try:
+                parsed_base = urlsplit(raw_base_url)
+                base_port = parsed_base.port
+            except ValueError:
+                sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
+            if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or (base_port is not None and not (1 <= base_port <= 65535)):
+                sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+            base_url = raw_base_url.rstrip("/")
 
         if lang == "chinese":
             rec_pair = ("ppocr_rec_sim.onnx", "ppocr_rec_ch.engine", "bca6787b5a6bdb21516436e51575c2d693177251c96385a76a258874dcc95f0f")
@@ -710,16 +722,28 @@ remote_overrides:
           WORKDIR="/home/$INPUT_USERNAME/recamera-ocr-jetson/jetson_ocr"
           python3 - "$WORKDIR" <<'PY'
           from __future__ import annotations
-          import hashlib, json, os, subprocess, sys, tempfile
+          import hashlib, json, os, subprocess, sys, tempfile, unicodedata
+          from urllib.parse import urlsplit
 
           workdir = sys.argv[1]
           models_dir = os.path.join(workdir, "models")
           os.makedirs(models_dir, exist_ok=True)
           lang = os.environ["INPUT_LANGUAGE"].strip()
           DEFAULT_BASE_URL = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
-          base_url = os.environ.get("INPUT_MODEL_BASE_URL", "").strip().rstrip("/") or DEFAULT_BASE_URL
-          if not base_url.lower().startswith(("http://", "https://")):
-              sys.stderr.write("model_base_url must start with http:// or https://\n"); sys.exit(1)
+          raw_base_url = os.environ.get("INPUT_MODEL_BASE_URL", "").strip()
+          if not raw_base_url:
+              base_url = DEFAULT_BASE_URL.rstrip("/")
+          else:
+              if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in raw_base_url):
+                  sys.stderr.write("model_base_url must not contain whitespace or control characters.\n"); sys.exit(1)
+              try:
+                  parsed_base = urlsplit(raw_base_url)
+                  base_port = parsed_base.port
+              except ValueError:
+                  sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
+              if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or (base_port is not None and not (1 <= base_port <= 65535)):
+                  sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+              base_url = raw_base_url.rstrip("/")
 
           if lang == "chinese":
               rec_pair = ("ppocr_rec_sim.onnx", "ppocr_rec_ch.engine", "bca6787b5a6bdb21516436e51575c2d693177251c96385a76a258874dcc95f0f")

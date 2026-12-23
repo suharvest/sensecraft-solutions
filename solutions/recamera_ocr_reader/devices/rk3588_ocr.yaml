@@ -164,14 +164,25 @@ actions:
         MODELS_DIR="$WORKDIR/models"
         mkdir -p "$MODELS_DIR"
         DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
-        BASE_URL="${INPUT_MODEL_BASE_URL%/}"
-        if [ -z "$BASE_URL" ]; then
-          BASE_URL="$DEFAULT_BASE_URL"
-        fi
-        case "$BASE_URL" in
-          http://*|https://*|HTTP://*|HTTPS://*) ;;
-          *) echo "model_base_url must start with http:// or https://" >&2; exit 1 ;;
-        esac
+        BASE_URL=$(python3 - "$DEFAULT_BASE_URL" <<'PY'
+        import os, sys, unicodedata
+        from urllib.parse import urlsplit
+        raw = os.environ.get("INPUT_MODEL_BASE_URL", "").strip()
+        if not raw:
+            print(sys.argv[1].rstrip("/"))
+            sys.exit(0)
+        if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in raw):
+            sys.stderr.write("model_base_url must not contain whitespace or control characters.\n"); sys.exit(1)
+        try:
+            p = urlsplit(raw)
+            port = p.port
+        except ValueError:
+            sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
+        if p.scheme.lower() not in ("http", "https") or not p.hostname or (port is not None and not (1 <= port <= 65535)):
+            sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+        print(raw.rstrip("/"))
+        PY
+        )
         case "$INPUT_LANGUAGE" in
           chinese) REC_ENTRY="ppocr_rec_ch.rk3588.fp16.rknn 21c79faa55d06e10c7f0dd96e85e5c6b2f85e7689a9c770c60417bc52b5f7aea" ;;
           english) REC_ENTRY="ppocr_rec_en.rk3588.fp16.rknn b36d2ecba35ec337f40454c2b7b40968b29f474db290c8c37c93e891df20790e" ;;
@@ -630,14 +641,25 @@ remote_overrides:
           MODELS_DIR="$WORKDIR/models"
           mkdir -p "$MODELS_DIR"
           DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
-          BASE_URL="${INPUT_MODEL_BASE_URL%/}"
-          if [ -z "$BASE_URL" ]; then
-            BASE_URL="$DEFAULT_BASE_URL"
-          fi
-          case "$BASE_URL" in
-            http://*|https://*|HTTP://*|HTTPS://*) ;;
-            *) echo "model_base_url must start with http:// or https://" >&2; exit 1 ;;
-          esac
+          BASE_URL=$(python3 - "$DEFAULT_BASE_URL" <<'PY'
+          import os, sys, unicodedata
+          from urllib.parse import urlsplit
+          raw = os.environ.get("INPUT_MODEL_BASE_URL", "").strip()
+          if not raw:
+              print(sys.argv[1].rstrip("/"))
+              sys.exit(0)
+          if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in raw):
+              sys.stderr.write("model_base_url must not contain whitespace or control characters.\n"); sys.exit(1)
+          try:
+              p = urlsplit(raw)
+              port = p.port
+          except ValueError:
+              sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
+          if p.scheme.lower() not in ("http", "https") or not p.hostname or (port is not None and not (1 <= port <= 65535)):
+              sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+          print(raw.rstrip("/"))
+          PY
+          )
           case "$INPUT_LANGUAGE" in
             chinese) REC_ENTRY="ppocr_rec_ch.rk3588.fp16.rknn 21c79faa55d06e10c7f0dd96e85e5c6b2f85e7689a9c770c60417bc52b5f7aea" ;;
             english) REC_ENTRY="ppocr_rec_en.rk3588.fp16.rknn b36d2ecba35ec337f40454c2b7b40968b29f474db290c8c37c93e891df20790e" ;;
