@@ -84,11 +84,40 @@
 
 ## 套餐: 边缘 AI 摄像头 {#ai_camera}
 
-直接在 **reCamera 2002**（`vision-edge`，SG2002 TPU）上运行明火烟雾检测与滑窗防抖（`vb.config/1` + `temporal_debounce` + `fire_smoke_v1`），无需外接边缘计算主机。
+直接在 **reCamera Pro**（`vision-generic` 0.1.1，RV1126B NPU）或 **reCamera 2002**（`vision-edge`，SG2002 TPU）上运行明火烟雾检测与滑窗防抖（`vb.config/1` + `temporal_debounce` + `fire_smoke_v1`），无需外接边缘计算主机。
 
-**重要提示**：本可部署方案不是认证消防报警或人身安全设备。reCamera 2002 端到端实机验证尚在进行中。
+**重要提示**：本可部署方案不是认证消防报警或人身安全设备。reCamera Pro 与 reCamera 2002 端到端实机验证尚在进行中。
 
-## 步骤 1: 在 reCamera 2002 上部署明火烟雾运行时 {#deploy_ai_camera type=recamera_cpp required=true config=devices/recamera_2002_fire_smoke.yaml}
+## 步骤 1: 在 AI 摄像头上部署明火烟雾运行时 {#deploy_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_fire_smoke.yaml}
+
+选择与你摄像头型号一致的模式（**reCamera Pro** 走 HTTPS 应用中心，**reCamera 2002** 走 SSH `.deb` 安装）。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 表单字段与摄像头不匹配 | 请在下方切换与设备一致的模式（**reCamera Pro** 对应应用中心 HTTPS，**reCamera 2002** 对应 SSH）。 |
+| `min_hits` 参数校验失败 | 请确保满足 `1 <= min_hits <= window_size`（默认 `min_hits=5`、`window_size=8`）。 |
+
+### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_fire_smoke.yaml default=true}
+
+通过 HTTPS 443 端口配置并激活设备已预装的 `vision-generic`（`0.1.1`）的 `fire_smoke_v1` 模式，开启 `temporal_debounce` 并加载其内置的 `fire_smoke_yolo11n.rv1126b.int8.rknn` 模型（`{"0": "smoke", "1": "fire"}`）。
+
+### 前置条件
+
+1. 先在 reCamera Pro 应用中心预装 `vision-generic`（`0.1.1`，归档参考地址 `https://sensecraft-statics.seeed.cc/solution-app/vision-generic/packages/vision-generic-0.1.1-arm64.tar.gz`，SHA-256 `73ebe6033859a5b9af2ac3e3b0f671dd7826cd758ede6d51e3ba9d57a5aba3a5`）；其内置明火烟雾模型 `fire_smoke_yolo11n.rv1126b.int8.rknn`（SHA-256 `64b1b194143e4cf4a424b9702eafe913e905ef82383fc1672424c049a036b294`）提供 `smoke` 与 `fire` 类别。
+2. 准备好摄像头局域网 IP 及 `admin` Web 控制台密码（HTTPS 443 端口）。
+3. 可选 MQTT 告警：填写 `mqtt_host` 后将向 `vision/fire-smoke/<device_id>/<stream_id>` 发布 `fire_smoke.alert/1`；若启用 broker 鉴权，请同时填写 `mqtt_username` 与 `mqtt_password`，且两者均须使用不含空白的可见 ASCII 并至少包含一个 `0-9`、`+`、`-`、`.`、`e`、`E` 以外的字符。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 提示 `'vision-generic' is not installed` | 请先在 reCamera Pro 应用中心安装 `vision-generic`（`0.1.1`），随后重试步骤 1。 |
+| 激活时报模型或协议不匹配 | 确认设备已安装 `vision-generic` `0.1.1`（旧版 `0.1.0` 不含明火烟雾模型）。 |
+| 443 端口登录被拒 | 检查摄像头 IP 与 `admin` Web 控制台密码。 |
+
+### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002_fire_smoke.yaml}
 
 预检输入参数与设备前置条件，通过 SSH 安装 `vision-edge_0.1.0_riscv64.deb` 与 `fire_smoke_yolo11n_cv181x_int8.cvimodel`，原子写入 `/userdata/local/apps/vision-edge.config.json`（`vb.config/1`、`fire_smoke_v1`、`temporal_debounce`），交由引擎 `auto_start: true` 统一启动并注册开机自启，默认关闭无鉴权局域网调试视频流（`STREAM_MODE=none`、`DEBUG_ENABLED=0`）。
 
@@ -103,24 +132,23 @@
 
 | 问题 | 解决方法 |
 |---|---|
-| `min_hits` 参数校验失败 | 请确保满足 `1 <= min_hits <= window_size`（默认 `min_hits=5`、`window_size=8`）。 |
 | `K92vision-edge` / `S92vision-edge` 启动或 `/healthz` 就绪校验失败 | 通过 SSH 查看 `/var/log/vision-edge.log`，确认 `/userdata/local/apps/vision-edge.config.json`、模型 SHA-256（`5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b`）及 MQTT 服务器连通性。 |
 | 摄像头被其他应用占用 | `K92vision-edge` 会向冲突 VPSS 进程发送温和的 `SIGTERM`；如仍被占用，请先停止旧应用或重启摄像头。 |
 
 ## 步骤 2: 验证摄像头状态与告警输出 {#verify_ai_camera type=video_stream required=true verify=true}
 
-确认摄像头守护进程处于运行状态，并通过 MQTT 校验 `fire_smoke.alert/1` 告警载荷。
+确认摄像头运行时处于活跃状态，并通过 MQTT 校验 `fire_smoke.alert/1` 告警载荷。
 
 ### 部署完成
 
-- **本机健康检查（SSH 登录摄像头）**：执行 `curl -fsS http://127.0.0.1:8099/healthz`，确认 JSON 返回 `"status": "ok"`、`"infer_failed": false`、`"frame_stale": false`、`"frames" > 0`，并在启用 MQTT 时返回 `"mqtt_connected": true`（HTTP 200 也可能包含 `"status": "degraded"`）；执行 `[ -x /etc/init.d/S92vision-edge ] && /etc/init.d/S92vision-edge status || /etc/init.d/K92vision-edge status` 确认进程在线。
-- **本机回环抓图（SSH 登录摄像头）**：访问 `http://127.0.0.1:8099/snapshot.jpg`（或 `/preview/<stream_id>.jpg`）。
-- **MQTT 告警（推荐）**：订阅你配置的 MQTT 服务器上的 `vision/fire-smoke/#`，确认收到 `fire_smoke.alert/1` 载荷。
-- **可选局域网调试流**：仅当步骤 1 显式启用 `debug_stream=ws_lan`（隔离调试网）时，可连接 `ws://<camera-ip>:8001/`（`/results` 为 JSON 结果）。
+- **reCamera Pro**：浏览器打开 `https://<camera-ip>/`，在应用中心确认 `vision-generic` 已激活并显示实时检测框，如配置了 MQTT 可进一步订阅校验告警。
+- **reCamera 2002（SSH 登录摄像头）**：执行 `curl -fsS http://127.0.0.1:8099/healthz`，确认 JSON 返回 `"status": "ok"`、`"infer_failed": false`、`"frame_stale": false`、`"frames" > 0`，并在启用 MQTT 时返回 `"mqtt_connected": true`（HTTP 200 也可能包含 `"status": "degraded"`）；执行 `[ -x /etc/init.d/S92vision-edge ] && /etc/init.d/S92vision-edge status || /etc/init.d/K92vision-edge status` 确认进程在线，并可访问 `http://127.0.0.1:8099/snapshot.jpg`（或 `/preview/<stream_id>.jpg`）获取本机回环抓图。
+- **MQTT 告警（双平台通用，推荐）**：执行 `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t 'vision/fire-smoke/<device_id>/<stream_id>' -v`（若 broker 开启鉴权，请通过 `0600` 权限的 Mosquitto 客户端选项文件传入凭据，勿在命令行使用 `-P` 暴露密码），确认收到该摄像头发布的 `fire_smoke.alert/1` 载荷。
+- **可选局域网调试流（reCamera 2002）**：仅当步骤 1 显式启用 `debug_stream=ws_lan`（隔离调试网）时，可连接 `ws://<camera-ip>:8001/`（`/results` 为 JSON 结果）。
 
 ### 故障排查
 
 | 问题 | 解决方法 |
 |---|---|
 | 未收到 MQTT 告警消息 | 确认步骤 1 已填写 `mqtt_host`，且摄像头所在网段可访问 `mqtt_port`（默认 `1883`）。 |
-| 8001 端口连接被拒 | 默认关闭 8001 端口（`debug_stream=disabled`）；仅在需要临时内网调试时重新运行步骤 1 并显式启用 `debug_stream=ws_lan`。 |
+| 8001 端口连接被拒（reCamera 2002） | 默认关闭 8001 端口（`debug_stream=disabled`）；仅在需要临时内网调试时重新运行步骤 1 并显式启用 `debug_stream=ws_lan`。 |

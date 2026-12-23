@@ -70,7 +70,7 @@ intro:
         ja: "カメラ映像上で駐車枠ポリゴンを描画・設定する Web エディタ"
   category: vision_video_ai
   solution_type: solution
-  tags: [parking, occupancy, rtsp, multi-camera, mqtt, jetson, rk3588, rk3576]
+  tags: [parking, occupancy, rtsp, multi-camera, mqtt, jetson, rk3588, rk3576, recamera, recamera-pro, recamera-2002]
   output_interfaces:
     - type: mqtt
       port: 1883
@@ -120,6 +120,12 @@ intro:
       name_i18n: {zh: IP 摄像头}
       description: Existing car-park camera with an RTSP stream.
       description_i18n: {zh: 停车场现有的摄像头，能输出 RTSP 视频流。}
+    recamera_pro:
+      description: All-in-one RV1126B AI camera running the generic vision runtime (`vision-generic` 0.1.1, `parking_slots_v1`) to detect bay occupancy on-camera and publish retained `parking.slots/1` states over MQTT.
+      description_i18n: {zh: 一体化 RV1126B AI 摄像头，运行通用视觉基座（`vision-generic` 0.1.1，`parking_slots_v1`），机内完成车位占用判定并通过 MQTT 发布 retained `parking.slots/1` 状态。}
+    recamera_2002:
+      description: Compact SG2002 AI camera running the generic vision runtime (`vision-edge` 0.2.0, `parking_slots_v1`) to detect bay occupancy on-camera and publish retained `parking.slots/1` states over MQTT.
+      description_i18n: {zh: 紧凑型 SG2002 AI 摄像头，运行通用视觉基座（`vision-edge` 0.2.0，`parking_slots_v1`），机内完成车位占用判定并通过 MQTT 发布 retained `parking.slots/1` 状态。}
   presets:
     - id: ip_camera_box
       name: IP Cameras + Edge Box
@@ -156,6 +162,26 @@ intro:
           required: true
           options: [{device_ref: generic_ip_camera}]
           default: generic_ip_camera
+    - id: ai_camera
+      name: Smart AI Camera
+      name_i18n:
+        zh: 边缘 AI 摄像头
+      description: Run parking bay occupancy detection directly on a reCamera Pro (`vision-generic` 0.1.1) or reCamera 2002 (`vision-edge` 0.2.0) and publish retained `parking.slots/1` states to your MQTT broker without an external compute box.
+      description_i18n:
+        zh: 直接在 reCamera Pro（`vision-generic` 0.1.1）或 reCamera 2002（`vision-edge` 0.2.0）上运行车位占用检测，无需外接边缘主机，直接向你的 MQTT 服务器发布 retained `parking.slots/1` 状态。
+      device_groups:
+        - id: camera
+          name: AI Camera
+          name_i18n: {zh: AI 摄像头}
+          role: edge_camera
+          type: single
+          required: true
+          description: Pick a reCamera Pro (HTTPS App Center) or reCamera 2002 (SSH `.deb` deployment).
+          description_i18n: {zh: 选择 reCamera Pro（HTTPS 应用中心）或 reCamera 2002（SSH `.deb` 安装）。}
+          options:
+            - device_ref: recamera_pro
+            - device_ref: recamera_2002
+          default: recamera_pro
   stats:
     difficulty: intermediate
     estimated_time: 60min

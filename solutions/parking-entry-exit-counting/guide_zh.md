@@ -126,3 +126,74 @@
 | 提示「线太短」 | 拖动距离太短，重新在画面上拖出一条更长的线 |
 | 点「保存」提示保存失败 | 刷新页面重新画线；仍然失败时在设备上运行 `docker logs edge-parking-counting-jetson`（RK3588 为 `edge-parking-counting-rk3588`，RK3576 为 `edge-parking-counting-rk3576`）查看报错 |
 | 收不到 MQTT 消息 | 检查 MQTT 服务器地址、端口、用户名和密码，并确认设备能访问该服务器的 1883 端口，改好后重新部署 |
+
+## 套餐: 边缘 AI 摄像头 {#ai_camera}
+
+直接在 **reCamera Pro**（`vision-generic` 0.1.1，RV1126B NPU）或 **reCamera 2002**（`vision-edge` 0.2.0，SG2002 TPU）机内运行车辆越线计数（`vb.config/1` + `line_cross` + `parking_counting_v1`），无需外接边缘算力盒子。
+
+- **一致的 MQTT 契约：** 按相同主题发布 `parking.crossing/1`（`<site_id>/parking/<entrance_id>/crossing`）与 retained `parking.occupancy/1`（`<site_id>/parking/<entrance_id>/occupancy`），支持单调递增 `seq` 持久化与自然日清零。
+- **计数线配置：** 在步骤 1 中直接填写归一化端点 `A (line_a_x, line_a_y)` 与 `B (line_b_x, line_b_y)`（范围 `[0.0, 1.0]`，默认画面中线 `[0.5, 0.2]` → `[0.5, 0.8]`）；调整机位或对调进出方向时重新运行步骤 1 即可。
+- **验证状态：** reCamera Pro 与 reCamera 2002 端到端实机验证尚在进行中。
+
+## 步骤 1: 在 AI 摄像头上部署车辆计数 {#deploy_counting_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_counting.yaml}
+
+选择与你摄像头型号一致的模式（**reCamera Pro** 走 HTTPS 应用中心，**reCamera 2002** 走 SSH `.deb` 安装），填写 MQTT 服务器、站点/出入口编号（仅限小写字母、数字和 `-`）、总车位数及计数线坐标。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|------|----------|
+| 表单字段与摄像头不匹配 | 请在下方切换与设备一致的模式（**reCamera Pro** 对应应用中心 HTTPS，**reCamera 2002** 对应 SSH）。 |
+| `site_id` 或 `entrance_id` 校验失败 | 须以小写字母开头，仅限小写字母、数字和 `-`（最长 32 字符）。 |
+| 计数线坐标被拒绝 | 确认 `line_a_x`、`line_a_y`、`line_b_x`、`line_b_y` 均在 `[0.0, 1.0]` 内，且 A、B 两点不重合。 |
+
+### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_counting.yaml default=true}
+
+通过 HTTPS 443 端口配置并激活设备已预装的 `vision-generic`（`0.1.1`）的 `parking_counting_v1` 模式，开启跟踪与 `line_cross` 分析器（车辆类别 `[2, 3, 5, 7]`），并加载内置 `yolo8n_rawhead_int8.rknn` 模型。
+
+### 前置条件
+
+1. 先在 reCamera Pro 应用中心预装 `vision-generic`（`0.1.1`，归档参考地址 `https://sensecraft-statics.seeed.cc/solution-app/vision-generic/packages/vision-generic-0.1.1-arm64.tar.gz`，SHA-256 `73ebe6033859a5b9af2ac3e3b0f671dd7826cd758ede6d51e3ba9d57a5aba3a5`）；其内置 `yolo8n_rawhead_int8.rknn` 模型（SHA-256 `5379721bb9b16fa3b9caceb8958175b2e8b0665d4ebcfe4e2524ad1db80d30da`）提供 COCO 车辆类别（`car`、`motorcycle`、`bus`、`truck`）。
+2. 确认摄像头可访问 MQTT 服务器的 `mqtt_port`（默认 `1883`）；若启用 broker 鉴权，请同时填写 `mqtt_username` 与 `mqtt_password`，且两者均须使用不含空白的可见 ASCII 并至少包含一个 `0-9`、`+`、`-`、`.`、`e`、`E` 以外的字符。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|------|----------|
+| 提示 `'vision-generic' is not installed` | 请先在 reCamera Pro 应用中心安装 `vision-generic`（`0.1.1`），随后重试步骤 1。 |
+| 激活时报模型或协议不匹配 | 确认设备已安装 `vision-generic` `0.1.1`（旧版 `0.1.0` 不含 `parking_counting_v1` 与 `yolo8n_rawhead_int8.rknn`）。 |
+| 443 端口登录被拒 | 检查摄像头 IP 与 `admin` Web 控制台密码。 |
+
+### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002_counting.yaml}
+
+预检输入参数与设备前置条件，通过 SSH 安装 `vision-edge_0.2.0_riscv64.deb` 与 `yolo11n_detection_cv181x_int8.cvimodel`，原子写入 `/userdata/local/apps/vision-edge.config.json`（`vb.config/1`、`parking_counting_v1`、`line_cross` 及持久化 `state_file`），交由引擎 `auto_start: true` 统一启动并注册开机自启，默认关闭无鉴权局域网调试视频流（`STREAM_MODE=none`、`DEBUG_ENABLED=0`）。
+
+### 前置条件
+
+1. 将 reCamera 2002 接入可访问 MQTT 服务器的局域网（初次配置也可通过 USB `192.168.42.1` 连接）。
+2. 准备好 SSH 用户 `recamera`、设备密码及 MQTT 服务器地址（`mqtt_host`）。
+3. 鉴权 MQTT 服务器（可选）：填写 `mqtt_username` 前请先在交互式 SSH TTY 上强制关闭回显读取输入（失败即中止、退出或中断时恢复终端设置，并显式拒绝符号链接祖先）创建严格 `0600` 候选文件：`sudo sh -c 'set -eu; tmp=""; saved=$(stty -g); trap '\''stty "$saved" 2>/dev/null || true; rm -f "${tmp:-}"'\'' EXIT; trap '\''exit 129'\'' HUP; trap '\''exit 130'\'' INT; trap '\''exit 143'\'' TERM; for d in /userdata /userdata/local /userdata/local/apps; do [ ! -L "$d" ] || exit 1; if [ -e "$d" ]; then [ -d "$d" ] || exit 1; else mkdir "$d"; chmod 755 "$d"; fi; done; dst=/userdata/local/apps/vision-edge.mqtt.password.new; [ ! -L "$dst" ] && [ ! -d "$dst" ] || exit 1; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); stty -echo; IFS= read -r pw; stty "$saved"; printf "\n"; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" "$dst"; tmp=""'`（输入密码后回车）。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|------|----------|
+| `K92vision-edge` 启动失败 | 通过 SSH 查看 `/var/log/vision-edge.log`，检查 `vision-edge.config.json`、模型 SHA-256（`bf8a6ffaec83c512c497384b922ba292f4005f2c7dc1424c905c683d01e3bb40`）及 `mqtt_host` 连通性。 |
+| 摄像头被其他应用占用 | `K92vision-edge` 会向冲突 VPSS 进程发送温和的 `SIGTERM`；如仍被占用，请先停止旧应用或重启摄像头。 |
+
+## 步骤 2: 通过 MQTT 验证车辆计数消息 {#verify_counting_ai_camera type=video_stream required=true verify=true}
+
+确认摄像头已稳定向你的 MQTT 服务器发布 `parking.crossing/1` 与 `parking.occupancy/1` 消息。
+
+### 部署完成
+
+- **订阅 MQTT（双平台通用）**：执行 `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '<site_id>/parking/<entrance_id>/crossing' -t '<site_id>/parking/<entrance_id>/occupancy' -v`（若 broker 开启鉴权，请通过 `0600` 权限的 Mosquitto 客户端选项文件传入凭据，勿在命令行使用 `-P` 暴露密码），确认连接时收到 retained `.../occupancy` 消息，且车辆越线后收到成对的 `.../crossing` 与 `.../occupancy` 消息。
+- **reCamera Pro**：浏览器打开 `https://<camera-ip>/` 查看应用中心运行状态与实时检测框。
+- **reCamera 2002（SSH 登录摄像头）**：执行 `curl -fsS http://127.0.0.1:8099/healthz`，确认 `"status": "ok"`、`"infer_failed": false`、`"frame_stale": false` 与 `"mqtt_connected": true`；可抓取 `http://127.0.0.1:8099/snapshot.jpg` 辅助核对画面构图与计数线坐标。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|------|----------|
+| 驶入与驶出方向相反 | 重新运行步骤 1，将 `entry_direction` 在 `forward` 与 `backward` 之间切换。 |
+| 收不到 MQTT 消息 | 检查 `mqtt_host` 与 `mqtt_port`（默认 `1883`）在摄像头网段内可达，并确认 broker 鉴权凭据正确。 |

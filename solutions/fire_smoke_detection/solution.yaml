@@ -45,6 +45,7 @@ intro:
     - rk3588
     - jetson
     - recamera
+    - recamera-pro
     - recamera-2002
     - cross-platform
   stats:
@@ -82,6 +83,10 @@ intro:
       purchase:
         require:
           module: [orin_nano_8]
+    recamera_pro:
+      description: All-in-one RV1126B AI camera running the generic vision runtime (`vision-generic` 0.1.1) with INT8 fire & smoke detection, temporal debouncing, and MQTT alerts
+      description_i18n:
+        zh: 一体化 RV1126B AI 摄像头，运行通用视觉基座（`vision-generic` 0.1.1），支持 INT8 明火烟雾检测、滑窗防抖与 MQTT 告警
     recamera_2002:
       description: Compact SG2002 AI camera running the generic vision runtime (`vision-edge`) with INT8 fire & smoke detection, temporal debouncing, and MQTT alerts
       description_i18n:
@@ -129,9 +134,9 @@ intro:
       name: Smart AI Camera
       name_i18n:
         zh: 边缘 AI 摄像头
-      description: Run fire & smoke detection with temporal debouncing directly on a reCamera 2002 without an external compute host
+      description: Run fire & smoke detection with temporal debouncing directly on a reCamera Pro or reCamera 2002 without an external compute host
       description_i18n:
-        zh: 直接在 reCamera 2002 上运行明火烟雾检测与滑窗防抖，无需外接边缘计算主机
+        zh: 直接在 reCamera Pro 或 reCamera 2002 上运行明火烟雾检测与滑窗防抖，无需外接边缘计算主机
       device_groups:
         - id: camera
           name: AI Camera
@@ -141,8 +146,9 @@ intro:
           type: single
           required: true
           options:
+            - device_ref: recamera_pro
             - device_ref: recamera_2002
-          default: recamera_2002
+          default: recamera_pro
 
 deployment:
   guide_file: guide.md

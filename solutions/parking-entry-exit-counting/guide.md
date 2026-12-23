@@ -126,3 +126,74 @@ The counting line is active. When a vehicle crosses it, a crossing record and th
 | "Line too short" | The drag was too short; drag a longer line on the picture |
 | "Save failed" after clicking Save | Reload the page and draw the line again; if it still fails, run `docker logs edge-parking-counting-jetson` on the device (`edge-parking-counting-rk3588` on RK3588, `edge-parking-counting-rk3576` on RK3576) to see the error |
 | No MQTT messages arrive | Check the MQTT server address, port, user name and password, and that the device can reach port 1883 on the server, then deploy again |
+
+## Preset: Smart AI Camera {#ai_camera}
+
+Run vehicle line-crossing counting (`vb.config/1` + `line_cross` + `parking_counting_v1`) directly on a **reCamera Pro** (`vision-generic` 0.1.1, RV1126B NPU) or **reCamera 2002** (`vision-edge` 0.2.0, SG2002 TPU) without an external compute host.
+
+- **Same MQTT contract:** Publishes `parking.crossing/1` (`<site_id>/parking/<entrance_id>/crossing`) and retained `parking.occupancy/1` (`<site_id>/parking/<entrance_id>/occupancy`) with monotonic persisted sequence numbers and daily rollover.
+- **Line configuration:** Set normalized endpoints `A (line_a_x, line_a_y)` and `B (line_b_x, line_b_y)` in `[0.0, 1.0]` directly in Step 1 (default vertical midline `[0.5, 0.2]` → `[0.5, 0.8]`); re-run Step 1 if you adjust camera tilt or want to swap `entry_direction`.
+- **Verification status:** Hardware end-to-end verification on reCamera Pro and reCamera 2002 is pending.
+
+## Step 1: Deploy Vehicle Counting on AI Camera {#deploy_counting_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_counting.yaml}
+
+Choose the mode matching your camera hardware (**reCamera Pro** via HTTPS App Center or **reCamera 2002** via SSH `.deb` package) and enter your MQTT broker, site/entrance IDs (`a-z`, `0-9`, `-`), capacity, and counting line endpoints.
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| Wrong deployment fields appear | Select the mode below matching your camera (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH). |
+| `site_id` or `entrance_id` rejected | Both must start with a lowercase letter and use only lowercase letters, digits, and `-` (max 32 chars). |
+| Counting line rejected | Ensure `line_a_x`, `line_a_y`, `line_b_x`, `line_b_y` are in `[0.0, 1.0]` and endpoints A and B do not coincide. |
+
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_counting.yaml default=true}
+
+Configures and activates the pre-installed `vision-generic` (`0.1.1`) app in `parking_counting_v1` mode with tracker enabled, `line_cross` analyzer (`classes: [2, 3, 5, 7]`), and its bundled `yolo8n_rawhead_int8.rknn` COCO vehicle model.
+
+### Prerequisites
+
+1. Pre-install `vision-generic` (`0.1.1`, archive reference `https://sensecraft-statics.seeed.cc/solution-app/vision-generic/packages/vision-generic-0.1.1-arm64.tar.gz`, SHA-256 `73ebe6033859a5b9af2ac3e3b0f671dd7826cd758ede6d51e3ba9d57a5aba3a5`) via App Center on reCamera Pro; its bundled `yolo8n_rawhead_int8.rknn` model (SHA-256 `5379721bb9b16fa3b9caceb8958175b2e8b0665d4ebcfe4e2524ad1db80d30da`) provides COCO vehicle classes (`car`, `motorcycle`, `bus`, `truck`).
+2. Ensure your MQTT broker is reachable from the camera on `mqtt_port` (default `1883`). If using broker credentials, fill in both `mqtt_username` and `mqtt_password` using printable non-whitespace ASCII containing at least one character outside `0-9`, `+`, `-`, `.`, `e`, and `E`.
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| Deployer reports `'vision-generic' is not installed` | Install `vision-generic` (`0.1.1`) in reCamera Pro App Center first, then re-run Step 1. |
+| App activation fails with model or profile mismatch | Confirm `vision-generic` is version `0.1.1` (older `0.1.0` lacks `parking_counting_v1` and `yolo8n_rawhead_int8.rknn`). |
+| Login rejected on port 443 | Check the camera IP and `admin` web console password. |
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002_counting.yaml}
+
+Preflights inputs and device prerequisites, installs `vision-edge_0.2.0_riscv64.deb` and `yolo11n_detection_cv181x_int8.cvimodel` over SSH, writes `/userdata/local/apps/vision-edge.config.json` (`vb.config/1`, `parking_counting_v1`, `line_cross`, durable `state_file`), hands off to engine-managed startup and boot registration (`auto_start: true`), and keeps unauthenticated WebSocket streaming disabled by default (`STREAM_MODE=none`, `DEBUG_ENABLED=0`).
+
+### Prerequisites
+
+1. Connect reCamera 2002 to the LAN with access to your MQTT broker (or USB `192.168.42.1` during initial setup).
+2. Have SSH user `recamera`, device password, and MQTT broker host (`mqtt_host`) ready.
+3. Authenticated MQTT broker (optional): stage a separate root-owned exact `0600` candidate file interactively on a TTY over SSH (requiring `stty -echo` before reading, saving/restoring terminal settings on exit or interrupt, and refusing symlink ancestors) before filling in `mqtt_username`: `sudo sh -c 'set -eu; tmp=""; saved=$(stty -g); trap '\''stty "$saved" 2>/dev/null || true; rm -f "${tmp:-}"'\'' EXIT; trap '\''exit 129'\'' HUP; trap '\''exit 130'\'' INT; trap '\''exit 143'\'' TERM; for d in /userdata /userdata/local /userdata/local/apps; do [ ! -L "$d" ] || exit 1; if [ -e "$d" ]; then [ -d "$d" ] || exit 1; else mkdir "$d"; chmod 755 "$d"; fi; done; dst=/userdata/local/apps/vision-edge.mqtt.password.new; [ ! -L "$dst" ] && [ ! -d "$dst" ] || exit 1; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); stty -echo; IFS= read -r pw; stty "$saved"; printf "\n"; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" "$dst"; tmp=""'`.
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| `K92vision-edge` fails to start | Check `/var/log/vision-edge.log` over SSH to verify `vision-edge.config.json`, model SHA-256 (`bf8a6ffaec83c512c497384b922ba292f4005f2c7dc1424c905c683d01e3bb40`), and `mqtt_host` reachability. |
+| Conflicting camera app running | `K92vision-edge` sends graceful `SIGTERM` to conflicting VPSS apps; stop any remaining VPSS daemon or reboot the camera. |
+
+## Step 2: Verify Counting Events on MQTT {#verify_counting_ai_camera type=video_stream required=true verify=true}
+
+Confirm the camera is publishing `parking.crossing/1` and `parking.occupancy/1` messages to your MQTT broker.
+
+### Deployment Complete
+
+- **Subscribe on MQTT (both cameras)**: Run `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '<site_id>/parking/<entrance_id>/crossing' -t '<site_id>/parking/<entrance_id>/occupancy' -v` (for authenticated brokers, pass credentials via a `0600` Mosquitto client options file rather than `-P` in CLI arguments) and confirm a retained `.../occupancy` message arrives on connect and a `.../crossing` + `.../occupancy` pair arrives whenever a vehicle crosses the line.
+- **reCamera Pro**: Open `https://<camera-ip>/` to check App Center status and live bounding boxes.
+- **reCamera 2002 (SSH on camera)**: Run `curl -fsS http://127.0.0.1:8099/healthz` and verify `"status": "ok"`, `"infer_failed": false`, `"frame_stale": false`, and `"mqtt_connected": true`; fetch `http://127.0.0.1:8099/snapshot.jpg` to inspect camera framing when tuning line coordinates.
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| Entries and exits are swapped | Re-run Step 1 with `entry_direction` toggled between `forward` and `backward`. |
+| No MQTT messages arrive | Confirm `mqtt_host` and `mqtt_port` (default `1883`) are reachable from the camera subnet and broker credentials match. |

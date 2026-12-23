@@ -182,3 +182,74 @@ Add up `free` across all cameras to get the free bays for the whole car park.
 | "Duplicate bay id" | Bay numbers must be unique on one camera; choose another |
 | Dragging moves an existing bay instead of drawing a new one | Dragging inside a bay moves it; start the drag outside any bay |
 | A car is parked but the bay stays `free` | The box is too large or the car too far away to cover a third of it; tighten the box to a single bay |
+
+## Preset: Smart AI Camera {#ai_camera}
+
+Run parking bay occupancy detection (`vb.config/1` + `slot_coverage` + `parking_slots_v1`) directly on a **reCamera Pro** (`vision-generic` 0.1.1, RV1126B NPU) or **reCamera 2002** (`vision-edge` 0.2.0, SG2002 TPU) without an external compute box.
+
+- **Same MQTT contract:** Publishes retained `parking.slots/1` (`<site_id>/parking/<camera_id>/slots`) with monotonic persisted sequence numbers, `occupied`/`free`/`unknown` per bay, and automatic `stream_ok: false` transition after `unknown_after_s`.
+- **Bay configuration:** Pass 1–64 convex normalized polygons in `slots_json` during Step 1 (default example bay `P-01`: `[{"id":"P-01","polygon":[[0.35,0.55],[0.65,0.55],[0.65,0.90],[0.35,0.90]]}]`); re-run Step 1 after adjusting coordinates against a camera snapshot.
+- **Verification status:** Hardware end-to-end verification on reCamera Pro and reCamera 2002 is pending.
+
+## Step 1: Deploy Bay Occupancy on AI Camera {#deploy_occupancy_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_occupancy.yaml}
+
+Choose the mode matching your camera hardware (**reCamera Pro** via HTTPS App Center or **reCamera 2002** via SSH `.deb` package) and enter your MQTT broker, lowercase `site_id` / `camera_id`, and `slots_json`.
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| Wrong deployment fields appear | Select the mode below matching your camera (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH). |
+| `site_id` or `camera_id` rejected | Both must start with a lowercase letter and use only lowercase letters, digits, and `-` (max 32 chars). |
+| `slots_json` rejected | Ensure it is a single-line printable ASCII JSON array with no outer whitespace (<=8,192 chars on reCamera 2002, 1–64 bays) where each object lists unique `id` (`[A-Za-z0-9_-]{1,32}`) before a simple convex 3–16-vertex `polygon` using decimal `[0, 1]` coordinates with up to 6 fractional digits. |
+
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_occupancy.yaml default=true}
+
+Configures and activates the pre-installed `vision-generic` (`0.1.1`) app in `parking_slots_v1` mode with `slot_coverage` (`occupied_ratio: 0.30`, `free_ratio: 0.15`, `occupied_hold_s: 3.0`, `free_hold_s: 5.0`) and its bundled `yolo8n_rawhead_int8.rknn` COCO vehicle model.
+
+### Prerequisites
+
+1. Pre-install `vision-generic` (`0.1.1`, archive reference `https://sensecraft-statics.seeed.cc/solution-app/vision-generic/packages/vision-generic-0.1.1-arm64.tar.gz`, SHA-256 `73ebe6033859a5b9af2ac3e3b0f671dd7826cd758ede6d51e3ba9d57a5aba3a5`) via App Center on reCamera Pro; its bundled `yolo8n_rawhead_int8.rknn` model (SHA-256 `5379721bb9b16fa3b9caceb8958175b2e8b0665d4ebcfe4e2524ad1db80d30da`) provides COCO vehicle classes (`car`, `motorcycle`, `bus`, `truck`).
+2. Ensure your MQTT broker is reachable from the camera on `mqtt_port` (default `1883`). If using broker credentials, fill in both `mqtt_username` and `mqtt_password` using printable non-whitespace ASCII containing at least one character outside `0-9`, `+`, `-`, `.`, `e`, and `E`.
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| Deployer reports `'vision-generic' is not installed` | Install `vision-generic` (`0.1.1`) in reCamera Pro App Center first, then re-run Step 1. |
+| App activation fails with model or profile mismatch | Confirm `vision-generic` is version `0.1.1` (older `0.1.0` lacks `parking_slots_v1` and `slot_coverage`). |
+| Login rejected on port 443 | Check the camera IP and `admin` web console password. |
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002_occupancy.yaml}
+
+Preflights inputs and device prerequisites, installs `vision-edge_0.2.0_riscv64.deb` and `yolo11n_detection_cv181x_int8.cvimodel` over SSH, writes `/userdata/local/apps/vision-edge.config.json` (`vb.config/1`, `parking_slots_v1`, `slot_coverage`, durable `state_file`), hands off to engine-managed startup and boot registration (`auto_start: true`), and keeps unauthenticated WebSocket streaming disabled by default (`STREAM_MODE=none`, `DEBUG_ENABLED=0`).
+
+### Prerequisites
+
+1. Connect reCamera 2002 to the LAN with access to your MQTT broker (or USB `192.168.42.1` during initial setup).
+2. Have SSH user `recamera`, device password, and MQTT broker host (`mqtt_host`) ready.
+3. Authenticated MQTT broker (optional): stage a separate root-owned exact `0600` candidate file interactively on a TTY over SSH (requiring `stty -echo` before reading, saving/restoring terminal settings on exit or interrupt, and refusing symlink ancestors) before filling in `mqtt_username`: `sudo sh -c 'set -eu; tmp=""; saved=$(stty -g); trap '\''stty "$saved" 2>/dev/null || true; rm -f "${tmp:-}"'\'' EXIT; trap '\''exit 129'\'' HUP; trap '\''exit 130'\'' INT; trap '\''exit 143'\'' TERM; for d in /userdata /userdata/local /userdata/local/apps; do [ ! -L "$d" ] || exit 1; if [ -e "$d" ]; then [ -d "$d" ] || exit 1; else mkdir "$d"; chmod 755 "$d"; fi; done; dst=/userdata/local/apps/vision-edge.mqtt.password.new; [ ! -L "$dst" ] && [ ! -d "$dst" ] || exit 1; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); stty -echo; IFS= read -r pw; stty "$saved"; printf "\n"; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" "$dst"; tmp=""'`.
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| `K92vision-edge` fails to start | Check `/var/log/vision-edge.log` over SSH to verify `vision-edge.config.json`, `slots_json`, model SHA-256 (`bf8a6ffaec83c512c497384b922ba292f4005f2c7dc1424c905c683d01e3bb40`), and `mqtt_host` reachability. |
+| Conflicting camera app running | `K92vision-edge` sends graceful `SIGTERM` to conflicting VPSS apps; stop any remaining VPSS daemon or reboot the camera. |
+
+## Step 2: Verify Bay Occupancy on MQTT {#verify_occupancy_ai_camera type=video_stream required=true verify=true}
+
+Confirm the camera is publishing retained `parking.slots/1` bay states to your MQTT broker.
+
+### Deployment Complete
+
+- **Subscribe on MQTT (both cameras)**: Run `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '<site_id>/parking/<camera_id>/slots' -v` (for authenticated brokers, pass credentials via a `0600` Mosquitto client options file rather than `-P` in CLI arguments) and confirm `stream_ok: true` with your configured bays transitioning to `occupied` (~3 s after parking) and `free` (~5 s after leaving).
+- **reCamera Pro**: Open `https://<camera-ip>/` to check App Center status and live bounding boxes.
+- **reCamera 2002 (SSH on camera)**: Run `curl -fsS http://127.0.0.1:8099/healthz` and verify `"status": "ok"`, `"infer_failed": false`, `"frame_stale": false`, and `"mqtt_connected": true`; fetch `http://127.0.0.1:8099/snapshot.jpg` to measure exact normalized bay vertices.
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| A parked car stays `free` | Tighten the bay polygon in `slots_json` so the car covers at least 30% (`occupied_ratio: 0.30`) of the polygon area, then re-run Step 1. |
+| No MQTT messages arrive | Confirm `mqtt_host` and `mqtt_port` (default `1883`) are reachable from the camera subnet and broker credentials match. |

@@ -35,7 +35,8 @@
 | reComputer J30 / J40（Jetson Orin Nano / Orin NX，JetPack 6.2） | 运行车位检测；必须是 Jetson Orin Nano 或 Orin NX 模组，系统为 JetPack 6.2 | 三选一 |
 | reComputer RK3588 | 运行车位检测，用板载 AI 加速芯片 | 三选一 |
 | reComputer RK3576 | 运行车位检测，用板载 AI 加速芯片 | 三选一 |
-| IP 摄像头 | 现场已有的摄像头即可，需能输出 H.264 编码的 RTSP 视频流 | ✓ 必选 |
+| reCamera Pro / reCamera 2002 | 一体化 AI 摄像头，机内直接运行 `parking_slots_v1`（`ai_camera` 套餐，无需外接主机） | 替代方案（`ai_camera`） |
+| IP 摄像头 | 现场已有的摄像头即可，需能输出 H.264 编码的 RTSP 视频流（`ip_camera_box` 套餐） | ✓ 必选（`ip_camera_box`） |
 | MQTT 服务器 | 接收车位状态，例如现场已有的 Mosquitto | ✓ 必选 |
 
 实测表现（每路摄像头每秒分析 1 帧）：
@@ -45,6 +46,8 @@
 | reComputer J30（Jetson Orin Nano） | 约 6.5 ms | 6 路同时运行，每路每秒 1 帧，无丢帧 |
 | reComputer RK3588 | 约 37 ms | 接入多路时逐路增加，确认每路都在更新状态 |
 | reComputer RK3576 | — | 实测 1 路；接入多路时逐路增加，确认每路都在更新状态 |
+
+对于无需外接边缘主机的单路点位，**边缘 AI 摄像头（`ai_camera`）**套餐可在 **reCamera Pro**（`vision-generic` 0.1.1）或 **reCamera 2002**（`vision-edge` 0.2.0）机内直接运行 `slot_coverage` 并按相同的 retained `parking.slots/1` MQTT 契约上报车位状态（通过 `slots_json` 配置归一化多边形，端到端实机验证待补充）。
 
 ### 网络要求
 

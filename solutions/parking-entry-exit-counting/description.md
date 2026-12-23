@@ -39,7 +39,8 @@ Your parking management system, free-space sign or Home Assistant subscribes to 
 | reComputer J30 / J40 (Jetson Orin Nano / Orin NX, JetPack 6.2) | Analyses the camera picture and counts; needs JetPack 6.2 | Pick one |
 | reComputer RK3588 Series | Analyses the camera picture and counts | Pick one |
 | reComputer RK3576 Series | Analyses the camera picture and counts | Pick one |
-| Entrance IP camera | RTSP stream (H.264 or H.265), fixed view of the lane | ✓ Required |
+| reCamera Pro / reCamera 2002 | All-in-one AI camera running `parking_counting_v1` directly on-camera (`ai_camera` preset, no separate box) | Alternative (`ai_camera`) |
+| Entrance IP camera | RTSP stream (H.264 or H.265), fixed view of the lane (`ip_camera_box` preset) | ✓ Required (`ip_camera_box`) |
 | MQTT server | Receives the counts; an existing site server or a Mosquitto install | ✓ Required |
 
 ### Network requirements
@@ -58,3 +59,5 @@ Your parking management system, free-space sign or Home Assistant subscribes to 
 | System requirements | Jetson Orin Nano or Orin NX module, JetPack 6.2 | The deploy step checks the board's NPU runtime and video decoding libraries and tells you what to install if any are missing | Same as RK3588 |
 
 Measured on Jetson Orin Nano: on a 30 fps test video, all 41 line crossings were counted with the correct direction. RK3588 processes about 3 frames per second, so a vehicle needs to be in view for about 1 second or longer as it crosses the line to be counted reliably. Measured on RK3576: on a 30 fps test video, every frame was processed and vehicles were counted in both directions.
+
+For standalone single-lane installations without an external compute host, the **Smart AI Camera (`ai_camera`)** preset runs the same `parking.crossing/1` and `parking.occupancy/1` MQTT contract directly on **reCamera Pro** (`vision-generic` 0.1.1) or **reCamera 2002** (`vision-edge` 0.2.0) using normalized line coordinates (`line_cross`). Hardware end-to-end verification on reCamera Pro and reCamera 2002 is pending.
