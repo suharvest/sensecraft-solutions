@@ -1,13 +1,42 @@
-## Preset: reCamera 2002 {#recamera_2002}
+## Preset: AI Camera {#ai_camera}
 
-Install the native C++ FaceMesh drowsiness detector (`facemesh-reader`) and face/landmark `.cvimodel` files directly on a **reCamera 2002**, then verify live eye-closure and yawn alerts.
+Run 468-point FaceMesh drowsiness monitoring directly on an all-in-one AI camera — choose **reCamera Pro** (App Center `facemesh-reader` 0.2.0 running YuNet-640 + FaceMesh-468 FP16) or **reCamera 2002** (native C++ `facemesh-reader`).
 
-- **Device:** reCamera 2002 reachable over USB (`192.168.42.1`) or LAN SSH.
+- **Devices:** reCamera Pro (USB `192.168.42.1` or LAN HTTPS port `443`) or reCamera 2002 (USB `192.168.42.1` or LAN SSH).
 - **Important:** Assistive fatigue alert only — not a certified automotive DMS or life-safety device.
 
-## Step 1: Deploy Drowsiness Detection {#deploy_drowsiness type=recamera_cpp required=true config=devices/recamera_drowsiness.yaml}
+## Step 1: Deploy Drowsiness Detection App {#deploy_drowsiness type=recamera_pro_app required=true config=devices/recamera_pro_drowsiness.yaml}
 
-Choose EAR (eye closure) and MAR (yawn) sensitivity thresholds and your MQTT broker address. The deployer installs `facemesh-reader_0.4.0_riscv64.deb`, pushes the face and 468-point landmark models to `/userdata/local/models`, writes `/etc/facemesh-reader.conf`, and starts the service.
+Select the mode matching your camera hardware below to activate **reCamera Pro** (App Center) or install native C++ FaceMesh Drowsiness Detection on **reCamera 2002** (SSH).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Wrong deployment fields shown | Select the mode below that matches your camera (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH). |
+| Cannot reach camera IP | Confirm the camera is powered on and on the same LAN (USB default `192.168.42.1`). |
+
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_drowsiness.yaml default=true}
+
+Configure and activate the pre-installed `facemesh-reader` (`0.2.0`) application from the **reCamera Pro** App Center (YuNet-640 + 468-point FaceMesh FP16 on RV1126B NPU). Select EAR/MAR sensitivity thresholds; leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward fatigue alerts over MQTT.
+
+### Prerequisites
+
+1. Connect reCamera Pro via USB (`192.168.42.1`) or local network (HTTPS port `443`).
+2. Confirm `facemesh-reader` (`0.2.0`) is installed in the device's **App Center** (exact package reference and checksum live in `devices/recamera_pro_drowsiness.yaml`).
+3. Use your web dashboard account (`admin` by default), not SSH credentials.
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Login rejected | Use the web console password (default user `admin`), not SSH credentials |
+| App not found in App Center | Open the device web panel -> **App Center**, install `facemesh-reader` (`0.2.0`), then re-run this step |
+| Connection timeout | Check the camera IP and make sure HTTPS port `443` is reachable |
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_drowsiness.yaml}
+
+Install `facemesh-reader_0.4.0_riscv64.deb` and the face + 468-point landmark `.cvimodel` files on **reCamera 2002** over SSH. Choose EAR (eye closure) and MAR (yawn) sensitivity thresholds and your MQTT broker address; overrides are written to `/etc/facemesh-reader.conf`.
 
 ### Prerequisites
 
@@ -34,30 +63,128 @@ Open the camera web console to verify live 468-point FaceMesh tracking and test 
 
 #### Quick verification
 
-1. Open `http://<camera-ip>/`, sign in with your camera credentials, and inspect the live **Drowsiness Detection** debug view (or play `rtsp://<camera-ip>:8554/live0`).
-2. Sit 0.5–1.5 m in front of the lens and keep your eyes closed for 2–3 seconds — confirm the EAR value drops below threshold and triggers a drowsiness state.
-3. Yawn deliberately to confirm MAR crosses the configured threshold.
-4. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
-   - If you configured an external LAN broker:
-     ```bash
-     mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
-     ```
-   - If you kept `mqtt_host=localhost`, subscribe locally on the camera over SSH (this deployment does not expose the local broker on `0.0.0.0`):
-     ```bash
-     ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
-     ```
-   Verify JSON alertness payloads arrive in real time.
+- **reCamera Pro:**
+  1. Open `http://<camera-ip>/` (accept the local self-signed HTTPS certificate prompt if redirected to port `443`).
+  2. Sign in, confirm `facemesh-reader` is Active in **App Center**, then open **Live Preview** (or **Live View**) to confirm 468-point FaceMesh tracking and EAR/MAR state updates when closing eyes or yawning.
+  3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify drowsiness alerts arrive.
+- **reCamera 2002:**
+  1. Open `http://<camera-ip>/`, sign in with your camera credentials, and inspect the live **Drowsiness Detection** debug view (or play `rtsp://<camera-ip>:8554/live0`).
+  2. Sit 0.5–1.5 m in front of the lens and keep your eyes closed for 2–3 seconds — confirm the EAR value drops below threshold and triggers a drowsiness state; yawn deliberately to confirm MAR crosses threshold.
+  3. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
+     - External LAN broker:
+       ```bash
+       mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
+       ```
+     - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
+       ```bash
+       ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
+       ```
 
 #### Next steps
 
-- Wire the MQTT topic into a local buzzer relay, fleet alerting gateway, or Home Assistant automation by pointing `mqtt_host` to your LAN MQTT broker.
-- **MQTT scope & security:** The SG2002 form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
+- Wire the MQTT topic into a local buzzer relay, fleet alerting gateway, or Home Assistant automation.
+- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
 - Validate EAR/MAR thresholds under real cabin or control-room lighting before enabling audible alarms.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Web page does not load | Wait 30–60 seconds after install for the service to start, then refresh |
+| Web page does not load | Wait 30–60 seconds after deployment for the models to initialize, then refresh |
+| Certificate warning in browser (reCamera Pro) | Expected for a local device self-signed certificate; proceed to open the dashboard |
 | Face not tracked | Improve frontal lighting, remove dark sunglasses, and keep face within 0.5–1.5 m |
-| No MQTT messages | Confirm `mqtt_host` and your configured `mqtt_port` (default `1883`) are reachable from both camera and subscriber |
+| No MQTT messages | Confirm `mqtt_host`, `mqtt_port` (default `1883`), and broker credentials (reCamera Pro) are reachable from the camera |
+
+---
+
+## Preset: IP Camera + Edge AI Box {#ip_camera_box}
+
+Run the shared Edge Drowsiness Detection container (`edge-face-trt` on **reComputer J40 / J30** or `edge-face-rknn` on **reComputer RK3588 / RK3576**) in `--mode drowsiness` (YuNet-640 + MediaPipe FaceMesh-468 + 6DRepNet head pose) against any existing RTSP camera, exposing a read-only commissioning console on port `8080` and publishing contract-validated JSON to MQTT.
+
+- **Camera:** Any RTSP / IP camera aimed at the driver or operator station (0.5–1.5 m). Test the RTSP URL in VLC before deploying.
+- **Shared post-processing & contract:** All four box targets share identical YuNet decoding, 468-point FaceMesh EAR/MAR/PERCLOS tracking, 6DRepNet head-pose nodding/distraction state machine, and MQTT payload validation; only the inference backend (TensorRT vs. RKNN) changes per board.
+- **Bundled MQTT broker:** Listens on `127.0.0.1:1883` for local commissioning. To forward to an authenticated external fleet / alerting broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate drowsiness`).
+- **Important:** Assistive fatigue alert only — not a certified automotive DMS or life-safety device.
+
+## Step 1: Deploy Edge Drowsiness AI Box {#deploy_drowsiness_box type=docker_deploy required=true config=devices/jetson_drowsiness.yaml}
+
+Select your target Edge AI Box, RTSP camera URL, sampling FPS, and EAR/MAR sensitivity thresholds. The step verifies model digests, stages board-native runtime bindings, writes `config/config.json`, and starts the Drowsiness Detection container and local Mosquitto broker.
+
+### Prerequisites
+
+- **Jetson (reComputer J40 / J30):**
+  - JetPack 6.x with Docker, NVIDIA container runtime, and TensorRT tools installed.
+  - Internet access to pull the DMS runtime image and ONNX models (or pre-staged offline artifacts; see Troubleshooting).
+  - First boot compiles FP16 TensorRT engines on-device (about 2–3 minutes on Orin Nano); later restarts reuse them.
+- **Rockchip NPU (reComputer RK3588 / RK3576):**
+  - Docker and Rockchip `rknpu2` (2.3.x) with `rknn_toolkit_lite2` installed under system Python 3.
+  - Internet access to pull the DMS runtime image and `.rknn` models (or pre-staged offline artifacts; see Troubleshooting).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `download failed` or `sha256 mismatch` | Confirm access to `sensecraft-statics.seeed.cc`, or pre-stage the verified model files in `models/` / supply `model_base_url` |
+| `Failed to pull DMS runtime image` | Confirm access to `sensecraft-missionpack.seeed.cn`, or pre-load the image and set `dms_image` |
+| `librknnrt.so not found` or `rknnlite is not importable` | Install Rockchip `rknpu2` (2.3.x) and `rknn_toolkit_lite2` under system `python3` |
+| `trtexec not found` (Jetson) | Install JetPack 6 TensorRT development tools (`/usr/src/tensorrt/bin/trtexec`) before redeploying |
+| Port `8080` or `1883` already in use | Stop the conflicting service on the host and re-run this step |
+
+> **Offline / air-gapped deployment:** Pre-load the digest-pinned container image (or override it via `dms_image` to a private registry) and pre-stage the verified ONNX (Jetson) or `.rknn` (Rockchip) model files in `models/` (or point `model_base_url` to an internal mirror). Exact pinned image digests and model checksums live in `devices/*.yaml` and `assets/*/docker-compose.yml`.
+
+### Target {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_drowsiness.yaml default=true}
+
+Deploy over SSH to a reComputer J40 (Jetson Orin NX, TensorRT FP16).
+
+### Target {#jetson_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_drowsiness.yaml}
+
+Deploy directly on this reComputer J40 (Jetson Orin NX, TensorRT FP16).
+
+### Target {#jetson_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_drowsiness.yaml}
+
+Deploy over SSH to a reComputer J30 (Jetson Orin Nano, TensorRT FP16).
+
+### Target {#jetson_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_drowsiness.yaml}
+
+Deploy directly on this reComputer J30 (Jetson Orin Nano, TensorRT FP16).
+
+### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_drowsiness.yaml}
+
+Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU, FP16).
+
+### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_drowsiness.yaml}
+
+Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU, FP16).
+
+### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_drowsiness.yaml}
+
+Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU, FP16).
+
+### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_drowsiness.yaml}
+
+Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU, FP16).
+
+---
+
+## Step 2: Verify Drowsiness Alerts & MQTT {#verify_drowsiness_box type=web_dashboard required=true config=devices/verify_drowsiness_box.yaml}
+
+Open the Edge AI Box commissioning page on port `8080` to verify live EAR/MAR/PERCLOS and 6DRepNet head-pose overlays, backend health counters, and MQTT JSON output.
+
+### Deployment Complete
+
+#### Quick verification
+
+1. Open `http://<device-ip>:8080/` and confirm the MJPEG preview displays live `state`, `EAR`, `MAR`, `PERCLOS`, and `Y / P / R` head-pose angles.
+2. Open `http://<device-ip>:8080/healthz` and check `backend` (`tensorrt` or `rknn`), `mode == "drowsiness"`, `frames_processed` advancing, and `mqtt.rejected == 0`.
+3. Subscribe on the host loopback broker to inspect drowsiness messages:
+   ```bash
+   mosquitto_sub -h 127.0.0.1 -p 1883 -t '<device_name>/drowsiness/#' -v
+   ```
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Commissioning page does not load | Run `docker ps` on the box and check `docker logs edge-drowsiness-app` |
+| Preview is blank or frozen | Verify the camera RTSP URL is reachable from the Edge AI Box |
+| Too many false drowsiness alerts | Re-deploy with lower EAR sensitivity (`0.18`) and check camera mounting angle |

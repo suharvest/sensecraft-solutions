@@ -14,17 +14,17 @@ user_inputs:
     required: true
     default: "192.168.42.1"
     default_template: "{{host}}"
-    description: IP address of your reCamera 2002 (USB default 192.168.42.1)
+    description: IP address of your reCamera Pro or reCamera 2002 (USB default 192.168.42.1)
     name_i18n:
       zh: 设备 IP 地址
     description_i18n:
-      zh: reCamera 2002 的 IP 地址（USB 默认 192.168.42.1）
+      zh: reCamera Pro 或 reCamera 2002 的 IP 地址（USB 默认 192.168.42.1）
 
 web_dashboard:
   url: "http://{{host}}/"
   title: reCamera Face Analysis Console
   title_i18n:
     zh: reCamera 人脸分析控制台
-  description: Open the camera web console to verify blurred RTSP video and anonymous age/gender/emotion MQTT events.
+  description: Open the camera web console to verify privacy-blurred video and anonymous demographic MQTT events.
   description_i18n:
-    zh: 打开摄像头控制台检查视频流隐私打码效果，并验证匿名年龄/性别/表情 MQTT 事件。
+    zh: 打开摄像头控制台检查视频流隐私打码效果，并验证匿名人群属性 MQTT 事件。

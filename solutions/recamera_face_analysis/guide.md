@@ -1,13 +1,42 @@
-## Preset: reCamera 2002 {#recamera_2002}
+## Preset: AI Camera {#ai_camera}
 
-Install the native C++ Face Analysis service (`face-analysis`) and three CV181x `.cvimodel` files directly on a **reCamera 2002**, with on-stream privacy blur enabled by default.
+Run privacy-first face attribute analysis directly on an all-in-one AI camera — choose **reCamera Pro** (App Center `face-analysis` 0.3.0 running YuNet-640 + FairFace-R34 FP16) or **reCamera 2002** (native C++ `face-analysis` with on-stream RTSP privacy blur).
 
-- **Device:** reCamera 2002 reachable over USB (`192.168.42.1`) or LAN SSH.
-- **Privacy default:** `enable_blur` defaults to `true` (`BLUR_ENABLED=1`) so detected faces are masked on the RTSP video stream.
+- **Devices:** reCamera Pro (USB `192.168.42.1` or LAN HTTPS port `443`) or reCamera 2002 (USB `192.168.42.1` or LAN SSH).
+- **Privacy default:** `enable_blur` defaults to `true` so detected faces are masked on the live video stream.
 
-## Step 1: Deploy Face Analysis {#deploy_face_analysis type=recamera_cpp required=true config=devices/recamera_face_analysis.yaml}
+## Step 1: Deploy Face Analysis App {#deploy_face_analysis type=recamera_pro_app required=true config=devices/recamera_pro_face_analysis.yaml}
 
-Choose whether to keep on-stream privacy blur enabled (`true` recommended) and configure your MQTT broker address. The deployer installs `face-analysis_0.5.3_riscv64.deb`, pushes the three models to `/userdata/local/models`, writes `/etc/face-analysis.conf`, and starts the service.
+Select the mode matching your camera hardware below to activate **reCamera Pro** (App Center) or install native C++ Face Analysis on **reCamera 2002** (SSH).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Wrong deployment fields shown | Select the mode below that matches your camera (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH). |
+| Cannot reach camera IP | Confirm the camera is powered on and on the same LAN (USB default `192.168.42.1`). |
+
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_face_analysis.yaml default=true}
+
+Configure and activate the pre-installed `face-analysis` (`0.3.0`) application from the **reCamera Pro** App Center (YuNet-640 + FairFace-R34 FP16 on RV1126B NPU). Keep `enable_blur=true` to blur faces by default; leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward anonymous demographic events over MQTT.
+
+### Prerequisites
+
+1. Connect reCamera Pro via USB (`192.168.42.1`) or local network (HTTPS port `443`).
+2. Confirm `face-analysis` (`0.3.0`) is installed in the device's **App Center** (exact package reference and checksum live in `devices/recamera_pro_face_analysis.yaml`).
+3. Use your web dashboard account (`admin` by default), not SSH credentials.
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Login rejected | Use the web console password (default user `admin`), not SSH credentials |
+| App not found in App Center | Open the device web panel -> **App Center**, install `face-analysis` (`0.3.0`), then re-run this step |
+| Connection timeout | Check the camera IP and make sure HTTPS port `443` is reachable |
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_face_analysis.yaml}
+
+Install `face-analysis_0.5.3_riscv64.deb` and three CV181x `.cvimodel` files on **reCamera 2002** over SSH. Choose whether to keep on-stream privacy blur enabled (`true` recommended) and configure your MQTT broker address; overrides are written to `/etc/face-analysis.conf`.
 
 ### Prerequisites
 
@@ -28,35 +57,133 @@ Choose whether to keep on-stream privacy blur enabled (`true` recommended) and c
 
 ## Step 2: Verify Privacy Blur & MQTT Output {#verify_face_analysis type=web_dashboard required=true config=devices/verify_face_analysis.yaml}
 
-Open the camera web console to verify blurred video output and inspect anonymous demographic MQTT payloads.
+Open the camera web console to verify privacy-blurred video output and inspect anonymous demographic MQTT payloads.
 
 ### Deployment Complete
 
 #### Quick verification
 
-1. Open `http://<camera-ip>/`, sign in with your camera credentials, and inspect the live **Face Analysis** debug view (or play `rtsp://<camera-ip>:8554/live0`).
-2. Step 1–2 m in front of the lens — confirm your face region is blurred on the stream (when `enable_blur=true`) while age-group, gender, and expression tags update in real time.
-3. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
-   - If you configured an external LAN broker:
-     ```bash
-     mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
-     ```
-   - If you kept `mqtt_host=localhost`, subscribe locally on the camera over SSH (this deployment does not expose the local broker on `0.0.0.0`):
-     ```bash
-     ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
-     ```
-   Confirm anonymous JSON payloads arrive on your configured broker port.
+- **reCamera Pro:**
+  1. Open `http://<camera-ip>/` (accept the local self-signed HTTPS certificate prompt if redirected to port `443`).
+  2. Sign in, confirm `face-analysis` is Active in **App Center**, then open **Live Preview** (or **Live View**) to confirm detected faces are blurred (when `enable_blur=true`) and demographic attributes update in real time.
+  3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify anonymous attribute events arrive.
+- **reCamera 2002:**
+  1. Open `http://<camera-ip>/`, sign in with your camera credentials, and inspect the live **Face Analysis** debug view (or play `rtsp://<camera-ip>:8554/live0`).
+  2. Step 1–2 m in front of the lens — confirm your face region is blurred on the stream (when `enable_blur=true`) while age-group, gender, and expression tags update in real time.
+  3. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
+     - External LAN broker:
+       ```bash
+       mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
+       ```
+     - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
+       ```bash
+       ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
+       ```
 
 #### Next steps
 
-- Connect the MQTT output to your digital signage CMS, retail analytics pipeline, or Home Assistant dashboard by pointing `mqtt_host` to your LAN MQTT broker.
-- **MQTT scope & security:** The SG2002 form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
+- Connect the MQTT output to your digital signage CMS, retail analytics pipeline, or Home Assistant dashboard.
+- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
 - Keep `enable_blur=true` whenever streams are monitored or archived in public venues.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Web page does not load | Wait 30–60 seconds after deployment for the three models to initialize, then refresh |
+| Web page does not load | Wait 30–60 seconds after deployment for the models to initialize, then refresh |
+| Certificate warning in browser (reCamera Pro) | Expected for a local device self-signed certificate; proceed to open the dashboard |
 | No face detected | Stand within 1–3 m facing the lens with even frontal lighting |
-| No MQTT messages | Confirm `mqtt_host` and your configured `mqtt_port` (default `1883`) are reachable from both camera and subscriber |
+| No MQTT messages | Confirm `mqtt_host`, `mqtt_port` (default `1883`), and broker credentials (reCamera Pro) are reachable from the camera |
+
+---
+
+## Preset: IP Camera + Edge AI Box {#ip_camera_box}
+
+Run the shared Edge Face Analysis container (`edge-face-trt` on **reComputer J40 / J30** or `edge-face-rknn` on **reComputer RK3588 / RK3576**) in `--mode attributes` (YuNet-640 + FairFace-R34 + default Gaussian privacy blur) against any existing RTSP camera, exposing a read-only commissioning console on port `8080` and publishing contract-validated JSON to MQTT.
+
+- **Camera:** Any RTSP / IP camera mounted at eye level facing the viewing zone or entrance. Test the RTSP URL in VLC before deploying.
+- **Shared post-processing & contract:** All four box targets share identical YuNet decoding, FairFace ROI cropping (`crop_pad=-0.05`, `min_face_px=48`), Gaussian face privacy blur, and MQTT payload validation; only the inference backend (TensorRT vs. RKNN) changes per board.
+- **Bundled MQTT broker:** Listens on `127.0.0.1:1883` for local commissioning. To forward to an authenticated external BI / CMS broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate face-analysis`).
+
+## Step 1: Deploy Edge Face Analysis AI Box {#deploy_face_box type=docker_deploy required=true config=devices/jetson_face_analysis.yaml}
+
+Select your target Edge AI Box, RTSP camera URL, sampling FPS, and privacy blur preference (`true` recommended). The step verifies model digests, stages board-native runtime bindings, writes `config/config.json`, and starts the Face Analysis container and local Mosquitto broker.
+
+### Prerequisites
+
+- **Jetson (reComputer J40 / J30):**
+  - JetPack 6.x with Docker, NVIDIA container runtime, and TensorRT tools installed.
+  - Internet access to pull the face runtime image and ONNX models (or pre-staged offline artifacts; see Troubleshooting).
+  - First boot compiles FP16 TensorRT engines on-device (about 2–3 minutes on Orin Nano); later restarts reuse them.
+- **Rockchip NPU (reComputer RK3588 / RK3576):**
+  - Docker and Rockchip `rknpu2` (2.3.x) with `rknn_toolkit_lite2` installed under system Python 3.
+  - Internet access to pull the face runtime image and `.rknn` models (or pre-staged offline artifacts; see Troubleshooting).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `download failed` or `sha256 mismatch` | Confirm access to `sensecraft-statics.seeed.cc`, or pre-stage the verified model files in `models/` / supply `model_base_url` |
+| `Failed to pull face runtime image` | Confirm access to `sensecraft-missionpack.seeed.cn`, or pre-load the image and set `face_image` |
+| `librknnrt.so not found` or `rknnlite is not importable` | Install Rockchip `rknpu2` (2.3.x) and `rknn_toolkit_lite2` under system `python3` |
+| `trtexec not found` (Jetson) | Install JetPack 6 TensorRT development tools (`/usr/src/tensorrt/bin/trtexec`) before redeploying |
+| Port `8080` or `1883` already in use | Stop the conflicting service on the host and re-run this step |
+
+> **Offline / air-gapped deployment:** Pre-load the digest-pinned container image (or override it via `face_image` to a private registry) and pre-stage the verified ONNX (Jetson) or `.rknn` (Rockchip) model files in `models/` (or point `model_base_url` to an internal mirror). Exact pinned image digests and model checksums live in `devices/*.yaml` and `assets/*/docker-compose.yml`.
+
+### Target {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_face_analysis.yaml default=true}
+
+Deploy over SSH to a reComputer J40 (Jetson Orin NX, TensorRT FP16).
+
+### Target {#jetson_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_face_analysis.yaml}
+
+Deploy directly on this reComputer J40 (Jetson Orin NX, TensorRT FP16).
+
+### Target {#jetson_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_face_analysis.yaml}
+
+Deploy over SSH to a reComputer J30 (Jetson Orin Nano, TensorRT FP16).
+
+### Target {#jetson_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_face_analysis.yaml}
+
+Deploy directly on this reComputer J30 (Jetson Orin Nano, TensorRT FP16).
+
+### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_face_analysis.yaml}
+
+Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU, FP16).
+
+### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_face_analysis.yaml}
+
+Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU, FP16).
+
+### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_face_analysis.yaml}
+
+Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU, FP16).
+
+### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_face_analysis.yaml}
+
+Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU, FP16).
+
+---
+
+## Step 2: Verify Privacy Blur & MQTT Output {#verify_face_box type=web_dashboard required=true config=devices/verify_face_box.yaml}
+
+Open the Edge AI Box commissioning page on port `8080` to verify live blurred overlays, backend health counters, and MQTT JSON output.
+
+### Deployment Complete
+
+#### Quick verification
+
+1. Open `http://<device-ip>:8080/` and confirm the MJPEG preview shows blurred faces (when `enable_blur=true`) and demographic labels.
+2. Open `http://<device-ip>:8080/healthz` and check `backend` (`tensorrt` or `rknn`), `mode == "attributes"`, `frames_processed` advancing, and `mqtt.rejected == 0`.
+3. Subscribe on the host loopback broker to inspect anonymous attribute messages:
+   ```bash
+   mosquitto_sub -h 127.0.0.1 -p 1883 -t '<device_name>/attributes/#' -v
+   ```
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Commissioning page does not load | Run `docker ps` on the box and check `docker logs edge-face-attributes-app` |
+| Preview is blank or frozen | Verify the camera RTSP URL is reachable from the Edge AI Box |
+| Faces are gated without attributes | Move closer to the camera so the face box exceeds `min_face_px` (`48` px) |

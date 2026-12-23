@@ -1,0 +1,30 @@
+version: "1.0"
+id: verify_drowsiness_box
+name: Open Edge Drowsiness Commissioning Console
+name_i18n:
+  zh: 打开边缘困倦检测调试控制台
+type: web_dashboard
+
+inherit_host_from: deploy_drowsiness_box
+
+user_inputs:
+  - id: host
+    name: Edge AI Box IP Address
+    type: text
+    required: true
+    default: "127.0.0.1"
+    default_template: "{{host}}"
+    description: IP address of your Edge AI Box (use 127.0.0.1 for local deployment)
+    name_i18n:
+      zh: 边缘 AI 主机 IP 地址
+    description_i18n:
+      zh: 边缘 AI 主机 IP 地址（本地部署填 127.0.0.1）
+
+web_dashboard:
+  url: "http://{{host}}:8080/"
+  title: Edge Drowsiness Commissioning Page
+  title_i18n:
+    zh: 边缘困倦检测调试页面
+  description: Open the live MJPEG overlay with EAR/MAR/PERCLOS and 6DRepNet head pose, inspect /healthz counters (backend, mode == drowsiness, mqtt.rejected == 0), and check recent alerts at /events.
+  description_i18n:
+    zh: 打开实时 MJPEG 画面查看 EAR/MAR/PERCLOS 与 6DRepNet 头部姿态叠加结果，在 /healthz 核对后端、mode == drowsiness 与 mqtt.rejected == 0，并在 /events 查看最近疲劳预警事件。

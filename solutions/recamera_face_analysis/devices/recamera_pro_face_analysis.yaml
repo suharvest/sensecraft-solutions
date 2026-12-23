@@ -1,0 +1,114 @@
+version: "1.0"
+id: recamera_pro_face_analysis
+name: reCamera Pro Face Analysis
+name_i18n:
+  zh: reCamera Pro 人脸分析
+type: recamera_pro_app
+device_class: recamera
+
+# Configures and activates the pre-installed `face-analysis` App Center app
+# (0.3.0; reference archive:
+#   https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/packages/face-analysis-0.3.0-arm64.tar.gz
+#   sha256: 15a0df09e0bb9ddba39bfaea38a3032df171ac15034e5c623e92e64fd315b2da)
+# running YuNet-640 + FairFace-R34 FP16 on RV1126B NPU with optional on-device
+# privacy blur. `package` is intentionally omitted because installation requires
+# a release-signed archive with a `.sig` file distributed via App Center.
+recamera_pro_app:
+  app_id: face-analysis
+  activation_timeout: 90
+  require_installed: true
+  config:
+    output_channels: ["ws"]
+    confidence: 0.4
+    iou: 0.45
+    max_faces: 5
+    crop_pad: -0.05
+    min_face_px: 64
+    min_track_frames: 3
+    evidence_decay: 1.0
+    track_max_lost: 15
+    aggregate_window_sec: 30.0
+    privacy_blur: "{{enable_blur}}"
+  config_when:
+    - when_present: mqtt_host
+      config:
+        output_channels: ["ws", "mqtt"]
+        dMqtt:
+          sURL: "{{mqtt_host}}"
+          iPort: "{{mqtt_port}}"
+          sTopic: "{{device_name}}"
+          sUsername: "{{mqtt_username}}"
+          sPassword: "{{mqtt_password}}"
+          sClientId: "recamera-pro-face-analysis"
+
+ssh:
+  port: 443
+  default_user: admin
+  connection_timeout: 30
+
+user_inputs:
+  - id: device_name
+    name: Device Name
+    type: text
+    default: "recamera-pro-face"
+    required: true
+    description: First segment of the MQTT topic so multiple cameras stay separable
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+    name_i18n:
+      zh: 设备名称
+    description_i18n:
+      zh: MQTT 主题的第一段，便于多台摄像头同时上报时相互区分
+  - id: enable_blur
+    name: Privacy Blur
+    type: select
+    default: "true"
+    required: true
+    description: Blur detected faces on the live preview stream for privacy
+    options:
+      - value: "true"
+        label: Enabled (blur faces)
+        label_i18n:
+          zh: 开启（打码）
+      - value: "false"
+        label: Disabled (show faces)
+        label_i18n:
+          zh: 关闭（不打码）
+    name_i18n:
+      zh: 人脸隐私遮罩
+    description_i18n:
+      zh: 在实时画面中对检测到的人脸自动打码以保护隐私
+  - id: mqtt_host
+    name: MQTT Broker Address (optional)
+    type: text
+    required: false
+    placeholder: "192.168.1.50"
+    description: Leave empty to view results on the camera page only; fill in to forward anonymous demographic events over MQTT
+    name_i18n:
+      zh: MQTT 服务器地址（可选）
+    description_i18n:
+      zh: 留空仅在设备页面查看；填写后自动将匿名人群属性事件转发至 MQTT 服务器
+  - id: mqtt_port
+    name: MQTT Port
+    type: text
+    default: "1883"
+    required: true
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+    name_i18n:
+      zh: MQTT 端口
+  - id: mqtt_username
+    name: MQTT Username
+    type: text
+    required: false
+    name_i18n:
+      zh: MQTT 用户名
+  - id: mqtt_password
+    name: MQTT Password
+    type: password
+    required: false
+    name_i18n:
+      zh: MQTT 密码
+
+post_deployment:
+  open_browser: false
