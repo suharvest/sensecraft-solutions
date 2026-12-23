@@ -24,6 +24,20 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SPEC_DIR = REPO_ROOT / "spec"
 
 EXPECTED_USA_MODEL_TAG = "insightface:scrfd500m+mbf512@onnx-fp32"
+EXPECTED_USA_RKNN_IMAGE = (
+    "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0"
+    "@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d"
+)
+EXPECTED_OCR_RKNN_IMAGE = (
+    "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0"
+    "@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71"
+)
+EXPECTED_OCR_TRT_IMAGE = (
+    "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0"
+    "@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03"
+)
+EXPECTED_USA_CDN_BASE = "https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models"
+EXPECTED_OCR_CDN_BASE = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
 
 EXPECTED_USA_RKNN_SHAS = {
     "rk3576": {
@@ -136,7 +150,8 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
 
     usa_rk_compose = yaml.safe_load((usa_dir / "assets/edge-rk/docker-compose.yml").read_text(encoding="utf-8"))
     face_img = usa_rk_compose["services"]["face-rec-api"]["image"]
-    assert "localhost/usa-face-rec-rknn:0.1.0" in face_img
+    assert EXPECTED_USA_RKNN_IMAGE in face_img
+    assert "localhost/" not in face_img
     assert usa_rk_compose["services"]["face-rec-api"]["environment"]["MODEL_TAG"] == EXPECTED_USA_MODEL_TAG
     assert usa_rk_compose["services"]["face-rec-api"]["environment"]["LIVENESS_ENABLED"] == "true"
     hc_cmd = " ".join(usa_rk_compose["services"]["face-rec-api"]["healthcheck"]["test"])
@@ -156,20 +171,26 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         assert rem_inputs["pulse_ms"]["required"] is True
         assert "default" not in rem_inputs["rtsp_url"] and "default_template" not in rem_inputs["rtsp_url"]
         assert "default" not in rem_inputs["facedb_url"] and "default_template" not in rem_inputs["facedb_url"]
+        assert rem_inputs["face_rec_api_image"]["default"] == EXPECTED_USA_RKNN_IMAGE
         user_pat = re.compile(rem_inputs["username"]["validation"]["pattern"])
         assert not user_pat.fullmatch(".") and not user_pat.fullmatch("..") and not user_pat.fullmatch("-bad")
         assert user_pat.fullmatch("recomputer") and user_pat.fullmatch("seeed_user.1")
-        # Verify SHAs inside executable action run scripts (not comments)
+        # Verify SHAs and published CDN base inside executable action run scripts (not comments)
         verify_act = _find_action(f"solutions/unmanned_store_access/devices/p2_{soc}.yaml", f"Verify {soc.upper()} RKNN face models", remote=True)
+        assert EXPECTED_USA_CDN_BASE in verify_act["run"]
         for fname, sha in EXPECTED_USA_RKNN_SHAS[soc].items():
             assert f"{fname} {sha}" in verify_act["run"]
         for scope, phase, act in _iter_actions(dev_data):
             body = act.get("run") or ""
             assert "{{username}}" not in body, (soc, scope, phase, act.get("name"))
             for found_url in url_re.findall(body):
-                assert found_url.startswith("http://127.0.0.1:") or found_url in ("http://*", "https://*", "http://*|https://*", "http://*|https://*|HTTP://*|HTTPS://*"), (
-                    soc, scope, phase, found_url
-                )
+                assert found_url.startswith("http://127.0.0.1:") or found_url in (
+                    EXPECTED_USA_CDN_BASE,
+                    "http://*",
+                    "https://*",
+                    "http://*|https://*",
+                    "http://*|https://*|HTTP://*|HTTPS://*",
+                ), (soc, scope, phase, found_url)
             if act.get("name", "").startswith("Confirm "):
                 assert not act.get("ignore_error")
 
@@ -199,11 +220,12 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     assert http_ifaces[0]["schema_type"] == "json"
 
     for sub, expected_img, expected_backend in (
-        ("rk", "localhost/edge-ocr-rknn:0.1.0", "rknn"),
-        ("jetson", "localhost/edge-ocr-trt:0.1.0", "tensorrt"),
+        ("rk", EXPECTED_OCR_RKNN_IMAGE, "rknn"),
+        ("jetson", EXPECTED_OCR_TRT_IMAGE, "tensorrt"),
     ):
         cmp_data = yaml.safe_load((ocr_dir / f"assets/{sub}/docker-compose.yml").read_text(encoding="utf-8"))
         assert expected_img in cmp_data["services"]["ocr"]["image"]
+        assert "localhost/" not in cmp_data["services"]["ocr"]["image"]
         assert cmp_data["services"]["mosquitto"]["ports"] == ["127.0.0.1:1883:1883"]
         ocr_hc = " ".join(cmp_data["services"]["ocr"]["healthcheck"]["test"])
         assert expected_backend in ocr_hc and "'ok'" in ocr_hc
@@ -217,20 +239,27 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         rem_inputs = {i["id"]: i for i in dev_data["remote_overrides"]["user_inputs"]}
         assert "default" not in loc_inputs["rtsp_url"] and "default_template" not in loc_inputs["rtsp_url"]
         assert "default" not in rem_inputs["rtsp_url"] and "default_template" not in rem_inputs["rtsp_url"]
+        assert loc_inputs["ocr_image"]["default"] == EXPECTED_OCR_RKNN_IMAGE
+        assert rem_inputs["ocr_image"]["default"] == EXPECTED_OCR_RKNN_IMAGE
         user_pat = re.compile(rem_inputs["username"]["validation"]["pattern"])
         assert not user_pat.fullmatch(".") and not user_pat.fullmatch("..") and not user_pat.fullmatch("-bad")
         assert user_pat.fullmatch("recomputer")
         for remote_flag in (False, True):
             verify_act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Verify {soc.upper()} PP-OCRv3 RKNN models", remote=remote_flag)
+            assert EXPECTED_OCR_CDN_BASE in verify_act["run"]
             for fname, sha in EXPECTED_OCR_RKNN_SHAS[soc].items():
                 assert f"{fname} {sha}" in verify_act["run"]
         for scope, phase, act in _iter_actions(dev_data):
             body = act.get("run") or ""
             assert "{{username}}" not in body, (soc, scope, phase, act.get("name"))
             for found_url in url_re.findall(body):
-                assert found_url.startswith("http://127.0.0.1:") or found_url in ("http://*", "https://*", "http://*|https://*", "http://*|https://*|HTTP://*|HTTPS://*"), (
-                    soc, scope, phase, found_url
-                )
+                assert found_url.startswith("http://127.0.0.1:") or found_url in (
+                    EXPECTED_OCR_CDN_BASE,
+                    "http://*",
+                    "https://*",
+                    "http://*|https://*",
+                    "http://*|https://*|HTTP://*|HTTPS://*",
+                ), (soc, scope, phase, found_url)
             if act.get("name", "").startswith(("Verify OCR", "Check ports")):
                 assert not act.get("ignore_error")
 
@@ -241,18 +270,26 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     j_rem_inputs = {i["id"]: i for i in jetson_data["remote_overrides"]["user_inputs"]}
     assert "default" not in j_loc_inputs["rtsp_url"] and "default_template" not in j_loc_inputs["rtsp_url"]
     assert "default" not in j_rem_inputs["rtsp_url"] and "default_template" not in j_rem_inputs["rtsp_url"]
+    assert j_loc_inputs["ocr_image"]["default"] == EXPECTED_OCR_TRT_IMAGE
+    assert j_rem_inputs["ocr_image"]["default"] == EXPECTED_OCR_TRT_IMAGE
     j_user_pat = re.compile(j_rem_inputs["username"]["validation"]["pattern"])
     assert not j_user_pat.fullmatch(".") and not j_user_pat.fullmatch("..") and not j_user_pat.fullmatch("-bad")
     assert j_user_pat.fullmatch("recomputer")
     for remote_flag in (False, True):
         verify_act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines", remote=remote_flag)
+        assert EXPECTED_OCR_CDN_BASE in verify_act["run"]
         for fname, sha in EXPECTED_OCR_ONNX_SHAS.items():
             assert fname in verify_act["run"] and sha in verify_act["run"]
     for scope, phase, act in _iter_actions(jetson_data):
         body = act.get("run") or ""
         assert "{{username}}" not in body, ("jetson", scope, phase, act.get("name"))
         for found_url in url_re.findall(body):
-            assert found_url.startswith("http://127.0.0.1:") or found_url in ("http://*", "https://*", "http://*|https://*")
+            assert found_url.startswith("http://127.0.0.1:") or found_url in (
+                EXPECTED_OCR_CDN_BASE,
+                "http://*",
+                "https://*",
+                "http://*|https://*",
+            )
 
 
 @pytest.mark.parametrize("soc", ["rk3576", "rk3588"])
@@ -277,7 +314,7 @@ def test_usa_rk_config_writer_interlocks_validation_and_hygiene(tmp_path: Path, 
         {
             "docker": _strict_docker_stub(
                 [
-                    "localhost/usa-face-rec-rknn:0.1.0",
+                    EXPECTED_USA_RKNN_IMAGE,
                     "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1",
                 ]
             )
@@ -316,7 +353,7 @@ def test_usa_rk_config_writer_interlocks_validation_and_hygiene(tmp_path: Path, 
         "INPUT_PULSE_MS": "1500",
         "INPUT_RELAY_CONTACT": "NO",
         "INPUT_FAIL_MODE": "fail_secure",
-        "INPUT_FACE_REC_IMAGE": "localhost/usa-face-rec-rknn:0.1.0",
+        "INPUT_FACE_REC_IMAGE": EXPECTED_USA_RKNN_IMAGE,
         "INPUT_ACCESS_NODE_IMAGE": "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1",
     }
 
@@ -379,6 +416,8 @@ def test_usa_rk_config_writer_interlocks_validation_and_hygiene(tmp_path: Path, 
         ("M2_ambient_compose_env_files", {"COMPOSE_ENV_FILES": "/tmp/evil.env"}, "COMPOSE_ENV_FILES"),
         ("M6_uppercase_http_whitespace_key", {"INPUT_FACEDB_URL": "HTTP://192.168.1.50:8080", "INPUT_FACEDB_SIGNING_KEY": "   "}, "facedb_signing_key"),
         ("M6_uppercase_http_empty_key", {"INPUT_FACEDB_URL": "HTTP://192.168.1.50:8080", "INPUT_FACEDB_SIGNING_KEY": ""}, "plaintext facedb_url without signing key"),
+        ("m1_zero_rtsp_port", {"INPUT_RTSP_URL": "rtsp://camera:0/stream"}, "invalid port"),
+        ("m1_zero_facedb_port", {"INPUT_FACEDB_URL": "https://192.168.1.50:0"}, "invalid port"),
         ("M6_bad_mqtt_port", {"INPUT_MQTT_PORT": "70000"}, "mqtt_port"),
         ("M6_zero_poll_interval", {"INPUT_FACEDB_POLL_S": "0"}, "facedb_poll_s"),
         ("M6_short_pulse", {"INPUT_PULSE_MS": "100"}, "pulse_ms"),
@@ -470,7 +509,7 @@ def test_ocr_rk_config_writer_language_enhance_and_external_mqtt_topic(tmp_path:
     shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/rk", workdir)
     stub_bin = _make_stub_bin(
         tmp_path / "bin",
-        {"docker": _strict_docker_stub(["localhost/edge-ocr-rknn:0.1.0"])},
+        {"docker": _strict_docker_stub([EXPECTED_OCR_RKNN_IMAGE])},
     )
     fake_site = _make_fake_rknnlite(tmp_path)
     act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Configure and stage {soc.upper()} OCR runtime", remote=False)
@@ -485,7 +524,7 @@ def test_ocr_rk_config_writer_language_enhance_and_external_mqtt_topic(tmp_path:
         "INPUT_FPS": "4",
         "INPUT_LANGUAGE": "chinese",
         "INPUT_ENHANCE": "clahe",
-        "INPUT_OCR_IMAGE": "localhost/edge-ocr-rknn:0.1.0",
+        "INPUT_OCR_IMAGE": EXPECTED_OCR_RKNN_IMAGE,
     }
 
     for lang, exp_rec, exp_dict in (
@@ -540,7 +579,7 @@ def test_ocr_rk_config_writer_language_enhance_and_external_mqtt_topic(tmp_path:
     assert cfg3["mqtt"]["topic"] == "custom/factory/topic"
 
     # M2: ambient Compose vars rejected; m1: malformed RTSP ports/whitespace rejected
-    for bad_rtsp in ("rtsp://camera:bad/live", "rtsp://camera:65536/live", "rtsp://camera:554/live stream"):
+    for bad_rtsp in ("rtsp://camera:bad/live", "rtsp://camera:65536/live", "rtsp://camera:0/live", "rtsp://camera:554/live stream"):
         bad_url = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**base_env, "INPUT_RTSP_URL": bad_rtsp}, capture_output=True, text=True)
         assert bad_url.returncode != 0, bad_rtsp
     for var in ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_ENV_FILES"):
@@ -564,7 +603,7 @@ def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
     shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/jetson", workdir)
     stub_bin = _make_stub_bin(
         tmp_path / "bin",
-        {"docker": _strict_docker_stub(["localhost/edge-ocr-trt:0.1.0"], allow_probe=False)},
+        {"docker": _strict_docker_stub([EXPECTED_OCR_TRT_IMAGE], allow_probe=False)},
     )
     act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Configure Jetson OCR runtime", remote=False)
     env = {
@@ -576,7 +615,7 @@ def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
         "INPUT_FPS": "5",
         "INPUT_LANGUAGE": "english",
         "INPUT_ENHANCE": "adaptive",
-        "INPUT_OCR_IMAGE": "localhost/edge-ocr-trt:0.1.0",
+        "INPUT_OCR_IMAGE": EXPECTED_OCR_TRT_IMAGE,
     }
     res = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env=env, capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
@@ -591,7 +630,7 @@ def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
     assert stat.S_IMODE(cfg_file.stat().st_mode) == 0o600
     assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
 
-    for bad_rtsp in ("http://not-rtsp.local/feed", "rtsp://camera:bad/live", "rtsp://camera:65536/live", "rtsp://camera:554/a b"):
+    for bad_rtsp in ("http://not-rtsp.local/feed", "rtsp://camera:bad/live", "rtsp://camera:65536/live", "rtsp://camera:0/live", "rtsp://camera:554/a b"):
         assert subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**env, "INPUT_RTSP_URL": bad_rtsp}, capture_output=True, text=True).returncode != 0
 
     for var in ("OCR_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV"):
@@ -822,7 +861,7 @@ def test_export_excludes_track_a_runtime_secrets_and_artifacts(tmp_path: Path):
         {
             "docker": _strict_docker_stub(
                 [
-                    "localhost/usa-face-rec-rknn:0.1.0",
+                    EXPECTED_USA_RKNN_IMAGE,
                     "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1",
                 ]
             )
@@ -870,7 +909,7 @@ def test_export_excludes_track_a_runtime_secrets_and_artifacts(tmp_path: Path):
                 "INPUT_PULSE_MS": "1500",
                 "INPUT_RELAY_CONTACT": "NO",
                 "INPUT_FAIL_MODE": "fail_secure",
-                "INPUT_FACE_REC_IMAGE": "localhost/usa-face-rec-rknn:0.1.0",
+                "INPUT_FACE_REC_IMAGE": EXPECTED_USA_RKNN_IMAGE,
                 "INPUT_ACCESS_NODE_IMAGE": "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1",
             },
             capture_output=True,

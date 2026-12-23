@@ -6,7 +6,7 @@
 # Host supplies librknnrt.so and staged rknnlite (never baked into image).
 services:
   ocr:
-    image: ${OCR_RKNN_IMAGE:-localhost/edge-ocr-rknn:0.1.0}
+    image: ${OCR_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71}
     container_name: edge-ocr-app
     command: ["--config", "/app/config/config.json"]
     restart: unless-stopped

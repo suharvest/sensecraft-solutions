@@ -25,7 +25,7 @@ x-logging: &bounded_logs
 
 services:
   face-rec-api:
-    image: ${FACE_REC_RKNN_IMAGE:-localhost/usa-face-rec-rknn:0.1.0}
+    image: ${FACE_REC_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d}
     container_name: usa-face-rec-api
     restart: unless-stopped
     <<: *bounded_logs

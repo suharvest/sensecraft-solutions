@@ -6,7 +6,7 @@
 # (zero torch / ultralytics / pycuda).
 services:
   ocr:
-    image: ${OCR_TRT_IMAGE:-localhost/edge-ocr-trt:0.1.0}
+    image: ${OCR_TRT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03}
     container_name: edge-ocr-app
     runtime: nvidia
     command: ["--config", "/app/config/config.json"]

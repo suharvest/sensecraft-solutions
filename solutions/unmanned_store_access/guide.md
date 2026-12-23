@@ -650,7 +650,7 @@ Pins 1/17 are 3V3, 2/4 are 5V, and 6/9/14/20/25/30/34/39 are GND.
 
 ### Target {#p2_rk3588 type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/p2_rk3588.yaml}
 
-Deploys the RKNN FP16 face recognition stack (`scrfd_500m`, `arcface_mbf512`, `liveness_minifasnet`, locked to `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`) and `access-node` on a reComputer RK3588 (6 TOPS NPU). Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, load `localhost/usa-face-rec-rknn:0.1.0` (or set `face_rec_api_image`), and pre-stage the three verified `.rknn` weights under `/home/<user>/unmanned-store-access-rk3588/p2_rk3588/models/` (or set `model_base_url`).
+Deploys the RKNN FP16 face recognition stack (`scrfd_500m`, `arcface_mbf512`, `liveness_minifasnet`, locked to `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`) and `access-node` on a reComputer RK3588 (6 TOPS NPU). Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`. Deployment automatically pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d` image and downloads the three SHA-256 verified RK3588 `.rknn` weights from the Seeed CDN (`sensecraft-statics.seeed.cc`) — for offline boards, pre-stage them under `/home/<user>/unmanned-store-access-rk3588/p2_rk3588/models/` or set `model_base_url` / `face_rec_api_image`.
 
 ### Wiring
 
@@ -668,12 +668,12 @@ Deploys the RKNN FP16 face recognition stack (`scrfd_500m`, `arcface_mbf512`, `l
 | Issue | Solution |
 |---|---|
 | `librknnrt.so not found` or `rknnlite is not importable` | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy. |
-| `Missing or mismatched RKNN weight` | Pre-stage the three SHA-256 verified RK3588 `.rknn` files in `models/` or supply `model_base_url`. |
+| `download failed` or `sha256 mismatch` | Confirm access to `sensecraft-statics.seeed.cc`, or pre-stage the three SHA-256 verified RK3588 `.rknn` files in `models/` / supply `model_base_url`. |
 | `model_tag mismatch` | Redeploy Step 1 with **Door Device = AI host** so `cloud_facedb` signs `insightface:scrfd500m+mbf512@onnx-fp32`. |
 
 ### Target {#p2_rk3576 type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/p2_rk3576.yaml}
 
-Deploys the RKNN FP16 face recognition stack (`scrfd_500m`, `arcface_mbf512`, `liveness_minifasnet`, locked to `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`) and `access-node` on a reComputer RK3576 (6 TOPS NPU). Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, load `localhost/usa-face-rec-rknn:0.1.0` (or set `face_rec_api_image`), and pre-stage the three verified `.rknn` weights under `/home/<user>/unmanned-store-access-rk3576/p2_rk3576/models/` (or set `model_base_url`).
+Deploys the RKNN FP16 face recognition stack (`scrfd_500m`, `arcface_mbf512`, `liveness_minifasnet`, locked to `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`) and `access-node` on a reComputer RK3576 (6 TOPS NPU). Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`. Deployment automatically pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d` image and downloads the three SHA-256 verified RK3576 `.rknn` weights from the Seeed CDN (`sensecraft-statics.seeed.cc`) — for offline boards, pre-stage them under `/home/<user>/unmanned-store-access-rk3576/p2_rk3576/models/` or set `model_base_url` / `face_rec_api_image`.
 
 ### Wiring
 
@@ -691,7 +691,7 @@ Deploys the RKNN FP16 face recognition stack (`scrfd_500m`, `arcface_mbf512`, `l
 | Issue | Solution |
 |---|---|
 | `librknnrt.so not found` or `rknnlite is not importable` | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy. |
-| `Missing or mismatched RKNN weight` | Pre-stage the three SHA-256 verified RK3576 `.rknn` files in `models/` or supply `model_base_url`. |
+| `download failed` or `sha256 mismatch` | Confirm access to `sensecraft-statics.seeed.cc`, or pre-stage the three SHA-256 verified RK3576 `.rknn` files in `models/` / supply `model_base_url`. |
 | `model_tag mismatch` | Redeploy Step 1 with **Door Device = AI host** so `cloud_facedb` signs `insightface:scrfd500m+mbf512@onnx-fp32`. |
 
 ## Step 4: Deploy the Access Node (MQTT Relay Mode) {#p3_mqtt_relay type=docker_deploy required=false config=devices/p3_mqtt_relay.yaml}

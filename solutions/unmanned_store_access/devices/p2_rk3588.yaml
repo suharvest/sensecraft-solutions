@@ -119,13 +119,15 @@ remote_overrides:
           WORKDIR="/home/$INPUT_USERNAME/unmanned-store-access-rk3588/p2_rk3588"
           MODELS_DIR="$WORKDIR/models"
           mkdir -p "$MODELS_DIR"
+          DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models"
           BASE_URL="${INPUT_MODEL_BASE_URL%/}"
-          if [ -n "$BASE_URL" ]; then
-            case "$BASE_URL" in
-              http://*|https://*|HTTP://*|HTTPS://*) ;;
-              *) echo "model_base_url must start with http:// or https://" >&2; exit 1 ;;
-            esac
+          if [ -z "$BASE_URL" ]; then
+            BASE_URL="$DEFAULT_BASE_URL"
           fi
+          case "$BASE_URL" in
+            http://*|https://*|HTTP://*|HTTPS://*) ;;
+            *) echo "model_base_url must start with http:// or https://" >&2; exit 1 ;;
+          esac
           set -- \
             "scrfd_500m.rk3588.fp16.rknn 2ee54dd9d691c97b085f5a8d75e32ebc9a7140e7766270da6909db0058cab5ba" \
             "arcface_mbf512.rk3588.fp16.rknn e7e5b5118f75b99c2be3112c69080bc7cf0b77dc89d229db072ec6f1b9834313" \
@@ -140,11 +142,6 @@ remote_overrides:
             if [ -f "$target" ] && [ -s "$target" ] && echo "$want  $target" | sha256sum -c - >/dev/null 2>&1; then
               echo "$f: verified"
               continue
-            fi
-            if [ -z "$BASE_URL" ]; then
-              echo "Missing or mismatched RKNN weight: $target (expected sha256 $want)." >&2
-              echo "Pre-stage the verified .rknn files under $MODELS_DIR or set model_base_url to your internal mirror." >&2
-              exit 1
             fi
             part=$(mktemp "$MODELS_DIR/.tmp.${f}.XXXXXX")
             trap 'rm -f "$part"' EXIT INT TERM
@@ -292,8 +289,10 @@ remote_overrides:
               sys.stderr.write("rtsp_url must not contain whitespace or control characters.\n"); sys.exit(1)
           try:
               parsed_rtsp = urlsplit(rtsp_url)
-              _ = parsed_rtsp.port
+              rtsp_port = parsed_rtsp.port
           except ValueError:
+              sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+          if rtsp_port is not None and not (1 <= rtsp_port <= 65535):
               sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
           if parsed_rtsp.scheme.lower() not in ("rtsp", "rtsps") or not parsed_rtsp.hostname:
               sys.stderr.write("rtsp_url must use rtsp:// or rtsps:// with a valid hostname.\n"); sys.exit(1)
@@ -302,8 +301,10 @@ remote_overrides:
               sys.stderr.write("facedb_url must not contain whitespace or control characters.\n"); sys.exit(1)
           try:
               parsed_fdb = urlsplit(facedb_url)
-              _ = parsed_fdb.port
+              fdb_port = parsed_fdb.port
           except ValueError:
+              sys.stderr.write("facedb_url has an invalid port.\n"); sys.exit(1)
+          if fdb_port is not None and not (1 <= fdb_port <= 65535):
               sys.stderr.write("facedb_url has an invalid port.\n"); sys.exit(1)
           if parsed_fdb.scheme.lower() not in ("http", "https") or not parsed_fdb.hostname:
               sys.stderr.write("facedb_url must use http:// or https:// with a valid hostname.\n"); sys.exit(1)
@@ -618,23 +619,23 @@ remote_overrides:
       type: text
       required: false
       default: ""
-      placeholder: "http://192.168.1.50:9000/models"
-      description: Optional HTTP(S) base URL hosting the three verified .rknn weights. Leave empty when pre-staged in models/.
+      placeholder: "https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models"
+      description: Optional HTTP(S) mirror base URL for the three verified .rknn weights. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
       name_i18n:
         zh: RKNN 模型镜像基础地址（可选）
       description_i18n:
-        zh: 可选：存放三个已校验 .rknn 权重的 HTTP(S) 目录地址；已预置在 models/ 目录时留空。
+        zh: 可选：三个已校验 .rknn 权重的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
     - id: face_rec_api_image
       name: Recognition Image (RKNN)
       type: text
       required: true
-      default: "localhost/usa-face-rec-rknn:0.1.0"
-      placeholder: "localhost/usa-face-rec-rknn:0.1.0"
-      description: Pre-loaded local RKNN image or your private registry digest.
+      default: "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d"
+      placeholder: "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d"
+      description: Digest-pinned RKNN face recognition image (or override with a local/private registry digest).
       name_i18n:
         zh: 识别服务镜像（RKNN）
       description_i18n:
-        zh: 预加载的本地 RKNN 镜像或私有仓库 digest。
+        zh: 固定 digest 的 RKNN 人脸识别镜像（也可覆盖为本地或私有仓库 digest）。
     - id: access_node_image
       name: Access Node Image
       type: text

@@ -163,13 +163,15 @@ actions:
         if [ -f "assets/rk/docker-compose.yml" ]; then WORKDIR="assets/rk"; elif [ -f "./docker-compose.yml" ]; then WORKDIR="."; else echo "docker-compose.yml not found" >&2; exit 1; fi
         MODELS_DIR="$WORKDIR/models"
         mkdir -p "$MODELS_DIR"
+        DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
         BASE_URL="${INPUT_MODEL_BASE_URL%/}"
-        if [ -n "$BASE_URL" ]; then
-          case "$BASE_URL" in
-            http://*|https://*) ;;
-            *) echo "model_base_url must start with http:// or https://" >&2; exit 1 ;;
-          esac
+        if [ -z "$BASE_URL" ]; then
+          BASE_URL="$DEFAULT_BASE_URL"
         fi
+        case "$BASE_URL" in
+          http://*|https://*|HTTP://*|HTTPS://*) ;;
+          *) echo "model_base_url must start with http:// or https://" >&2; exit 1 ;;
+        esac
         case "$INPUT_LANGUAGE" in
           chinese) REC_ENTRY="ppocr_rec_ch.rk3588.fp16.rknn 21c79faa55d06e10c7f0dd96e85e5c6b2f85e7689a9c770c60417bc52b5f7aea" ;;
           english) REC_ENTRY="ppocr_rec_en.rk3588.fp16.rknn b36d2ecba35ec337f40454c2b7b40968b29f474db290c8c37c93e891df20790e" ;;
@@ -185,11 +187,6 @@ actions:
           if [ -f "$target" ] && [ -s "$target" ] && echo "$want  $target" | sha256sum -c - >/dev/null 2>&1; then
             echo "$f: verified"
             continue
-          fi
-          if [ -z "$BASE_URL" ]; then
-            echo "Missing or mismatched RKNN weight: $target (expected sha256 $want)." >&2
-            echo "Pre-stage the verified .rknn files under $MODELS_DIR or set model_base_url to your internal mirror." >&2
-            exit 1
           fi
           part=$(mktemp "$MODELS_DIR/.tmp.${f}.XXXXXX")
           trap 'rm -f "$part"' EXIT INT TERM
@@ -298,8 +295,10 @@ actions:
             sys.stderr.write("rtsp_url must not contain whitespace or control characters.\n"); sys.exit(1)
         try:
             parsed_rtsp = urlsplit(rtsp_url)
-            _ = parsed_rtsp.port
+            rtsp_port = parsed_rtsp.port
         except ValueError:
+            sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+        if rtsp_port is not None and not (1 <= rtsp_port <= 65535):
             sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
         if parsed_rtsp.scheme.lower() not in ("rtsp", "rtsps") or not parsed_rtsp.hostname:
             sys.stderr.write("rtsp_url must be a valid rtsp:// or rtsps:// URL.\n"); sys.exit(1)
@@ -503,17 +502,17 @@ user_inputs:
     type: text
     required: false
     default: ""
-    placeholder: "http://192.168.1.50:9000/models"
-    description: Optional HTTP(S) base URL hosting verified .rknn weights. Leave empty when pre-staged in models/.
+    placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
+    description: Optional HTTP(S) mirror base URL hosting verified .rknn weights. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
     name_i18n:
       zh: RKNN 模型镜像基础地址（可选）
     description_i18n:
-      zh: 可选：存放已校验 .rknn 权重的 HTTP(S) 目录地址；已预置在 models/ 目录时留空。
+      zh: 可选：存放已校验 .rknn 权重的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
   - id: ocr_image
     name: OCR Runtime Image (RKNN)
     type: text
     required: true
-    default: "localhost/edge-ocr-rknn:0.1.0"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71"
     name_i18n:
       zh: OCR 运行时镜像（RKNN）
 
@@ -630,13 +629,15 @@ remote_overrides:
           WORKDIR="/home/$INPUT_USERNAME/recamera-ocr-rk3588/rk3588_ocr"
           MODELS_DIR="$WORKDIR/models"
           mkdir -p "$MODELS_DIR"
+          DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
           BASE_URL="${INPUT_MODEL_BASE_URL%/}"
-          if [ -n "$BASE_URL" ]; then
-            case "$BASE_URL" in
-              http://*|https://*) ;;
-              *) echo "model_base_url must start with http:// or https://" >&2; exit 1 ;;
-            esac
+          if [ -z "$BASE_URL" ]; then
+            BASE_URL="$DEFAULT_BASE_URL"
           fi
+          case "$BASE_URL" in
+            http://*|https://*|HTTP://*|HTTPS://*) ;;
+            *) echo "model_base_url must start with http:// or https://" >&2; exit 1 ;;
+          esac
           case "$INPUT_LANGUAGE" in
             chinese) REC_ENTRY="ppocr_rec_ch.rk3588.fp16.rknn 21c79faa55d06e10c7f0dd96e85e5c6b2f85e7689a9c770c60417bc52b5f7aea" ;;
             english) REC_ENTRY="ppocr_rec_en.rk3588.fp16.rknn b36d2ecba35ec337f40454c2b7b40968b29f474db290c8c37c93e891df20790e" ;;
@@ -652,11 +653,6 @@ remote_overrides:
             if [ -f "$target" ] && [ -s "$target" ] && echo "$want  $target" | sha256sum -c - >/dev/null 2>&1; then
               echo "$f: verified"
               continue
-            fi
-            if [ -z "$BASE_URL" ]; then
-              echo "Missing or mismatched RKNN weight: $target (expected sha256 $want)." >&2
-              echo "Pre-stage the verified .rknn files under $MODELS_DIR or set model_base_url to your internal mirror." >&2
-              exit 1
             fi
             part=$(mktemp "$MODELS_DIR/.tmp.${f}.XXXXXX")
             trap 'rm -f "$part"' EXIT INT TERM
@@ -770,8 +766,10 @@ remote_overrides:
               sys.stderr.write("rtsp_url must not contain whitespace or control characters.\n"); sys.exit(1)
           try:
               parsed_rtsp = urlsplit(rtsp_url)
-              _ = parsed_rtsp.port
+              rtsp_port = parsed_rtsp.port
           except ValueError:
+              sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+          if rtsp_port is not None and not (1 <= rtsp_port <= 65535):
               sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
           if parsed_rtsp.scheme.lower() not in ("rtsp", "rtsps") or not parsed_rtsp.hostname:
               sys.stderr.write("rtsp_url must be a valid rtsp:// or rtsps:// URL.\n"); sys.exit(1)
@@ -997,16 +995,16 @@ remote_overrides:
       type: text
       required: false
       default: ""
-      placeholder: "http://192.168.1.50:9000/models"
-      description: Optional HTTP(S) base URL hosting verified .rknn weights. Leave empty when pre-staged in models/.
+      placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
+      description: Optional HTTP(S) mirror base URL hosting verified .rknn weights. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
       name_i18n:
         zh: RKNN 模型镜像基础地址（可选）
       description_i18n:
-        zh: 可选：存放已校验 .rknn 权重的 HTTP(S) 目录地址；已预置在 models/ 目录时留空。
+        zh: 可选：存放已校验 .rknn 权重的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
     - id: ocr_image
       name: OCR Runtime Image (RKNN)
       type: text
       required: true
-      default: "localhost/edge-ocr-rknn:0.1.0"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71"
       name_i18n:
         zh: OCR 运行时镜像（RKNN）

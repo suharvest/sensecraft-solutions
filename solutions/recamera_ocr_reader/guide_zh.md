@@ -118,7 +118,7 @@
 
 - **摄像头：** 任意一台对准产线标签、铭牌或仪表屏的 RTSP / IP 摄像头；部署前先用 VLC 验证 RTSP 地址可播。
 - **共享后处理与契约：** 四款边缘主机共用同一套 DBNet 轮廓展开、透视裁剪、图像增强（`none` / `adaptive` / `clahe` / `gray`）、CTC 解码（`chinese` / `english`）与批量 v1.0.0 MQTT 契约校验；仅推理后端插件（TensorRT / RKNN）按平台切换。
-- **随包 MQTT 服务器：** 仅监听 `127.0.0.1:1883` 供本机调试；接入远端 MES / SCADA 时，部署后将 `config/config.json` 中的 `mqtt.host` 指向带认证的外部 broker。
+- **随包 MQTT 服务器：** 仅监听 `127.0.0.1:1883` 供本机调试；接入远端 MES / SCADA 时，部署后修改 `config/config.json` 中的 `mqtt.host`、`mqtt.port` 与认证凭据，再执行 `docker compose up -d --force-recreate ocr` 重建容器以生效。
 
 ## 步骤 1: 部署 PP-OCRv3 边缘 AI 主机 {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
 
@@ -126,15 +126,15 @@
 
 ### 前置条件
 
-1. **Jetson（reComputer J40 / J30）：** 需 JetPack 6.x、NVIDIA 容器运行时、`/usr/src/tensorrt/bin/trtexec` 与 `/usr/lib/python3.10/dist-packages/tensorrt`。预加载 `localhost/edge-ocr-trt:0.1.0`（或覆盖 `ocr_image`）并在 `models/` 预置已校验 PP-OCRv3 ONNX 文件（或设置 `model_base_url`）；首次部署会在设备端构建 FP16 引擎（Orin NX 约 5–8 分钟）。
-2. **Rockchip NPU（reComputer RK3588 / RK3576）：** 需系统 `python3` 已装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。预加载 `localhost/edge-ocr-rknn:0.1.0`（或覆盖 `ocr_image`）并在 `models/` 预置对应板卡已校验 `.rknn` 权重（或设置 `model_base_url`）。
+1. **Jetson（reComputer J40 / J30）：** 需 JetPack 6.x、NVIDIA 容器运行时、`/usr/src/tensorrt/bin/trtexec` 与 `/usr/lib/python3.10/dist-packages/tensorrt`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载已校验的 PP-OCRv3 ONNX 文件在设备端构建 FP16 引擎（Orin NX 约 5–8 分钟）；离线设备可预置至 `models/` 或设置 `model_base_url` / `ocr_image`。
+2. **Rockchip NPU（reComputer RK3588 / RK3576）：** 需系统 `python3` 已装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`。部署时会自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71` 并从 Seeed CDN（`sensecraft-statics.seeed.cc`）下载对应板卡的已校验 `.rknn` 权重；离线设备可预置至 `models/` 或设置 `model_base_url` / `ocr_image`。
 
 ### 故障排查
 
 | 现象 | 解决方法 |
 |---|---|
-| 提示 `Missing or mismatched RKNN/ONNX weight` | 将已校验模型文件预置到 `models/` 或填写 `model_base_url` |
-| 提示本地 OCR 镜像未加载 | 在主机执行 `docker load -i edge-ocr-<backend>-0.1.0-arm64.tar.gz` 或指定 `ocr_image` |
+| 提示 `download failed` 或 `sha256 mismatch` | 确认设备可访问 `sensecraft-statics.seeed.cc`，或将已校验模型文件预置到 `models/` / 填写 `model_base_url` |
+| 提示 `Failed to pull OCR image` | 确认设备可访问 `sensecraft-missionpack.seeed.cn`，或预加载镜像并指定 `ocr_image` |
 | 提示 `librknnrt.so not found` 或 `rknnlite is not importable` | 在系统 `python3` 安装 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2` |
 | 提示 `trtexec not found`（Jetson） | 先安装 JetPack 6 TensorRT 开发工具包后重新部署 |
 | `8080` 或 `1883` 端口被占用 | 停止主机上冲突服务后重试本步骤 |

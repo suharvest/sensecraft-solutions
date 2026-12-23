@@ -118,7 +118,7 @@ Run the shared two-stage PP-OCRv3 container (`edge-ocr-trt` on **reComputer J40 
 
 - **Camera:** Any RTSP / IP camera pointed at the label, nameplate, or meter screen. Test the RTSP URL in VLC before deploying.
 - **Shared post-processing & contract:** All four box targets share identical DBNet unclip decoding, perspective cropping, image enhancement (`none` / `adaptive` / `clahe` / `gray`), CTC decoding (`chinese` / `english`), and batched v1.0.0 MQTT payload validation; only the inference backend plugin (TensorRT vs. RKNN) changes per board.
-- **Bundled MQTT broker:** Listens on `127.0.0.1:1883` for local commissioning. Edit `mqtt.host` in `config/config.json` post-deploy to forward to an authenticated external MES / SCADA broker.
+- **Bundled MQTT broker:** Listens on `127.0.0.1:1883` for local commissioning. To forward to an authenticated external MES / SCADA broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate ocr`) so the bind-mounted file inode refreshes cleanly.
 
 ## Step 1: Deploy PP-OCRv3 Edge AI Box {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
 
@@ -126,15 +126,15 @@ Select your target Edge AI Box, RTSP camera URL, recognition language (`chinese`
 
 ### Prerequisites
 
-1. **Jetson (reComputer J40 / J30):** JetPack 6.x with NVIDIA container runtime, `/usr/src/tensorrt/bin/trtexec`, and `/usr/lib/python3.10/dist-packages/tensorrt`. Load `localhost/edge-ocr-trt:0.1.0` (or set `ocr_image`) and pre-stage the verified PP-OCRv3 ONNX files under `models/` (or set `model_base_url`); first start builds FP16 engines on-device (about 5–8 minutes on Orin NX).
-2. **Rockchip NPU (reComputer RK3588 / RK3576):** Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`. Load `localhost/edge-ocr-rknn:0.1.0` (or set `ocr_image`) and pre-stage the board's verified `.rknn` weights under `models/` (or set `model_base_url`).
+1. **Jetson (reComputer J40 / J30):** JetPack 6.x with NVIDIA container runtime, `/usr/src/tensorrt/bin/trtexec`, and `/usr/lib/python3.10/dist-packages/tensorrt`. Deployment automatically pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03` image and downloads SHA-256 verified PP-OCRv3 ONNX weights from the Seeed CDN (`sensecraft-statics.seeed.cc`) to build FP16 engines on-device (about 5–8 minutes on Orin NX); for offline boards, pre-stage the ONNX files in `models/` or set `model_base_url` / `ocr_image`.
+2. **Rockchip NPU (reComputer RK3588 / RK3576):** Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`. Deployment automatically pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71` image and downloads the board's SHA-256 verified `.rknn` weights from the Seeed CDN (`sensecraft-statics.seeed.cc`); for offline boards, pre-stage them in `models/` or set `model_base_url` / `ocr_image`.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `Missing or mismatched RKNN/ONNX weight` | Pre-stage the verified model files in `models/` or supply `model_base_url` |
-| `Local RKNN/TensorRT OCR image is not loaded` | Run `docker load -i edge-ocr-<backend>-0.1.0-arm64.tar.gz` on the host or set `ocr_image` |
+| `download failed` or `sha256 mismatch` | Confirm access to `sensecraft-statics.seeed.cc`, or pre-stage the verified model files in `models/` / supply `model_base_url` |
+| `Failed to pull OCR image` | Confirm access to `sensecraft-missionpack.seeed.cn`, or pre-load the image and set `ocr_image` |
 | `librknnrt.so not found` or `rknnlite is not importable` | Install Rockchip `rknpu2` (2.3.x) and `rknn_toolkit_lite2` under system `python3` |
 | `trtexec not found` (Jetson) | Install JetPack 6 TensorRT development tools before redeploying |
 | Port `8080` or `1883` already in use | Stop the conflicting service on the host and re-run this step |
