@@ -293,13 +293,46 @@ actions:
         done
 
         CFG_TMP=""; CONF_TMP=""; SEC_TMP=""; PW_TMP=""
-        trap 'rm -f "${CFG_TMP:-}" "${CONF_TMP:-}" "${SEC_TMP:-}" "${PW_TMP:-}" 2>/dev/null || true' EXIT
+        CFG_BAK=""; PW_BAK=""; CONF_BAK=""; SEC_BAK=""
+        HAD_CFG=0; HAD_PW=0; HAD_CONF=0; HAD_SEC=0
+        USE_PW=0; PROMOTE_PW=0; REPLACE_SEC=0; TOUCH_PW=0; COMMIT_ACTIVE=0
+
+        restore_file() {
+          if [ "$1" -eq 1 ]; then
+            if [ -n "$2" ] && [ -f "$2" ] && mv -f "$2" "$3"; then return 0; fi
+            echo "ERROR: failed to restore $3 from $2 (backup preserved)" >&2
+            return 1
+          elif [ -e "$3" ] && [ ! -d "$3" ]; then
+            rm -f "$3" && return 0
+            echo "ERROR: failed to remove $3 during rollback" >&2
+            return 1
+          fi
+          return 0
+        }
+
+        cleanup() {
+          rc=$?; rb_fail=0
+          if [ "$rc" -ne 0 ] && [ "$COMMIT_ACTIVE" -eq 1 ]; then
+            if restore_file "$HAD_CFG" "$CFG_BAK" "$CFG_PATH"; then CFG_BAK=""; else rb_fail=1; fi
+            if [ "$TOUCH_PW" -eq 1 ]; then
+              if restore_file "$HAD_PW" "$PW_BAK" "$PW_PATH"; then PW_BAK=""; else rb_fail=1; fi
+            fi
+            if restore_file "$HAD_CONF" "$CONF_BAK" "$CONF_PATH"; then CONF_BAK=""; else rb_fail=1; fi
+            if [ "$REPLACE_SEC" -eq 1 ]; then
+              if restore_file "$HAD_SEC" "$SEC_BAK" "$SECRETS_PATH"; then SEC_BAK=""; else rb_fail=1; fi
+            fi
+          fi
+          rm -f "${CFG_TMP:-}" "${CONF_TMP:-}" "${SEC_TMP:-}" "${PW_TMP:-}" 2>/dev/null || true
+          if [ "$rb_fail" -eq 0 ]; then
+            rm -f "${CFG_BAK:-}" "${PW_BAK:-}" "${CONF_BAK:-}" "${SEC_BAK:-}" 2>/dev/null || true
+          else
+            echo "ERROR: rollback incomplete; preserved remaining backup file(s)" >&2
+          fi
+        }
+        trap 'cleanup' EXIT
         trap 'exit 129' HUP
         trap 'exit 130' INT
         trap 'exit 143' TERM
-
-        USE_PW=0
-        PROMOTE_PW=0
         if [ -n "$MQTT_USER" ]; then
           if [ -f "$PW_CAND" ]; then PW_SRC="$PW_CAND"; PROMOTE_PW=1
           elif [ -f "$PW_PATH" ]; then PW_SRC="$PW_PATH"
@@ -432,13 +465,23 @@ actions:
           fi
         fi
 
-        # Atomic commit; engine `auto_start: true` handles K->S / active_app registration + single start.
+        # Back up live files right before the rename sequence so any mid-commit
+        # failure restores all promoted files as a unit; engine `auto_start: true`
+        # handles K->S / active_app registration + single start.
+        if [ "$PROMOTE_PW" -eq 1 ] || { [ "$USE_PW" -eq 0 ] && [ -f "$PW_PATH" ]; }; then TOUCH_PW=1; fi
+        if [ -f "$CFG_PATH" ]; then HAD_CFG=1; CFG_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg_bak.XXXXXX"); cp -p "$CFG_PATH" "$CFG_BAK"; fi
+        if [ "$TOUCH_PW" -eq 1 ] && [ -f "$PW_PATH" ]; then HAD_PW=1; PW_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_pw_bak.XXXXXX"); cp -p "$PW_PATH" "$PW_BAK"; fi
+        if [ -f "$CONF_PATH" ]; then HAD_CONF=1; CONF_BAK=$(umask 077 && mktemp "$CONF_DIR/.ve_conf_bak.XXXXXX"); cp -p "$CONF_PATH" "$CONF_BAK"; fi
+        if [ "$REPLACE_SEC" -eq 1 ] && [ -f "$SECRETS_PATH" ]; then HAD_SEC=1; SEC_BAK=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec_bak.XXXXXX"); cp -p "$SECRETS_PATH" "$SEC_BAK"; fi
+
+        COMMIT_ACTIVE=1
         if [ "$PROMOTE_PW" -eq 1 ]; then mv -f "$PW_TMP" "$PW_PATH"; PW_TMP=""; fi
         mv -f "$CFG_TMP" "$CFG_PATH"; CFG_TMP=""
         mv -f "$CONF_TMP" "$CONF_PATH"; CONF_TMP=""
         if [ "$REPLACE_SEC" -eq 1 ]; then mv -f "$SEC_TMP" "$SECRETS_PATH"; SEC_TMP=""; fi
-        if [ "$PROMOTE_PW" -eq 1 ]; then rm -f "$PW_CAND"; fi
         if [ "$USE_PW" -eq 0 ] && [ -f "$PW_PATH" ]; then rm -f "$PW_PATH"; fi
+        COMMIT_ACTIVE=0
+        if [ "$PROMOTE_PW" -eq 1 ]; then rm -f "$PW_CAND"; fi
 
 user_inputs:
   - id: host

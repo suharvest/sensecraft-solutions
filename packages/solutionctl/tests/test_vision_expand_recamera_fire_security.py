@@ -70,6 +70,7 @@ def _run_hook(
     shell_cmd: list[str] | None = None,
     extra_path: Path | None = None,
     replace_path: str | None = None,
+    script_prefix: str = "",
 ):
     act = _get_action(rel, hook, action_name)
     apps_dir = tmp_path / "apps"
@@ -85,7 +86,7 @@ def _run_hook(
         "VE_SECRETS_PATH": str(secrets_path),
         **env_overrides,
     }
-    cmd = (shell_cmd or ["/bin/sh", "-c"]) + [act["run"]]
+    cmd = (shell_cmd or ["/bin/sh", "-c"]) + [script_prefix + act["run"]]
     res = subprocess.run(cmd, env=env, capture_output=True, text=True)
     return res, apps_dir, conf_path, secrets_path
 
@@ -514,6 +515,129 @@ def test_filesystem_hardening_rejects_symlinks_and_dirs(tmp_path):
     (dir_case / "apps" / "vision-edge.config.json").mkdir(parents=True)
     res_dir, _, _, _ = _run_hook(rel, "before", pre_name, base, dir_case)
     assert res_dir.returncode != 0
+
+
+@pytest.mark.parametrize("shell_cmd", SHELLS)
+@pytest.mark.parametrize("fail_dest", ["vision-edge.config.json", "vision-edge.conf", "vision-edge.secrets"])
+@pytest.mark.parametrize(
+    "rel,act_name,old_env,new_env",
+    [
+        (
+            "solutions/fire_smoke_detection/devices/recamera_2002_fire_smoke.yaml",
+            "Write vision-edge configuration for fire & smoke detection",
+            {
+                "VE_DEVICE_ID": "yard-old",
+                "VE_STREAM_ID": "cam-01",
+                "VE_CONFIDENCE": "0.35",
+                "VE_WINDOW_SIZE": "8",
+                "VE_MIN_HITS": "5",
+                "VE_COOLDOWN_S": "5.0",
+                "VE_MQTT_HOST": "192.168.1.50",
+                "VE_MQTT_PORT": "1883",
+                "VE_MQTT_USERNAME": "u1",
+                "VE_DEBUG_STREAM": "disabled",
+            },
+            {
+                "VE_DEVICE_ID": "yard-new",
+                "VE_STREAM_ID": "cam-01",
+                "VE_CONFIDENCE": "0.5",
+                "VE_WINDOW_SIZE": "8",
+                "VE_MIN_HITS": "5",
+                "VE_COOLDOWN_S": "5.0",
+                "VE_MQTT_HOST": "192.168.1.51",
+                "VE_MQTT_PORT": "1883",
+                "VE_MQTT_USERNAME": "u2",
+                "VE_DEBUG_STREAM": "ws_lan",
+            },
+        ),
+        (
+            "solutions/edge_security/devices/recamera_2002_security.yaml",
+            "Write vision-edge configuration for Edge Security Shared Hub",
+            {
+                "VE_DEVICE_ID": "gate-old",
+                "VE_STREAM_ID": "cam-0",
+                "VE_CONFIDENCE": "0.35",
+                "VE_MQTT_HOST": "192.168.1.50",
+                "VE_MQTT_PORT": "1883",
+                "VE_MQTT_USERNAME": "u1",
+                "VE_PREVIEW_ADVERTISE_HOST": "",
+                "VE_DEBUG_STREAM": "disabled",
+            },
+            {
+                "VE_DEVICE_ID": "gate-new",
+                "VE_STREAM_ID": "cam-0",
+                "VE_CONFIDENCE": "0.5",
+                "VE_MQTT_HOST": "192.168.1.51",
+                "VE_MQTT_PORT": "1883",
+                "VE_MQTT_USERNAME": "u2",
+                "VE_PREVIEW_ADVERTISE_HOST": "192.168.1.60",
+                "VE_DEBUG_STREAM": "ws_lan",
+            },
+        ),
+    ],
+)
+def test_mid_commit_rename_failure_rolls_back_all_live_files(
+    tmp_path, shell_cmd, fail_dest, rel, act_name, old_env, new_env
+):
+    """M-R6-01: failure at any promotion mv restores all earlier live files and keeps candidate intact."""
+    apps_dir = tmp_path / "apps"
+    etc_dir = tmp_path / "etc"
+    apps_dir.mkdir(parents=True)
+    etc_dir.mkdir(parents=True)
+    pw_live = apps_dir / "vision-edge.mqtt.password"
+    pw_live.write_text("old-pw", encoding="utf-8")
+    pw_live.chmod(0o600)
+
+    # Establish initial live state
+    res_ok, apps_dir, conf_path, secrets_path = _run_hook(rel, "after", act_name, old_env, tmp_path, shell_cmd=shell_cmd)
+    assert res_ok.returncode == 0, res_ok.stderr
+    cfg_file = apps_dir / "vision-edge.config.json"
+    orig_cfg = cfg_file.read_text(encoding="utf-8")
+    orig_conf = conf_path.read_text(encoding="utf-8")
+
+    # Stage new candidate password + secrets file containing legacy VE_MQTT_PASSWORD
+    pw_cand = apps_dir / "vision-edge.mqtt.password.new"
+    pw_cand.write_text("new-pw", encoding="utf-8")
+    pw_cand.chmod(0o600)
+    secrets_path.write_text("VE_RTSP_USER=admin\nVE_MQTT_PASSWORD=legacy\n", encoding="utf-8")
+    secrets_path.chmod(0o600)
+    orig_sec = secrets_path.read_text(encoding="utf-8")
+
+    # Inject mv failure ONLY on the promotion move (not backup restoration) for `fail_dest`.
+    # Use a shell function so both /bin/sh and standalone busybox ash intercept `mv`.
+    real_mv = shutil.which("mv")
+    assert real_mv
+    mv_prefix = f"""mv() {{
+  _src=""
+  _dst=""
+  for _arg in "$@"; do
+    case "$_arg" in
+      -*) ;;
+      *) if [ -z "$_src" ]; then _src="$_arg"; else _dst="$_arg"; fi ;;
+    esac
+  done
+  case "$_src" in
+    *.ve_*_bak.*) "{real_mv}" "$@"; return $? ;;
+  esac
+  case "$_dst" in
+    */{fail_dest}) echo "injected promotion mv failure for {fail_dest}" >&2; return 1 ;;
+  esac
+  "{real_mv}" "$@"
+}}
+"""
+
+    res_fail, _, _, _ = _run_hook(
+        rel, "after", act_name, new_env, tmp_path, shell_cmd=shell_cmd, script_prefix=mv_prefix
+    )
+    assert res_fail.returncode != 0
+    assert f"injected promotion mv failure for {fail_dest}" in res_fail.stderr
+    assert cfg_file.read_text(encoding="utf-8") == orig_cfg
+    assert conf_path.read_text(encoding="utf-8") == orig_conf
+    assert pw_live.read_text(encoding="utf-8") == "old-pw"
+    assert pw_cand.read_text(encoding="utf-8") == "new-pw"
+    assert secrets_path.read_text(encoding="utf-8") == orig_sec
+    assert not list(apps_dir.glob(".ve_*"))
+    assert not list(etc_dir.glob(".ve_*"))
 
 
 def test_config_writer_actions_do_not_interpolate_placeholders_in_shell():
