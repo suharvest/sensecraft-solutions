@@ -29,6 +29,7 @@
 |---|---|---|---|
 | MQTT | `ip_camera_box` / `ai_camera`（摄像头可选） | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1`（批量 JSON） |
 | Web UI | `ip_camera_box` | `http://<host>:8082/` | SenseCraft Web 监控面板（中/英） |
+| 摄像头本地 OSD | `ai_camera`（`reCamera Pro`） | `https://<camera-ip>/` | 机内应用中心状态与实时检测框叠加 |
 | 健康检查 | `ai_camera`（`reCamera 2002`） | `http://127.0.0.1:8099/healthz` | 运行时 JSON 就绪状态（`status`、`frames`、`infer_failed`、`mqtt_connected`） |
 | 本机回环抓图 | `ai_camera`（`reCamera 2002`） | `http://127.0.0.1:8099/snapshot.jpg` | 本机回环 JPEG 抓图（或 `/preview/<stream_id>.jpg`） |
 
@@ -38,6 +39,7 @@
   - **RK3576 / RK3588**：适合瑞芯微 NPU 边缘盒子（从宿主挂载 `librknnrt.so`）。
   - **Jetson Orin NX（`reComputer J40`）/ Orin Nano（`reComputer J30`）**：适合 NVIDIA Jetson 主机，直接在设备端构建 TensorRT FP16 引擎运行（`reComputer J30` 复用同一套 Jetson 容器栈，整机实机验证待补充）。
 - **边缘 AI 摄像头（`ai_camera`）**：
+  - **reCamera Pro（`vision-generic` 0.1.1）**：通过应用中心在 RV1126B NPU 上直接运行 INT8 明火烟雾模型（`fire_smoke_yolo11n.rv1126b.int8.rknn`）与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（端到端实机验证待补充）。
   - **reCamera 2002（`vision-edge`）**：直接在摄像头端运行 INT8 明火烟雾模型与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（端到端实机验证待补充）。
 
 ## 使用边界

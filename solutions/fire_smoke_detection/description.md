@@ -29,6 +29,7 @@ Takes an RTSP IP camera stream (or local MP4 feed), detects `smoke` and `fire` i
 |---|---|---|---|
 | MQTT | `ip_camera_box` / `ai_camera` (optional on camera) | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1` (batched JSON) |
 | Web UI | `ip_camera_box` | `http://<host>:8082/` | SenseCraft Web Monitor (`zh` / `en`) |
+| Camera OSD | `ai_camera` (`reCamera Pro`) | `https://<camera-ip>/` | On-camera App Center status & live bounding-box overlay |
 | Health Check | `ai_camera` (`reCamera 2002`) | `http://127.0.0.1:8099/healthz` | Runtime JSON readiness (`status`, `frames`, `infer_failed`, `mqtt_connected`) |
 | Loopback Snapshot | `ai_camera` (`reCamera 2002`) | `http://127.0.0.1:8099/snapshot.jpg` | Loopback JPEG frame (or `/preview/<stream_id>.jpg`) |
 
@@ -38,6 +39,7 @@ Takes an RTSP IP camera stream (or local MP4 feed), detects `smoke` and `fire` i
   - **RK3576 / RK3588**: Use Rockchip NPU edge boxes (`librknnrt.so` bind-mounted from host).
   - **Jetson Orin NX (`reComputer J40`) / Orin Nano (`reComputer J30`)**: Use TensorRT FP16 compiled directly on the target Jetson (`libcudart.so` via NVIDIA runtime). (`reComputer J30` uses the same Jetson compose stack; chassis hardware verification is pending.)
 - **Smart AI Camera (`ai_camera`)**:
+  - **reCamera Pro (`vision-generic` 0.1.1)**: Run INT8 fire & smoke detection (`fire_smoke_yolo11n.rv1126b.int8.rknn`) and `temporal_debounce` directly on the RV1126B NPU via App Center, publishing `fire_smoke.alert/1` over MQTT without an external compute host. Hardware end-to-end verification on reCamera Pro is pending.
   - **reCamera 2002 (`vision-edge`)**: Run INT8 fire & smoke detection and `temporal_debounce` directly on the camera, publishing the same `fire_smoke.alert/1` MQTT payload without a separate compute box. Hardware end-to-end verification on reCamera 2002 is pending.
 
 ## Usage Notes
