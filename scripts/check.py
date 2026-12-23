@@ -96,6 +96,14 @@ def check_solution_assets_lint() -> tuple[int, str]:
     return run_command([sys.executable, "scripts/ci/lint_solution_assets.py"])
 
 
+def check_guides_lint_test() -> tuple[int, str]:
+    return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_lint_guides.py", "-q"])
+
+
+def check_guides_lint() -> tuple[int, str]:
+    return run_command([sys.executable, "scripts/ci/lint_guides.py"])
+
+
 def check_spec_checks_test() -> tuple[int, str]:
     return run_command(["uv", "run", "--package", "sensecraft-solution-spec", "pytest", "packages/sensecraft-solution-spec/tests", "-q"])
 
@@ -197,6 +205,7 @@ CHECKS = [
     ("untested-wording-lint", "Lint customer-facing untested disclaimer patterns", check_untested_wording_lint, True, True, False, True),
     ("solution-content-lint", "Lint 4-part structure, headers and forbidden terms", check_solution_content_lint, True, True, False, True),
     ("content-consistency-lint", "Lint durations, preset forms, links and names (baselined)", check_content_consistency_lint, True, True, False, True),
+    ("guides-lint", "Lint guides for leaks, personal refs, completeness and structure (baselined)", check_guides_lint, True, True, False, True),
     ("solution-assets-lint", "Lint solution packages for forbidden dev/test/lock/cache files", check_solution_assets_lint, True, True, False, True),
     ("no-local-gifs-lint", "Lint solutions to ensure no local GIFs exist or are referenced", check_no_local_gifs_lint, True, True, False, True),
     ("product-names-test", "Unit tests for product name linting rules", check_product_names_test, False, True, False, True),
@@ -204,6 +213,7 @@ CHECKS = [
     ("solution-content-test", "Unit tests for solution content rules", check_solution_content_test, False, True, False, True),
     ("solution-assets-test", "Unit tests for solution asset linting rules", check_solution_assets_test, False, True, False, True),
     ("content-consistency-test", "Unit tests for content consistency and markdown link rules", check_content_consistency_test, False, True, False, True),
+    ("guides-lint-test", "Unit tests for CI guide lint rules and baseline ratchet", check_guides_lint_test, False, True, False, True),
     ("spec-checks-test", "Unit tests for sensecraft-solution-spec static checks", check_spec_checks_test, False, True, False, True),
     ("solutionctl-validate-test", "Unit tests for solutionctl offline validate rules", check_solutionctl_validate_test, False, True, False, True),
     ("target-mode-test", "Unit tests for target deployment mode exclusivity", check_target_mode_test, False, True, False, True),
@@ -247,6 +257,11 @@ def run_checks(scope: str, specific_check: Optional[str] = None) -> int:
         results.append(CheckResult(name=cid, description=desc, passed=passed, duration=dur, output=out))
         status_icon = "✓" if passed else "✗"
         print(f"  {status_icon} [{dur:5.2f}s] {cid:<24} {desc}")
+        if passed and cid == "guides-lint":
+            for wline in out.splitlines():
+                stripped = wline.strip()
+                if stripped.startswith("Soft warnings") or stripped.startswith("[WARN]"):
+                    print(f"      {stripped}")
 
     # Summary
     failed_results = [r for r in results if not r.passed]
