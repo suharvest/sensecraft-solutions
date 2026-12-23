@@ -7,7 +7,7 @@
 
 ## 步骤 1: 部署安防服务栈 {#deploy_edge_security_single_box type=docker_deploy required=true config=devices/jetson_hub_stack.yaml}
 
-选择你的硬件平台，填入机器地址和摄像头 RTSP 地址，在设备上启动三个容器（`mosquitto`、`hub`、`detector`）。
+选择你的硬件平台与部署方式（远程 SSH 或本机），填入摄像头 RTSP 地址（远程部署另填 SSH 凭据），在设备上启动三个容器（`mosquitto`、`hub`、`detector`）。
 
 ### 前置条件
 
@@ -44,21 +44,41 @@
 
 通过 SSH 部署到 reComputer J40（Jetson Orin NX 16GB，TensorRT + NVDEC）。
 
+### 部署目标 {#jetson_hub_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_hub_stack.yaml}
+
+直接部署到当前这台 reComputer J40（Jetson Orin NX 16GB，TensorRT + NVDEC）。
+
 ### 部署目标 {#j30_hub_host type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_hub_stack.yaml}
 
 通过 SSH 部署到 reComputer J30（Jetson Orin Nano 8GB，TensorRT + NVDEC）。
+
+### 部署目标 {#j30_hub_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_hub_stack.yaml}
+
+直接部署到当前这台 reComputer J30（Jetson Orin Nano 8GB，TensorRT + NVDEC）。
 
 ### 部署目标 {#rk3588_board type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_detector.yaml}
 
 通过 SSH 部署到 reComputer RK3588（RKNN NPU + MPP 硬解）。
 
+### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_detector.yaml}
+
+直接部署到当前这台 reComputer RK3588（RKNN NPU + MPP 硬解）。
+
 ### 部署目标 {#rk3576_board type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_detector.yaml}
 
 通过 SSH 部署到 reComputer RK3576（RKNN NPU + MPP 硬解）。预发布目标（整机 RTSP 到告警端到端验收进行中），投运时请在目标板卡上确认容器链路正常。
 
+### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_detector.yaml}
+
+直接部署到当前这台 reComputer RK3576（RKNN NPU + MPP 硬解）。预发布目标（整机 RTSP 到告警端到端验收进行中），投运时请在目标板卡上确认容器链路正常。
+
 ### 部署目标 {#hailo_board type=remote device=recomputer_r20_industrial device_name="reComputer R2000（Hailo-8）" config=devices/hailo_detector.yaml}
 
 通过 SSH 部署到带 Hailo-8 的 reComputer R2000（Hailo-8 NPU + CPU 解码）。
+
+### 部署目标 {#hailo_local type=local device=recomputer_r20_industrial device_name="reComputer R2000（Hailo-8）" config=devices/hailo_detector.yaml}
+
+直接部署到当前这台带 Hailo-8 的 reComputer R2000（Hailo-8 NPU + CPU 解码）。
 
 ## 步骤 2: 打开告警工作台 {#dashboard_edge_security_single_box type=web_dashboard required=true config=devices/single_box_dashboard.yaml}
 

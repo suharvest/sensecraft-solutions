@@ -5,6 +5,13 @@ name_i18n:
   zh: Hailo 安防服务栈
 type: docker_deploy
 
+detection:
+  method: local
+  requirements:
+    - docker_installed
+    - docker_running
+    - docker_compose_installed
+
 docker:
   compose_file: assets/hailo/docker-compose.yml
   compose_dir: assets/hailo
@@ -49,6 +56,284 @@ pre_checks:
 
 post_deployment:
   open_browser: false
+
+actions:
+  before:
+    - name: Validate the Hailo runtime
+      name_i18n:
+        zh: 校验 Hailo 运行环境
+      run: |
+        set -e
+        if [ ! -e /dev/hailo0 ]; then
+          echo "/dev/hailo0 missing — the Hailo PCIe driver is not loaded." >&2
+          echo "Install hailort-pcie-driver and reboot, then retry." >&2
+          exit 1
+        fi
+        if [ ! -e /usr/lib/libhailort.so ]; then
+          echo "libhailort.so not found. Install the board's hailort package first." >&2
+          exit 1
+        fi
+        ls -l /usr/lib/libhailort.so /usr/lib/libhailort.so.* 2>/dev/null || true
+        echo "driver: $(dpkg -l 2>/dev/null | awk '/hailort-pcie-driver/ {print $3}')"
+        echo "library: $(dpkg -l 2>/dev/null | awk '/^.i  hailort /{print $3}')"
+        echo "Hailo runtime OK"
+
+    - name: Check the accelerator is not already in use
+      # Iterates /proc/[0-9]* where transient PIDs or non-matching greps return non-zero.
+      fail_fast: false
+      name_i18n:
+        zh: 检查加速器是否已被占用
+      run: |
+        holders=""
+        for p in /proc/[0-9]*; do
+          if ls -l "$p/fd" 2>/dev/null | grep -q hailo; then
+            holders="$holders ${p##*/}($(tr '\0' ' ' < "$p/cmdline" 2>/dev/null | cut -c1-60))"
+          fi
+        done
+        if [ -n "$holders" ]; then
+          echo "/dev/hailo0 is already held by:$holders" >&2
+          echo "Stop that process or container first — the accelerator takes one at a time." >&2
+          exit 1
+        fi
+        echo "accelerator is free"
+
+    - name: Locate the HailoRT Python wheel
+      name_i18n:
+        zh: 定位 HailoRT Python wheel
+      run: |
+        set -e
+        WHEEL=$(find /home /opt /usr/share -maxdepth 4 -name 'hailort-*-cp311-*linux_aarch64.whl' 2>/dev/null | head -1)
+        if [ -z "$WHEEL" ]; then
+          echo "No hailort cp311 wheel found on this board." >&2
+          echo "Download it from the Hailo developer zone (same version as the" >&2
+          echo "installed driver) and leave it under your home directory." >&2
+          exit 1
+        fi
+        echo "wheel: $WHEEL"
+        echo "$WHEEL" > /tmp/esk-hailo-wheel-path
+
+    - name: Check ports 8090 and 1883 are free
+      # Advisory port check; ss/grep return non-zero when ports are free.
+      fail_fast: false
+      name_i18n:
+        zh: 检查 8090 与 1883 端口是否空闲
+      ignore_error: true
+      run: |
+        mine=$(docker ps --filter "label=com.docker.compose.project=edge_security_hailo" -q 2>/dev/null | wc -l)
+        for p in 8090 1883; do
+          if command -v ss >/dev/null 2>&1 && ss -ltn "sport = :$p" | grep -q LISTEN; then
+            if [ "$mine" -gt 0 ]; then
+              echo "Port $p is held by this stack's own containers; redeploy will replace them."
+            else
+              echo "Port $p is already in use. Stop the other service or the stack will fail to start." >&2
+            fi
+          fi
+        done
+        echo "port check done"
+
+    - name: Ensure docker compose command
+      name_i18n:
+        zh: 确保 docker compose 可用
+      run: |
+        set -e
+        if ! docker info >/dev/null 2>&1; then
+          echo "User $(id -un) cannot reach the Docker daemon." >&2
+          exit 1
+        fi
+        if ! docker compose version >/dev/null 2>&1; then
+          echo "Docker Compose v2 plugin ('docker compose') is required. Install docker-compose-plugin first." >&2
+          exit 1
+        fi
+        docker compose version
+
+    - name: Stage the board's HailoRT Python package
+      name_i18n:
+        zh: 准备板卡的 HailoRT Python 包
+      run: |
+        set -e
+        if [ -f "assets/hailo/docker-compose.yml" ]; then WORKDIR="assets/hailo"; else WORKDIR="."; fi
+        DEST="$WORKDIR/hailosite"
+        WHEEL=$(cat /tmp/esk-hailo-wheel-path)
+        rm -rf "$DEST"
+        mkdir -p "$DEST"
+        if command -v unzip >/dev/null 2>&1; then
+          unzip -q -o "$WHEEL" -d "$DEST"
+        else
+          python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$WHEEL" "$DEST"
+        fi
+        find "$DEST" -maxdepth 1 -mindepth 1 ! -name 'hailo_platform' -exec rm -rf {} + 2>/dev/null || true
+        ls -1 "$DEST"
+        test -d "$DEST/hailo_platform" || { echo "hailo_platform missing after unpack" >&2; exit 1; }
+
+    - name: Stage the board's HailoRT library
+      name_i18n:
+        zh: 准备板卡的 HailoRT 运行库
+      run: |
+        set -e
+        if [ -f "assets/hailo/docker-compose.yml" ]; then WORKDIR="assets/hailo"; else WORKDIR="."; fi
+        DEST="$WORKDIR/hailolib"
+        rm -rf "$DEST"; mkdir -p "$DEST"
+        REAL=$(readlink -f /usr/lib/libhailort.so)
+        cp -L "$REAL" "$DEST/$(basename "$REAL")"
+        ln -sf "$(basename "$REAL")" "$DEST/libhailort.so"
+        SONAME=$(objdump -p "$REAL" 2>/dev/null | awk '/SONAME/ {print $2}')
+        if [ -n "$SONAME" ] && [ ! -e "$DEST/$SONAME" ]; then
+          ln -sf "$(basename "$REAL")" "$DEST/$SONAME"
+        fi
+        ls -l "$DEST"
+
+    - name: Write the camera and detector configuration
+      name_i18n:
+        zh: 写入摄像头与检测器配置
+      run: |
+        set -e
+        if [ -f "assets/hailo/docker-compose.yml" ]; then WORKDIR="assets/hailo"; else WORKDIR="."; fi
+        mkdir -p "$WORKDIR/config" "$WORKDIR/data" "$WORKDIR/mosquitto-data"
+        ADVERTISE_HOST=""
+        if command -v python3 >/dev/null 2>&1; then
+          ADVERTISE_HOST=$(python3 -c "import socket; s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(('1.1.1.1', 80)); print(s.getsockname()[0])" 2>/dev/null || true)
+        fi
+        if [ -z "$ADVERTISE_HOST" ] && command -v ip >/dev/null 2>&1; then
+          ADVERTISE_HOST=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") print $(i+1); exit}')
+        fi
+        if [ -z "$ADVERTISE_HOST" ] && command -v hostname >/dev/null 2>&1; then
+          ADVERTISE_HOST=$(hostname -I 2>/dev/null | awk '{print $1}')
+        fi
+        [ -n "$ADVERTISE_HOST" ] || ADVERTISE_HOST="127.0.0.1"
+        cat > "$WORKDIR/config/detector.yaml" <<'CFG'
+        device_id: {{device_id}}
+        stream_id: {{stream_id}}
+        source: {{rtsp_url}}
+        rtsp_transport: tcp
+        decode_primary: sw
+        model: /app/models/yolov8n.hef
+        input_size: 640
+        conf_threshold: 0.35
+        iou_threshold: 0.45
+        infer_timeout_ms: 5000
+        track_iou_threshold: 0.2
+        track_max_lost_s: 0.75
+        mqtt_host: mosquitto
+        mqtt_port: 1883
+        topic_prefix: sensecraft/security
+        status_interval_s: 30
+        preview_enabled: true
+        preview_bind: 0.0.0.0
+        preview_port: 8099
+        CFG
+        printf 'preview_advertise_host: "%s"\n' "$ADVERTISE_HOST" >> "$WORKDIR/config/detector.yaml"
+        sed 's#^source: .*#source: <rtsp url, hidden>#' "$WORKDIR/config/detector.yaml"
+
+  after:
+    - name: Wait for the hub to answer
+      # Deadline polling loop tolerates transient curl failures until hub comes up.
+      fail_fast: false
+      name_i18n:
+        zh: 等待 hub 响应
+      ignore_error: true
+      timeout: 180
+      run: |
+        echo "Waiting for the hub API ..."
+        deadline=$(( $(date +%s) + 150 ))
+        while [ "$(date +%s)" -lt "$deadline" ]; do
+          if curl -fsS --max-time 4 "http://127.0.0.1:8090/api/health" >/dev/null 2>&1; then
+            curl -sS --max-time 4 "http://127.0.0.1:8090/api/health"
+            echo
+            exit 0
+          fi
+          sleep 5
+        done
+        echo "Hub did not answer on 8090 — check: docker compose logs hub" >&2
+
+    - name: Report the admin credential
+      name_i18n:
+        zh: 输出管理员登录信息
+      ignore_error: true
+      timeout: 60
+      run: |
+        docker exec edge_security_hailo-hub-1 cat /data/initial-password.txt 2>/dev/null || docker logs edge_security_hailo-hub-1 2>&1 | grep -iE "password" | tail -3 || true
+
+    - name: Confirm the detector reached the accelerator
+      # Deadline polling loop tolerates transient curl failures; explicit exit 1 on failure.
+      fail_fast: false
+      name_i18n:
+        zh: 确认检测器已用上加速器
+      timeout: 360
+      run: |
+        echo "Waiting for the detector to produce a frame ..."
+        ok=0
+        deadline=$(( $(date +%s) + 200 ))
+        while [ "$(date +%s)" -lt "$deadline" ]; do
+          code=$(curl -s --max-time 4 -o /tmp/esk-prev.jpg -w '%{http_code}' "http://127.0.0.1:8099/preview.jpg" 2>/dev/null || echo 000)
+          if [ "$code" = "200" ]; then
+            soi=$(head -c 3 /tmp/esk-prev.jpg 2>/dev/null | od -An -tx1 | tr -d ' \n')
+            eoi=$(tail -c 2 /tmp/esk-prev.jpg 2>/dev/null | od -An -tx1 | tr -d ' \n')
+            magic="$soi/$eoi"
+            if [ "$soi" = "ffd8ff" ] && [ "$eoi" = "ffd9" ]; then
+              echo "preview.jpg: HTTP 200, JPEG, $(wc -c < /tmp/esk-prev.jpg) bytes"
+              ok=1
+              break
+            fi
+            echo "preview.jpg answered 200 but the body is not a JPEG (magic $magic)" >&2
+          fi
+          sleep 5
+        done
+        r1=$(docker inspect -f '{{.RestartCount}}' edge_security_hailo-detector-1 2>/dev/null || echo "?")
+        sleep 20
+        r2=$(docker inspect -f '{{.RestartCount}}' edge_security_hailo-detector-1 2>/dev/null || echo "?")
+        state=$(docker inspect -f '{{.State.Running}}/{{.State.Restarting}}' edge_security_hailo-detector-1 2>/dev/null || echo "?/?")
+        echo "detector restart count: $r1 -> $r2, state running/restarting: $state"
+        rm -f /tmp/esk-prev.jpg
+        if [ "$ok" = "1" ] && [ "$r1" = "$r2" ] && [ "$r1" != "?" ] && [ "$state" = "true/false" ]; then
+          echo "detector is decoding and inferring"
+          exit 0
+        fi
+        if [ "$state" != "true/false" ]; then
+          echo "The detector container is not running (state $state)." >&2
+        elif [ "$r1" != "$r2" ]; then
+          echo "The detector is crash-looping: restart count rose $r1 -> $r2" >&2
+        else
+          echo "The detector is running but produced no decodable frame." >&2
+        fi
+        echo "Last lines:" >&2
+        docker logs --tail 25 edge_security_hailo-detector-1 2>&1 | sed 's/^/  /' >&2
+        exit 1
+
+user_inputs:
+  - id: device_id
+    name: Detector Name
+    name_i18n:
+      zh: 检测器名称
+    type: text
+    default: "hailo-01"
+    required: true
+    description: Second segment of the MQTT topic and the name shown in the workbench device list
+    description_i18n:
+      zh: MQTT 主题的第二段，也是工作台设备列表里显示的名字
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+  - id: stream_id
+    name: Stream ID
+    name_i18n:
+      zh: 流编号
+    type: text
+    default: "cam-0"
+    required: true
+    description: Appended to the topic so several cameras on one board stay separable
+    description_i18n:
+      zh: 拼在主题后面，用于区分同一板卡上的多路摄像头
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+  - id: rtsp_url
+    name: Camera RTSP URL
+    name_i18n:
+      zh: 摄像头 RTSP 地址
+    type: text
+    required: true
+    placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
+    description: Decoded in software on this board, which costs CPU — budget for it before adding a second camera
+    description_i18n:
+      zh: 该板卡走软解，会占用 CPU——加第二路摄像头前先把这部分算进去
 
 remote_overrides:
   remote_path: /home/{{username}}/edge-security-hailo

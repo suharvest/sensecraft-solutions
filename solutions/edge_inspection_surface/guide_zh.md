@@ -193,14 +193,14 @@
 
 ## 步骤 1: 在 reCamera Pro 上部署质检节点 {#deploy_recamera_pro_inspection type=recamera_pro_app required=true config=devices/recamera_pro_inspection.yaml}
 
+本步骤会套用设置并将 `inspection-surface` 设为活动应用（`/userdata` 需约 20 MB 可用空间）。填写设备名称；需要把判定发到 broker 时再填 broker 地址，留空时判定仍通过 Modbus TCP 输出。
+
+### 前置条件
+
 运行本步骤前，先在相机上完成两项本地准备（应用中心目录分发在目录发布后启用）：
 
 1. 在相机 Web 控制台的**应用中心 → 本地上传**中上传并安装签名的 `inspection-surface` `.tar.gz` 发布包。
 2. 单独从 CDN 下载 RV1126B 模型 [yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn](https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn)（sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`）并放入 `/userdata/local/models/inspection-surface/`（应用包内不含模型权重）。
-
-这一步套用设置并把 `inspection-surface` 设为活动应用。`/userdata` 需要约 20 MB 空间。
-
-填写设备名称；需要把判定发到 broker 时再填 broker 地址，留空时判定仍通过 Modbus TCP 输出。
 
 ### 接线
 

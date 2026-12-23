@@ -36,14 +36,14 @@ Use the sub stream for detection and the main stream for recording.
 
 Deploy Frigate NVR and the gun detection model to your edge AI host.
 
-> **RTSP Camera Inputs:** `rtsp_url_1` and `rtsp_url_2` configure two independent cameras (`rtsp_camera_1` and `rtsp_camera_2`), with a single stream per camera used for both `detect` and `record`. Automatic form-based RTSP injection runs on **all remote SSH targets** and on **local RK3588 / RK3576** targets; **local Jetson (`jetson_local`, `j50_local`) and local R21 Hailo (`r2000_local`)** deployments start with the two built-in demo videos only — add RTSP cameras manually in `config/config.yml` per Step 3 and restart. If you need dual-stream for a single camera (sub stream for detection + main stream for recording), manually edit `config/config.yml` after deployment to configure two `inputs` under the same camera.
-
 ### Wiring
 
 1. Connect the edge AI host to the same network as your computer (for R21 Hailo, confirm `ls /dev/hailo*` shows `/dev/hailo0`; for RK3588/RK3576, confirm `/dev/rknpu` or `/dev/dri` exists)
 2. For remote deployment, enter the host's IP address and SSH credentials
 3. Optionally enter RTSP camera URLs (up to 2; applied automatically on all remote targets and on local RK3588 / RK3576 targets)
 4. Click **Deploy**. First startup takes 5-10 minutes on Jetson (model compile) or R21 (HailoRT check)
+
+> **RTSP Camera Inputs:** `rtsp_url_1` and `rtsp_url_2` configure two independent cameras (`rtsp_camera_1` and `rtsp_camera_2`), with a single stream per camera used for both `detect` and `record`. Automatic form-based RTSP injection runs on **all remote SSH targets** and on **local RK3588 / RK3576** targets; **local Jetson (`jetson_local`, `j50_local`) and local R21 Hailo (`r2000_local`)** deployments start with the two built-in demo videos only — add RTSP cameras manually in `config/config.yml` per Step 3 and restart. If you need dual-stream for a single camera (sub stream for detection + main stream for recording), manually edit `config/config.yml` after deployment to configure two `inputs` under the same camera.
 
 ### Deployment Complete
 

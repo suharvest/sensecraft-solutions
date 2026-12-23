@@ -261,7 +261,6 @@ _DOCKER_DEPLOY_DUAL_TARGET_LEGACY_ALLOWLIST: frozenset[tuple[str, str, str]] = f
         ("edge_command_workbench", "rk3576_rkllm_remote", "deploy_rk3576_rkllm"),
         ("edge_command_workbench", "rk3588_rkllm_remote", "deploy_rk3588_rkllm"),
         ("edge_command_workbench", "rk3576_remote", "deploy"),
-        ("edge_security", "single_box", "deploy_edge_security_single_box"),
         ("fall_detection", "recamera", "panel_host_recamera"),
         ("fall_detection", "recamera_pro", "panel_host_recamera_pro"),
         ("unmanned_store_access", "b_ai_host", "p2_deploy"),
