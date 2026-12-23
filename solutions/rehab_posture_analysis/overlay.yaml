@@ -6,11 +6,6 @@ preset_i18n:
       ja: reCamera Pro (RV1126B)
     description:
       ja: 3 TOPS NPU 搭載、33点骨格推論と 24 FPS リアルタイム HUD 看板表示に対応
-  recamera_2002:
-    name:
-      ja: reCamera 2002 (SG2002)
-    description:
-      ja: 1 TOPS TPU 搭載、13.3 FPS 軽量骨格推論と OSD 字符重畳に対応
 intro:
   wiki_url: https://wiki.seeedstudio.com/solutions/rehab-posture-analysis/
   summary: Real-time clinical biomechanics kinematics, 33-point BlazePose INT8 tracking,
@@ -28,7 +23,6 @@ intro:
     - edge rehabilitation posture analysis
     - clinical biomechanics pose estimation
     - reCamera Pro RV1126B RKNN INT8
-    - SG2002 BlazePose cvimodel
     - joint range of motion ROM measurement
     - knee valgus compensation detection
     - shoulder shrug kinematics tracker
@@ -44,7 +38,6 @@ intro:
       - 边缘 AI 康复姿态分析
       - 临床运动学生物力学姿态估计
       - reCamera Pro RV1126B RKNN INT8
-      - SG2002 BlazePose cvimodel
       - 关节活动度 ROM 测量
       - 膝内扣代偿检测
       - 耸肩代偿运动学跟踪
@@ -269,7 +262,7 @@ architecture_intro:
 architecture_tabs:
   en:
   - label: Cameras & Perception
-    body: 'reCamera Pro and reCamera 2002 carry the image sensor, lens, and edge accelerator
+    body: 'reCamera Pro carries the image sensor, lens, and edge accelerator
       in one single unit.
 
 
@@ -308,7 +301,7 @@ architecture_tabs:
       recompilation.'
   zh:
   - label: 摄像头与感知
-    body: 'reCamera Pro 与 reCamera 2002 把图像传感器、光学镜头与边缘加速器做在单台设备内：
+    body: 'reCamera Pro 把图像传感器、光学镜头与边缘加速器做在单台设备内：
 
 
       - **传感器与光学**：1080p RGB 模组配合 85° 视场角，在 2.0–3.5 米距离覆盖全身站立或坐姿视野。
@@ -337,7 +330,7 @@ architecture_tabs:
       - **HTTP 8080**：本地 Web App Center 交互控制台，支持代偿判定阈值在线微调。'
   ja:
   - label: カメラと認識
-    body: 'reCamera Pro と reCamera 2002 はイメージセンサー・レンズ・エッジアクセラレータを 1 台に統合しています。
+    body: 'reCamera Pro はイメージセンサー・レンズ・エッジアクセラレータを 1 台に統合しています。
 
 
       - **センサーと光学系**：1080p RGB センサーと 85° 視野角により、2.0〜3.5 m の距離で全身の立ち姿や座り姿をカバー。
@@ -371,11 +364,8 @@ presets_intro:
     | **reCamera Pro** | 自带 | 同机 | YOLO11n-Pose INT8 | 1 | 新一代一体机；检测器在设备 App Center
     分发，支持 3 TOPS NPU 高速推理与动态 ROM 渲染 |
 
-    | **reCamera 2002** | 自带 | 同机 | YOLO11n-Pose INT8 | 1 | 含本地 broker 与 RTSP 8554；轻量级
-    cvimodel 骨架估计，安装后独占摄像头设备 |
 
-
-    两个套餐均把摄像头、模型推理与看板服务做在单台设备内，通电即工作，不需要外接 GPU 主机。
+    该套餐把摄像头、模型推理与看板服务做在单台设备内，通电即工作，不需要外接 GPU 主机。
 
     难度定级 **beginner**；安装到浏览器打开实时画面约 **10 分钟**。'
   en: '| Preset | Video source | Detector host | Model deployed today | Streams |
@@ -387,11 +377,8 @@ presets_intro:
     all-in-one; detector distributed via App Center, 3 TOPS NPU with dynamic ROM rendering
     |
 
-    | **reCamera 2002** | Built-in | Same device | YOLO11n-Pose INT8 | 1 | Includes
-    local broker and RTSP 8554; lightweight cvimodel, takes camera exclusively |
 
-
-    Both packages combine camera optics, neural inference, and HUD servers into one
+    The package combines camera optics, neural inference, and HUD servers into one
     all-in-one device. No host PC or cloud needed.
 
     Difficulty rated **beginner**; takes about **10 minutes** from unboxing to live
@@ -403,11 +390,8 @@ presets_intro:
     | **reCamera Pro** | 内蔵 | 同一端末 | YOLO11n-Pose INT8 | 1 | 新世代一体型機。App Center 経由で配布、3
     TOPS NPU による高速推論と動的 ROM 描画に対応 |
 
-    | **reCamera 2002** | 内蔵 | 同一端末 | YOLO11n-Pose INT8 | 1 | ローカルブローカーと RTSP 8554
-    を内包。軽量 cvimodel 実行、カメラリソースを専有 |
 
-
-    両プリセットともカメラ光学系・推論・HUD サーバーを1台の端末に統合しており、外付け GPU PC は不要です。
+    このプリセットはカメラ光学系・推論・HUD サーバーを1台の端末に統合しており、外付け GPU PC は不要です。
 
     難易度は **beginner**、設置からブラウザでリアルタイム画面を開くまで約 **10 分**です。'
 selection_notes:
@@ -416,9 +400,7 @@ selection_notes:
 
     - **康复门诊、多人大厅、追求高流畅度动作分析** → 选 **reCamera Pro**。24.0 FPS 高帧率满足连续动态 ROM 测量，关节弧线平滑无拖影。
 
-    - **单人训练角、极简预算、便携巡回康复** → 选 **reCamera 2002**。超紧凑卡片形态，整机功耗仅 3.5W，支持硬件级字符重叠。
-
-    - **数据合规与隐私要求** → 两个预设均 100% 在端侧片上内存推断，视频裸流不出摄像头，断网完全可用。
+    - **数据合规与隐私要求** → 该预设 100% 在端侧片上内存推断，视频裸流不出摄像头，断网完全可用。
 
 
     部署前准备：相机需固定在患者正前方 **2.0–3.5 米**、高度 **1.2–1.5 米**平视位置；躯干与主要关节须在镜头视野内完整入镜；避免正对强逆光光源。'
@@ -429,11 +411,7 @@ selection_notes:
     Pro**. RV1126B delivers 24.0 FPS with smooth ROM arc tracking and dual-view clinical
     metrics.
 
-    - **Home training, budget sensitive, portable evaluation** → Choose **reCamera
-    2002**. Ultra-compact card form factor with only 3.5W power consumption and hardware
-    OSD overlay.
-
-    - **Strict patient privacy & compliance** → Both presets process video strictly
+    - **Strict patient privacy & compliance** → The preset processes video strictly
     in local RAM. Zero frames leave the device; full offline operation.
 
 
@@ -445,9 +423,7 @@ selection_notes:
 
     - **外来リハビリ室・運動療法・高フレームレート重視** → **reCamera Pro** を選択。24.0 FPS の滑らかな追従で動的 ROM 弧線を描画し、素早い動作も欠落なく測定。
 
-    - **在宅訓練・コスト重視・持ち運び運用** → **reCamera 2002** を選択。名刺サイズの超小型設計、消費電力わずか 3.5W で動作。
-
-    - **プライバシー保護とオフライン要件** → いずれのプリセットも端末内メモリ完結で推論。映像は外部に出ず、完全オフラインで動作可能。
+    - **プライバシー保護とオフライン要件** → プリセットは端末内メモリ完結で推論。映像は外部に出ず、完全オフラインで動作可能。
 
 
     設置前の確認事項：患者の正面 **2.0〜3.5 m**、高さ **1.2〜1.5 m** の平視位置に固定してください。胴体と主要関節が画角内に収まる必要があり、強い逆光を避けて設置します。'
@@ -463,16 +439,11 @@ results:
 
     | reCamera Pro 实时推理帧率 | **24.0 FPS** (41.7 ms) | RV1126B NPU, INT8 量化 |
 
-    | reCamera 2002 实时推理帧率 | **13.3 FPS** (71.1 ms) | SG2002 TPU, 硬件首层融合 INT8 |
-
     | 关节活动度（ROM）角度误差 | **< 2.5°** | 对照物理量角器基准 |
 
     | 半程动作与抖动误报拦截率 | **96.8%** | 3 帧时序防抖与迟滞状态机 |
 
     | 视频数据外泄风险 | **0** | 纯端侧计算，对外仅输出矢量图元 |
-
-
-    两个套餐在 2.0–3.5 米距离下骨骼跟踪稳定性一致。选硬件看所需帧率与展示终端，不看准确率。
 
     '
   en: 'Engineering benchmark on clinical rehabilitation videos — **assistive movement
@@ -488,9 +459,6 @@ results:
 
     | reCamera Pro Inference Rate | **24.0 FPS** (41.7 ms) | RV1126B NPU, INT8 quantized
     |
-
-    | reCamera 2002 Inference Rate | **13.3 FPS** (71.1 ms) | SG2002 TPU, hardware-fused
-    INT8 |
 
     | ROM Angle Measurement Error | **< 2.5°** | Calibrated against clinical goniometers
     |
@@ -511,9 +479,6 @@ results:
     | トラッキング骨格点数 | **33 箇所完全点** | BlazePose 標準トポロジー（手首・足首・つま先） |
 
     | reCamera Pro 推論フレームレート | **24.0 FPS** (41.7 ms) | RV1126B NPU, INT8 量子化 |
-
-    | reCamera 2002 推論フレームレート | **13.3 FPS** (71.1 ms) | SG2002 TPU, ハードウェア融合 INT8
-    |
 
     | ROM 関節角度測定誤差 | **2.5° 未満** | 物理ゴニオメーター較正基準 |
 
@@ -686,8 +651,6 @@ gallery:
     image: diagrams/architecture-zh.png
   - caption: reCamera Pro 硬件与临床机位安装（正面 2.0-3.5 米全覆盖）
     image: gallery/recamera-pro-hardware-zh.png
-  - caption: reCamera 2002 极致性价比边缘硬件预设（RISC-V 1GHz TPU 一体机）
-    image: gallery/recamera-2002-hardware-zh.png
   en:
   - caption: reCamera Pro live running view — 33-keypoint full-body skeleton, real-time
       ROM angle and repetition counter
@@ -700,8 +663,6 @@ gallery:
     image: diagrams/architecture-en.png
   - caption: reCamera Pro hardware and clinical camera placement (2.0–3.5m front view)
     image: gallery/recamera-pro-hardware.png
-  - caption: reCamera 2002 cost-efficient hardware preset (RISC-V 1GHz TPU camera)
-    image: gallery/recamera-2002-hardware.png
   ja:
   - caption: reCamera Pro 実行画面 —— 33 点骨格トポロジー、関節可動域リアルタイム計測と達成カウント
     image: gallery/cover.webp
@@ -711,5 +672,3 @@ gallery:
     image: diagrams/architecture-ja.png
   - caption: reCamera Pro ハードウェアと現場カメラ設置（正面 2.0〜3.5m 視野）
     image: gallery/recamera-pro-hardware.png
-  - caption: reCamera 2002 コスト重視のエッジハードウェア（RISC-V 1GHz TPU 一体型）
-    image: gallery/recamera-2002-hardware.png

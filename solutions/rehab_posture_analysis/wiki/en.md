@@ -13,7 +13,6 @@ keywords:
   - solution-cli
   - reCamera Pro
   - RV1126B RKNN
-  - SG2002
   - Zero Video Leakage
 image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png
 slug: /solutions/rehab-posture-analysis
@@ -109,7 +108,6 @@ Only an all-in-one smart camera or an existing camera with an edge accelerator i
 | | Hardware Model | Specs & Compute | When to Choose |
 |---|---|---|---|
 | <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png" alt="reCamera Pro" width="110" /> | [reCamera Pro (2GB)](https://www.seeedstudio.com/reCamera-Pro-2GB.html)<br/>4K Sensor + 3 TOPS NPU | Rockchip RV1126B · 3 TOPS NPU<br/>2GB LPDDR4 | **Recommended Tier**. Clinical rehab rooms and physical therapy gyms requiring full 24 FPS and 33-kpt tracking |
-| <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/_/1/_1_5_5.png" alt="reCamera 2002" width="110" /> | [reCamera 2002 (8GB)](https://www.seeedstudio.com/reCamera-2002-8GB-p-6251.html)<br/>1/2.8" Sensor + 1 TOPS TPU | SOPHGO SG2002 · 1 TOPS TPU<br/>512MB DDR3 | **Cost-Optimized Tier**. Senior community centers, home training spaces with single-cable PoE |
 
 ---
 
@@ -234,7 +232,6 @@ Evaluated across 50 clinical physical therapy recording sessions:
 | Platform | Model & Runtime | Resolution | Latency | FPS | Accelerator Utilization |
 |---|---|---|---|---|---|
 | **reCamera Pro** | YOLO11n-Pose 33kpt INT8 (RKNN) | 640×640 | 38.2 ms | **24.0 FPS** | ~65% |
-| **reCamera 2002** | YOLO11n-Pose 33kpt INT8 (CVI TPU) | 512×512 | 62.5 ms | **14.2 FPS** | ~82% |
 
 ### 2. Clinical Measurement Accuracy
 - **ROM Accuracy**: Compared against gold-standard VICON optical capture, shoulder abduction MAE is **±2.1°**;

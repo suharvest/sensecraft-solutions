@@ -62,11 +62,6 @@ nodes:
     product_ref: recamera_pro
     label: {zh-hans: reCamera Pro, en: reCamera Pro, ja: reCamera Pro}
     hosted_copy: {zh-hans: RV1126B · 3 TOPS NPU, en: RV1126B · 3 TOPS NPU, ja: RV1126B · 3 TOPS NPU}
-  - id: recamera-2002
-    stage: sensor
-    product_ref: recamera_2002
-    label: {zh-hans: reCamera 2002, en: reCamera 2002, ja: reCamera 2002}
-    hosted_copy: {zh-hans: SG2002 · 1 TOPS TPU, en: SG2002 · 1 TOPS TPU, ja: SG2002 · 1 TOPS TPU}
   - id: pose-model
     stage: compute
     label: {zh-hans: 33 关键点 BlazePose INT8, en: 33-Keypoint BlazePose INT8, ja: 33点 BlazePose INT8}
@@ -93,11 +88,6 @@ nodes:
     hosted_copy: {zh-hans: 标准 Webhook / MQTT 数据落盘, en: Standard Webhook / MQTT Ingestion, ja: 標準 Webhook / MQTT 連携}
 links:
   - from: recamera-pro
-    to: pose-model
-    carrier: internal
-    protocol: MIPI CSI
-    label: {zh-hans: 1080p RGB 视频流, en: 1080p RGB Stream, ja: 1080p RGB 映像}
-  - from: recamera-2002
     to: pose-model
     carrier: internal
     protocol: MIPI CSI
