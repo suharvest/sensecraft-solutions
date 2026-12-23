@@ -199,9 +199,9 @@ hub 已运行，在 1883 端口等待检测器接入。
 
 告警数据库、快照和规则配置都在 compose 文件旁边的 `data/` 目录，备份这个目录。
 
-#### 预留扩展
+#### 接入 AI 摄像头节点
 
-Jetson、RK3588 与 Hailo 检测器已与共享 Hub 联调通过；RK3576 复用同一 MQTT 契约与单机检测器配置；reCamera 检测节点尚未提供。
+Jetson、RK3588 与 Hailo 检测器已与共享 Hub 联调通过；RK3576 复用同一 MQTT 契约与单机检测器配置。如需将一体化 AI 摄像头通过 MQTT（`esk_hub_v1`）直接接入本 Hub，请使用下方的**AI 摄像头节点（接入共享 Hub）**套餐（预发布目标，端到端实机验证进行中）。
 
 ### 故障排查
 
@@ -213,3 +213,73 @@ Jetson、RK3588 与 Hailo 检测器已与共享 Hub 联调通过；RK3576 复用
 
 ### 后续步骤
 - [查看完整工程 Wiki 与二次开发指南](https://wiki.seeedstudio.com/cn/solutions/edge-security/)
+
+## 套餐: AI 摄像头节点（接入共享 Hub） {#ai_camera}
+
+将 **reCamera Pro**（`vision-generic`，RV1126B NPU）或 **reCamera 2002**（`vision-edge`，SG2002 TPU）部署为端侧人体检测节点，按标准 `esk_hub_v1`（`sensecraft.detection/1`）契约直连已有**共享 Hub** 的 MQTT broker。
+
+- **需要先有共享 Hub：** 请先在一台常开主机上部署「共享 Hub」套餐，并将 broker 部署在摄像头/管理 VLAN 且配置 `password_file` 鉴权。
+- **验证状态：** 预发布目标，正式投运前请在共享 Hub 工作台上实测确认摄像头在线、检测帧率与告警链路正常。
+
+## 步骤 1: 部署 AI 摄像头安防节点 {#deploy_edge_security_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_security.yaml}
+
+选择与你摄像头型号一致的模式（**reCamera Pro** 走 HTTPS 应用中心，**reCamera 2002** 走 SSH `.deb` 安装），并填写**共享 Hub** 的 MQTT 服务器地址。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 表单字段与摄像头不匹配 | 请在下方切换与设备一致的模式（**reCamera Pro** 对应应用中心 HTTPS，**reCamera 2002** 对应 SSH）。 |
+| Hub 设备页看不到摄像头 | 确认 `mqtt_host` 指向共享 Hub 局域网 IP、摄像头网段可访问 `1883` 端口，且 MQTT 凭据与 `mosquitto.conf` 一致。 |
+| 同一设备在线离线反复跳动 | 为每台摄像头节点设置互不重复的 `device_name`。 |
+
+### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_security.yaml default=true}
+
+通过 HTTPS 443 端口配置并激活 `vision-generic`（`0.1.0`）的 `esk_hub_v1` 模式，开启跟踪并使用默认人体模型 `yolov8n_zoo_int8.rv1126b.rknn`。
+
+### 前置条件
+
+1. 在 reCamera Pro 应用中心安装 `vision-generic`（`https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/packages/vision-generic-0.1.0-arm64.tar.gz`，SHA-256 `d6d402571872c6dd7102dbc69dad84d75ae09c7f7272e09b92c357c039779041`）；其默认随附模型 `yolov8n_zoo_int8.rv1126b.rknn`（SHA-256 `bb14763094ff06e9f39246eb330da8ae42fb28d1302e2a9d819cf2af2420107a`）已声明类别 `0: person`。
+2. 确认摄像头可访问共享 Hub 的 `1883` 端口。
+3. 可选预览代理：仅在需要 Hub 规则编辑器抓图时填写 `preview_token`（并将 `preview_advertise_host` 设为摄像头局域网 IP），届时将在 `0.0.0.0:8099` 启用带鉴权的预览接口；留空则关闭预览端口。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 激活失败并提示 `non-loopback preview_bind requires preview_token` | 启用局域网预览时必须填写非空 `preview_token`，否则请留空以保持预览关闭。 |
+| 443 端口登录被拒 | 检查摄像头 IP 与 `admin` Web 控制台密码。 |
+
+### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_2002_security.yaml}
+
+通过 SSH 安装 `vision-edge_0.1.0_riscv64.deb` 与 `yolo8n_cv181x_int8.cvimodel`，写入 `/userdata/local/apps/vision-edge.config.json`（`vb.config/1`、`esk_hub_v1`、开启跟踪并仅过滤 `0: person`，MQTT 密码独立存放于 `0600` 文件），并以 WebSocket 模式（`STREAM_MODE=ws`）启动 `K92vision-edge`。
+
+### 前置条件
+
+1. 将 reCamera 2002 接入与共享 Hub 互通的局域网/VLAN（初次配置也可先通过 USB `192.168.42.1` 连接）。
+2. 准备好 SSH 用户 `recamera`、设备密码以及共享 Hub 的局域网 IP（`mqtt_host`）。
+3. 可选：如需让共享 Hub 规则编辑器代理 `8099` 端口的 `/preview/<stream_id>.jpg` 底图，请将 `preview_advertise_host` 设为摄像头局域网 IP（建议在摄像头 VLAN 内使用）；留空则保持监听 `127.0.0.1`。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| `K92vision-edge` 启动失败 | 通过 SSH 查看 `/var/log/vision-edge.log`，检查 `vision-edge.config.json`、`mqtt_host` 与模型 SHA-256（`c7d634f568fee4d7c2a6396fa4babeb2b1174980a9ef806cd3436f3793eaf8d0`）。 |
+| 规则编辑器没有底图 | 将 `preview_advertise_host` 设为摄像头局域网 IP，并确认 Hub 可访问摄像头的 `8099` 端口。 |
+
+## 步骤 2: 在共享 Hub 工作台验证摄像头接入 {#dashboard_edge_security_ai_camera type=web_dashboard required=true config=devices/ai_camera_dashboard.yaml}
+
+打开共享 Hub 告警工作台，确认 AI 摄像头已上线、绘制规则并验证首条告警。
+
+### 部署完成
+
+1. 打开 `http://<hub-host>:8090` 登录共享 Hub 工作台。
+2. 在**设备**页确认该摄像头（`device_name`）在线并持续上报 `sensecraft.detection/1` 帧数据。
+3. 在**规则**页绘制禁区或越线并走入视野，确认**工作台**页收到告警。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 设备页显示摄像头离线 | 检查摄像头到 `<hub-host>:1883` 的网络连通性与 broker 鉴权凭据。 |
+| 告警缺少快照缩略图 | 确认摄像头能正常响应 MQTT `cmd/snapshot` 请求且负载未饱和。 |

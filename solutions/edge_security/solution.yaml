@@ -76,6 +76,9 @@ intro:
     - jetson
     - tensorrt
     - hailo
+    - recamera
+    - recamera-pro
+    - recamera-2002
 
   output_interfaces:
     - type: http
@@ -159,6 +162,14 @@ intro:
       description: Any RTSP camera you already own, supplying the video a detector watches
       description_i18n:
         zh: 你已有的任意 RTSP 摄像头，为检测器提供视频
+    recamera_pro:
+      description: All-in-one RV1126B AI camera running the generic vision runtime (`vision-generic`, `esk_hub_v1`) to publish tracked person detections directly to an existing Shared Hub over MQTT
+      description_i18n:
+        zh: 一体化 RV1126B AI 摄像头，运行通用视觉基座（`vision-generic`，`esk_hub_v1`），通过 MQTT 直接向现有共享 Hub 上报带跟踪编号的人体检测结果
+    recamera_2002:
+      description: Compact SG2002 AI camera running the generic vision runtime (`vision-edge`, `esk_hub_v1`) to publish tracked person detections directly to an existing Shared Hub over MQTT
+      description_i18n:
+        zh: 紧凑型 SG2002 AI 摄像头，运行通用视觉基座（`vision-edge`，`esk_hub_v1`），通过 MQTT 直接向现有共享 Hub 上报带跟踪编号的人体检测结果
 
   presets:
     - id: single_box
@@ -248,6 +259,29 @@ intro:
           options:
             - device_ref: generic_arm64_host
           default: generic_arm64_host
+
+    - id: ai_camera
+      name: AI Camera Node (Shared Hub)
+      name_i18n:
+        zh: AI 摄像头节点（接入共享 Hub）
+      description: "Deploy a reCamera Pro (`vision-generic`) or reCamera 2002 (`vision-edge`) as an on-camera person detection node publishing `sensecraft.detection/1` (`esk_hub_v1`) directly to an existing Shared Hub MQTT broker without an external RTSP decode box."
+      description_i18n:
+        zh: "将 reCamera Pro（`vision-generic`）或 reCamera 2002（`vision-edge`）部署为端侧人体检测摄像头节点，按 `sensecraft.detection/1`（`esk_hub_v1`）直接接入现有共享 Hub 的 MQTT broker，无需额外 RTSP 解码盒子。"
+      architecture_image: gallery/architecture.svg
+      # Hardware verification on reCamera Pro and reCamera 2002 against Shared Hub
+      # is pending; preset-level and option-level `verified` badges are withheld.
+      device_groups:
+        - id: camera
+          name: AI Camera Node
+          name_i18n:
+            zh: AI 摄像头节点
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: recamera_pro
+            - device_ref: recamera_2002
+          default: recamera_pro
 
   stats:
     difficulty: intermediate

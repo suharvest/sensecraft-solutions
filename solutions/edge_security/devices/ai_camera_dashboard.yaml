@@ -1,0 +1,36 @@
+version: "1.0"
+id: ai_camera_dashboard
+name: Verify Camera on Shared Hub Workbench
+name_i18n:
+  zh: 在共享 Hub 工作台验证摄像头接入
+type: web_dashboard
+
+user_inputs:
+  - id: hub_host
+    name: Shared Hub Host
+    name_i18n:
+      zh: 共享 Hub 主机地址
+    type: text
+    required: true
+    placeholder: "192.168.1.50"
+    validation:
+      pattern: "^[A-Za-z0-9]([A-Za-z0-9._-]{0,251}[A-Za-z0-9])?$"
+    description: IP or hostname of the machine running the Shared Hub preset (port 8090)
+    description_i18n:
+      zh: 运行「共享 Hub」套餐的主机 IP 或主机名（8090 端口）
+
+web_dashboard:
+  url: "http://{{hub_host}}:8090"
+  open_in: browser
+  title: Edge Security Workbench
+  title_i18n:
+    zh: 边缘安防工作台
+  description: >-
+    Open your Shared Hub Alert Workbench, check the Devices page to confirm your
+    reCamera Pro or reCamera 2002 appears online under `esk_hub_v1`, then draw a
+    restricted zone or tripwire on the Rules page and verify alerts arrive on
+    the Workbench.
+  description_i18n:
+    zh: >-
+      打开共享 Hub 告警工作台，在「设备」页确认你的 reCamera Pro 或 reCamera 2002 已按
+      `esk_hub_v1` 上线，随后在「规则」页绘制禁区或越线并在工作台验证告警触发。

@@ -132,9 +132,7 @@ not just the first. The workbench on 8090 is unaffected — it requires a login.
 
 Scope of the numbers above:
 
-- **The reCamera detection node is not built.** The payload contract is
-  published so it can be added without changing the hub. The Hailo node is
-  built and verified; see the Hailo preset.
+- **AI camera nodes (`reCamera Pro` / `reCamera 2002`) are pre-hardware-verification staging targets.** Both use the shared generic vision base (`vision-generic` / `vision-edge`) and publish the standard `esk_hub_v1` MQTT contract into `Shared Hub`; full on-camera-to-Hub chassis acceptance is still pending. The Hailo node is built and verified on the reference board.
 - **The multi-stream numbers are GPU and memory measurements taken with worker
   processes**, not eight cameras and eight sets of rules. Run a site pilot at
   your own stream count before committing to it.
@@ -165,6 +163,11 @@ Scope of the numbers above:
   and each detector's `mqtt_host` is then repointed at it. The aggregation host
   itself needs no accelerator — verified on an RK3588 board carrying both
   detectors at **3.7% of one CPU core and 52.8 MB RSS**.
+- **AI Camera Node (Shared Hub)** — attaches a **reCamera Pro** (`vision-generic`)
+  or **reCamera 2002** (`vision-edge`) directly to an existing Shared Hub over
+  MQTT (`esk_hub_v1`) so person detection and tracking run on the camera itself
+  without an external RTSP decode box. Pre-hardware-verification staging preset;
+  validate on your target Shared Hub before production rollout.
 
 ## One Failure Mode Worth Knowing Before You Start
 
