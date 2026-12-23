@@ -65,7 +65,7 @@ Run SenseCraft Solution on the reComputer J40 itself and deploy there.
 - It has at least 15 GB of free disk and internet access
 - The Clip has been unbound from the phone app
 
-### Wiring
+### Deployment Steps
 
 1. Make sure this computer is online
 2. Charge the Clip and place it next to the host
@@ -136,7 +136,7 @@ Run SenseCraft Solution on the reComputer RK3576 itself and deploy there.
 - It has at least 5 GB of free disk, internet access and Bluetooth
 - The Clip has been unbound from the phone app
 
-### Wiring
+### Deployment Steps
 
 1. Make sure this computer is online
 2. Charge the Clip and place it next to the host
@@ -163,7 +163,7 @@ The first deploy downloads the speech models (about 460 MB) and the speech servi
 
 Confirm the transcription service is ready.
 
-### Wiring
+### Deployment Steps
 
 1. Enter the host IP (`localhost` when you deployed on this computer)
 2. Click Check; HTTP 200 means the service is ready
