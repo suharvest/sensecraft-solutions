@@ -15,7 +15,7 @@ Build a voice-controlled robot that understands natural language commands and mo
 - Groq-powered AI: Whisper (speech recognition) + Llama 3 (reasoning) + Orpheus (voice reply)
 - Kiwi-drive omnidirectional movement + emergency stop
 
-**Requirements:** LeKiwi Kit · XIAO ESP32S3 · Pi 5 (8GB) · reSpeaker Flex XVF3800 · Speaker · Groq API key (free) · Internet access on Pi
+**Requirements:** LeKiwi Kit · XIAO ESP32S3 · Pi 5 (8GB) · reSpeaker Flex XVF3800 · Speaker · Groq API key (free — sign up at [console.groq.com](https://console.groq.com) and accept the model terms before deploying) · Internet access on Pi
 
 ## Step 1: Assemble Hardware {#hardware type=manual required=true}
 
@@ -25,8 +25,9 @@ Before deploying any software, you need to physically build the robot.
 
 1. **Assemble the chassis** — Follow the [LeKiwi Assembly Tutorial](https://wiki.seeedstudio.com/lerobot_lekiwi/#assembly) to build the frame and mount the wheels/servos. Don't connect the servo bus to the XIAO yet — Steps 2 and 3 flash the ID setter firmware and assign servo IDs one at a time.
 2. **Connect reSpeaker Flex** — Plug the reSpeaker Flex into a USB port on the Raspberry Pi
-3. **Connect XIAO ESP32S3** — Use a USB-C cable to connect the XIAO to the Raspberry Pi
-4. **Connect speaker** — Plug speakers into the Raspberry Pi's audio jack or USB port
+3. **Connect speaker** — Plug speakers into the Raspberry Pi's audio jack or USB port
+
+> Keep the XIAO ESP32S3 unplugged from the Raspberry Pi for now — you will connect it to your computer for firmware flashing in Steps 2–4, then plug it into the Raspberry Pi after Step 4.
 
 ### Troubleshooting
 
@@ -82,7 +83,7 @@ Flash the motor controller firmware. This handles Kiwi-drive kinematics and list
 
 1. Plug the XIAO ESP32 into your computer via USB-C
 2. Click **Deploy** to flash the firmware
-3. After flashing, reconnect the XIAO to the Raspberry Pi and power on the servos
+3. After flashing, connect the XIAO ESP32S3 to the Raspberry Pi via USB-C and power on the servos
 
 ### Verification
 

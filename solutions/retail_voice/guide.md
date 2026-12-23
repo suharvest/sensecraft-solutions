@@ -8,6 +8,12 @@ The device turns speech into text and sends the results to your retail voice das
 
 Enter the server address and login details, then deploy. Keep its dashboard address and access key for the next step.
 
+### Prerequisites
+
+- A Linux host with Docker installed, SSH reachable (for remote deployment), and at least 20 GB of free disk space for MySQL, MinIO, and container images.
+- A recording edge device (reComputer RK3576 / RK3588 / J30 / J40 / R2000 or reRouter CM4) with a reSpeaker XVF3800 USB microphone array on the same LAN.
+- Internet access on first deployment to pull container images and speech models.
+
 ### Troubleshooting
 
 > 💡 **Technical Parameters & Tuning:** For Redaction rules, transcription throughput, and data retention policies, see [Engineering Wiki · Measured Benchmarks](https://wiki.seeedstudio.com/solutions/retail-voice/#performance-and-measured-data).
@@ -41,7 +47,7 @@ Choose your device model and connect the microphone. Enter its login details, da
 
 ### Target {#local_rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/local_rk3576.yaml default=true}
 
-Choose the model that matches your device.
+Deploy over SSH to a reComputer RK3576.
 
 ### Target {#local_rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/local_rk3576.yaml}
 
@@ -49,7 +55,7 @@ Deploy to this reComputer RK3576.
 
 ### Target {#local_rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/local_rk3588.yaml}
 
-Choose the model that matches your device.
+Deploy over SSH to a reComputer RK3588.
 
 ### Target {#local_rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/local_rk3588.yaml}
 
@@ -57,7 +63,7 @@ Deploy to this reComputer RK3588.
 
 ### Target {#local_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/local_j30.yaml}
 
-Choose the model that matches your device.
+Deploy over SSH to a reComputer J30.
 
 ### Target {#local_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/local_j30.yaml}
 
@@ -65,7 +71,7 @@ Deploy to this reComputer J30.
 
 ### Target {#local_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/local_j40.yaml}
 
-Choose the model that matches your device.
+Deploy over SSH to a reComputer J40.
 
 ### Target {#local_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/local_j40.yaml}
 
@@ -89,7 +95,7 @@ Deploy to this reComputer R2000 Series (R20 / R21) equipped with Hailo-8.
 
 ### Target {#local_cm4_remote type=remote device=rerouter_cm4 device_name="reRouter CM4" config=devices/local_rerouter.yaml}
 
-Choose the model that matches your device.
+Deploy over SSH to a reRouter CM4.
 
 ### Target {#local_cm4_local type=local device=rerouter_cm4 device_name="reRouter CM4" config=devices/local_rerouter.yaml}
 
@@ -99,7 +105,7 @@ Deploy to this reRouter CM4.
 
 Speak into the microphone, then open the retail voice dashboard. Confirm that the recording and its text appear.
 
-[Detailed instructions and troubleshooting](https://wiki.seeedstudio.com/solutions/smart-retail-voice-ai-solution-1/)
+[Detailed instructions and troubleshooting](https://wiki.seeedstudio.com/solutions/retail-voice/)
 
 ### Troubleshooting
 
@@ -116,6 +122,12 @@ Clip records the conversation, your phone uploads the audio, and the retail voic
 
 Choose your server model, enter its address and login details, then deploy. The dashboard and transcription service are installed together.
 
+### Prerequisites
+
+- A supported Linux server host (reComputer RK3576 / RK3588 / J30 / J40 / R2000) with Docker installed, SSH reachable (for remote deployment), and at least 20 GB of free disk space for MySQL, MinIO, models, and container images.
+- A reSpeaker Clip paired with the SenseCraft Voice App (or an existing compatible mobile app) on the same network as the server host.
+- Internet access on first deployment to pull container images and speech models.
+
 ### Troubleshooting
 
 | Issue | Solution |
@@ -126,7 +138,7 @@ Choose your server model, enter its address and login details, then deploy. The 
 
 ### Target {#stack_rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/cloud_rk3588.yaml}
 
-Choose the model that matches your device.
+Deploy over SSH to a reComputer RK3588.
 
 ### Target {#stack_rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/cloud_rk3588.yaml}
 
@@ -134,7 +146,7 @@ Deploy to this reComputer RK3588.
 
 ### Target {#stack_rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/cloud_rk3576.yaml default=true}
 
-Choose the model that matches your device.
+Deploy over SSH to a reComputer RK3576.
 
 ### Target {#stack_rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/cloud_rk3576.yaml}
 
@@ -142,7 +154,7 @@ Deploy to this reComputer RK3576.
 
 ### Target {#stack_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/cloud_j30.yaml}
 
-Choose the model that matches your device.
+Deploy over SSH to a reComputer J30.
 
 ### Target {#stack_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/cloud_j30.yaml}
 
@@ -150,7 +162,7 @@ Deploy to this reComputer J30.
 
 ### Target {#stack_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/cloud_j40.yaml}
 
-Choose the model that matches your device.
+Deploy over SSH to a reComputer J40.
 
 ### Target {#stack_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/cloud_j40.yaml}
 
@@ -211,7 +223,7 @@ Record a short clip and upload it from your phone. Confirm that the recording an
 | The upload does not appear in the dashboard | Confirm Test Connection succeeded in Step 2 and the app configuration was saved |
 | The recording appears without text | Check the `speech` service container is running on the server |
 
-[Detailed instructions and troubleshooting](https://wiki.seeedstudio.com/solutions/smart-retail-voice-ai-solution-1/)
+[Detailed instructions and troubleshooting](https://wiki.seeedstudio.com/solutions/retail-voice/)
 
 ### Next Steps
 - [View Full Engineering Wiki and Integration Guide](https://wiki.seeedstudio.com/solutions/retail-voice/)

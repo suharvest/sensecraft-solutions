@@ -16,7 +16,7 @@ Deploy a voice-controlled robotic arm in one step: a single Docker container on 
 - A library of named poses + gesture sequences, editable as YAML without rebuilding the image
 - Live joint state at `GET /observation` for integration with other solutions
 
-**Requirements:** SO-ARM101 · Jetson Orin NX 16GB · reSpeaker Flex XVF3800 · Speaker · Internet on first boot (to pull images + warm engine)
+**Requirements:** SO-ARM101 · Jetson Orin NX 16GB · reSpeaker Flex XVF3800 · Speaker · At least 20 GB free disk space · Internet on first boot (to pull images + warm engine)
 
 > First deploy takes 5-10 minutes while it pulls ~10 GB of images and warms the Qwen3 TensorRT engine. Subsequent boots start in seconds.
 
@@ -92,7 +92,7 @@ Out of the box the arm understands these gestures. Say the wake word **"Hey Jarv
 
 | Issue | Solution |
 |-------|----------|
-| Panel shows the fallback message | The container isn't running yet, or port 8765 isn't reachable from the App. Confirm Step 1 finished and the Jetson IP is reachable. |
+| Panel shows the fallback message | The container isn't running yet, or port 8765 isn't reachable from the App. Confirm Step 2 finished and the Jetson IP is reachable. |
 | Fields are all `NaN` | The SO-ARM serial port isn't bound. Replug USB and restart the container. |
 | Joint values don't change when arm moves | Container connected to the wrong device. Check `docker logs voice-arm` for the detected port. |
 
@@ -102,7 +102,7 @@ Your SO-ARM is now voice-controlled — try saying "Hey Jarvis, wave hello".
 
 #### Teach it new gestures
 
-To add a new gesture, scroll to the **Record Action** panel under the live-state view in Step 2:
+To add a new gesture, scroll to the **Record Action** panel under the live-state view in Step 3:
 
 1. **Click "Disable Torque" first** (in the Torque row above the recorder) — forcing the joints by hand while torque is engaged damages the servos
 2. Pose the arm by hand → click "Observe → Add" to capture a frame

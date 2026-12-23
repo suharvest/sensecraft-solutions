@@ -20,8 +20,7 @@
 **烧录完成后：**
 1. **Wi-Fi**：连接面板上显示的 `reterminal-e1003-xxxxxx` 热点（无密码），浏览器打开 `192.168.4.1`，选择 2.4 GHz Wi-Fi。面板随后显示 IP 和 `HA WAITING`。
 2. **Home Assistant**：执行步骤 3（`reTerminal E1003` 模式），或手动添加 **ESPHome** 集成，填面板 IP（端口 `6053`）。面板显示 `HA CONNECTED`，无需 API 密钥或额外权限。
-3. **灯光**：[导入蓝图](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FLove4yzp%2Fesphome-reterminal-e1003-workspace%2Fblob%2Fmain%2Fha%2Fblueprints%2Fautomation%2Fe1003_light_sync.yaml)并创建自动化，选择要控制的灯以及这台面板的 `Main light command`、`Main light state`、`Main light value`，在 Home Assistant 里切换一次灯以同步屏幕。
-4. **快捷操作**：8 秒内连点两次屏幕 Wi-Fi 区域可重配 Wi-Fi（配对信息保留；若 Home Assistant 没有重连，在 ESPHome 条目上用 **重新配置** 填新 IP）；单击绿色键整屏刷新（清残影），长按 3 秒重启。
+3. **快捷操作**：8 秒内连点两次屏幕 Wi-Fi 区域可重配 Wi-Fi（配对信息保留；若 Home Assistant 没有重连，在 ESPHome 条目上用 **重新配置** 填新 IP）；单击绿色键整屏刷新（清残影），长按 3 秒重启。
 
 ### 前置条件
 
@@ -63,7 +62,7 @@
 **烧录完成后：**
 1. **开机与显示**：面板启动后进入 PocketJS 出厂 HA 控制面板（800×1280 物理屏 2x 渲染 400×640 视口，硬件支持横竖屏摆放）。
 2. **Wi-Fi 接入**：在屏幕 **Settings** 中接入与 Home Assistant 同一局域网的 2.4 GHz Wi-Fi。
-3. **Home Assistant 联动**：在 **Settings** 中直接填写 Home Assistant 局域网地址（如 `http://192.168.x.x:8123`）与 Long-Lived Access Token 即可直连联动（无需 ESPHome，跳过步骤 3）。板载 RGB 指示灯、侧边按键与 RTC（PCF8563 SNTP）开箱即用。
+3. **Home Assistant 联动**：在 **Settings** 中直接填写 Home Assistant 局域网地址（如 `http://192.168.x.x:8123`）与长期访问令牌（Long-Lived Access Token，在 Home Assistant 左下角进入 **个人资料 → 安全 → 长期访问令牌 → 创建令牌** 获取）即可直连联动（无需 ESPHome，跳过步骤 3）。板载 RGB 指示灯、侧边按键与 RTC（PCF8563 SNTP）开箱即用。
 
 ### 前置条件
 
@@ -115,7 +114,12 @@
 
 ### 模式: reTerminal E1003 {#e1003_ha device=reterminal_e_series device_name="reTerminal E1003" config=devices/ha_integration.yaml default=true}
 
-自动将已配网的 E1003 面板通过 ESPHome Config Flow API 接入 Home Assistant，随后按步骤 1 指引导入灯光蓝图。
+自动将已配网的 E1003 面板通过 ESPHome Config Flow API 接入 Home Assistant。
+
+**接入 Home Assistant 后 —— 同步灯光控制：**
+1. 在 Home Assistant 中[导入 E1003 灯光同步蓝图](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FLove4yzp%2Fesphome-reterminal-e1003-workspace%2Fblob%2Fmain%2Fha%2Fblueprints%2Fautomation%2Fe1003_light_sync.yaml)。
+2. 基于该蓝图创建自动化，选择要控制的灯以及这台面板的 `Main light command`、`Main light state`、`Main light value`。
+3. 在 Home Assistant 中切换一次灯光以同步屏幕状态。
 
 ### 前置条件
 

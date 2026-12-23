@@ -4,7 +4,13 @@
 
 ## 步骤 1：部署展台看板 {#deploy_host type=docker_deploy required=true config=devices/host.yaml}
 
-构建并启动 `booth-kiosk` 容器（端口 `8088`）。
+构建并启动 `booth-kiosk-display` 容器（端口 `8088`）。
+
+### 前置条件
+
+- 目标主机已安装并运行 Docker，且 `8088` 端口空闲。
+- 展台看板主机与左栏待展示的演示设备处于同一局域网且网络可达。
+- 准备好左栏演示设备的访问地址（标准 HTTP/HTTPS 格式，例如 `http://<演示设备IP>:<端口>/`）。
 
 ### 部署目标：部署到本机 {#local type=local config=devices/host.yaml}
 
@@ -20,7 +26,7 @@
 
 ## 步骤 2：打开展台看板 {#open_dashboard type=web_dashboard required=true config=devices/dashboard.yaml}
 
-打开 `http://localhost:8088/`，按 `C` 键配置左栏演示设备地址与右栏轮播方案。
+打开 `http://<设备IP>:8088/`（本机部署时为 `http://localhost:8088/`），按 `C` 键配置左栏演示设备地址（例如 `http://<演示设备IP>:<端口>/`）与右栏轮播方案。
 
 ### 故障排查
 

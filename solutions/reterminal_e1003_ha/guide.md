@@ -20,8 +20,7 @@ Download and flash the E1003 e-paper firmware at 115200 baud (1,325,184 bytes, S
 **After flashing:**
 1. **Wi-Fi**: Join the `reterminal-e1003-xxxxxx` hotspot shown on the panel (no password), open `192.168.4.1`, and pick your 2.4 GHz Wi-Fi. The panel then shows its IP and `HA WAITING`.
 2. **Home Assistant**: Run Step 3 (`reTerminal E1003` mode), or add the **ESPHome** integration with the panel IP (port `6053`). The panel shows `HA CONNECTED`. No API key or extra permission is needed.
-3. **Light**: [Import the blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FLove4yzp%2Fesphome-reterminal-e1003-workspace%2Fblob%2Fmain%2Fha%2Fblueprints%2Fautomation%2Fe1003_light_sync.yaml) and create an automation selecting the light plus `Main light command`, `Main light state`, and `Main light value` from this panel. Toggle the light once in Home Assistant to sync the screen.
-4. **Controls**: Tap the Wi-Fi area twice within 8 s to change Wi-Fi (pairing is kept; if Home Assistant does not reconnect, use **Reconfigure** on the ESPHome entry to enter the new IP); press the green button once for a full refresh or hold 3 s to restart.
+3. **Controls**: Tap the Wi-Fi area twice within 8 s to change Wi-Fi (pairing is kept; if Home Assistant does not reconnect, use **Reconfigure** on the ESPHome entry to enter the new IP); press the green button once for a full refresh or hold 3 s to restart.
 
 ### Prerequisites
 
@@ -63,7 +62,7 @@ Flash the factory PocketJS firmware to the reTerminal D1001 ESP32-P4 at 460800 b
 **After flashing:**
 1. **Display & Viewport**: Boots into the factory PocketJS HA dashboard (`400x640` logical viewport on the `800x1280` MIPI-DSI screen at density 2; hardware supports portrait and landscape).
 2. **Wi-Fi Setup**: Join your 2.4 GHz Wi-Fi from on-screen **Settings** on the same LAN as Home Assistant.
-3. **Home Assistant Link**: In **Settings**, enter your local Home Assistant base URL (e.g. `http://192.168.x.x:8123`) and a Long-Lived Access Token — D1001 connects directly without ESPHome (skip Step 3). Onboard RGB LED, side buttons, and RTC (PCF8563 SNTP) work out of the box.
+3. **Home Assistant Link**: In **Settings**, enter your local Home Assistant base URL (e.g. `http://192.168.x.x:8123`) and a Long-Lived Access Token (in Home Assistant, open your **Profile** in the bottom-left corner → **Security** → **Long-Lived Access Tokens** → **Create Token**) — D1001 connects directly without ESPHome (skip Step 3). Onboard RGB LED, side buttons, and RTC (PCF8563 SNTP) work out of the box.
 
 ### Prerequisites
 
@@ -115,7 +114,12 @@ Automatically register **reTerminal E1003** or **SenseCAP Indicator** in Home As
 
 ### Mode: reTerminal E1003 {#e1003_ha device=reterminal_e_series device_name="reTerminal E1003" config=devices/ha_integration.yaml default=true}
 
-Automatically add the E1003 ESPHome panel to Home Assistant using the native config flow API. Then import the light blueprint described in Step 1.
+Automatically add the E1003 ESPHome panel to Home Assistant using the native config flow API.
+
+**After connecting to Home Assistant — sync a light:**
+1. [Import the E1003 light-sync blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FLove4yzp%2Fesphome-reterminal-e1003-workspace%2Fblob%2Fmain%2Fha%2Fblueprints%2Fautomation%2Fe1003_light_sync.yaml) in Home Assistant.
+2. Create an automation from the blueprint selecting the target light plus `Main light command`, `Main light state`, and `Main light value` from this E1003 panel.
+3. Toggle the light once in Home Assistant to sync the panel display.
 
 ### Prerequisites
 

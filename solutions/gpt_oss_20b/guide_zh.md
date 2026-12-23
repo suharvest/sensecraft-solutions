@@ -8,7 +8,13 @@
 
 ## 步骤 1: 部署 GPT OSS 20B 服务 {#deploy_got_oss type=docker_deploy required=true config=devices/jetson_deploy.yaml}
 
-将容器化的 GPT OSS 20B 运行时通过 SSH 部署到你的 Jetson。
+通过 SSH 或本机模式部署容器化的 GPT OSS 20B 推理运行时。
+
+### 前置条件
+
+- **硬件要求：** NVIDIA Jetson Orin NX 16GB（reComputer J40），或配备至少 16 GB 显存 NVIDIA GPU 的本机 Linux 主机。
+- **软件要求：** 已安装并运行 Docker 与 NVIDIA Container Toolkit（远程部署还需开启 SSH）。
+- **磁盘与耗时：** 至少预留 20 GB 可用磁盘空间；首次启动需下载镜像并加载模型，约需 15–30 分钟。
 
 ### 部署目标 {#jetson_remote type=remote config=devices/jetson_deploy.yaml default=true}
 
@@ -36,7 +42,7 @@
 | 找不到 Docker Compose | 确认已安装 `docker compose` 或 `docker-compose` |
 | 服务启动失败 | 登录 Jetson 看日志：`docker compose logs --tail=200` |
 | `/v1/models` 返回 `503 {"message":"Loading model"}` | 模型正在预热，首次加载可能需要几分钟 |
-| 启动时内存不足 | 降低参数，例如 `Llama NGL=16`、`Llama Context=512` |
+| 启动时内存不足 | 在部署表单中降低 GPU 负载参数，例如设置 `Llama NGL=16`（卸载到 GPU 的模型层数）与 `Llama Context=512` |
 
 ### 部署目标 {#jetson_local type=local config=devices/jetson_deploy.yaml}
 
@@ -76,8 +82,16 @@
 
 ### 部署完成
 
-1. 服务页面已在浏览器中打开
+GPT OSS 20B 运行时已成功部署到你的 Jetson。
+
+1. 服务页面已在浏览器中打开（`http://<jetson-ip>:8080`）
 2. 你可以回到这里再次点击 **连接** 重新打开
+
+#### 验证清单
+
+1. 步骤 1 部署状态显示成功
+2. GPT OSS 20B 容器保持运行状态
+3. 在步骤 2 中点击 **连接** 能打开 `http://<jetson-ip>:8080`
 
 ### 故障排查
 
@@ -86,13 +100,3 @@
 | 主机输入无效 | 填入有效的 IP 或主机名，例如 `192.168.1.100` |
 | 没有打开新标签页 | 允许本站点的弹出窗口后重试 |
 | 服务页面打不开 | 确认 Jetson 服务监听在 `8080`，并且网络可达 |
-
-### 部署完成
-
-GPT OSS 20B 运行时已成功部署到你的 Jetson。
-
-#### 验证清单
-
-1. 步骤 1 部署状态显示成功
-2. GPT OSS 20B 容器保持运行状态
-3. 在步骤 2 中点击 **连接** 能打开 `http://<jetson-ip>:8080`

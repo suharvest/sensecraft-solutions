@@ -19,15 +19,13 @@ Deploy the parking detection flow and AI model to your reCamera.
 
 ### Wiring
 
-1. Connect reCamera to your computer via USB-C cable
-2. Enter the reCamera IP address and SSH password
+1. Connect reCamera to your computer via USB-C cable (default USB IP: `192.168.42.1`) or join it to the same network
+2. Enter the reCamera IP address, SSH username (`recamera`), and SSH password
 3. Click Deploy to install the parking detection flow
 
 ### Deployment Complete
 
-1. Open **http://\<reCamera-IP\>:1880/dashboard/preview** in your browser
-2. You should see the live camera feed with detection overlays
-3. Enter parking slot labels (e.g. `A1,A2,A3`) in the text input field
+The parking detection flow and AI model are now installed on your reCamera. Wait ~90 seconds for the camera service to restart, then proceed to Step 2 and Step 3 to open the dashboard and configure your parking slot labels.
 
 ### Troubleshooting
 
@@ -63,7 +61,7 @@ The parking monitor dashboard is now live. Click below to open it in your browse
 | Issue | Solution |
 |-------|----------|
 | Page not loading | Make sure the previous deployment step finished successfully and the service is healthy. |
-| Wrong host/port | Update the URL with your device's IP if you deployed to a remote machine. |
+| Wrong host/port | Update the URL with your reCamera IP address (`192.168.42.1` over USB). |
 ### Deployment Complete
 
 Your AI parking monitor is now running.
@@ -83,4 +81,4 @@ Your AI parking monitor is now running.
 #### Next Steps
 
 - [View Wiki Documentation](https://wiki.seeedstudio.com/ai_parking_slot_monitoring_demo_with_recamera/)
-- [Report Issues](https://github.com/Seeed-Studio/wiki-documents/issues)
+- [Report Issues](https://github.com/suharvest/sensecraft-solutions/issues)
