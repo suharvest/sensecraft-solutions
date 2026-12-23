@@ -39,7 +39,7 @@ Deploy to your Jetson over SSH with one click.
 1. Connect the Orbbec Gemini2 camera to the Jetson.
 2. Connect your Jetson and your computer to the same network.
 3. Fill in the Jetson IP address, SSH username, and password.
-4. If you already have `nvblox_images.tar` on the provisioning-station host, fill in `Local Base Image Tar Path` to copy it directly to the Jetson.
+4. If you already have `nvblox_images.tar` on the computer running the deployment tool, fill in `Local Base Image Tar Path` to copy it directly to the Jetson.
 5. If you host the tar on a faster mirror, fill in `Mirror URL`.
 6. Click **Deploy** and keep the Jetson powered on during the full setup.
 
@@ -70,7 +70,7 @@ Deploy to your Jetson over SSH with one click.
 
 ### Target {#jetson_local type=local config=devices/jetson_deploy.yaml}
 
-Deploy NVBlox Orbbec directly on the local machine. This mode is suitable when a Jetson Orin with an Orbbec Gemini2 camera is connected directly to the local machine.
+Deploy NVBlox Orbbec directly on the Jetson Orin itself. Use this mode when running the deployment tool directly on the Jetson Orin with an Orbbec Gemini2 camera attached.
 
 ### Wiring
 

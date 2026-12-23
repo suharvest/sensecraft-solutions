@@ -1,5 +1,7 @@
 ## 套餐: 套餐 0 · 云端版 {#trial}
 
+> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
+
 只需一台 SenseCAP Watcher，无需主机。库存数据和语音服务托管在 Seeed 云端。
 
 - **网络：** Watcher 需要 2.4GHz WiFi 并联网（不支持 5GHz）。
@@ -100,7 +102,6 @@
 
 ### 部署完成
 
-
 SenseCraft 体验版已就绪！
 
 **访问入口：**
@@ -119,6 +120,8 @@ SenseCraft 体验版已就绪！
 
 ## 套餐: 套餐一 · 基础版 {#sensecraft_cloud}
 
+> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
+
 使用 [SenseCraft](https://sensecraft.seeed.cc/ai/) 云服务提供语音 AI 能力，只需部署仓库系统并将 Watcher 连接到 SenseCraft 平台。
 
 - **外设：** SenseCAP Watcher（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
@@ -132,8 +135,6 @@ SenseCraft 体验版已就绪！
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 ![连接设备](gallery/watcher_usb.png)
 
 1. 用 USB-C 线连接 Watcher 到电脑
@@ -143,7 +144,6 @@ SenseCraft 体验版已就绪！
 ### 故障排查
 
 > 💡 **参数与深度排障：** MCP 数据格式、REST 接口与大模型吞吐基准，详见 [工程 Wiki · 参数实测与已知退化](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#性能与实测数据)。
-
 
 | 现象 | 处理 |
 |------|----------|
@@ -159,9 +159,6 @@ SenseCraft 体验版已就绪！
 将视觉检测程序写入 Watcher 的 AI 芯片。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 ![连接设备](gallery/watcher_usb.png)
 
@@ -188,9 +185,6 @@ SenseCraft 体验版已就绪！
 先通过 WiFi 配对 Watcher，绑定到 SenseCraft 云平台，再创建一个「库存管理员」智能体并复制其 MCP 端点地址（步骤 6 会用到）。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 打开 Watcher 电源，按住右上角滚轮按钮 5 秒后松开开机
 2. 手机搜索名为"Watcher-XXXX"的 WiFi 热点并连接
@@ -226,9 +220,6 @@ SenseCraft 体验版已就绪！
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 1. 确保本机 Docker 已安装并运行
 2. 点击部署按钮启动服务
 
@@ -244,9 +235,6 @@ SenseCraft 体验版已就绪！
 部署到 reComputer R1100 系列（4 GB 内存起），需要至少 2 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 ![接线图](gallery/R1100_connected.webp)
 
@@ -381,9 +369,6 @@ SenseCraft 体验版已就绪！
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 1. 用 USB-C 数据线连接 D1001 与电脑
 2. 端口自动选中（ESP32-P4 原生 USB，`usbmodem*` / `ttyACM*`）
 3. 点击烧录，等待六个分段全部写完
@@ -402,9 +387,6 @@ SenseCraft 体验版已就绪！
 D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主要差别。之后的智能体、MCP 接入点、仓库系统配置完全一致。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 开机后点击状态栏的网络图标
 2. 选择 **2.4GHz** 网络，在屏上输入密码，等待 IP 地址出现
@@ -429,6 +411,8 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ## 套餐: 套餐二A · 升级版（单点位）{#private_cloud}
 
+> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
+
 在套餐一的基础上增加本地高精度人脸识别（含活体检测）：语音 AI 使用 [SenseCraft](https://sensecraft.seeed.cc/ai/) 云服务，人脸识别在本地设备上推理，库存与人脸数据留在自己网络内。
 
 - **外设：** SenseCAP Watcher（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
@@ -441,8 +425,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 ![连接设备](gallery/watcher_usb.png)
 
 1. 用 USB-C 线连接 Watcher 到电脑
@@ -452,7 +434,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 ### 故障排查
 
 > 💡 **参数与深度排障：** MCP 数据格式、REST 接口与大模型吞吐基准，详见 [工程 Wiki · 参数实测与已知退化](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#性能与实测数据)。
-
 
 | 现象 | 处理 |
 |------|----------|
@@ -468,9 +449,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 将视觉检测程序写入 Watcher 的 AI 芯片。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 ![连接设备](gallery/watcher_usb.png)
 
@@ -526,9 +504,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 ![接线图](gallery/R1100_connected.webp)
 
 1. 将设备接上电源和网线，确保与电脑在同一网络
@@ -550,9 +525,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 1. 将 Jetson 接上电源和网线，确保与电脑在同一网络
 2. 输入设备 IP 地址和 SSH 凭据
 3. 点击部署，等待安装完成
@@ -570,9 +542,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 1. 确保本机 Docker 已安装并运行
 2. 点击部署按钮启动服务
 
@@ -581,9 +550,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 在本机（Jetson 设备）直接运行，需要至少 4 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 确保本机 Docker 已安装并运行
 2. 点击部署按钮启动服务
@@ -707,9 +673,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 1. 用 USB-C 数据线连接 D1001 与电脑
 2. 端口自动选中（ESP32-P4 原生 USB，`usbmodem*` / `ttyACM*`）
 3. 点击烧录，等待六个分段全部写完
@@ -728,9 +691,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主要差别。之后的智能体、MCP 接入点、仓库系统配置完全一致。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 开机后点击状态栏的网络图标
 2. 选择 **2.4GHz** 网络，在屏上输入密码，等待 IP 地址出现
@@ -755,6 +715,8 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ## 套餐: 套餐二B · 升级版（多点位）{#private_cloud_multi}
 
+> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
+
 一台 reComputer J40 系列（Jetson Orin NX 16GB）运行仓管系统、人脸识别（含活体检测）和本地语音服务。语音识别与合成在本地运行，只有大模型调用走云端 API（DeepSeek、通义千问等）。最多 3 台 Watcher 共用这一台服务器，每个点位一台。
 
 - **外设：** SenseCAP Watcher × 1–3（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
@@ -766,9 +728,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 将语音助手程序写入 Watcher 以启用语音交互。本套餐的语音识别与合成由本地服务器处理，固件需要指向自建服务器（步骤 7 会做绑定）。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 ![连接设备](gallery/watcher_usb.png)
 
@@ -792,9 +751,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 将视觉检测程序写入 Watcher 的 AI 芯片，用于人脸识别和物体检测。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 ![连接设备](gallery/watcher_usb.png)
 
@@ -824,9 +780,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 ![接线图](gallery/R1100_connected.webp)
 
 1. 将 J40 系列设备接上电源和网线，确保与电脑在同一网络
@@ -848,9 +801,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 直接在本机运行，仅当本机就是 J40 系列设备时适用。需要至少 4 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 确保本机 Docker 已安装并运行
 2. 点击部署按钮启动服务
@@ -914,9 +864,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 1. 将语音主机（Jetson 或 RK3576/RK3588）接上电源和网线，确保与控制电脑在同一局域网
 2. 输入设备的 IP 地址和 SSH 凭据
 3. 点击部署，等待模型下载与服务启动
@@ -950,15 +897,11 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 部署完成后会自动配好地址与 MCP 接入点。
 
-
 ### 部署目标 {#voice_local type=local config=devices/xiaozhi_console_deploy.yaml}
 
 在本机部署，需要至少 6 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 确保 Docker 已安装并运行
 2. 点击部署按钮启动服务
@@ -968,9 +911,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 部署到 J40 系列设备，需要至少 6 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 输入 J40 系列设备的 IP 地址和 SSH 凭据
 2. 点击部署，等待安装完成
@@ -992,9 +932,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 > 语音识别与合成都在本地运行，Watcher **不需要**绑定 SenseCraft 云平台。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 打开 Watcher 电源，按住右上角滚轮按钮 5 秒后松开开机
 2. 手机搜索名为 `Watcher-XXXX` 的 WiFi 热点并连接
@@ -1036,11 +973,7 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 > - 🔵 **音色**：填好基础 URL 后展开即自动从设备拉取，无需手填
 > - 🔵 **API Key**：仅当语音服务开启了 `OVS_API_KEYS` 时才需要填，否则留空
 
-
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 **A. 登录智控台**
 
@@ -1145,6 +1078,8 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ## 套餐: 套餐三 · 顶配版 {#edge_computing}
 
+> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
+
 所有服务本地运行，包括大语言模型和语音合成，支持人脸识别。适合断网环境或对数据合规要求严格的场景。
 
 - **外设：** SenseCAP Watcher（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
@@ -1156,9 +1091,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 将语音助手程序写入 Watcher 以启用语音交互。本套餐的语音全部由本地服务器处理，固件需要指向自建服务器（步骤 7 会做绑定）。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 ![连接设备](gallery/watcher_usb.png)
 
@@ -1182,9 +1114,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 将视觉检测程序写入 Watcher 的 AI 芯片，用于人脸识别和物体检测。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 ![连接设备](gallery/watcher_usb.png)
 
@@ -1214,9 +1143,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 1. 确保本机 Docker 已安装并运行
 2. 点击部署按钮启动服务
 
@@ -1233,13 +1159,10 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 ![接线图](gallery/R1100_connected.webp)
 
 1. 将 Industrial R21 系列设备接上电源和网线，确保与电脑在同一网络
-2. 输入 IP 地址 `reComputer-R110x.local`（或从路由器查询）
+2. 输入 Industrial R21 系列设备的局域网 IP 地址（可从路由器或设备屏幕查询）
 3. 输入用户名 `recomputer`，密码 `12345678`
 4. 点击部署，等待安装完成
 
@@ -1247,7 +1170,7 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 | 现象 | 处理 |
 |------|----------|
-| 连接超时 | 检查网线是否插好，用 ping reComputer-R110x.local 测试 |
+| 连接超时 | 检查网线是否插好，用 `ping <设备IP>` 测试 |
 | SSH 认证失败 | 确认用户名密码正确，首次使用需接显示器完成初始设置 |
 
 ---
@@ -1294,9 +1217,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 1. 将 AI 主机（reComputer J50 或 RK3588+RK1828）接上电源和网线
 2. 输入设备的 IP 地址和 SSH 凭据
 3. 点击部署，等待模型下载与服务启动
@@ -1330,15 +1250,11 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 部署完成后会自动配好模型地址、设备接入地址和 MCP 接入点。
 
-
 ### 部署目标 {#voice_local type=local config=devices/xiaozhi_console_deploy.yaml}
 
 在本机部署，需要至少 6 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 确保 Docker 已安装并运行
 2. 点击部署按钮启动服务
@@ -1349,9 +1265,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
-
 1. 输入 Industrial R21 系列设备的 IP 地址和 SSH 凭据
 2. 点击部署，等待安装完成
 
@@ -1359,8 +1272,8 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 | 现象 | 处理 |
 |------|----------|
-| 无法连接 Jetson | 检查 Industrial R21 系列设备和 Jetson 是否在同一网络 |
-| 响应很慢 | 确认 Jetson 服务已启动，访问 `http://Jetson-IP:8000/v1/models` 检查 |
+| 无法连接 AI 主机 | 检查 Industrial R21 系列设备和 AI 主机（Jetson J50 或 RK3588 + RK1828）是否在同一网络 |
+| 响应很慢 | 确认 AI 主机服务已启动，访问 `http://<AI主机IP>:8000/v1/models` 检查 |
 
 ---
 
@@ -1371,9 +1284,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 > 本套餐是纯局域网方案，Watcher **不需要**绑定 SenseCraft 云平台。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 打开 Watcher 电源，按住右上角滚轮按钮 5 秒后松开开机
 2. 手机搜索名为 `Watcher-XXXX` 的 WiFi 热点并连接
@@ -1415,11 +1325,7 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 > - 🔵 **音色**：填好基础 URL 后展开即自动从设备拉取，无需手填
 > - 🔵 **API Key**：仅当语音服务开启了 `OVS_API_KEYS` 时才需要填，否则留空
 
-
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 **A. 登录智控台**
 
@@ -1504,14 +1410,14 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 **访问入口：**
 - 仓库系统：http://\<服务器IP\>:2125
 - 智控台：http://\<服务器IP\>:18002
-- 大模型接口：http://\<Jetson-IP\>:8000/v1/models
+- 大模型接口：http://\<AI主机IP\>:8000/v1/models（Jetson J50 或 RK3588 + RK1828）
 
 部署完成后 100% 离线运行，无需联网。
 
 #### 验收清单
 
-1. **三个健康检查都通过**——`curl -f http://<服务器IP>:2125/health`（仓库，Industrial R21 系列设备上）、`curl -f http://<Jetson-IP>:8621/readyz`（语音，J50 系列设备上）、`curl -f http://<Jetson-IP>:8000/v1/models`（大模型，J50 系列设备上）均返回成功。
-2. **断网也能用**——在路由器/网关处拔掉联网线（Industrial R21 系列设备、J50 系列设备和 Watcher 之间的局域网连接保持不动），Watcher 在局域网内仍应可达。
+1. **三个健康检查都通过**——`curl -f http://<服务器IP>:2125/health`（仓库，Industrial R21 系列设备上）、`curl -f http://<AI主机IP>:8621/readyz`（语音，AI 主机：Jetson J50 或 RK3588 + RK1828）、`curl -f http://<AI主机IP>:8000/v1/models`（大模型，AI 主机上）均返回成功。
+2. **断网也能用**——在路由器/网关处拔掉联网线（Industrial R21 系列设备、AI 主机和 Watcher 之间的局域网连接保持不动），Watcher 在局域网内仍应可达。
 3. **断网状态下语音入库有回声**——保持断网，对 Watcher 说「入库 10 箱苹果」，应正常回复。
 4. **断网状态下查询正常**——说「苹果还有多少」，回复应与面板一致，全程保持断网。
 
@@ -1520,9 +1426,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 仅在语音终端选择 reTerminal D1001 时执行。选 SenseCAP Watcher 的跳过本步和下一步；选 D1001 的则跳过本套餐的 Watcher 步骤——小智固件、Himax 视觉固件、Watcher 配置三步，D1001 的摄像头挂在同一颗芯片上，不需要单独的视觉固件。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 用 USB-C 数据线连接 D1001 与电脑
 2. 端口自动选中（ESP32-P4 原生 USB，`usbmodem*` / `ttyACM*`）
@@ -1542,9 +1445,6 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 D1001 出厂指向公共小智服务，需要将 OTA 地址指向本地部署的语音服务器。屏幕支持直接触控配置网络与 OTA 地址。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
-
 
 1. 开机后点按屏幕顶部状态栏的网络图标，进入网络设置
 2. 在 Wi-Fi 列表选择 **2.4GHz** 网络输入密码连接（如现场网络需要固定 IP，可在连接前点击**静态 IP**进行配置）

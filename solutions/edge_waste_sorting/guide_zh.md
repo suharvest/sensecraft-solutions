@@ -284,7 +284,7 @@ reComputer R2000 系列（Hailo-8）在 NPU 上运行 EfficientNet-Lite0 分类�
 | 触发计数不动 | 检查 `config/config.json` 里的 `trigger.sources`。 |
 | 按一次按钮出两条消息 | 调高 `trigger.debounce_ms`，不低于约 300 ms。 |
 | `configure(hef)` 崩溃 | 设置 `force_desc_page_size=4096` 后重启设备。 |
-| 预测集中到单一类别 | 反馈给我们。 |
+| 预测集中到单一类别 | 检查现场光照、取景构图（确保物品占满大部分画面且无明显反光或遮挡），并核对输入分辨率与模型配置是否匹配。 |
 | 需要开放词汇分类 | 本套餐不支持，使用 Orin 套餐。 |
 
 ## 套餐: reCamera（SG2002） {#recamera}

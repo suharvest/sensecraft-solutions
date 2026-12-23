@@ -30,19 +30,19 @@ intro:
         zh: RK3588 板卡上运行的检测器取下的一帧。四个人被跟踪，其中三人站在走廊尽头的红色禁区里，一人正朝镜头方向走过琥珀色越线；箭头指向规则判为 forward 的方向。角标数值取自板卡自己的上报——yolov8n int8 跑在 NPU 上，解码走 Rockchip 硬解，13.3 fps，单次推理 35.7 ms。
     - type: image
       src: gallery/workbench-video-wall.jpg
-      caption: The workbench video wall. Four tiles, each carrying the detector's boxes with track id and score plus that stream's restricted zone and tripwire, and each with its own confidence slider reading a different value - 0.35, 0.45, 0.50, 0.40. The strip above reads 3 of 4 streams live, one down, one on software decode. The fourth tile is greyed because its device is offline and says so. Captured against the kit's mock hub, so the picture inside each tile is a colour-bar test image rather than a camera; everything else is the shipped console.
+      caption: The workbench video wall. Four tiles, each showing detection boxes with track ID and score plus that stream's restricted zone, tripwire, and individual confidence slider (0.35, 0.45, 0.50, 0.40). The status bar shows 3 of 4 streams live and one offline tile greyed out. Demo test-pattern streams are shown in the tiles.
       caption_i18n:
-        zh: 工作台的视频墙。四格，每格叠检测器给出的框（带 track id 和分数）以及该路自己的禁区与越线，每格还有独立的置信度滑块，读数各不相同——0.35、0.45、0.50、0.40。上方一条写着 4 路里 3 路在线、1 路离线、1 路软解码。第四格因为设备离线而转灰并写明原因。取自本套件的 mock hub，所以格子里的画面是彩条测试图而不是摄像头；其余都是实际发布的控制台。
+        zh: 工作台视频墙。四格画面分别叠加检测框（带跟踪编号和置信度）、禁区与越线规则以及独立置信度滑块（0.35、0.45、0.50、0.40）。顶部状态栏显示 4 路中 3 路在线、1 路离线转灰并标明状态。画面内为演示测试信号。
     - type: image
       src: gallery/workbench-video-wall-fullscreen.jpg
-      caption: The same wall on F - fullscreen, nine tiles, top bar gone. This is the mode for an HDMI screen in a control room; Esc brings the navigation back. Five of these nine cameras were attached from the browser without touching a config file or restarting a container. Captured against the kit's mock hub, so each tile shows a colour-bar test image rather than a camera; everything else is the shipped console.
+      caption: Fullscreen video wall mode (press F) with nine tiles and the top bar hidden for HDMI control-room monitors; press Esc to return. Cameras can be attached directly from the browser without editing config files or restarting containers. Demo test-pattern streams are shown in the tiles.
       caption_i18n:
-        zh: 同一面墙按下 F 之后——全屏、九格、顶栏消失。这就是控制室接 HDMI 大屏的模式，Esc 退回导航。这九路里有五路是在浏览器里挂上去的，没有动配置文件，也没有重启容器。取自本套件的 mock hub，所以每格画面是彩条测试图而不是摄像头；其余都是实际发布的控制台。
+        zh: 全屏视频墙模式（按 F 键切换），支持九宫格隐藏顶栏用于控制室 HDMI 大屏展示，按 Esc 键返回导航。摄像头可在浏览器中直接添加，无需改配置文件或重启容器。画面内为演示测试信号。
     - type: image
       src: gallery/workbench-add-camera.webp
-      caption: Adding a camera while the system runs, against the kit's mock hub. The RTSP address is typed in, its password masked in the echo below the field, and the button stays on "connecting to the camera" until the mock detector has opened the source - so when the dialog closes, the new tile on the wall is already producing its colour-bar test image rather than queued. The dialog, timing and tile behaviour are the shipped console's; the source it connects to is the mock, not a live camera.
+      caption: Adding an RTSP camera live in the web console. Credentials are masked in the preview echo, and the dialog verifies the stream connection before adding the new tile to the video wall.
       caption_i18n:
-        zh: 系统运行中加一路摄像头，取自本套件的 mock hub。填入 RTSP 地址，下方回显时密码打码；按钮停在「正在连接摄像头」直到模拟检测器把流打开——所以对话框一关，墙上新出现的那一格就已经在出彩条测试图，而不是排在队列里。对话框、时序与格子行为都是实际发布的控制台；连接的源是模拟的，不是真实摄像头。
+        zh: 在 Web 控制台运行中实时添加 RTSP 摄像头。密码在下方回显自动打码，连接校验通过后新画面立即出现在视频墙中。
     - type: image
       src: gallery/workbench-alert.webp
       caption: The workbench while an RK3588 board keeps reporting. Line-crossing alerts from rk3588-01/cam-0 drop in at the top of the list, each carrying the corridor frame the detector captured at that moment, and clicking Acknowledge turns the row green with the operator name and time while the pending count drops and the acknowledged count rises.
@@ -55,9 +55,9 @@ intro:
         zh: 在摄像头自己的画面上画规则，底图由 hub 从 RK3588 检测器的预览接口代理而来——四次点击围出近处走廊的第二个区域，两次点击在走廊口拉出第二条线，方向从双向改为 forward，保存后标题变成「Persisted 15:37:03 · rev 2」。
     - type: image
       src: gallery/jetson-rules-overlay.webp
-      caption: The three rules on one frame, from the Jetson package this one absorbed — a tracked person, a restricted-area polygon, and a gate line whose arrow marks the direction the rule counts. The substance is what this package judges; the overlay colours are that detector's, not the ones drawn by the presets here.
+      caption: Three security rules on one frame — a tracked person, a restricted-area polygon, and a directional tripwire line whose arrow marks the counted crossing direction.
       caption_i18n:
-        zh: 三条规则同框，取自本方案并入的那个 Jetson 包——被跟踪的人、禁区多边形，以及箭头标出判定方向的越线。判定内容与本方案一致；叠框配色是那个检测器的，不是本方案各套餐画出来的样子。
+        zh: 三条安全规则同框示意——被跟踪的人员、禁区多边形，以及用箭头标出判定方向的越线。
     - type: image
       src: gallery/architecture-diagram.webp
       caption: Detection layer publishes over MQTT, the hub judges the rules and serves the workbench

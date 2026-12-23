@@ -1,5 +1,7 @@
 ## Preset: Tier 0 · Cloud {#trial}
 
+> 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
+
 Only a SenseCAP Watcher is needed, no host. Inventory data and the voice service are hosted on the Seeed cloud.
 
 - **Network:** the Watcher needs 2.4GHz WiFi with internet access (5GHz is not supported).
@@ -23,7 +25,6 @@ Connect your Watcher to SenseCraft cloud platform:
 ### Troubleshooting
 
 > 💡 **Technical Parameters & Tuning:** For MCP payload schemas, REST APIs and LLM throughput, see [Engineering Wiki · Measured Benchmarks](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#performance-and-measured-data).
-
 
 | Symptom | Action |
 |-------|----------|
@@ -101,7 +102,6 @@ Try these voice commands. To see the resulting inventory records, visit the Sens
 
 ### Deployment Complete
 
-
 Your SenseCraft trial is ready!
 
 **Access points:**
@@ -120,6 +120,8 @@ Try saying "Stock in 10 boxes of apples" to test voice inventory management.
 
 ## Preset: Tier 1 · Basic {#sensecraft_cloud}
 
+> 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
+
 Voice AI runs on the [SenseCraft](https://sensecraft.seeed.cc/ai/) cloud service; you deploy only the warehouse system and connect the Watcher to the SenseCraft platform.
 
 - **Peripherals:** SenseCAP Watcher (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
@@ -132,8 +134,6 @@ Voice AI runs on the [SenseCraft](https://sensecraft.seeed.cc/ai/) cloud service
 Write the voice assistant program to the Watcher to enable voice interaction.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
 
 ![Connect Device](gallery/watcher_usb.png)
 
@@ -157,9 +157,6 @@ Write the voice assistant program to the Watcher to enable voice interaction.
 Write the vision detection program to the Watcher's AI chip.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 ![Connect Device](gallery/watcher_usb.png)
 
@@ -186,9 +183,6 @@ Write the vision detection program to the Watcher's AI chip.
 Pair the Watcher over WiFi, bind it to SenseCraft cloud, then create an "Inventory Manager" agent and copy its MCP endpoint URL (you'll need it in Step 6).
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Power on Watcher: press and hold the top-right scroll button for 5 seconds, then release
 2. On your phone, search for the WiFi hotspot named "Watcher-XXXX" and connect
@@ -224,9 +218,6 @@ Run the warehouse system on this computer. Needs at least 2 GB of free disk.
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 1. Ensure Docker is installed and running
 2. Click Deploy button to start services
 
@@ -242,9 +233,6 @@ Run the warehouse system on this computer. Needs at least 2 GB of free disk.
 Deploy to a reComputer R1100 series device (4 GB memory and up). Needs at least 2 GB of free disk.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 ![Wiring](gallery/R1100_connected.webp)
 
@@ -379,9 +367,6 @@ Only for the reTerminal D1001 voice terminal. Skip this step and the next one if
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 1. Connect the D1001 to your computer with a USB-C data cable
 2. The port is picked automatically (ESP32-P4 native USB, `usbmodem*` / `ttyACM*`)
 3. Click Flash and wait for all six segments to finish
@@ -400,9 +385,6 @@ Only for the reTerminal D1001 voice terminal. Skip this step and the next one if
 Wi-Fi is set on the D1001's touch screen, not through a phone hotspot — that is the main difference from the Watcher. Everything after that (agent, MCP endpoint, warehouse system) is the same.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Power on the D1001 and tap the network icon in the status bar
 2. Pick a **2.4GHz** network, enter the password on screen, and wait for the IP address to appear
@@ -427,6 +409,8 @@ Say "Xiaozhi Xiaozhi" to wake the device, then "Stock in 10 boxes of apples". Th
 
 ## Preset: Tier 2A · Advanced (Single Site) {#private_cloud}
 
+> 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
+
 Tier 1 plus local high-accuracy face recognition (with liveness detection): voice AI runs on the [SenseCraft](https://sensecraft.seeed.cc/ai/) cloud service, while face recognition inference runs on your local device — inventory and face data stay on your network.
 
 - **Peripherals:** SenseCAP Watcher (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
@@ -438,9 +422,6 @@ Tier 1 plus local high-accuracy face recognition (with liveness detection): voic
 Write the voice assistant program to the Watcher to enable voice interaction.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 ![Connect Device](gallery/watcher_usb.png)
 
@@ -464,9 +445,6 @@ Write the voice assistant program to the Watcher to enable voice interaction.
 Write the vision detection program to the Watcher's AI chip.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 ![Connect Device](gallery/watcher_usb.png)
 
@@ -522,9 +500,6 @@ Deploy to a device with a Hailo-8 accelerator (reComputer Industrial R21 series,
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 ![Wiring](gallery/R1100_connected.webp)
 
 1. Connect the device to power and ethernet, ensure it's on the same network as your computer
@@ -546,9 +521,6 @@ Deploy to a Jetson device (Orin series). Needs at least 4 GB of free disk.
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 1. Connect the Jetson to power and ethernet, ensure it's on the same network as your computer
 2. Enter the device IP address and SSH credentials
 3. Click Deploy and wait for installation to complete
@@ -566,9 +538,6 @@ Run directly on this machine (a device with Hailo-8). Needs at least 4 GB of fre
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 1. Ensure Docker is installed and running
 2. Click Deploy button to start services
 
@@ -577,9 +546,6 @@ Run directly on this machine (a device with Hailo-8). Needs at least 4 GB of fre
 Run directly on this machine (a Jetson device). Needs at least 4 GB of free disk.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Ensure Docker is installed and running
 2. Click Deploy button to start services
@@ -703,9 +669,6 @@ Only for the reTerminal D1001 voice terminal. Skip this step and the next one if
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 1. Connect the D1001 to your computer with a USB-C data cable
 2. The port is picked automatically (ESP32-P4 native USB, `usbmodem*` / `ttyACM*`)
 3. Click Flash and wait for all six segments to finish
@@ -724,9 +687,6 @@ Only for the reTerminal D1001 voice terminal. Skip this step and the next one if
 Wi-Fi is set on the D1001's touch screen, not through a phone hotspot — that is the main difference from the Watcher. Everything after that (agent, MCP endpoint, warehouse system) is the same.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Power on the D1001 and tap the network icon in the status bar
 2. Pick a **2.4GHz** network, enter the password on screen, and wait for the IP address to appear
@@ -751,6 +711,8 @@ Say "Xiaozhi Xiaozhi" to wake the device, then "Stock in 10 boxes of apples". Th
 
 ## Preset: Tier 2B · Advanced (Multi Site) {#private_cloud_multi}
 
+> 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
+
 One reComputer J40 series device (Jetson Orin NX 16GB) runs the warehouse system, face recognition (with liveness detection) and the local speech service. Speech recognition and synthesis stay on your network; only the LLM call goes to a cloud API (DeepSeek, Qwen, etc.). Up to three Watchers share the same server, one per site.
 
 - **Peripherals:** SenseCAP Watcher × 1–3 (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
@@ -762,9 +724,6 @@ One reComputer J40 series device (Jetson Orin NX 16GB) runs the warehouse system
 Write the voice assistant program to the Watcher to enable voice interaction. In this tier speech recognition and synthesis run on your own server, so the firmware needs to point at it (you'll bind it in Step 7).
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 ![Connect Device](gallery/watcher_usb.png)
 
@@ -788,9 +747,6 @@ Write the voice assistant program to the Watcher to enable voice interaction. In
 Write the vision detection program to the Watcher's AI chip, used for face recognition and object detection.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 ![Connect Device](gallery/watcher_usb.png)
 
@@ -820,9 +776,6 @@ Deploy to the reComputer J40 series. Needs at least 4 GB of free disk.
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 ![Wiring](gallery/R1100_connected.webp)
 
 1. Connect the J40 series device to power and ethernet, ensure it's on the same network as your computer
@@ -844,9 +797,6 @@ Deploy to the reComputer J40 series. Needs at least 4 GB of free disk.
 Run directly on this machine — only applicable when it is the J40 series device itself. Needs at least 4 GB of free disk.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Ensure Docker is installed and running
 2. Click Deploy button to start services
@@ -910,9 +860,6 @@ Deploy directly on this RK3588 device. Needs at least 12 GB of free disk.
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 1. Connect the speech host (Jetson or RK3576/RK3588) to power and ethernet
 2. Enter the device's IP address and SSH credentials
 3. Click Deploy and wait for the models to download and the service to start
@@ -946,15 +893,11 @@ Deploy the voice AI service and its management console, which give the Watcher i
 
 Addresses and the MCP endpoint are configured automatically.
 
-
 ### Target {#voice_local type=local config=devices/xiaozhi_console_deploy.yaml}
 
 Deploy on this machine. Needs at least 6 GB of free disk.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Ensure Docker is installed and running
 2. Click Deploy button to start services
@@ -964,9 +907,6 @@ Deploy on this machine. Needs at least 6 GB of free disk.
 Deploy to the J40 series device. Needs at least 6 GB of free disk.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Enter the J40 series device's IP address and SSH credentials
 2. Click Deploy and wait for installation to complete
@@ -988,9 +928,6 @@ Put the Watcher on WiFi and point it at the local voice server you just deployed
 > Speech recognition and synthesis both run locally, so the Watcher does **not** need to be bound to the SenseCraft cloud platform.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Power on Watcher: press and hold the top-right scroll button for 5 seconds, then release
 2. On your phone, search for the WiFi hotspot named `Watcher-XXXX` and connect
@@ -1032,11 +969,7 @@ Create an agent in the management console, then paste its MCP endpoint into the 
 > - 🔵 **Voice**: fetched from the device automatically once the base URL is set — no manual entry
 > - 🔵 **API Key**: only needed when the voice service has `OVS_API_KEYS` enabled; leave blank otherwise
 
-
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 **A. Log in to the console**
 
@@ -1141,6 +1074,8 @@ Your data stays on your network. Try saying "How many apples left?" to test.
 
 ## Preset: Tier 3 · Premium {#edge_computing}
 
+> 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
+
 Everything runs locally, including the LLM and TTS, with face recognition supported. Suited to air-gapped sites or strict data-compliance requirements.
 
 - **Peripherals:** SenseCAP Watcher (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
@@ -1152,9 +1087,6 @@ Everything runs locally, including the LLM and TTS, with face recognition suppor
 Write the voice assistant program to the Watcher to enable voice interaction. In this tier all speech processing runs on your own server, so the firmware needs to point at it (you'll bind it in Step 7).
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 ![Connect Device](gallery/watcher_usb.png)
 
@@ -1178,9 +1110,6 @@ Write the voice assistant program to the Watcher to enable voice interaction. In
 Write the vision detection program to the Watcher's AI chip, used for face recognition and object detection.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 ![Connect Device](gallery/watcher_usb.png)
 
@@ -1210,9 +1139,6 @@ Run the warehouse system on this computer. Needs at least 4 GB of free disk.
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 1. Ensure Docker is installed and running
 2. Click Deploy button to start services
 
@@ -1229,13 +1155,10 @@ Deploy to a reComputer Industrial R21 series device (Hailo-8, 4 GB memory and up
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 ![Wiring](gallery/R1100_connected.webp)
 
 1. Connect Industrial R21 series device to power and ethernet, ensure it's on the same network as your computer
-2. Enter IP address `reComputer-R110x.local` (or check your router)
+2. Enter the Industrial R21 series device's LAN IP address (check your router or device screen)
 3. Enter username `recomputer`, password `12345678`
 4. Click Deploy and wait for installation to complete
 
@@ -1243,7 +1166,7 @@ Deploy to a reComputer Industrial R21 series device (Hailo-8, 4 GB memory and up
 
 | Symptom | Action |
 |-------|----------|
-| Connection timeout | Check ethernet cable, test with ping reComputer-R110x.local |
+| Connection timeout | Check ethernet cable, test with `ping <device-ip>` |
 | SSH auth failed | Verify credentials, first-time setup requires monitor connection |
 
 ---
@@ -1290,9 +1213,6 @@ Deploy directly on this RK3588 + RK1828 device. Needs at least 20 GB of free dis
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 1. Connect the AI host (reComputer J50 or RK3588+RK1828) to power and ethernet
 2. Enter the device IP address and SSH credentials
 3. Click Deploy and wait for the models to download and services to start
@@ -1326,15 +1246,11 @@ Deploy the voice AI service and its management console on the Industrial R21 ser
 
 Model addresses, the device access address and the MCP endpoint are then configured automatically.
 
-
 ### Target {#voice_local type=local config=devices/xiaozhi_console_deploy.yaml}
 
 Deploy on this machine. Needs at least 6 GB of free disk.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Ensure Docker is installed and running
 2. Click Deploy button to start services
@@ -1345,9 +1261,6 @@ Deploy to the Industrial R21 series device. Needs at least 6 GB of free disk.
 
 ### Wiring
 
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
-
 1. Enter the Industrial R21 series device's IP address and SSH credentials
 2. Click Deploy and wait for installation to complete
 
@@ -1355,8 +1268,8 @@ Deploy to the Industrial R21 series device. Needs at least 6 GB of free disk.
 
 | Symptom | Action |
 |-------|----------|
-| Cannot connect to Jetson | Check if Industrial R21 series device and Jetson are on the same network |
-| Response is slow | Confirm Jetson service is running, visit `http://Jetson-IP:8000/v1/models` to check |
+| Cannot connect to AI host | Check if the Industrial R21 series device and AI host (Jetson J50 or RK3588 + RK1828) are on the same network |
+| Response is slow | Confirm the AI host service is running, visit `http://<AI-Host-IP>:8000/v1/models` to check |
 
 ---
 
@@ -1367,9 +1280,6 @@ Put the Watcher on WiFi and point it at the local voice server you just deployed
 > This tier runs entirely on your LAN, so the Watcher does **not** need to be bound to the SenseCraft cloud platform.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Power on Watcher: press and hold the top-right scroll button for 5 seconds, then release
 2. On your phone, search for the WiFi hotspot named `Watcher-XXXX` and connect
@@ -1411,11 +1321,7 @@ Create an agent in the management console, then paste its MCP endpoint into the 
 > - 🔵 **Voice**: fetched from the device automatically once the base URL is set — no manual entry
 > - 🔵 **API Key**: only needed when the voice service has `OVS_API_KEYS` enabled; leave blank otherwise
 
-
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 **A. Log in to the console**
 
@@ -1500,14 +1406,14 @@ Your fully offline warehouse system is ready!
 **Access points:**
 - Warehouse System: http://\<server-ip\>:2125
 - Console: http://\<server-ip\>:18002
-- LLM endpoint: http://\<jetson-ip\>:8000/v1/models
+- LLM endpoint: http://\<AI-Host-IP\>:8000/v1/models (Jetson J50 or RK3588 + RK1828)
 
 100% offline operation - no internet required after deployment.
 
 #### Acceptance checklist
 
-1. **All three health endpoints respond** — `curl -f http://<server-ip>:2125/health` (warehouse, on the Industrial R21 series device), `curl -f http://<jetson-ip>:8621/readyz` (speech, on the J50 series device), and `curl -f http://<jetson-ip>:8000/v1/models` (LLM, on the J50 series device) all return success.
-2. **It survives disconnection** — unplug the internet uplink at your router or gateway (leave the Industrial R21 series device and J50 series device connected to each other and to the Watcher over LAN); the Watcher must still be reachable over the local network.
+1. **All three health endpoints respond** — `curl -f http://<server-ip>:2125/health` (warehouse, on the Industrial R21 series device), `curl -f http://<AI-Host-IP>:8621/readyz` (speech, on the AI host: Jetson J50 or RK3588 + RK1828), and `curl -f http://<AI-Host-IP>:8000/v1/models` (LLM, on the AI host) all return success.
+2. **It survives disconnection** — unplug the internet uplink at your router or gateway (leave the Industrial R21 series device, the AI host, and the Watcher connected to each other over LAN); the Watcher must still be reachable over the local network.
 3. **Voice stock-in echoes back, offline** — with the uplink still disconnected, say "Stock in 10 boxes of apples" and confirm the Watcher replies.
 4. **A query works offline** — say "How many apples left?" and confirm the reply matches the dashboard, still disconnected.
 
@@ -1516,9 +1422,6 @@ Your fully offline warehouse system is ready!
 Only for the reTerminal D1001 voice terminal. Skip this step and the next one if you picked the SenseCAP Watcher. If you picked the D1001, skip this preset's Watcher steps instead — the Xiaozhi firmware step, the Himax vision firmware step and the Watcher setup step; the D1001 carries its camera on the same chip and needs no separate vision firmware.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Connect the D1001 to your computer with a USB-C data cable
 2. The port is picked automatically (ESP32-P4 native USB, `usbmodem*` / `ttyACM*`)
@@ -1538,9 +1441,6 @@ Only for the reTerminal D1001 voice terminal. Skip this step and the next one if
 The D1001 ships pointing at the public Xiaozhi service. You can configure both Wi-Fi and the local OTA server address directly on the touch screen.
 
 ### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
-
 
 1. Power on the device and tap the network icon in the top status bar to open network settings
 2. Select a **2.4GHz** Wi-Fi network and enter the password (or tap **Static IP** first if your network requires a fixed address)

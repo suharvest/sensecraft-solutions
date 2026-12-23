@@ -39,7 +39,7 @@ NVBlox Orbbec 栈已经部署到你的 Jetson。
 1. 将 Orbbec Gemini2 相机连接到 Jetson。
 2. 让 Jetson 与你的电脑处于同一网络。
 3. 填写 Jetson 的 IP、SSH 用户名和密码。
-4. 如果 provisioning station 所在主机上已经有 `nvblox_images.tar`，请填写 `本机基础镜像 tar 路径`，直接复制到 Jetson。
+4. 如果运行本部署工具的电脑（本机）上已经有 `nvblox_images.tar`，请填写 `本机基础镜像 tar 路径`，直接复制到 Jetson。
 5. 如果你有更快的镜像源，也可以填写 `镜像直链`。
 6. 点击 **Deploy**，并在整个部署过程中保持 Jetson 通电。
 
