@@ -1,21 +1,22 @@
 ## Preset: Smart AI Camera {#ai_camera}
 
-Deploy real-time 33-keypoint clinical rehabilitation posture analysis directly on **reCamera Pro** (RV1126B RKNN INT8 NPU with Result Hub v2 interactive HUD dashboard).
+Deploy real-time 33-keypoint rehabilitation posture analysis directly on **reCamera Pro** with a built-in interactive web dashboard.
 
-- **Hardware:** reCamera Pro (RV1126B) powered on and connected to the local network or host via USB/Ethernet.
-- **Model:** Hardware-accelerated 33-keypoint YOLO11n-Pose INT8 model (`.rknn`).
-- **Privacy:** All kinematics processing runs locally on the camera with no cloud video upload.
+- **Hardware:** reCamera Pro powered on and connected to the local network or computer via USB-C/Ethernet.
+- **Model:** Built-in 33-keypoint on-device pose model (YOLO11n-Pose).
+- **Privacy:** All posture analysis runs locally on the camera with no cloud video upload.
 - **Note:** Assistive rehabilitation training tool only, not a medical diagnosis device.
 
 ## Step 1: Deploy Rehab Posture Analysis {#deploy_rehab type=recamera_pro_app required=true config=devices/recamera_pro.yaml}
 
-Install and activate the rehabilitation posture analysis application (`rehab-posture-analysis-v0.1.0-core.tar.gz`) on reCamera Pro via its native App Center runtime.
+Install and activate the rehabilitation posture analysis application on reCamera Pro via its App Center.
 
 ### Prerequisites
 
-1. Connect reCamera Pro to your local network router via Ethernet, or connect via USB-C to your workstation.
-2. Ensure the device IP is reachable (default HTTPS on port 443 with self-signed certificate).
-3. Enter your web console credentials (default user: `admin`) and select your target rehabilitation exercise (Squat, Shoulder Abduction, Bicep Curl, or Seated Knee Extension).
+1. Connect reCamera Pro to your local network router via Ethernet, or connect via USB-C to your computer.
+2. Position the camera so the user stands or sits **2.0–3.5 m** away with their full body clearly visible in frame.
+3. Ensure the device IP is reachable (default HTTPS on port 443 with a self-signed certificate).
+4. Enter your web console credentials (default user: `admin`) and select your target rehabilitation exercise (Squat, Shoulder Abduction, Bicep Curl, or Seated Knee Extension).
 
 ### Troubleshooting
 
@@ -29,7 +30,7 @@ Install and activate the rehabilitation posture analysis application (`rehab-pos
 
 ## Step 2: Open Rehab Live Dashboard {#verify_rehab type=web_dashboard required=true config=devices/verify_recamera_pro.yaml}
 
-Open the interactive Result Hub v2 dashboard (`https://<camera-ip>/#/apps/rehab-posture-analysis`) to observe live skeletal tracking, joint angles, and real-time compensation alerts.
+Open the live web dashboard (`https://<camera-ip>/#/apps/rehab-posture-analysis`) to observe live skeletal tracking, joint angles, and real-time compensation alerts.
 
 ### Troubleshooting
 

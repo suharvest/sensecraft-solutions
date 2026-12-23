@@ -18,7 +18,7 @@
 
 通过 SSH 部署到 Jetson Orin，用 GPU 推理，支持多语言和声音克隆。需要至少 7.5 GB 可用磁盘。
 
-### 接线
+### 部署步骤
 
 1. 将 Jetson 连接到网络
 2. 输入 Jetson 的 IP 地址和 SSH 凭据
@@ -54,7 +54,7 @@ curl -X POST http://<设备 IP>:8621/tts \
 
 直接部署到当前机器（需要本机是 Jetson，并已安装 NVIDIA Container Toolkit）。需要至少 7.5 GB 可用磁盘。
 
-### 接线
+### 部署步骤
 
 1. 确认本机已安装 Docker 和 NVIDIA Container Toolkit
 2. 从下拉菜单选择语音配置
@@ -83,7 +83,7 @@ curl http://localhost:8621/health
 
 通过 SSH 部署到 RK3576，用 NPU 推理。需要至少 4.4 GB 可用磁盘。
 
-### 接线
+### 部署步骤
 
 1. 将 RK3576 设备连接到网络
 2. 输入设备 IP 和 SSH 凭据
@@ -117,7 +117,7 @@ curl http://<设备 IP>:8621/health
 
 通过 SSH 部署到 RK3588，用 NPU 推理。需要至少 4.4 GB 可用磁盘。
 
-### 接线
+### 部署步骤
 
 1. 将 RK3588 设备连接到网络
 2. 输入设备 IP 和 SSH 凭据
@@ -151,7 +151,7 @@ curl http://<设备 IP>:8621/health
 
 通过 SSH 部署到第五代树莓派，用 CPU 推理，支持中英文。需要至少 2.8 GB 可用磁盘。
 
-### 接线
+### 部署步骤
 
 1. 将树莓派连接到网络
 2. 输入树莓派的 IP 地址和 SSH 凭据

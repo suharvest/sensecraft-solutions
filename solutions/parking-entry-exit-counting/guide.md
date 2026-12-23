@@ -27,7 +27,8 @@ Install the counting app on the reComputer and enter the camera and the MQTT ser
 2. You know the MQTT server's IP address and port (usually 1883), and its user name and password (not needed if it accepts anonymous connections).
 3. The reComputer is powered on, connected to the LAN, and can reach the internet to download the app and model.
 4. Jetson: a reComputer J30 / J40 (Jetson Orin Nano / Orin NX) running JetPack 6.2. Any other module or system version stops at the first deployment check.
-5. At least 1 GB of free disk space on the device.
+5. RK3588 / RK3576: use the reComputer factory OS, or pre-install the Rockchip RKNN runtime (`librknnrt.so`), MPP/RGA, `gstreamer1.0-rockchip`, and `gstreamer1.0-plugins-bad`.
+6. At least 1 GB of free disk space on the device.
 
 ### Wiring
 

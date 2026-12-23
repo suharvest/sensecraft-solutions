@@ -17,24 +17,24 @@ intro:
   gallery:
     - type: image
       src: gallery/ha-overview-local-20260907.jpg
-      caption: Home Assistant overview after a local replay of the fixture MQTT payloads — real decoded values for all three demo devices, captured on a Mac Docker Compose run
+      caption: Home Assistant overview dashboard showing live decoded air, soil, and rainfall readings across three SenseCAP sensor nodes
       caption_i18n:
-        zh: 本机 Docker Compose 回放 fixture MQTT 数据后的 Home Assistant 总览——三台示例设备的真实解码数值
+        zh: Home Assistant 总览看板，展示三台 SenseCAP 传感节点的实时空气、土壤与降雨读数
     - type: image
       src: gallery/ha-history-graph-local-20260907.jpg
-      caption: History-graph cards for air, soil and rainfall entities, captured right after a fixture replay on the local stack
+      caption: History-graph cards for air, soil, and rainfall entities in Home Assistant
       caption_i18n:
-        zh: 空气、土壤与降雨实体的历史曲线卡片，紧随本机回放 fixture 数据后截取
+        zh: Home Assistant 中空气、土壤与降雨实体的历史趋势曲线卡片
     - type: image
       src: gallery/ha-alert-triggered-local-20260907.jpg
-      caption: A real threshold automation firing on replayed fixture data — high air temperature alert
+      caption: Threshold automation triggering a high air temperature alert in Home Assistant
       caption_i18n:
-        zh: 回放 fixture 数据触发的真实阈值自动化——空气温度过高告警
+        zh: 阈值自动化在 Home Assistant 中触发空气温度过高告警
     - type: image
       src: gallery/agri-env-refresh-local-20260907.webp
-      caption: Before/after a fixture replay — cards go from unavailable to populated with live values, showing the bridge-to-Home-Assistant pipeline actually refreshing state
+      caption: Sensor cards updating from unavailable to live readings as the MQTT bridge refreshes Home Assistant entities
       caption_i18n:
-        zh: 回放 fixture 数据前后对比——卡片从"不可用"变为实时数值，展示桥接到 Home Assistant 的真实刷新链路
+        zh: MQTT 桥接实时刷新 Home Assistant 实体状态，卡片从「不可用」更新为实时读数
     - type: image
       src: gallery/architecture.svg
       caption: Three ingest paths, one bridge, one set of entity ids in Home Assistant

@@ -8,6 +8,8 @@
 
 **可选唤醒词：** 在部署表单选择“唤醒词后响应”，输入简短的中文或英文唤醒词，识别成功后会播放一声提示音；默认是“持续监听”。
 
+> 📖 **工程与技术参考：** 现场工勘约束、物理接线细节与实测基准，请参阅 [工程 Wiki](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/)。
+
 ## 步骤 1: 部署云端对话终端 {#deploy_cloud type=docker_deploy required=true config=devices/cloud_rk3576.yaml}
 
 部署后，可以在设备播放回答时随时开口打断。
@@ -17,8 +19,6 @@
 在 RK3576 上运行语音，连接云端或局域网模型。需要至少 12 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/#现场怎么部署)。
 
 1. 接入 reSpeaker XVF3800 和音箱
 2. 填写 SSH 信息和模型接口设置
@@ -37,7 +37,7 @@
 |------|------|
 | 返回 401 | 确认 API Key 属于接口所在地域 |
 | 能识别但不说话 | 查看 agent 日志中的大模型请求错误，确认模型支持流式输出 |
-| 拔插麦克风后没有声音 | 确认运行的是新版 Agent 镜像 |
+| 拔插麦克风后没有声音 | 重启语音容器（`docker compose -p conversational_voice_ai restart`），或重新执行步骤 1 拉取最新镜像 |
 
 ### 部署目标 {#cloud_rk3576_local type=local device=recomputer_rk3576 device_name="RK3576" config=devices/cloud_rk3576.yaml}
 
@@ -48,9 +48,6 @@
 部署到本机。本机须为已安装 JetPack 6.2、Docker 和 NVIDIA Container Toolkit 的 Jetson Orin，需要至少 15 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/#现场怎么部署)。
-
 
 1. 将 reSpeaker XVF3800 和音箱接到本机
 2. 填写模型接口设置和助手人设
@@ -72,9 +69,6 @@
 在 RK3588 上运行语音，连接云端或局域网模型。需要至少 12 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/#现场怎么部署)。
-
 
 1. 接入 reSpeaker XVF3800 和音箱
 2. 填写 SSH 信息和模型接口设置
@@ -100,9 +94,6 @@
 在 Orin NX 上运行语音，连接云端或局域网模型。需要至少 15 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/#现场怎么部署)。
-
 
 1. 接入 reSpeaker XVF3800 和音箱
 2. 选择 Orin Nano 或 Orin NX 语音配置
@@ -133,9 +124,6 @@
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/#现场怎么部署)。
-
-
 1. 接入 reSpeaker XVF3800 和音箱
 2. 填写 SSH 信息和模型接口设置
 3. 对话语言保持英文
@@ -150,7 +138,7 @@
 |------|------|
 | 部署报 "not supported" 终止 | 改选英文 |
 | 回复偏慢 | 关闭其他负载，或改用带 NPU 的板卡 |
-| 拔插麦克风后没有声音 | 确认运行的是新版 Agent 镜像 |
+| 拔插麦克风后没有声音 | 重启语音容器（`docker compose -p conversational_voice_ai restart`），或重新执行步骤 1 拉取最新镜像 |
 
 ### 部署目标 {#cloud_rpi5_local type=local device=external_raspberry_pi_5 device_name="Pi 5" config=devices/cloud_rpi5.yaml}
 
@@ -158,7 +146,7 @@
 
 ## 步骤 2: 验证对话与打断 {#verify_cloud type=web_dashboard required=true config=devices/dashboard_cloud.yaml}
 
-在面板里观察 listening、thinking、speaking 和 barged-in 状态。
+在浏览器打开 Web 面板 `http://<设备IP>:8621`，观察 listening、thinking、speaking 和 barged-in 状态。
 
 ### 部署完成
 
@@ -191,7 +179,7 @@
 |------|------|
 | 回复语言不对 | 检查助手人设提示词 |
 | 部署没有启动 | 所选语言该板不支持，改选支持的语言 |
-| 转写语言正确但语音不对 | 上报语言与板卡型号，不要自行修改语音配置 |
+| 转写语言正确但语音不对 | 确认部署表单选择了对应语言后重新执行步骤 1 以加载匹配的 TTS 语音模型，并查看容器日志中的语音合成报错 |
 
 ## 套餐: 全本地对话 {#local_llm}
 
@@ -199,6 +187,8 @@
 
 - **麦克风：** 需要 reSpeaker XVF3800 USB 麦克风阵列（普通 USB 麦克风会回声、误打断）。
 - **网络：** 只在首次部署拉取镜像和模型时联网，之后可断网运行；不需要 API Key。
+
+> 📖 **工程与技术参考：** 现场工勘约束、物理接线细节与实测基准，请参阅 [工程 Wiki](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/)。
 
 ## 步骤 1: 部署全本地语音 AI {#deploy_local type=docker_deploy required=true config=devices/local_orin_nx.yaml}
 
@@ -209,9 +199,6 @@
 在 Orin NX 16GB 上运行 Qwen3-ASR、Matcha-TTS 和 Qwen3.5-4B。需要 JetPack 6.2 和至少 25 GB 可用磁盘。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/#现场怎么部署)。
-
 
 1. 接入 reSpeaker XVF3800 和音箱
 2. 确认设备是 Orin NX 16GB
@@ -234,9 +221,6 @@
 
 ### 接线
 
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/#现场怎么部署)。
-
-
 1. 接入 reSpeaker XVF3800 和音箱
 2. 停止其他 GPU 任务
 3. 开始部署，等待本地大模型和语音服务就绪
@@ -257,9 +241,6 @@
 在 RK3588 上运行语音，由 RK1828 / RM182X 加速卡运行 Qwen3-4B。需要至少 18 GB 可用磁盘，RK1828 驱动和固件已在宿主机初始化。
 
 ### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/#现场怎么部署)。
-
 
 1. 确认 RK1828 已接独立 12V 供电、驱动服务正常且设备节点存在
 2. 接入 reSpeaker XVF3800 和音箱
@@ -282,7 +263,7 @@
 
 ## 步骤 2: 验证本地对话与打断 {#verify_local type=web_dashboard required=true config=devices/dashboard_local.yaml}
 
-断开外网后继续对话，确认不依赖云端。
+在浏览器打开 Web 面板 `http://<设备IP>:8621`，断开外网后继续对话，确认不依赖云端。
 
 ### 部署完成
 
@@ -315,7 +296,7 @@
 |------|------|
 | 回复语言不对 | 检查助手人设提示词 |
 | 部署没有启动 | 所选语言该板不支持，改选支持的语言 |
-| 转写语言正确但语音不对 | 上报语言与板卡型号，不要自行修改语音配置 |
+| 转写语言正确但语音不对 | 确认部署表单选择了对应语言后重新执行步骤 1 以加载匹配的 TTS 语音模型，并查看容器日志中的语音合成报错 |
 
 ### 后续步骤
 - [查看完整工程 Wiki 与二次开发指南](https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/)

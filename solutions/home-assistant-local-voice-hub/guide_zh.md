@@ -13,7 +13,6 @@ ARM64 Linux 主机运行 Home Assistant，语音主机负责听懂语音、生�
 |------|------|
 | reComputer J40（Jetson Orin NX 16GB） | 本机运行的大模型 |
 | reComputer RK3588（16GB）+ RK1828 加速卡 | 加速卡上运行的大模型 |
-| reComputer RK3588（不带 RK1828 加速卡） | 你填写的云端大模型服务 |
 | reComputer J30（Jetson Orin Nano 8GB） | 你填写的云端大模型服务 |
 
 **部署完成后你可以：**
@@ -251,21 +250,19 @@ ARM64 Linux 主机运行 Home Assistant，语音主机负责听懂语音、生�
 
 ## 步骤 2: 部署语音主机 {#rk_voice_deploy type=docker_deploy required=true config=devices/rk3588_voice.yaml}
 
-在语音主机上安装语音识别和语音合成服务，供 Home Assistant 调用。reComputer J40 和带 RK1828 加速卡的 RK3588 同时安装本地大模型；其他语音主机使用你填写的云端大模型服务。
+在 RK3588 或 RK3576 语音主机上安装语音识别和语音合成服务，供 Home Assistant 调用；设备控制之外的问题由你填写的云端大模型服务回答。
 
 ### 前置条件
 
-- 可用磁盘：reComputer J40 至少 40 GB，J30 至少 20 GB，RK3588 + RK1828 至少 16 GB，RK3588 和 RK3576 至少 10 GB
+- 可用磁盘：reComputer RK3588 或 reComputer RK3576 至少预留 10 GB
 - 首次启动需联网下载模型，下载完成前服务不可用
-- RK3588 + RK1828：加速卡已接好供电，驱动和固件已安装（系统里能看到 `/dev/pcie-rkep-*` 设备），且卡上没有运行其他大模型
 - 云端大模型：准备兼容 OpenAI 接口的服务地址（例如 `https://api.deepseek.com`）、模型名称和服务密钥；服务密钥不在这里填写，在步骤 3 填写
-- 本地大模型（J40、RK3588 + RK1828）：准备 Home Assistant 主机的 IP 地址，本地大模型只接受这台主机和语音主机本机的连接
 
 ### 接线
 
 1. 把语音主机接入与 Home Assistant 主机相同的局域网并开机
-2. 端口保持默认即可：语音转文字 10300、文字转语音 10200、语音服务 8623，本地大模型 8000（J40）或 1828（RK1828）；其中某个端口已被占用时再修改
-3. 本地大模型：填写 Home Assistant 主机的 IP 地址；云端大模型：填写大模型服务地址，部署时会先检查语音主机能否访问它
+2. 端口保持默认即可：语音转文字 10300、文字转语音 10200、语音服务 8623；其中某个端口已被占用时再修改
+3. 填写云端大模型服务地址，部署时会先检查语音主机能否访问它
 4. 步骤 3 会自动带入本步骤的语音主机 IP 地址和端口
 5. 点击部署
 
@@ -273,18 +270,15 @@ ARM64 Linux 主机运行 Home Assistant，语音主机负责听懂语音、生�
 
 | 问题 | 解决方法 |
 |------|----------|
-| 提示磁盘空间不足 | 按前置条件清理出足够的可用空间后重新部署 |
+| 提示磁盘空间不足 | 清理出至少 10 GB 可用空间后重新部署 |
 | 提示端口已被占用 | 换一个未被占用的端口后重新部署，各端口不能相同 |
 | 部署后很久没有就绪 | 首次启动要先下载模型，耗时取决于网速；确认语音主机能访问互联网 |
-| 提示缺少 NVIDIA 容器运行环境 | 确认 reComputer J40 / J30 刷的是完整的 JetPack 系统（含 NVIDIA 容器运行环境）后重试 |
-| 提示找不到 RK1828 加速卡 | 检查加速卡供电、驱动和固件；没有加速卡时改选「RK3588（云端大模型）」 |
 | 提示无法访问大模型服务 | 核对服务地址，确认语音主机能访问互联网 |
 | 提示服务地址不是兼容 OpenAI 的接口 | 填服务商文档里「兼容 OpenAI」的地址 |
 | 提示缺少 curl | 在语音主机上安装 curl 后重新部署 |
-| 提示缺少 iptables | 在语音主机上安装 iptables 后重新部署；本地大模型靠它只对 Home Assistant 主机开放 |
 | 连接设备失败 | 检查 IP 地址、用户名和密码，确认设备已开机并接入局域网 |
 
-### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml}
+### 部署目标: RK3588（云端大模型，本机） {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml}
 
 在当前这台不带加速卡的 reComputer RK3588 上安装，设备控制之外的问题由你填写的云端大模型回答。
 
@@ -292,7 +286,7 @@ ARM64 Linux 主机运行 Home Assistant，语音主机负责听懂语音、生�
 
 通过网络连接不带加速卡的 reComputer RK3588 安装，设备控制之外的问题由你填写的云端大模型回答。
 
-### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_voice.yaml}
+### 部署目标: RK3576（云端大模型，本机） {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_voice.yaml}
 
 在当前这台 reComputer RK3576 上安装，设备控制之外的问题由你填写的云端大模型回答。
 

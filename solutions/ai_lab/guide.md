@@ -68,14 +68,15 @@ Deploy to a reComputer RK3588 series device over SSH.
 
 Deploy on this machine. It must be an RK3576 device with Docker installed. First startup takes 5-10 minutes.
 
-### Wiring
+### Prerequisites
 
 1. Confirm Docker is installed
 2. Click **Deploy**
 
 ### Deployment Complete
 
-Open **http://localhost:8000**; the detection service is running.
+1. Detection API: `http://localhost:8000/api/models/yolo11/predict`
+2. Live video feed: `http://localhost:8000/api/video_feed`
 
 ### Troubleshooting
 
@@ -89,14 +90,15 @@ Open **http://localhost:8000**; the detection service is running.
 
 Deploy on this machine. It must be an RK3588 device with Docker installed. First startup takes 5-10 minutes.
 
-### Wiring
+### Prerequisites
 
 1. Confirm Docker is installed
 2. Click **Deploy**
 
 ### Deployment Complete
 
-Open **http://localhost:8000**; the detection service is running.
+1. Detection API: `http://localhost:8000/api/models/yolo11/predict`
+2. Live video feed: `http://localhost:8000/api/video_feed`
 
 ### Troubleshooting
 
@@ -142,45 +144,6 @@ curl -X POST http://<device-ip>:8000/api/models/yolo11/predict \
 
 Open in browser: `http://<device-ip>:8000/api/video_feed`
 
-#### LLM Chat — Quick Call
-
-```bash
-curl http://<device-ip>:8001/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{"model": "rkllm-model", "messages": [{"role": "user", "content": "Hello!"}], "max_tokens": 256}'
-```
-
-#### Vision Chat — Image + Question
-
-```bash
-curl -X POST http://<device-ip>:8002/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "rkllm-vision",
-    "messages": [{
-      "role": "user",
-      "content": [
-        {"type": "text", "text": "What is in this image?"},
-        {"type": "image_url", "image_url": {"url": "https://example.com/photo.jpg"}}
-      ]
-    }],
-    "max_tokens": 256
-  }'
-```
-
-#### Python (OpenAI client) — works for LLM Chat and Vision Chat
-
-```python
-import openai
-client = openai.OpenAI(base_url="http://<device-ip>:8001/v1", api_key="dummy")
-response = client.chat.completions.create(
-    model="rkllm-model",
-    messages=[{"role": "user", "content": "Hello!"}],
-    max_tokens=256
-)
-print(response.choices[0].message.content)
-```
-
 ## Preset: LLM Chat {#llm_chat}
 
 Deploy the DeepSeek-R1 large language model to a reComputer RK3576, with an OpenAI-compatible chat API running on the device.
@@ -221,7 +184,7 @@ Chat API: `http://<device-ip>:8001/v1/chat/completions`. Connect with any OpenAI
 
 Deploy on this machine. It must be an RK3576 device with Docker installed. First startup takes 10-20 minutes.
 
-### Wiring
+### Prerequisites
 
 1. Confirm Docker is installed
 2. Click **Deploy**
@@ -253,18 +216,6 @@ Test the LLM by sending a message.
 | Empty response | Check container logs: `docker logs ai_lab_llm` |
 ### Deployment Complete
 
-#### Object Detection — Image Upload
-
-```bash
-curl -X POST http://<device-ip>:8000/api/models/yolo11/predict \
-  -F "file=@photo.jpg" \
-  -F "conf=0.5"
-```
-
-#### Object Detection — Live Video Feed
-
-Open in browser: `http://<device-ip>:8000/api/video_feed`
-
 #### LLM Chat — Quick Call
 
 ```bash
@@ -273,25 +224,7 @@ curl http://<device-ip>:8001/v1/chat/completions \
   -d '{"model": "rkllm-model", "messages": [{"role": "user", "content": "Hello!"}], "max_tokens": 256}'
 ```
 
-#### Vision Chat — Image + Question
-
-```bash
-curl -X POST http://<device-ip>:8002/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "rkllm-vision",
-    "messages": [{
-      "role": "user",
-      "content": [
-        {"type": "text", "text": "What is in this image?"},
-        {"type": "image_url", "image_url": {"url": "https://example.com/photo.jpg"}}
-      ]
-    }],
-    "max_tokens": 256
-  }'
-```
-
-#### Python (OpenAI client) — works for LLM Chat and Vision Chat
+#### Python (OpenAI client) — LLM Chat
 
 ```python
 import openai
@@ -343,14 +276,15 @@ Deploy to the RK3576 over SSH.
 
 Deploy on this machine. It must be an RK3576 device with Docker installed. First startup takes 10-20 minutes.
 
-### Wiring
+### Prerequisites
 
 1. Confirm Docker is installed
 2. Click **Deploy**
 
 ### Deployment Complete
 
-Open **http://localhost:8002**; the vision chat interface is shown.
+1. Vision chat API: `http://localhost:8002/v1/chat/completions`
+2. API docs: `http://localhost:8002/docs`
 
 ### Troubleshooting
 
@@ -383,26 +317,6 @@ Chat with the model using text only.
 | Empty response | Check container logs: `docker logs ai_lab_vlm` |
 ### Deployment Complete
 
-#### Object Detection — Image Upload
-
-```bash
-curl -X POST http://<device-ip>:8000/api/models/yolo11/predict \
-  -F "file=@photo.jpg" \
-  -F "conf=0.5"
-```
-
-#### Object Detection — Live Video Feed
-
-Open in browser: `http://<device-ip>:8000/api/video_feed`
-
-#### LLM Chat — Quick Call
-
-```bash
-curl http://<device-ip>:8001/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{"model": "rkllm-model", "messages": [{"role": "user", "content": "Hello!"}], "max_tokens": 256}'
-```
-
 #### Vision Chat — Image + Question
 
 ```bash
@@ -421,14 +335,20 @@ curl -X POST http://<device-ip>:8002/v1/chat/completions \
   }'
 ```
 
-#### Python (OpenAI client) — works for LLM Chat and Vision Chat
+#### Python (OpenAI client) — Vision Chat
 
 ```python
 import openai
-client = openai.OpenAI(base_url="http://<device-ip>:8001/v1", api_key="dummy")
+client = openai.OpenAI(base_url="http://<device-ip>:8002/v1", api_key="dummy")
 response = client.chat.completions.create(
-    model="rkllm-model",
-    messages=[{"role": "user", "content": "Hello!"}],
+    model="rkllm-vision",
+    messages=[{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "What is in this image?"},
+            {"type": "image_url", "image_url": {"url": "https://example.com/photo.jpg"}}
+        ]
+    }],
     max_tokens=256
 )
 print(response.choices[0].message.content)

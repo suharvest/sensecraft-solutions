@@ -53,7 +53,7 @@ intro:
       description_i18n:
         zh: 批量告警载荷，含近距离交互门控与归一化坐标
       schema_type: json
-      payload_example: '{"schema":"violence.alert/1","device_id":"cat-remote-rk3576","stream_id":"bus-cam-01","timestamp":1733480001000,"frame_width":960,"frame_height":540,"alarm":{"active":true,"person_count":3,"fight_count":1,"close_interaction":true,"max_confidence":0.98,"consecutive_hits":4},"detections":[{"slot":0,"label":"person","class_id":0,"confidence":0.91,"cx_pct":21.7,"cy_pct":52.8,"bbox":{"x":160,"y":120,"w":95,"h":330}}]}'
+      payload_example: '{"schema":"violence.alert/1","device_id":"rk3576-edge-01","stream_id":"bus-cam-01","timestamp":1733480001000,"frame_width":960,"frame_height":540,"alarm":{"active":true,"person_count":3,"fight_count":1,"close_interaction":true,"max_confidence":0.98,"consecutive_hits":4},"detections":[{"slot":0,"label":"person","class_id":0,"confidence":0.91,"cx_pct":21.7,"cy_pct":52.8,"bbox":{"x":160,"y":120,"w":95,"h":330}}]}'
   device_catalog:
     recomputer_rk3576:
       description: 6 TOPS Rockchip NPU edge host running 2-stage RKNN FP16 inference

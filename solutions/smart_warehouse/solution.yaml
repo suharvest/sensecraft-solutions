@@ -265,34 +265,6 @@ partners:
         - 全国远程
     name_i18n:
       zh: 深圳矽递科技
-  - name: 上海智联方案
-    logo: intro/partners/partner2.png
-    contact: contact@example.com
-    regions_i18n:
-      en:
-        - Shanghai
-        - Jiangsu
-        - Zhejiang
-      zh:
-        - 上海市
-        - 江苏省
-        - 浙江省
-    name_i18n:
-      zh: 上海智联方案
-  - name: 北京创智科技
-    logo: intro/partners/partner3.png
-    contact: info@example.com
-    regions_i18n:
-      en:
-        - Beijing
-        - Tianjin
-        - Hebei
-      zh:
-        - 北京市
-        - 天津市
-        - 河北省
-    name_i18n:
-      zh: 北京创智科技
 deployment:
   auto_detect: true
   guide_file: guide.md

@@ -27,7 +27,8 @@
 2. 已知道 MQTT 服务器的 IP 地址和端口（通常是 1883），以及用户名和密码（允许匿名连接则不需要）。
 3. reComputer 已开机、接入局域网，并能访问互联网下载应用和模型。
 4. Jetson：reComputer J30 / J40（Jetson Orin Nano / Orin NX），系统为 JetPack 6.2。其他模组或系统版本会在部署第一步停止。
-5. 设备上至少有 1 GB 可用磁盘空间。
+5. RK3588 / RK3576：使用 reComputer 出厂系统；自装系统需先安装 Rockchip RKNN 运行库（`librknnrt.so`）、MPP/RGA、`gstreamer1.0-rockchip` 和 `gstreamer1.0-plugins-bad`。
+6. 设备上至少有 1 GB 可用磁盘空间。
 
 ### 接线
 

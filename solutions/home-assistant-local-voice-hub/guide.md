@@ -250,21 +250,19 @@ Install on the ARM64 Linux host over the network; you need its IP address, usern
 
 ## Step 2: Deploy the voice host {#rk_voice_deploy type=docker_deploy required=true config=devices/rk3588_voice.yaml}
 
-Install the speech recognition and speech synthesis services on the voice host for Home Assistant to use. The reComputer J40 and the RK3588 with an RK1828 card also install a local LLM; the other voice hosts use the cloud LLM service you enter.
+Install the speech recognition and speech synthesis services on the RK3588 or RK3576 voice host for Home Assistant to use. Questions other than device control are answered by the cloud LLM service you enter.
 
 ### Prerequisites
 
-- Free disk: at least 40 GB on the reComputer J40, 20 GB on the J30, 16 GB on the RK3588 + RK1828, 10 GB on the RK3588 and RK3576
+- Free disk: at least 10 GB on the reComputer RK3588 or reComputer RK3576
 - Internet access on first start to download the models; the services are not available until the download finishes
-- RK3588 + RK1828: the card is powered, its driver and firmware are installed (a `/dev/pcie-rkep-*` device exists), and no other LLM runs on the card
 - Cloud LLM: the address of an OpenAI-compatible service (for example `https://api.deepseek.com`), a model name and an API key; the API key is not entered here, but in step 3
-- Local LLM (J40, RK3588 + RK1828): the IP address of the Home Assistant host; the local LLM accepts connections only from that host and from the voice host itself
 
 ### Wiring
 
 1. Connect the voice host to the same local network as the Home Assistant host and power it on
-2. Keep the default ports: speech-to-text 10300, text-to-speech 10200, voice service 8623, local LLM 8000 (J40) or 1828 (RK1828); change one only if it is already in use
-3. Local LLM: enter the Home Assistant host's IP address; cloud LLM: enter the LLM API address, and deployment first checks that the voice host can reach it
+2. Keep the default ports: speech-to-text 10300, text-to-speech 10200, voice service 8623; change one only if it is already in use
+3. Enter the cloud LLM API address; deployment first checks that the voice host can reach it
 4. Step 3 fills in the voice host's IP address and ports from this step
 5. Click Deploy
 
@@ -272,18 +270,15 @@ Install the speech recognition and speech synthesis services on the voice host f
 
 | Issue | Solution |
 |-------|----------|
-| Not enough disk space | Free the space listed under Prerequisites and deploy again |
+| Not enough disk space | Free at least 10 GB of disk space and deploy again |
 | Port already in use | Choose an unused port and deploy again; the ports must be different |
 | Services do not become ready for a long time | The first start downloads the models first, and the time depends on your connection; make sure the voice host can reach the internet |
-| NVIDIA container runtime missing | Make sure the reComputer J40 / J30 runs a full JetPack installation that includes the NVIDIA container runtime, then retry |
-| RK1828 card not found | Check the card's power, driver and firmware; without the card, choose "RK3588 (cloud LLM)" instead |
 | The LLM service cannot be reached | Check the API address and that the voice host can reach the internet |
 | The address is not an OpenAI-compatible API | Enter the provider's "OpenAI-compatible" address from its documentation |
 | curl is missing | Install curl on the voice host and deploy again |
-| iptables is missing | Install iptables on the voice host and deploy again; it limits the local LLM to the Home Assistant host |
 | Cannot connect to the device | Check the IP address, username and password, and that the device is powered on and on the network |
 
-### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml}
+### Target: RK3588 (cloud LLM, local) {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_voice.yaml}
 
 Install on this reComputer RK3588 without the card; questions other than device control are answered by the cloud LLM you enter.
 
@@ -291,7 +286,7 @@ Install on this reComputer RK3588 without the card; questions other than device 
 
 Install on a reComputer RK3588 without the card over the network; questions other than device control are answered by the cloud LLM you enter.
 
-### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_voice.yaml}
+### Target: RK3576 (cloud LLM, local) {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_voice.yaml}
 
 Install on this reComputer RK3576; questions other than device control are answered by the cloud LLM you enter.
 

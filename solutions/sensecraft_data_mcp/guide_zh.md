@@ -11,7 +11,7 @@
 - 一条出站连接到你的小智 MCP 接入点的 WebSocket 连接——不开放任何入站端口，不对外暴露
 - 凭据只在部署时传入，不会打进镜像——之后随时可以用新凭据重新部署
 
-**前置条件：** 已安装 Docker · 一组 SenseCAP PaaS Access ID/Key（sensecap.seeed.cc → API 密钥）· 从小智智控台获取的 MCP 接入点地址
+**前置条件：** 已安装 Docker · 一组 SenseCAP PaaS Access ID/Key（中国大陆站 `sensecap.seeed.cn` 或国际站 `sensecap.seeed.cc` → API 密钥，部署时按账号所属站点选择）· 小智 MCP 接入点地址（在小智智控台进入对应智能体 → **角色配置** → **编辑功能** → **MCP 接入点**，复制包含 `?token=` 的完整地址）
 
 ## 步骤 1: 部署 MCP 数据桥 {#deploy type=docker_deploy required=true config=devices/mcp_bridge.yaml}
 

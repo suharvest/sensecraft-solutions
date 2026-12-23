@@ -54,9 +54,9 @@
 
 | 现象 | 处理方式 |
 |---|---|
-| `8290` 端口被占用 | 建议优先停止冲突服务释放 `8290` 端口。若需在 `assets/docker/docker-compose.yml` 中修改宿主机映射端口（如 `8291:8290`），须同步修改 `solution.yaml`（`output_interfaces[].port`、`deployment.post_deployment.autostart.url`）与 `devices/deploy.yaml`（`pre_checks.ports`、`services[].port`、`post_deployment.url`、`remote_overrides.post_deployment.url`），并使用新端口访问 `/readyz`、`/metrics` 与状态页（容器内部 `8290` 端口保持不变）。 |
+| `8290` 端口被占用 | 先停止宿主机上占用 `8290` 端口的冲突服务后再部署，或在部署配置中调整宿主机映射端口，并使用新端口访问 `/readyz`、`/metrics` 与状态页。 |
 | `/readyz` 健康检查失败 | 运行 `docker logs edge_energy_dispatch` 检查 `tariff.yaml` / `battery.yaml` 语法及 `./data`、`./log` 权限。 |
-| `/var/lib/planetai` 权限错误 | 确认 `volume-init` 已成功退出（`docker ps -a`），且 `./data`、`./log` 属主为 `10001:10001`。 |
+| `/var/lib/planetai` 权限错误 | 检查部署目录下的 `./data` 与 `./log` 目录对容器可写，然后重启服务（`docker compose -p edge_energy_dispatch up -d --force-recreate`）。 |
 
 ### 部署目标 {#remote type=remote config=devices/deploy.yaml}
 
@@ -65,7 +65,7 @@
 ### 接线
 
 1. 将边缘主机的以太网口接入现场局域网，记录主机 IP 与 SSH 凭据。
-2. 将边缘主机接入现场局域网。注意容器默认未映射 `/dev/tty*` 串口设备，服务通过 **Modbus TCP**（串口 RS-485 电表/逆变器需经宿主机或局域网内的 **Modbus RTU-to-TCP 网关**接入）或 Home Assistant API 通信。`reComputer Industrial RK3576` 系列（2-pin 电源端子接入 9–36V DC）与 `reComputer R1100` 系列均需按现场条件自备/选配适配电源。
+2. 注意容器默认未映射 `/dev/tty*` 串口设备，服务通过 **Modbus TCP**（串口 RS-485 电表/逆变器需经宿主机或局域网内的 **Modbus RTU-to-TCP 网关**接入）或 Home Assistant API 通信。`reComputer Industrial RK3576` 系列（2-pin 电源端子接入 9–36V DC）与 `reComputer R1100` 系列均需按现场条件自备/选配适配电源。
 3. 若需从运维电脑远程打开状态页，请放行边缘主机防火墙的 TCP `8290` 端口。
 
 ### 故障排查

@@ -8,6 +8,12 @@
 
 填写后台设备的地址和登录信息，点击部署。完成后，记下后台地址和接入密钥，下一步会用到。
 
+### 前置条件
+
+- 已安装 Docker、支持 SSH 登录（远程部署时）且至少预留 20 GB 可用磁盘空间的 Linux 主机（用于 MySQL、MinIO 与容器镜像）。
+- 同局域网内一台采集设备（reComputer RK3576 / RK3588 / J30 / J40 / R2000 或 reRouter CM4）及 reSpeaker XVF3800 USB 麦克风阵列。
+- 首次部署需联网拉取容器镜像与语音模型。
+
 ### 故障排查
 
 > 💡 **参数与深度排障：** 音频敏感词过滤、转写吞吐与本地数据销毁机制，详见 [工程 Wiki · 参数实测与已知退化](https://wiki.seeedstudio.com/cn/solutions/retail-voice/#性能与实测数据)。
@@ -40,7 +46,7 @@
 
 ### 部署目标 {#local_rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/local_rk3576.yaml default=true}
 
-选择与你的设备一致的型号。
+通过 SSH 部署到 reComputer RK3576。
 
 ### 部署目标 {#local_rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/local_rk3576.yaml}
 
@@ -48,7 +54,7 @@
 
 ### 部署目标 {#local_rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/local_rk3588.yaml}
 
-选择与你的设备一致的型号。
+通过 SSH 部署到 reComputer RK3588。
 
 ### 部署目标 {#local_rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/local_rk3588.yaml}
 
@@ -56,7 +62,7 @@
 
 ### 部署目标 {#local_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/local_j30.yaml}
 
-选择与你的设备一致的型号。
+通过 SSH 部署到 reComputer J30。
 
 ### 部署目标 {#local_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/local_j30.yaml}
 
@@ -64,7 +70,7 @@
 
 ### 部署目标 {#local_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/local_j40.yaml}
 
-选择与你的设备一致的型号。
+通过 SSH 部署到 reComputer J40。
 
 ### 部署目标 {#local_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/local_j40.yaml}
 
@@ -88,7 +94,7 @@
 
 ### 部署目标 {#local_cm4_remote type=remote device=rerouter_cm4 device_name="reRouter CM4" config=devices/local_rerouter.yaml}
 
-选择与你的设备一致的型号。
+通过 SSH 部署到 reRouter CM4。
 
 ### 部署目标 {#local_cm4_local type=local device=rerouter_cm4 device_name="reRouter CM4" config=devices/local_rerouter.yaml}
 
@@ -98,7 +104,7 @@
 
 对着麦克风说一句话，再打开零售语音后台。能看到这条录音和对应文字，就完成了。
 
-[详细说明与问题排查](https://wiki.seeedstudio.com/solutions/smart-retail-voice-ai-solution-1/)
+[详细说明与问题排查](https://wiki.seeedstudio.com/cn/solutions/retail-voice/)
 
 ### 故障排查
 
@@ -115,6 +121,12 @@ Clip 负责录音，手机上传音频，零售语音后台自动转成文字。
 
 选择要部署的设备，填写地址和登录信息，点击部署。后台和转写服务会一起安装。
 
+### 前置条件
+
+- 已安装 Docker、支持 SSH 登录（远程部署时）且至少预留 20 GB 可用磁盘空间的受支持 Linux 主机（reComputer RK3576 / RK3588 / J30 / J40 / R2000），用于 MySQL、MinIO、模型与容器镜像。
+- 与后台主机处于同一网络的 reSpeaker Clip + SenseCraft Voice App（或兼容的手机 App）。
+- 首次部署需联网拉取容器镜像与语音模型。
+
 ### 故障排查
 
 | 问题 | 解决 |
@@ -125,7 +137,7 @@ Clip 负责录音，手机上传音频，零售语音后台自动转成文字。
 
 ### 部署目标 {#stack_rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/cloud_rk3588.yaml}
 
-选择与你的设备一致的型号。
+通过 SSH 部署到 reComputer RK3588。
 
 ### 部署目标 {#stack_rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/cloud_rk3588.yaml}
 
@@ -133,7 +145,7 @@ Clip 负责录音，手机上传音频，零售语音后台自动转成文字。
 
 ### 部署目标 {#stack_rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/cloud_rk3576.yaml default=true}
 
-选择与你的设备一致的型号。
+通过 SSH 部署到 reComputer RK3576。
 
 ### 部署目标 {#stack_rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/cloud_rk3576.yaml}
 
@@ -141,7 +153,7 @@ Clip 负责录音，手机上传音频，零售语音后台自动转成文字。
 
 ### 部署目标 {#stack_j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/cloud_j30.yaml}
 
-选择与你的设备一致的型号。
+通过 SSH 部署到 reComputer J30。
 
 ### 部署目标 {#stack_j30_local type=local device=recomputer_j30 device_name="reComputer J30" config=devices/cloud_j30.yaml}
 
@@ -149,7 +161,7 @@ Clip 负责录音，手机上传音频，零售语音后台自动转成文字。
 
 ### 部署目标 {#stack_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/cloud_j40.yaml}
 
-选择与你的设备一致的型号。
+通过 SSH 部署到 reComputer J40。
 
 ### 部署目标 {#stack_j40_local type=local device=recomputer_j40 device_name="reComputer J40" config=devices/cloud_j40.yaml}
 
@@ -210,7 +222,7 @@ Clip 负责录音，手机上传音频，零售语音后台自动转成文字。
 | 上传后后台看不到录音 | 确认步骤 2 的“测试连接”已成功，且 App 配置已保存 |
 | 录音出现了但没有文字 | 检查服务器上的 `speech` 服务容器是否在运行 |
 
-[详细说明与问题排查](https://wiki.seeedstudio.com/solutions/smart-retail-voice-ai-solution-1/)
+[详细说明与问题排查](https://wiki.seeedstudio.com/cn/solutions/retail-voice/)
 
 ### 后续步骤
 - [查看完整工程 Wiki 与二次开发指南](https://wiki.seeedstudio.com/cn/solutions/retail-voice/)

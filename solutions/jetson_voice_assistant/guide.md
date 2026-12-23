@@ -18,7 +18,7 @@ Deploy the speech service to your edge device. Models auto-download on first sta
 
 Deploy over SSH to a Jetson Orin. Runs on the GPU, supports multiple languages and voice cloning. Needs at least 7.5 GB of free disk.
 
-### Wiring
+### Deployment Steps
 
 1. Connect your Jetson to the network
 2. Enter the Jetson's IP address and SSH credentials
@@ -54,7 +54,7 @@ curl -X POST http://<device-ip>:8621/tts \
 
 Deploy directly on the current machine (requires Jetson with NVIDIA Container Toolkit installed). Needs at least 7.5 GB of free disk.
 
-### Wiring
+### Deployment Steps
 
 1. Ensure Docker and NVIDIA Container Toolkit are installed on this machine
 2. Choose a voice profile from the dropdown
@@ -83,7 +83,7 @@ curl http://localhost:8621/health
 
 Deploy over SSH to an RK3576. Runs on the NPU. Needs at least 4.4 GB of free disk.
 
-### Wiring
+### Deployment Steps
 
 1. Connect your RK3576 device to the network
 2. Enter the device IP and SSH credentials
@@ -117,7 +117,7 @@ Deploy directly on this RK3576 machine. Runs on the NPU; requires at least 15 GB
 
 Deploy over SSH to an RK3588. Runs on the NPU. Needs at least 4.4 GB of free disk.
 
-### Wiring
+### Deployment Steps
 
 1. Connect your RK3588 device to the network
 2. Enter the device IP and SSH credentials
@@ -151,7 +151,7 @@ Deploy directly on this RK3588 machine. Runs on the NPU; requires at least 15 GB
 
 Deploy over SSH to a Pi 5. Runs on the CPU, supports Chinese and English. Needs at least 2.8 GB of free disk.
 
-### Wiring
+### Deployment Steps
 
 1. Connect your Raspberry Pi to the network
 2. Enter the Pi's IP address and SSH credentials

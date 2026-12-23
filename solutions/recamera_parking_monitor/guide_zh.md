@@ -19,15 +19,13 @@
 
 ### 接线
 
-1. 用 USB-C 线将 reCamera 连接到电脑
-2. 输入 reCamera 的 IP 地址和 SSH 密码
+1. 用 USB-C 线将 reCamera 连接到电脑（默认 USB IP：`192.168.42.1`），或接入同一局域网
+2. 输入 reCamera 的 IP 地址、SSH 用户名（`recamera`）和 SSH 密码
 3. 点击部署按钮安装停车位检测流程
 
 ### 部署完成
 
-1. 在浏览器打开 **http://\<reCamera-IP\>:1880/dashboard/preview**
-2. 你应该能看到带检测框的实时摄像头画面
-3. 在文本输入框中输入车位编号（如 `A1,A2,A3`）
+停车位检测流程与 AI 模型已安装到 reCamera。等待约 90 秒让摄像头服务重启完成后，继续步骤 2 和步骤 3 打开面板并配置车位标签。
 
 ### 故障排查
 
@@ -63,7 +61,7 @@
 | 问题 | 解决方法 |
 |------|----------|
 | 页面无法加载 | 请确认前一个部署步骤已经成功，服务运行正常 |
-| 主机/端口错误 | 如果你部署到远程设备，请用实际的设备 IP 更新地址 |
+| 主机/端口错误 | 用 reCamera 的实际 IP 更新地址（USB 连接默认为 `192.168.42.1`） |
 ### 部署完成
 
 你的 AI 停车位监控已经开始运行了。
@@ -83,4 +81,4 @@
 #### 后续步骤
 
 - [查看 Wiki 文档](https://wiki.seeedstudio.com/cn/ai_parking_slot_monitoring_demo_with_recamera/)
-- [报告问题](https://github.com/Seeed-Studio/wiki-documents/issues)
+- [报告问题](https://github.com/suharvest/sensecraft-solutions/issues)

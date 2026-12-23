@@ -16,7 +16,7 @@ Connect directly to hardware via WebUSB and WebAudio interfaces without installi
 2. Open the workbench using Google Chrome or Microsoft Edge (Chromium browsers with WebUSB support).
 3. On macOS, ensure browser microphone permissions are enabled in System Settings; on Linux, configure appropriate udev rules if permissions fail.
 
-### Wiring
+### Deployment Steps
 
 1. **Connect USB Controller**: Click "Connect Device" at the top right, pick your reSpeaker device from the browser popup dialog, and pair.
 2. **Authorize Microphone Stream**: Click "Start Capture" and allow microphone permissions to begin streaming real-time audio waveforms and dBFS meters.
