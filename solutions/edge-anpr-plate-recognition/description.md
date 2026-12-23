@@ -43,7 +43,7 @@ Opening a barrier usually means a guard watching the lane, or buying an all-in-o
 
 ### Recognition Scope
 
-- Mainland China single-row plates: blue (7 characters) and new-energy green (8 characters).
-- Two-row, special-purpose and overseas plates are not supported.
-- Measured accuracy on still images from the public CCPD dataset (none used in training; video-frame voting simulated with 7 views of each still image): green plates (1,000 images) 80.5% read fully correct from a single image; after voting, 89.0% of vehicles get a reported plate and 91.7% of reported plates are correct. Blue plates (2,400 images including night, blur, tilt, rotation and distant plates) 81.1% read fully correct from a single image. Jetson Orin Nano, RK3588 and RK3576 are within 2 points of each other (504-image subset).
+- **Global / North America (`plate_region=global`, default)**: Single-row and two-row Latin/alphanumeric license plates (including North American white/yellow/light-background plates) using fine-tuned Apache-2.0 YOLOX-Tiny Global (`plate_det_yolox_tiny_global_640`) + MIT `fast-plate-ocr` CCT v2 (`cct_s_v2` default on Jetson Orin SM87; `cct_xs_v2` default on RK3588 / RK3576, with `cct_s_v2` available as a high-accuracy option).
+- **Mainland China (`plate_region=cn`)**: Single-row blue (7 characters) and new-energy green (8 characters) plates using the existing CN model bundles.
+- Measured CN accuracy on still images from the public CCPD dataset (none used in training; video-frame voting simulated with 7 views of each still image): green plates (1,000 images) 80.5% read fully correct from a single image; after voting, 89.0% of vehicles get a reported plate and 91.7% of reported plates are correct. Blue plates (2,400 images including night, blur, tilt, rotation and distant plates) 81.1% read fully correct from a single image. Jetson Orin Nano, RK3588 and RK3576 are within 2 points of each other (504-image subset).
 - Before going live, check the results against real plates using day and night footage from your own gate.

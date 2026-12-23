@@ -22,7 +22,7 @@ Install the plate recognition service on the recognition host and connect it to 
 
 ### Prerequisites
 
-> **Recognition scope:** The shipped OCR model supports **Mainland China single-row blue (7-char) and green new-energy (8-char) license plates only**. Two-row, special-purpose, and overseas (e.g., US / EU) plates are not supported without retraining the Stage-2 OCR model.
+> **Recognition scope:** Choose **Plate Region** during deployment: **Global / North America (`global`, default)** supports Latin alphanumeric single-row and two-row plates (`cct_s_v2` on Jetson; `cct_xs_v2` default / `cct_s_v2` high-accuracy option on RK3588 & RK3576), and **Mainland China (`cn`)** supports single-row blue (7-char) and green new-energy (8-char) plates.
 
 1. The camera's RTSP URL (H.264 or H.265); include the username and password if the camera requires a login.
    - Common RTSP URL formats: **Hikvision** `rtsp://user:pass@<ip>:554/Streaming/Channels/101`, **Dahua** `rtsp://user:pass@<ip>:554/cam/realmonitor?channel=1&subtype=0`, **Uniview** `rtsp://user:pass@<ip>:554/media/video1` (NVR `/unicast/c<ch>/s0/live`).
