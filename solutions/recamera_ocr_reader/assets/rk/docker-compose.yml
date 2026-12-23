@@ -28,7 +28,7 @@ services:
       - ${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro
       - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
     healthcheck:
-      test: ["CMD-SHELL", "python3 -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=3).status==200 else 1)\""]
+      test: ["CMD-SHELL", "python3 -c \"import json,urllib.request,sys; d=json.loads(urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=3).read()); sys.exit(0 if d.get('status')=='ok' and d.get('backend')=='rknn' else 1)\""]
       interval: 30s
       timeout: 5s
       retries: 3

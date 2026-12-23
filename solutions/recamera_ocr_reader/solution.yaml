@@ -66,11 +66,11 @@ intro:
         zh: 摄像头自带 Web 控制台，可查看实时 OCR 识别叠加画面与设备配置（机载套餐）。
     - type: http
       port: 8080
-      endpoint: /, /preview.mjpg, /healthz, /events, /snapshot.jpg
-      description: Read-only commissioning console on the IP Camera + Edge AI Box preset showing live OCR overlays, backend health counters, and recent text events.
+      endpoint: /healthz
+      description: Read-only commissioning console on the IP Camera + Edge AI Box preset exposing JSON health counters at /healthz and /events, plus live HTML/MJPEG/JPEG preview pages at /, /preview.mjpg, and /snapshot.jpg.
       schema_type: json
       description_i18n:
-        zh: 「IP 摄像头 + 边缘 AI 主机」套餐提供的只读调试页面，展示实时 OCR 识别叠加画面、后端健康计数与最近识读事件。
+        zh: 「IP 摄像头 + 边缘 AI 主机」套餐提供的只读调试页面，在 /healthz 与 /events 暴露 JSON 健康计数和最近识读事件，并在 /、/preview.mjpg 与 /snapshot.jpg 提供实时预览画面。
 
   input_requirements:
     - type: camera

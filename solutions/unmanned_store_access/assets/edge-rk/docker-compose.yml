@@ -52,7 +52,17 @@ services:
       FACE_LIVENESS_MODEL: /models/${LIVENESS_MODEL:?set LIVENESS_MODEL}
       CONFIG_REV: ${CONFIG_REV:-0}
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      test:
+        - "CMD"
+        - "python3"
+        - "-c"
+        - >-
+          import json, urllib.request, sys;
+          d = json.loads(urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=3).read());
+          ok = (d.get("status") == "healthy" and d.get("backend") == "rknn"
+          and d.get("liveness") == "loaded"
+          and d.get("model_tag") == "insightface:scrfd500m+mbf512@onnx-fp32");
+          sys.exit(0 if ok else 1)
       interval: 30s
       timeout: 5s
       retries: 3

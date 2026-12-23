@@ -40,6 +40,7 @@ _RUNTIME_GENERATED_EXACT_PATHS = {
     "assets/rk3588/.env",
     "assets/jetson/.env",
     "assets/edge-rk/.env",
+    "assets/edge-rk/config/access-node.json",
 }
 _RK_GENERATED_CONFIG_SOLUTIONS = {"edge_inspection_assembly", "edge_inspection_surface"}
 

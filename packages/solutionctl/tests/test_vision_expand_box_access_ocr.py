@@ -9,12 +9,15 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
 import yaml
 
+from solutionctl.commands import export as export_cmd
 from solutionctl.commands import validate
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -84,6 +87,25 @@ def _make_stub_bin(stub_dir: Path, scripts: dict[str, str]) -> str:
     return f"{stub_dir}:{os.environ['PATH']}"
 
 
+def _strict_docker_stub(expected_images: list[str], *, allow_probe: bool = True) -> str:
+    img_cases = " | ".join(f'"{img}"' for img in expected_images)
+    probe_branch = (
+        'if [ "$1" = "run" ] && [ "$2" = "--rm" ] && [ "$3" = "--entrypoint" ] && [ "$4" = "python3" ]; then\n'
+        '  echo "RKNNLite probe OK: RKNNLite"\n'
+        "  exit 0\n"
+        "fi\n"
+        if allow_probe
+        else ""
+    )
+    return (
+        'if [ "$1" = "image" ] && [ "$2" = "inspect" ]; then\n'
+        f'  case "$3" in {img_cases}) exit 0 ;; *) echo "unexpected image inspect: $3" >&2; exit 1 ;; esac\n'
+        "fi\n"
+        + probe_branch
+        + 'echo "unexpected docker invocation: $*" >&2\nexit 1'
+    )
+
+
 def _make_fake_rknnlite(base: Path) -> Path:
     site = base / "fake_rknnlite_site"
     (site / "rknnlite").mkdir(parents=True, exist_ok=True)
@@ -92,8 +114,8 @@ def _make_fake_rknnlite(base: Path) -> Path:
 
 
 def test_track_a_solutions_contract_and_no_fabricated_artifacts():
-    """Verify schema validity, hardware verification honesty, no fabricated OSS/registry refs, and SHA-256 pinning."""
-    url_re = re.compile(r"https?://[^\s'\"`<>)]+")
+    """Verify schema validity, hardware verification honesty, no fabricated OSS/registry refs, and executable SHA-256 pinning."""
+    url_re = re.compile(r"https?://[^\s'\"`<>\\)]+")
 
     # 1. unmanned_store_access
     usa_dir = REPO_ROOT / "solutions/unmanned_store_access"
@@ -112,14 +134,14 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         assert ref in compute_opts
         assert "hardware" not in (compute_opts[ref].get("verified") or [])
 
-    # Check RK compose does not fabricate a non-existent remote registry image
     usa_rk_compose = yaml.safe_load((usa_dir / "assets/edge-rk/docker-compose.yml").read_text(encoding="utf-8"))
     face_img = usa_rk_compose["services"]["face-rec-api"]["image"]
     assert "localhost/usa-face-rec-rknn:0.1.0" in face_img
     assert usa_rk_compose["services"]["face-rec-api"]["environment"]["MODEL_TAG"] == EXPECTED_USA_MODEL_TAG
     assert usa_rk_compose["services"]["face-rec-api"]["environment"]["LIVENESS_ENABLED"] == "true"
+    hc_cmd = " ".join(usa_rk_compose["services"]["face-rec-api"]["healthcheck"]["test"])
+    assert "healthy" in hc_cmd and "rknn" in hc_cmd and "loaded" in hc_cmd and EXPECTED_USA_MODEL_TAG in hc_cmd
 
-    # Check cloud_facedb signs the exact same MODEL_TAG for ai_host
     cloud_text = (usa_dir / "devices/cloud_facedb.yaml").read_text(encoding="utf-8")
     assert f"MODEL_TAG='{EXPECTED_USA_MODEL_TAG}'" in cloud_text
 
@@ -128,13 +150,15 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         dev_data = yaml.safe_load(dev_path.read_text(encoding="utf-8"))
         assert dev_data["device_class"] == soc
         assert not dev_data.get("files")
-        raw_text = dev_path.read_text(encoding="utf-8")
+        # Verify SHAs inside executable action run scripts (not comments)
+        verify_act = _find_action(f"solutions/unmanned_store_access/devices/p2_{soc}.yaml", f"Verify {soc.upper()} RKNN face models", remote=True)
         for fname, sha in EXPECTED_USA_RKNN_SHAS[soc].items():
-            assert fname in raw_text and sha in raw_text
+            assert f"{fname} {sha}" in verify_act["run"]
         for scope, phase, act in _iter_actions(dev_data):
             body = act.get("run") or ""
+            assert "{{username}}" not in body, (soc, scope, phase, act.get("name"))
             for found_url in url_re.findall(body):
-                assert found_url.startswith("http://127.0.0.1:") or found_url in ("http://*", "https://*", "http://*|https://*"), (
+                assert found_url.startswith("http://127.0.0.1:") or found_url in ("http://*", "https://*", "http://*|https://*", "http://*|https://*|HTTP://*|HTTPS://*"), (
                     soc, scope, phase, found_url
                 )
             if act.get("name", "").startswith("Confirm "):
@@ -156,25 +180,39 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     for ref in ("recomputer_j40", "recomputer_j30", "recomputer_rk3588", "recomputer_rk3576"):
         assert ref in ocr_compute
         assert "hardware" not in (ocr_compute[ref].get("verified") or [])
+    # Verify HTTP port 8080 endpoint metadata points strictly to JSON /healthz
+    http_ifaces = [
+        i for i in ocr_meta["intro"].get("output_interfaces") or []
+        if i.get("type") == "http" and i.get("port") == 8080
+    ]
+    assert len(http_ifaces) == 1
+    assert http_ifaces[0]["endpoint"] == "/healthz"
+    assert http_ifaces[0]["schema_type"] == "json"
 
-    # Check both RK and Jetson compose files use localhost default tags and loopback-bound mosquitto
-    for sub, expected_img in (("rk", "localhost/edge-ocr-rknn:0.1.0"), ("jetson", "localhost/edge-ocr-trt:0.1.0")):
+    for sub, expected_img, expected_backend in (
+        ("rk", "localhost/edge-ocr-rknn:0.1.0", "rknn"),
+        ("jetson", "localhost/edge-ocr-trt:0.1.0", "tensorrt"),
+    ):
         cmp_data = yaml.safe_load((ocr_dir / f"assets/{sub}/docker-compose.yml").read_text(encoding="utf-8"))
         assert expected_img in cmp_data["services"]["ocr"]["image"]
         assert cmp_data["services"]["mosquitto"]["ports"] == ["127.0.0.1:1883:1883"]
+        ocr_hc = " ".join(cmp_data["services"]["ocr"]["healthcheck"]["test"])
+        assert expected_backend in ocr_hc and "'ok'" in ocr_hc
 
     for soc in ("rk3576", "rk3588"):
         dev_path = ocr_dir / f"devices/{soc}_ocr.yaml"
         dev_data = yaml.safe_load(dev_path.read_text(encoding="utf-8"))
         assert dev_data["device_class"] == soc
         assert not dev_data.get("files")
-        raw_text = dev_path.read_text(encoding="utf-8")
-        for fname, sha in EXPECTED_OCR_RKNN_SHAS[soc].items():
-            assert fname in raw_text and sha in raw_text
+        for remote_flag in (False, True):
+            verify_act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Verify {soc.upper()} PP-OCRv3 RKNN models", remote=remote_flag)
+            for fname, sha in EXPECTED_OCR_RKNN_SHAS[soc].items():
+                assert f"{fname} {sha}" in verify_act["run"]
         for scope, phase, act in _iter_actions(dev_data):
             body = act.get("run") or ""
+            assert "{{username}}" not in body, (soc, scope, phase, act.get("name"))
             for found_url in url_re.findall(body):
-                assert found_url.startswith("http://127.0.0.1:") or found_url in ("http://*", "https://*", "http://*|https://*"), (
+                assert found_url.startswith("http://127.0.0.1:") or found_url in ("http://*", "https://*", "http://*|https://*", "http://*|https://*|HTTP://*|HTTPS://*"), (
                     soc, scope, phase, found_url
                 )
             if act.get("name", "").startswith(("Verify OCR", "Check ports")):
@@ -183,32 +221,42 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     jetson_dev_path = ocr_dir / "devices/jetson_ocr.yaml"
     jetson_data = yaml.safe_load(jetson_dev_path.read_text(encoding="utf-8"))
     assert jetson_data["device_class"] == "jetson"
-    jetson_raw = jetson_dev_path.read_text(encoding="utf-8")
-    for fname, sha in EXPECTED_OCR_ONNX_SHAS.items():
-        assert fname in jetson_raw and sha in jetson_raw
+    for remote_flag in (False, True):
+        verify_act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines", remote=remote_flag)
+        for fname, sha in EXPECTED_OCR_ONNX_SHAS.items():
+            assert fname in verify_act["run"] and sha in verify_act["run"]
     for scope, phase, act in _iter_actions(jetson_data):
         body = act.get("run") or ""
+        assert "{{username}}" not in body, ("jetson", scope, phase, act.get("name"))
         for found_url in url_re.findall(body):
             assert found_url.startswith("http://127.0.0.1:") or found_url in ("http://*", "https://*", "http://*|https://*")
 
 
 @pytest.mark.parametrize("soc", ["rk3576", "rk3588"])
-def test_usa_rk_config_writer_enforces_model_tag_and_signing_gate(tmp_path: Path, soc: str):
-    """Execute the real RK door config writer and verify MODEL_TAG lock, liveness gate, and plaintext rejection."""
+def test_usa_rk_config_writer_interlocks_validation_and_hygiene(tmp_path: Path, soc: str):
+    """Verify MODEL_TAG lock, GPIO interlocks (M1), ambient env rejection (M2), secure 0600 writes (M4), input validation (M6), and username guard (M7)."""
     workdir = tmp_path / "work"
     shutil.copytree(REPO_ROOT / "solutions/unmanned_store_access/assets/edge-rk", workdir)
     stub_bin = _make_stub_bin(
         tmp_path / "bin",
-        {"docker": 'if [ "$1" = "image" ] && [ "$2" = "inspect" ]; then exit 0; fi\nif [ "$1" = "run" ]; then echo "RKNNLite probe OK: RKNNLite"; exit 0; fi\nexit 0'},
+        {
+            "docker": _strict_docker_stub(
+                [
+                    "localhost/usa-face-rec-rknn:0.1.0",
+                    "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1",
+                ]
+            )
+        },
     )
     fake_site = _make_fake_rknnlite(tmp_path)
     act = _find_action(f"solutions/unmanned_store_access/devices/p2_{soc}.yaml", "Write the door configuration and stage RKNN runtime", remote=True)
-    script = act["run"].replace(f"/home/{{{{username}}}}/unmanned-store-access-{soc}/p2_{soc}", str(workdir))
+    script = act["run"].replace(f"/home/$INPUT_USERNAME/unmanned-store-access-{soc}/p2_{soc}", str(workdir))
 
     base_env = {
         **os.environ,
         "PATH": stub_bin,
         "PYTHONPATH": str(fake_site),
+        "INPUT_USERNAME": "recomputer",
         "INPUT_DEVICE_ID": "door-rk-01",
         "INPUT_DOOR_ID": "front",
         "INPUT_RTSP_URL": 'rtsp://user:p$ss"w&rd@192.168.1.64:554/stream',
@@ -233,95 +281,194 @@ def test_usa_rk_config_writer_enforces_model_tag_and_signing_gate(tmp_path: Path
 
     res = subprocess.run(["/bin/sh", "-c", script], env=base_env, capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
-    cfg = json.loads((workdir / "config/access-node.json").read_text(encoding="utf-8"))
+    cfg_file = workdir / "config/access-node.json"
+    env_file = workdir / ".env"
+    cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
     assert cfg["facedb"]["model_tag"] == EXPECTED_USA_MODEL_TAG
     assert cfg["recognition"]["require_liveness_loaded"] is True
     assert cfg["policy"]["require_liveness"] is True
     assert cfg["camera"]["rtsp_url"] == base_env["INPUT_RTSP_URL"]
     assert cfg["facedb"]["signature_key"] == base_env["INPUT_FACEDB_SIGNING_KEY"]
+    # M4: strict 0600 permissions and no leftover temp files
+    assert stat.S_IMODE(cfg_file.stat().st_mode) == 0o600
+    assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
+    assert not list(workdir.rglob(".tmp.*"))
+    assert not list(workdir.rglob("*.tmp"))
 
-    env_txt = (workdir / ".env").read_text(encoding="utf-8")
+    env_txt = env_file.read_text(encoding="utf-8")
     assert f"SCRFD_MODEL=scrfd_500m.{soc}.fp16.rknn" in env_txt
     assert f"ARCFACE_MODEL=arcface_mbf512.{soc}.fp16.rknn" in env_txt
     assert f"LIVENESS_MODEL=liveness_minifasnet.{soc}.fp16.rknn" in env_txt
 
-    # Plaintext http:// facedb_url with empty signing key MUST fail
-    bad_env = {**base_env, "INPUT_FACEDB_SIGNING_KEY": ""}
-    res_bad = subprocess.run(["/bin/sh", "-c", script], env=bad_env, capture_output=True, text=True)
-    assert res_bad.returncode != 0
+    # Valid NC + fail_safe pairing succeeds
+    ok_nc = subprocess.run(
+        ["/bin/sh", "-c", script],
+        env={**base_env, "INPUT_RELAY_CONTACT": "NC", "INPUT_FAIL_MODE": "fail_safe"},
+        capture_output=True,
+        text=True,
+    )
+    assert ok_nc.returncode == 0, ok_nc.stderr
+
+    # Negative security & safety cases (M1, M2, M6, M7)
+    bad_cases = [
+        ("M1_non_canonical_bool", {"INPUT_ACTIVE_HIGH": "yes"}),
+        ("M1_non_canonical_tls_bool", {"INPUT_MQTT_TLS": "1"}),
+        ("M1_negative_sysfs_gpio", {"INPUT_DO_GPIO": "-1"}),
+        ("M1_negative_gpiod_line", {"INPUT_GPIO_BACKEND": "gpiod", "INPUT_GPIO_LINE": "-2", "INPUT_DO_GPIO": ""}),
+        ("M1_unsafe_no_fail_safe", {"INPUT_RELAY_CONTACT": "NO", "INPUT_FAIL_MODE": "fail_safe"}),
+        ("M1_unsafe_nc_fail_secure", {"INPUT_RELAY_CONTACT": "NC", "INPUT_FAIL_MODE": "fail_secure"}),
+        ("M2_ambient_image_var", {"FACE_REC_RKNN_IMAGE": "evil/image:latest"}),
+        ("M2_ambient_model_var", {"SCRFD_MODEL": "wrong.rknn"}),
+        ("M2_ambient_compose_env_files", {"COMPOSE_ENV_FILES": "/tmp/evil.env"}),
+        ("M6_uppercase_http_whitespace_key", {"INPUT_FACEDB_URL": "HTTP://192.168.1.50:8080", "INPUT_FACEDB_SIGNING_KEY": "   "}),
+        ("M6_bad_mqtt_port", {"INPUT_MQTT_PORT": "70000"}),
+        ("M6_zero_poll_interval", {"INPUT_FACEDB_POLL_S": "0"}),
+        ("M6_short_pulse", {"INPUT_PULSE_MS": "100"}),
+        ("M6_nan_threshold", {"INPUT_THRESHOLD": "nan"}),
+        ("M6_inf_threshold", {"INPUT_THRESHOLD": "inf"}),
+        ("M7_bad_username_injection", {"INPUT_USERNAME": "recomputer;id"}),
+        ("M7_bad_username_dotdot", {"INPUT_USERNAME": ".."}),
+    ]
+    for label, overrides in bad_cases:
+        res_bad = subprocess.run(["/bin/sh", "-c", script], env={**base_env, **overrides}, capture_output=True, text=True)
+        assert res_bad.returncode != 0, f"Expected failure for {label}"
 
 
 @pytest.mark.parametrize("soc", ["rk3576", "rk3588"])
-def test_usa_rk_health_gate_rejects_mismatched_model_tag_or_disabled_liveness(tmp_path: Path, soc: str):
-    """Verify post-deploy health gate rejects missing liveness and cross-model model_tag."""
+def test_usa_rk_health_gate_rejects_degraded_or_unready_stack(tmp_path: Path, soc: str):
+    """Verify M5: post-deploy gate checks status/backend/liveness/model_tag, running containers, and access-node /readyz."""
     act = _find_action(f"solutions/unmanned_store_access/devices/p2_{soc}.yaml", "Confirm liveness loaded and model_tag aligned", remote=True)
 
-    def _run_with_health(payload: dict) -> subprocess.CompletedProcess:
+    def _run_gate(name: str, payload: dict, *, access_running: bool = True, readyz_ok: bool = True) -> subprocess.CompletedProcess:
+        docker_script = (
+            'if [ "$1" = "inspect" ] && [ "$2" = "-f" ] && [ "$3" = "{{.State.Status}}" ]; then\n'
+            '  if [ "$4" = "usa-face-rec-api" ]; then echo "running"; exit 0; fi\n'
+            f'  if [ "$4" = "usa-access-node" ]; then echo "{"running" if access_running else "exited"}"; exit 0; fi\n'
+            "fi\n"
+            'if [ "$1" = "exec" ] && [ "$2" = "usa-access-node" ] && [ "$3" = "access-node" ] && [ "$4" = "healthcheck" ] && [ "$5" = "--url" ] && [ "$6" = "http://127.0.0.1:8099/readyz" ]; then\n'
+            f'  exit {0 if readyz_ok else 1}\n'
+            "fi\n"
+            'echo "unexpected docker call: $*" >&2\nexit 1'
+        )
         stub_bin = _make_stub_bin(
-            tmp_path / f"bin_{payload.get('liveness')}_{payload.get('model_tag', '').replace(':', '_')}",
+            tmp_path / f"bin_{name}",
             {
                 "curl": f"printf '%s' '{json.dumps(payload)}'",
-                "docker": "exit 0",
+                "docker": docker_script,
+                "sleep": "exit 0",
             },
         )
         return subprocess.run(["/bin/sh", "-c", act["run"]], env={**os.environ, "PATH": stub_bin}, capture_output=True, text=True)
 
-    ok = _run_with_health({"status": "healthy", "backend": "rknn", "liveness": "loaded", "model_tag": EXPECTED_USA_MODEL_TAG})
-    assert ok.returncode == 0, ok.stderr
-
-    bad_live = _run_with_health({"status": "healthy", "backend": "rknn", "liveness": "disabled", "model_tag": EXPECTED_USA_MODEL_TAG})
-    assert bad_live.returncode != 0
-
-    bad_tag = _run_with_health({"status": "healthy", "backend": "rknn", "liveness": "loaded", "model_tag": "rv1126b:scrfd500m+mbf512@fp16"})
-    assert bad_tag.returncode != 0
+    good = {"status": "healthy", "backend": "rknn", "liveness": "loaded", "model_tag": EXPECTED_USA_MODEL_TAG}
+    assert _run_gate("ok", good).returncode == 0
+    assert _run_gate("unhealthy", {**good, "status": "unhealthy"}).returncode != 0
+    assert _run_gate("cpu_fallback", {**good, "backend": "cpu"}).returncode != 0
+    assert _run_gate("liveness_off", {**good, "liveness": "disabled"}).returncode != 0
+    assert _run_gate("wrong_tag", {**good, "model_tag": "rv1126b:scrfd500m+mbf512@fp16"}).returncode != 0
+    assert _run_gate("access_stopped", good, access_running=False).returncode != 0
+    assert _run_gate("readyz_fail", good, readyz_ok=False).returncode != 0
 
 
 @pytest.mark.parametrize("soc", ["rk3576", "rk3588"])
-def test_ocr_rk_config_writer_language_and_enhance(tmp_path: Path, soc: str):
-    """Execute RK OCR config writer for both Chinese and English and confirm dict/model selection."""
+def test_ocr_rk_config_writer_language_enhance_and_external_mqtt_topic(tmp_path: Path, soc: str):
+    """Execute RK OCR config writer for Chinese/English, ambient env rejection (M2), 0600 writes (M4), and external MQTT topic refresh (m4)."""
     workdir = tmp_path / "work"
     shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/rk", workdir)
     stub_bin = _make_stub_bin(
         tmp_path / "bin",
-        {"docker": 'if [ "$1" = "image" ] && [ "$2" = "inspect" ]; then exit 0; fi\nif [ "$1" = "run" ]; then echo "RKNNLite probe OK: RKNNLite"; exit 0; fi\nexit 0'},
+        {"docker": _strict_docker_stub(["localhost/edge-ocr-rknn:0.1.0"])},
     )
     fake_site = _make_fake_rknnlite(tmp_path)
     act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Configure and stage {soc.upper()} OCR runtime", remote=False)
+
+    base_env = {
+        **os.environ,
+        "PATH": stub_bin,
+        "PYTHONPATH": str(fake_site),
+        "INPUT_DEVICE_NAME": f"{soc}-ocr",
+        "INPUT_STREAM_ID": "line1-cam1",
+        "INPUT_RTSP_URL": "rtsp://admin:pass@192.168.1.64:554/stream1",
+        "INPUT_FPS": "4",
+        "INPUT_LANGUAGE": "chinese",
+        "INPUT_ENHANCE": "clahe",
+        "INPUT_OCR_IMAGE": "localhost/edge-ocr-rknn:0.1.0",
+    }
 
     for lang, exp_rec, exp_dict in (
         ("chinese", f"/models/ppocr_rec_ch.{soc}.fp16.rknn", "/app/dicts/ppocr_keys_v1.txt"),
         ("english", f"/models/ppocr_rec_en.{soc}.fp16.rknn", "/app/dicts/en_dict.txt"),
     ):
-        env = {
-            **os.environ,
-            "PATH": stub_bin,
-            "PYTHONPATH": str(fake_site),
-            "INPUT_DEVICE_NAME": f"{soc}-ocr",
-            "INPUT_STREAM_ID": "line1-cam1",
-            "INPUT_RTSP_URL": "rtsp://admin:pass@192.168.1.64:554/stream1",
-            "INPUT_FPS": "4",
-            "INPUT_LANGUAGE": lang,
-            "INPUT_ENHANCE": "clahe",
-            "INPUT_OCR_IMAGE": "localhost/edge-ocr-rknn:0.1.0",
-        }
-        res = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env=env, capture_output=True, text=True)
+        res = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**base_env, "INPUT_LANGUAGE": lang}, capture_output=True, text=True)
         assert res.returncode == 0, res.stderr
-        cfg = json.loads((workdir / "config/config.json").read_text(encoding="utf-8"))
+        cfg_file = workdir / "config/config.json"
+        env_file = workdir / ".env"
+        cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
         assert cfg["model"]["accelerator"] == "rknn"
         assert cfg["model"]["det_path"] == f"/models/ppocr_det.{soc}.fp16.rknn"
         assert cfg["model"]["rec_path"] == exp_rec
         assert cfg["model"]["dict_path"] == exp_dict
         assert cfg["model"]["enhance"] == "clahe"
         assert cfg["mqtt"]["topic"] == f"{soc}-ocr/ocr/line1-cam1/results"
+        assert stat.S_IMODE(cfg_file.stat().st_mode) == 0o600
+        assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
+
+    # m4: External MQTT broker updates auto-derived topic on device_name/stream_id rename, preserves custom topic
+    cfg_file = workdir / "config/config.json"
+    cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
+    cfg["mqtt"]["host"] = "192.168.1.99"
+    cfg["mqtt"]["port"] = 8883
+    cfg_file.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+
+    res_rename = subprocess.run(
+        ["/bin/sh", "-c", act["run"]],
+        cwd=workdir,
+        env={**base_env, "INPUT_DEVICE_NAME": f"{soc}-line2", "INPUT_STREAM_ID": "cam2"},
+        capture_output=True,
+        text=True,
+    )
+    assert res_rename.returncode == 0, res_rename.stderr
+    cfg2 = json.loads(cfg_file.read_text(encoding="utf-8"))
+    assert cfg2["mqtt"]["host"] == "192.168.1.99"
+    assert cfg2["mqtt"]["port"] == 8883
+    assert cfg2["mqtt"]["topic"] == f"{soc}-line2/ocr/cam2/results"
+
+    cfg2["mqtt"]["topic"] = "custom/factory/topic"
+    cfg_file.write_text(json.dumps(cfg2, indent=2), encoding="utf-8")
+    res_custom = subprocess.run(
+        ["/bin/sh", "-c", act["run"]],
+        cwd=workdir,
+        env={**base_env, "INPUT_DEVICE_NAME": f"{soc}-line3", "INPUT_STREAM_ID": "cam3"},
+        capture_output=True,
+        text=True,
+    )
+    assert res_custom.returncode == 0, res_custom.stderr
+    cfg3 = json.loads(cfg_file.read_text(encoding="utf-8"))
+    assert cfg3["mqtt"]["topic"] == "custom/factory/topic"
+
+    # M2: ambient Compose vars rejected
+    for var in ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_ENV_FILES"):
+        bad = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**base_env, var: "override"}, capture_output=True, text=True)
+        assert bad.returncode != 0, var
+
+    # M7: remote username guard
+    rem_act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Configure and stage {soc.upper()} OCR runtime", remote=True)
+    bad_user = subprocess.run(
+        ["/bin/sh", "-c", rem_act["run"]],
+        env={**base_env, "INPUT_USERNAME": "bad;user"},
+        capture_output=True,
+        text=True,
+    )
+    assert bad_user.returncode != 0
 
 
 def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
-    """Execute Jetson OCR config writer and confirm TensorRT paths and input validation."""
+    """Execute Jetson OCR config writer and confirm TensorRT paths, M2 ambient env rejection, M4 0600 perms, and M7 username guard."""
     workdir = tmp_path / "work"
     shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/jetson", workdir)
     stub_bin = _make_stub_bin(
         tmp_path / "bin",
-        {"docker": 'if [ "$1" = "image" ] && [ "$2" = "inspect" ]; then exit 0; fi\nexit 0'},
+        {"docker": _strict_docker_stub(["localhost/edge-ocr-trt:0.1.0"], allow_probe=False)},
     )
     act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Configure Jetson OCR runtime", remote=False)
     env = {
@@ -337,13 +484,206 @@ def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
     }
     res = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env=env, capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
-    cfg = json.loads((workdir / "config/config.json").read_text(encoding="utf-8"))
+    cfg_file = workdir / "config/config.json"
+    env_file = workdir / ".env"
+    cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
     assert cfg["model"]["accelerator"] == "tensorrt"
     assert cfg["model"]["det_path"] == "/models/ppocr_det.engine"
     assert cfg["model"]["rec_path"] == "/models/ppocr_rec_en.engine"
     assert cfg["model"]["dict_path"] == "/app/dicts/en_dict.txt"
     assert cfg["model"]["enhance"] == "adaptive"
+    assert stat.S_IMODE(cfg_file.stat().st_mode) == 0o600
+    assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
 
     bad_env = {**env, "INPUT_RTSP_URL": "http://not-rtsp.local/feed"}
-    res_bad = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env=bad_env, capture_output=True, text=True)
-    assert res_bad.returncode != 0
+    assert subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env=bad_env, capture_output=True, text=True).returncode != 0
+
+    for var in ("OCR_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV"):
+        assert subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**env, var: "override"}, capture_output=True, text=True).returncode != 0
+
+    rem_act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Configure Jetson OCR runtime", remote=True)
+    assert subprocess.run(["/bin/sh", "-c", rem_act["run"]], env={**env, "INPUT_USERNAME": "../root"}, capture_output=True, text=True).returncode != 0
+
+
+def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
+    """Verify M3 & m3: Jetson engine cache requires provenance + deserialization, rebuilds on corruption/version drift, and rejects directories."""
+    workdir = tmp_path / "work"
+    shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/jetson", workdir)
+    models_dir = workdir / "models"
+    models_dir.mkdir(exist_ok=True)
+
+    # Create tiny synthetic ONNX payloads and substitute their SHAs into the script under test
+    det_bytes = b"fake-det-onnx-v1"
+    rec_bytes = b"fake-rec-en-onnx-v1"
+    det_sha = hashlib.sha256(det_bytes).hexdigest()
+    rec_sha = hashlib.sha256(rec_bytes).hexdigest()
+    (models_dir / "ppocr_det_sim.onnx").write_bytes(det_bytes)
+    (models_dir / "ppocr_rec_en_sim.onnx").write_bytes(rec_bytes)
+
+    tegra_file = tmp_path / "nv_tegra_release"
+    tegra_file.write_text("# R36 (release), REVISION: 4.3\n", encoding="utf-8")
+
+    # Fake tensorrt module validating a magic header
+    fake_trt_site = tmp_path / "fake_trt"
+    fake_trt_site.mkdir()
+    (fake_trt_site / "tensorrt.py").write_text(
+        "__version__ = '10.3.0'\n"
+        "class Logger:\n"
+        "    ERROR = 1\n"
+        "    def __init__(self, level): pass\n"
+        "class Runtime:\n"
+        "    def __init__(self, logger): pass\n"
+        "    def deserialize_cuda_engine(self, blob):\n"
+        "        return object() if blob.startswith(b'VALID_TRT_10_3:') else None\n",
+        encoding="utf-8",
+    )
+
+    build_log = tmp_path / "trtexec.log"
+    fake_trtexec = tmp_path / "trtexec"
+    fake_trtexec.write_text(
+        "#!/bin/sh\n"
+        f'echo "$*" >> "{build_log}"\n'
+        'for arg in "$@"; do\n'
+        '  case "$arg" in\n'
+        '    --saveEngine=*) out="${arg#--saveEngine=}" ;;\n'
+        '    --onnx=*) src="${arg#--onnx=}" ;;\n'
+        "  esac\n"
+        "done\n"
+        'printf "VALID_TRT_10_3:%s" "$(basename "$src")" > "$out"\n',
+        encoding="utf-8",
+    )
+    fake_trtexec.chmod(0o755)
+
+    act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines", remote=False)
+    script = (
+        act["run"]
+        .replace(EXPECTED_OCR_ONNX_SHAS["ppocr_det_sim.onnx"], det_sha)
+        .replace(EXPECTED_OCR_ONNX_SHAS["ppocr_rec_en_sim.onnx"], rec_sha)
+        .replace("/etc/nv_tegra_release", str(tegra_file))
+        .replace("/usr/src/tensorrt/bin/trtexec", str(fake_trtexec))
+    )
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(fake_trt_site),
+        "INPUT_LANGUAGE": "english",
+        "INPUT_MODEL_BASE_URL": "",
+    }
+
+    # 1. Fresh build runs trtexec twice and writes .meta.json
+    r1 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r1.returncode == 0, r1.stderr
+    assert len(build_log.read_text(encoding="utf-8").splitlines()) == 2
+    meta = json.loads((models_dir / "ppocr_det.engine.meta.json").read_text(encoding="utf-8"))
+    assert meta["onnx_sha256"] == det_sha
+    assert meta["trt_version"] == "10.3.0"
+
+    # 2. Re-run with valid cache skips trtexec completely
+    build_log.write_text("", encoding="utf-8")
+    r2 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r2.returncode == 0, r2.stderr
+    assert build_log.read_text(encoding="utf-8") == ""
+
+    # 3. Corrupt cached engine (non-empty garbage) triggers rebuild
+    (models_dir / "ppocr_det.engine").write_bytes(b"corrupted-garbage-engine")
+    r3 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r3.returncode == 0, r3.stderr
+    assert len(build_log.read_text(encoding="utf-8").splitlines()) == 1
+    assert (models_dir / "ppocr_det.engine").read_bytes().startswith(b"VALID_TRT_10_3:")
+
+    # 4. Stale JetPack / TensorRT metadata triggers rebuild
+    build_log.write_text("", encoding="utf-8")
+    meta["trt_version"] = "8.5.2"
+    (models_dir / "ppocr_det.engine.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    r4 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r4.returncode == 0, r4.stderr
+    assert len(build_log.read_text(encoding="utf-8").splitlines()) == 1
+
+    # 5. Directory at engine path is rejected (m3)
+    (models_dir / "ppocr_det.engine").unlink()
+    (models_dir / "ppocr_det.engine").mkdir()
+    r5 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r5.returncode != 0
+
+
+def test_ocr_port_check_loopback_semantics_and_missing_inspector(tmp_path: Path):
+    """Verify m1: non-loopback 1883 does not conflict with 127.0.0.1:1883, loopback 1883 conflicts, and missing proc/ss fails."""
+    act = _find_action("solutions/recamera_ocr_reader/devices/rk3576_ocr.yaml", "Check ports 8080 and 1883 are free", remote=False)
+    # Redirect /proc/net/tcp* to temp paths so we test exact parsing
+    tcp4 = tmp_path / "tcp4"
+    tcp6 = tmp_path / "tcp6"
+    script = act["run"].replace("/proc/net/tcp6", str(tcp6)).replace("/proc/net/tcp", str(tcp4))
+    stub_bin = _make_stub_bin(tmp_path / "bin", {"docker": "exit 0"})
+    env = {**os.environ, "PATH": stub_bin}
+
+    # Case 1: LAN-only 192.168.1.60:1883 (0x3C01A8C0:075B) should NOT conflict
+    tcp4.write_text(
+        "  sl  local_address rem_address   st\n"
+        "   0: 3C01A8C0:075B 00000000:0000 0A\n",
+        encoding="utf-8",
+    )
+    tcp6.write_text("  sl  local_address rem_address   st\n", encoding="utf-8")
+    r_lan = subprocess.run(["/bin/sh", "-c", script], env=env, capture_output=True, text=True)
+    assert r_lan.returncode == 0, r_lan.stderr
+
+    # Case 2: Loopback 127.0.0.1:1883 (0x0100007F:075B) MUST conflict
+    tcp4.write_text(
+        "  sl  local_address rem_address   st\n"
+        "   0: 0100007F:075B 00000000:0000 0A\n",
+        encoding="utf-8",
+    )
+    r_lo = subprocess.run(["/bin/sh", "-c", script], env=env, capture_output=True, text=True)
+    assert r_lo.returncode != 0
+
+    # Case 3: Neither /proc/net/tcp* nor ss available MUST fail (not silently pass)
+    tcp4.unlink()
+    tcp6.unlink()
+    script_no_ss = script.replace('shutil.which("ss")', "None")
+    r_missing = subprocess.run(["/bin/sh", "-c", script_no_ss], env=env, capture_output=True, text=True)
+    assert r_missing.returncode != 0
+
+
+def test_export_excludes_track_a_runtime_secrets_and_artifacts(tmp_path: Path):
+    """Verify solutionctl export never leaks .env, runtime configs, .staged, .tmp.*, or staged weights."""
+    # 1. unmanned_store_access
+    usa_copy = tmp_path / "unmanned_store_access"
+    shutil.copytree(REPO_ROOT / "solutions/unmanned_store_access", usa_copy)
+    (usa_copy / "assets/edge-rk/.env").write_text("SECRET=1\n", encoding="utf-8")
+    (usa_copy / "assets/edge-rk/config/access-node.json").write_text('{"signature_key":"leak"}\n', encoding="utf-8")
+    (usa_copy / "assets/edge-rk/config/.tmp.abc").write_text("tmp\n", encoding="utf-8")
+    (usa_copy / "assets/edge-rk/.staged/rknnsite-abc").mkdir(parents=True)
+    (usa_copy / "assets/edge-rk/.staged/rknnsite-abc/x.py").write_text("x\n", encoding="utf-8")
+    (usa_copy / "assets/edge-rk/models").mkdir(exist_ok=True)
+    (usa_copy / "assets/edge-rk/models/scrfd_500m.rk3576.fp16.rknn").write_bytes(b"rknn")
+
+    usa_zip = tmp_path / "usa.zip"
+    export_cmd._create_zip(usa_copy, usa_zip)
+    with zipfile.ZipFile(usa_zip) as zf:
+        names = set(zf.namelist())
+    assert "assets/edge-rk/.env" not in names
+    assert "assets/edge-rk/config/access-node.json" not in names
+    assert "assets/edge-rk/config/.tmp.abc" not in names
+    assert not any(n.startswith("assets/edge-rk/.staged/") for n in names)
+    assert not any(n.startswith("assets/edge-rk/models/") for n in names)
+
+    # 2. recamera_ocr_reader
+    ocr_copy = tmp_path / "recamera_ocr_reader"
+    shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader", ocr_copy)
+    for sub in ("rk", "jetson"):
+        (ocr_copy / f"assets/{sub}/.env").write_text("SECRET=1\n", encoding="utf-8")
+        (ocr_copy / f"assets/{sub}/config/config.json").write_text('{"uri":"rtsp://secret"}\n', encoding="utf-8")
+        (ocr_copy / f"assets/{sub}/config/.tmp.xyz").write_text("tmp\n", encoding="utf-8")
+        (ocr_copy / f"assets/{sub}/models").mkdir(exist_ok=True)
+        (ocr_copy / f"assets/{sub}/models/model.bin").write_bytes(b"bin")
+    (ocr_copy / "assets/rk/.staged/rknnsite-123").mkdir(parents=True)
+    (ocr_copy / "assets/rk/.staged/rknnsite-123/y.py").write_text("y\n", encoding="utf-8")
+
+    ocr_zip = tmp_path / "ocr.zip"
+    export_cmd._create_zip(ocr_copy, ocr_zip)
+    with zipfile.ZipFile(ocr_zip) as zf:
+        names = set(zf.namelist())
+    for sub in ("rk", "jetson"):
+        assert f"assets/{sub}/.env" not in names
+        assert f"assets/{sub}/config/config.json" not in names
+        assert f"assets/{sub}/config/.tmp.xyz" not in names
+        assert not any(n.startswith(f"assets/{sub}/models/") for n in names)
+    assert not any(n.startswith("assets/rk/.staged/") for n in names)
