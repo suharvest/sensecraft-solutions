@@ -180,13 +180,13 @@ Select this step only if Home Assistant is not installed yet. If Home Assistant 
 | Home Assistant already running on port 8123 | The deployer detects the running instance and skips installation; proceed to Step 5 |
 | Local install fails on macOS or Windows | The container uses Docker host networking, which Docker Desktop disables by default on macOS and Windows (requires Docker Desktop 4.34+ with host networking manually enabled in Settings; otherwise deploy remotely via SSH to a Linux host or connect an existing Home Assistant instance) |
 
-### Target: Deploy Locally {#ha_local type=local default=true}
+### Target: Deploy Remotely via SSH {#ha_remote type=remote default=true}
 
-Deploy Home Assistant on this machine via local Docker.
+Deploy Home Assistant on a remote Linux host (such as the edge AI host or another LAN server) over SSH (recommended).
 
-### Target: Deploy Remotely via SSH {#ha_remote type=remote}
+### Target: Deploy Locally {#ha_local type=local}
 
-Deploy Home Assistant on a remote Linux host (such as the edge AI host or another LAN server) over SSH.
+Deploy Home Assistant on this machine via local Docker (Linux hosts recommended; Docker Desktop on macOS/Windows disables host networking by default).
 
 ## Step 5: Connect Frigate to Home Assistant (Optional) {#connect_ha type=ha_integration required=false config=devices/ha_integration.yaml}
 

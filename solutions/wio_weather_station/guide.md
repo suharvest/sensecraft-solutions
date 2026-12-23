@@ -1,12 +1,12 @@
-## Preset: Compact Weather Station Standard Deployment {#default}
+## Preset: Wio Terminal Weather Station Kit {#default}
 
-Standard meteorological solutions connect industrial sensors directly to SenseCAP cloud platforms. For users and evaluators without immediate access to outdoor industrial weather stations, this self-contained Wio Terminal starter kit provides a plug-and-play desktop evaluation platform. Operates completely standalone with an on-device dark-mode dashboard (4 joystick-navigated pages), with optional MQTT telemetry reporting to Home Assistant and bridging to SenseCAP meteorological services.
+Deploy a self-contained desktop weather station on **Wio Terminal** with **Grove BMP280** (barometric pressure) and **Grove DHT11** (temperature & humidity) sensors. Once flashed, the on-device dark-mode LCD dashboard (4 joystick-navigated pages) runs standalone even when offline, with optional Wi-Fi MQTT telemetry to Home Assistant and an optional cloud/industrial upgrade reference for SenseCAP Portal and SenseCAP ONE S700 stations.
 
 | Device | Purpose |
 |---|---|
-| Wio Terminal | Desktop starter host: collects sensor data, drives the 2.4-inch LCD dashboard, and sends telemetry |
-| Grove Beginner Kit (DHT11 & BMP280) | Environmental temperature, humidity, and pressure sensing (low-cost evaluation kit before industrial weather deployment) |
-| SenseCAP Portal | Standard meteorological cloud platform: device asset management, long-term archiving, API alerts, and future SenseCAP ONE integration |
+| Wio Terminal | Desktop weather station host: reads sensors, drives the 2.4-inch LCD dashboard, and sends optional Wi-Fi MQTT telemetry |
+| Grove BMP280 & Grove DHT11 | Barometric pressure, temperature, and humidity sensors wired to the left (I2C) and right (D0/A0) Grove ports |
+| SenseCAP Portal *(optional)* | Cloud platform reference for forwarding telemetry or upgrading later to outdoor SenseCAP ONE S700 stations |
 
 **What you'll get:**
 - Completely standalone on-device dark-mode environmental dashboard on the Wio Terminal 2.4" TFT LCD across 4 interactive pages
@@ -22,8 +22,8 @@ Flash the weather station firmware to the Wio Terminal over USB CDC.
 ### Prerequisites
 
 1. Connect Wio Terminal to the computer using a USB Type-C data cable.
-2. Ensure the 2.4 GHz Wi-Fi SSID and password are available (if Home Assistant integration is desired).
-3. Ensure the Home Assistant MQTT Broker (Mosquitto) IP address and port are reachable (optional for standalone operation).
+2. Prepare a 2.4 GHz Wi-Fi SSID/password and an MQTT Broker IP for the Step 1 flashing form (all three fields are required during initial provisioning; if you plan to use only the offline LCD dashboard without Home Assistant, enter placeholder values or keep the default broker IP `192.168.31.1`).
+3. Ensure your Home Assistant MQTT Broker (Mosquitto) is reachable on the LAN if you intend to enable Steps 2–4.
 4. If automatic detection does not find the bootloader, slide the Wio Terminal power switch down twice quickly to enter bootloader mode (blue LED pulsing).
 
 ### Wiring
@@ -39,7 +39,7 @@ Flash the weather station firmware to the Wio Terminal over USB CDC.
 |---|---|
 | Serial port not found | Check the USB cable for data lines; slide the power switch down twice quickly to enter bootloader mode |
 | Bossac flashing fails | Ensure no serial monitor (e.g. Arduino IDE, PuTTY) is locking the serial port |
-| Wi-Fi connection fails | Wio Terminal RTL8720DN supports 2.4 GHz Wi-Fi only; verify SSID and password |
+| Wi-Fi connection fails | This firmware configuration targets 2.4 GHz Wi-Fi (even though the RTL8720DN chipset supports dual-band); connect to a 2.4 GHz SSID and verify credentials |
 | Sensors read invalid data | Check Grove cable seating; verify BMP280 is on the left (I2C) and DHT11 is on the right (D0) |
 
 ---
@@ -71,9 +71,9 @@ Automatically configure Home Assistant with the Mosquitto MQTT broker addon, MQT
 
 ---
 
-## Step 3: Customize Dashboard with AI Agent {#customize_ha_dashboard type=manual required=false config=devices/customize_ha_dashboard.yaml}
+## Step 3: Customize Dashboard with AI Agent (Optional) {#customize_ha_dashboard type=manual required=false config=devices/customize_ha_dashboard.yaml}
 
-Leverage an AI coding assistant (Claude, ChatGPT, or Home Assistant Copilot) to generate a customized Lovelace dashboard for your Wio Terminal weather station.
+Step 2 already creates the `/wio-weather` dashboard automatically. Use this optional step if you want to customize the cards manually or with an AI assistant (Claude, ChatGPT, or Home Assistant Copilot).
 
 ### Prerequisites
 
@@ -83,47 +83,22 @@ Leverage an AI coding assistant (Claude, ChatGPT, or Home Assistant Copilot) to 
 
 ### AI Agent Prompt Template
 
-Copy the following structured prompt and provide it to your AI assistant (Claude, ChatGPT, or Home Assistant Copilot) along with your desired dashboard styling preferences:
+Copy the following prompt and provide it to your AI assistant along with your preferred styling:
 
 ```text
-You are a Home Assistant UI specialist. Please generate a modern Lovelace Dashboard configuration in YAML for my Wio Terminal Desktop Environmental Weather Station.
-
-Here is my entity manifest:
-1. Temperature Sensor:
-   - Entity ID: sensor.wio_weather_station_temperature
-   - Unit: °C (Range: -10 to 50 °C)
-   - Style: Gauge with green (18-26 °C), yellow (26-32 °C), red (>32 °C) thresholds.
-2. Humidity Sensor:
-   - Entity ID: sensor.wio_weather_station_humidity
-   - Unit: % (Range: 0 to 100%)
-   - Style: Gauge with optimal comfort band at 40-70%.
-3. Atmospheric Pressure Sensor:
-   - Entity ID: sensor.wio_weather_station_pressure
-   - Unit: hPa (Typical Range: 950 to 1050 hPa)
-   - Style: Gauge or numerical stat card with trend indicator.
-4. Ambient Illuminance Sensor:
-   - Entity ID: sensor.wio_weather_station_illuminance
-   - Unit: lx (Range: 0 to 10000 lx)
-   - Style: Compact entity card with dynamic mdi:white-balance-sunny icon.
-5. Sound / Ambient Noise Level:
-   - Entity ID: sensor.wio_weather_station_ambient_noise
-   - Unit: dBA (Range: 30 to 100 dBA)
-   - Style: Sound meter gauge with quiet (<55 dBA), moderate (55-70 dBA), high (>70 dBA) colored segments.
-6. Wi-Fi Signal Strength:
-   - Entity ID: sensor.wio_weather_station_wifi_rssi
-   - Unit: dBm
-   - Style: Entity row or sensor card showing signal strength.
-
-Requirements:
-- Structure the dashboard using vertical-stack and horizontal-stack cards.
-- Include a 24-hour history graph comparing temperature, humidity, and atmospheric pressure.
-- Clean, modern aesthetic suitable for desktop or tablet wall displays.
-- Provide pure YAML ready to paste into Home Assistant Manual Card.
+Generate a Lovelace Manual Card YAML (vertical-stack + horizontal-stack + 24h history-graph) for my Wio Terminal Weather Station using these entities:
+- sensor.wio_weather_station_temperature (°C, gauge: green 18-26, yellow 26-32, red >32)
+- sensor.wio_weather_station_humidity (%, gauge: optimal 40-70%)
+- sensor.wio_weather_station_pressure (hPa, range 900-1100)
+- sensor.wio_weather_station_illuminance (lx)
+- sensor.wio_weather_station_ambient_noise (dBA, quiet <55, moderate 55-70, high >70)
+- sensor.wio_weather_station_wifi_rssi (dBm)
+Return pure YAML ready to paste into Home Assistant's Manual Card editor.
 ```
 
-### Ready-to-Use Lovelace Dashboard YAML
+### Compact Lovelace Card YAML Example
 
-You can also directly apply this Lovelace dashboard configuration:
+You can also paste this compact Lovelace Manual Card directly:
 
 ```yaml
 type: vertical-stack
@@ -136,60 +111,27 @@ cards:
         name: Temperature
         min: -10
         max: 50
-        needle: true
-        severity:
-          green: 18
-          yellow: 26
-          red: 32
+        severity: { green: 18, yellow: 26, red: 32 }
       - type: gauge
         entity: sensor.wio_weather_station_humidity
         name: Humidity
         min: 0
         max: 100
-        needle: true
-        severity:
-          red: 20
-          green: 40
-          yellow: 70
-  - type: horizontal-stack
-    cards:
-      - type: gauge
-        entity: sensor.wio_weather_station_pressure
-        name: Barometric Pressure
-        min: 900
-        max: 1100
-        needle: true
-      - type: gauge
-        entity: sensor.wio_weather_station_ambient_noise
-        name: Ambient Noise
-        min: 30
-        max: 100
-        needle: true
-        severity:
-          green: 30
-          yellow: 55
-          red: 70
+        severity: { red: 20, green: 40, yellow: 70 }
   - type: entities
-    title: Station Status & Lighting
-    show_header_toggle: false
+    title: Pressure, Light, Noise & Wi-Fi
     entities:
-      - entity: sensor.wio_weather_station_wifi_rssi
-        name: Wi-Fi Signal
-        icon: mdi:wifi
-      - entity: sensor.wio_weather_station_illuminance
-        name: Ambient Illuminance
-        icon: mdi:white-balance-sunny
+      - sensor.wio_weather_station_pressure
+      - sensor.wio_weather_station_illuminance
+      - sensor.wio_weather_station_ambient_noise
+      - sensor.wio_weather_station_wifi_rssi
   - type: history-graph
     title: 24h Environmental Trends
     hours_to_show: 24
-    refresh_interval: 60
     entities:
-      - entity: sensor.wio_weather_station_temperature
-        name: Temperature (°C)
-      - entity: sensor.wio_weather_station_humidity
-        name: Humidity (%)
-      - entity: sensor.wio_weather_station_pressure
-        name: Pressure (hPa)
+      - sensor.wio_weather_station_temperature
+      - sensor.wio_weather_station_humidity
+      - sensor.wio_weather_station_pressure
 ```
 
 ### Deployment Complete
@@ -228,9 +170,9 @@ Open the Home Assistant web interface to verify the deployed `/wio-weather` Love
 
 ---
 
-## Step 5: Connect to SenseCAP Portal & Industrial Path {#connect_sensecap type=web_dashboard required=false config=devices/connect_sensecap.yaml}
+## Step 5: Connect to SenseCAP Portal & Industrial Upgrade Path (Optional) {#connect_sensecap type=web_dashboard required=false config=devices/connect_sensecap.yaml}
 
-Production weather stations (SenseCAP ONE S700 / S1000) connect directly to SenseCAP Portal. This Wio Terminal kit is a low-cost desktop evaluation setup: once local telemetry and Home Assistant automation work, forward its metrics to SenseCAP Portal to validate cloud dashboards and alerts.
+This optional reference step is not required to run the Wio Terminal kit. If you want cloud archiving or plan to upgrade later to outdoor industrial **SenseCAP ONE S700 / S1000** + **Sensor Hub 4G** stations, you can explore **SenseCAP Portal** here.
 
 ### What to do
 

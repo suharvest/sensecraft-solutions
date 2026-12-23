@@ -180,13 +180,13 @@
 | 8123 端口已运行 Home Assistant | 部署器会检测到已有实例并自动跳过安装，直接进入步骤 5 |
 | 在 macOS 或 Windows 上本地安装失败 | 容器使用 Docker host 网络模式，Docker Desktop 在 macOS/Windows 上默认未开启该模式（需 Docker Desktop 4.34+ 并在设置中手动开启 host networking，否则请改用远程 SSH 部署到 Linux 主机或接入已有 HA 实例） |
 
-### 部署目标: 本地部署 {#ha_local type=local default=true}
+### 部署目标: 通过 SSH 远程部署 {#ha_remote type=remote default=true}
 
-通过本地 Docker 在当前机器部署 Home Assistant。
+通过 SSH 在远程 Linux 主机（如边缘 AI 主机或局域网内其他服务器）上部署 Home Assistant（推荐）。
 
-### 部署目标: 通过 SSH 远程部署 {#ha_remote type=remote}
+### 部署目标: 本地部署 {#ha_local type=local}
 
-通过 SSH 在远程 Linux 主机（如边缘 AI 主机或局域网内其他服务器）上部署 Home Assistant。
+通过本地 Docker 在当前机器部署 Home Assistant（建议在 Linux 主机使用；macOS / Windows 的 Docker Desktop 默认关闭 host 网络模式）。
 
 ## 步骤 5: 将 Frigate 接入 Home Assistant（可选） {#connect_ha type=ha_integration required=false config=devices/ha_integration.yaml}
 

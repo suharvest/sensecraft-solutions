@@ -64,13 +64,13 @@ Deploy a Home Assistant instance on your local or remote Docker host. If Home As
 | Home Assistant is already running on port 8123 | The step detects the running instance and skips installation; continue to the next step. |
 | Local install fails on macOS or Windows | The container uses host networking, which Docker Desktop does not provide. Select the remote target (a Linux host such as a Raspberry Pi or reComputer) or reuse an existing Home Assistant. |
 
-### Target {#ha_local type=local config=devices/ha_host.yaml default=true}
+### Target {#ha_remote type=remote config=devices/ha_host.yaml default=true}
 
-Deploy Home Assistant on the local machine.
+Deploy Home Assistant on a remote Linux host (e.g. Raspberry Pi, reComputer) over the local network (recommended).
 
-### Target {#ha_remote type=remote config=devices/ha_host.yaml}
+### Target {#ha_local type=local config=devices/ha_host.yaml}
 
-Deploy Home Assistant on a remote host (e.g. Raspberry Pi, reComputer) over the local network.
+Deploy Home Assistant on the local machine (Linux hosts only; on macOS or Windows use the remote target or an existing Home Assistant instance).
 
 ---
 

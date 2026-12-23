@@ -1,11 +1,11 @@
 ## Preset: Voice Control Your SO-ARM {#default}
 
-Deploy a voice-controlled robotic arm in one step: a single Docker container on the Jetson handles wake word detection, speech recognition, LLM reasoning, TTS reply, and SO-ARM motor control.
+Deploy a voice-controlled robotic arm in one step: a three-container Docker Compose stack on the Jetson (`seeed-voice` for ASR/TTS, `edge-llm` for Qwen3-4B-AWQ reasoning, and `voice-arm` for wake word detection and SO-ARM motor control).
 
 | Device | Purpose |
 |--------|---------|
 | SO-ARM101 Follower Arm | 6-DoF robotic arm — receives `send_action` via USB serial |
-| reComputer J40 series | Jetson Orin NX 16GB — runs the voice + arm container |
+| reComputer J40 series | Jetson Orin NX 16GB — runs the 3-container voice + LLM + arm Compose stack (`seeed-voice`, `edge-llm`, `voice-arm`) |
 | reSpeaker Flex XVF3800 | 4-microphone array for far-field voice capture |
 | Speaker | Output for the assistant's voice replies |
 
@@ -43,9 +43,9 @@ The calibration file lands at `~/.cache/huggingface/lerobot/calibration/robots/s
 | Servo middle drifted out of range / `Magnitude exceeds 2047` | Run the mid-position tool from [Seeed_RoboController](https://github.com/Seeed-Projects/Seeed_RoboController), then redo Calibrate |
 | Calibrated on a different host | Mount `~/.cache/huggingface/lerobot/calibration` into the container (`-v` same path), so the JSON is visible at runtime |
 
-## Step 2: Deploy Voice Arm {#voice_arm type=docker_deploy required=true config=devices/voice_brain.yaml}
+## Step 2: Deploy Voice Arm Stack {#voice_arm type=docker_deploy required=true config=devices/voice_brain.yaml}
 
-Deploy the voice + arm container to the Jetson. On first boot the container detects the SO-ARM serial port and microphone, and serves joint state on port 8765.
+Deploy the 3-container Docker Compose stack (`seeed-voice`, `edge-llm`, and `voice-arm`) to the Jetson. On first boot `voice-arm` detects the SO-ARM serial port and microphone, waits for `seeed-voice` and `edge-llm` to pass health checks, and serves joint state on port 8765.
 
 ### Troubleshooting
 

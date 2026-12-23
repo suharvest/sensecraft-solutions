@@ -36,7 +36,7 @@ USB 连接通常使用 `192.168.42.1`。使用 Wi-Fi 或以太网时，请输入
 
 如果您已有运行中的外部 Home Assistant（如其他设备上的 HAOS）或现成的 MQTT Broker，**可直接跳过或取消勾选此步骤**，在 reCamera 控制台直接填入现有 Broker 地址。
 
-### 部署目标 {#ha_local type=local config=devices/homeassistant_deploy.yaml default=true}
+### 部署目标 {#ha_local type=local config=devices/homeassistant_deploy.yaml}
 
 在本地电脑上部署 Home Assistant 和 Mosquitto Broker。需要 Docker Desktop 运行且 8123/1883 端口可用。
 
@@ -61,7 +61,7 @@ USB 连接通常使用 `192.168.42.1`。使用 Wi-Fi 或以太网时，请输入
 | Docker 起不来 | 打开 Docker Desktop 应用 |
 | 容器反复重启 | 确认至少有 2 GB 可用内存 |
 
-### 部署目标 {#ha_remote type=remote config=devices/homeassistant_deploy.yaml}
+### 部署目标 {#ha_remote type=remote config=devices/homeassistant_deploy.yaml default=true}
 
 部署到局域网内的远程 Linux 边缘主机（如 reComputer）。
 

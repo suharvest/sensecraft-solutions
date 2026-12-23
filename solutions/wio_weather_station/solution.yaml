@@ -25,15 +25,14 @@ intro:
   gallery:
   - type: image
     src: gallery/sensecap-portal-dashboard.png
-    caption: SenseCAP Meteorological Portal — 7-in-1 real-time telemetry, 24-hour wind/rain trend charts, and unified device
-      asset health management
+    caption: SenseCAP Meteorological Portal (optional cloud & industrial S700 upgrade target) — real-time telemetry, 24-hour trends, and unified device management
     caption_i18n:
-      zh: SenseCAP 气象云平台看板——7合1 实时气象要素遥测、24 小时风速风向走势与设备资产运行监控
+      zh: SenseCAP 气象云平台看板（可选云端与工业级 S700 升级目标）——实时气象遥测、24 小时走势与设备集中管理
   - type: image
     src: gallery/sensor-hub-telemetry.png
-    caption: Sensor Hub 4G Telemetry Monitor — RS485 bus acquisition, offline buffer status, and cellular MQTT transmission
+    caption: Industrial upgrade reference (SenseCAP ONE S700 + Sensor Hub 4G) — RS485 acquisition, offline buffering, and cellular MQTT uplink when scaling beyond the Wio Terminal desktop kit
     caption_i18n:
-      zh: Sensor Hub 4G 采集与链路监控——RS485 总线轮询、断网离线缓存队列与蜂窝 MQTT 实时报文流
+      zh: 工业级升级参考（SenseCAP ONE S700 + Sensor Hub 4G）——从 Wio Terminal 桌面套件扩展至户外站时的 RS485 采集、离线缓存与蜂窝 MQTT 上报
   output_interfaces:
   - type: serial
     endpoint: USB CDC
@@ -47,10 +46,9 @@ intro:
   input_requirements:
   - type: network
     required: false
-    description: 2.4 GHz Wi-Fi and reachable Home Assistant MQTT Broker (optional, required only for Home Assistant and cloud
-      integration)
+    description: 2.4 GHz Wi-Fi and MQTT Broker IP are required in the Step 1 flashing form (placeholder values may be entered if you only want the offline LCD dashboard); an active Home Assistant MQTT Broker is optional and required only for Steps 2-4 (and optional Wio telemetry forwarding in Step 5)
     description_i18n:
-      zh: 2.4 GHz Wi-Fi 网络及可达的 Home Assistant MQTT Broker（可选，仅接入 Home Assistant 及云端时需要）
+      zh: 步骤 1 烧录表单需填写 2.4 GHz Wi-Fi 与 MQTT Broker IP（若仅离线使用 LCD 仪表盘可填占位值）；局域网 Home Assistant MQTT Broker 为可选，仅步骤 2–4（及步骤 5 可选 Wio 遥测转发）需要
   device_catalog:
     wio_terminal:
       description: Desktop weather station host with 2.4-inch LCD dashboard, onboard light/noise sensors, and 2.4 GHz Wi-Fi MQTT telemetry.
@@ -105,6 +103,9 @@ intro:
       default: grove_dht11
     verified:
     - hardware
+  stats:
+    difficulty: beginner
+    estimated_time: 20min
 deployment:
   guide_file: guide.md
   guide_file_i18n:

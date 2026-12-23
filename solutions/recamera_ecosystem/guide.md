@@ -150,7 +150,7 @@ Control panel is open. You can view detection boxes and confidence scores in Liv
 
 Start Home Assistant and an MQTT broker. Skip if both are already running.
 
-### Target {#ha_local type=local device=recomputer_r11 config=devices/homeassistant_deploy.yaml default=true}
+### Target {#ha_local type=local device=recomputer_r11 config=devices/homeassistant_deploy.yaml}
 
 Deploy Home Assistant on the local machine. Requires Docker Desktop running with ports 8123 and 1883 available.
 
@@ -173,7 +173,7 @@ Deploy Home Assistant on the local machine. Requires Docker Desktop running with
 | Docker fails to start | Launch Docker Desktop |
 | Container crash loop | Ensure at least 2 GB of memory is available |
 
-### Target {#ha_remote type=remote device=recomputer_r11 config=devices/homeassistant_deploy.yaml}
+### Target {#ha_remote type=remote device=recomputer_r11 config=devices/homeassistant_deploy.yaml default=true}
 
 Deploy to a remote host (e.g. reComputer R1100) on the local network.
 
