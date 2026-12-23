@@ -949,7 +949,15 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
         tmp_path / "fail_curl_bin",
         {"curl": 'echo "UNEXPECTED_CURL_INVOCATION: $*" >&2; exit 99'},
     )
-    bad_urls = ("/", "https://mirror.example:0/models", "http://mirror.example:65536/models", "ftp://mirror.example/models")
+    bad_urls = (
+        "/",
+        "   ",
+        "\t",
+        " https://mirror.example/models ",
+        "https://mirror.example:0/models",
+        "http://mirror.example:65536/models",
+        "ftp://mirror.example/models",
+    )
 
     # 1. unmanned_store_access remote RK actions
     for soc in ("rk3576", "rk3588"):
@@ -966,6 +974,7 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
             )
             assert res.returncode != 0, (soc, bad_url)
             assert "UNEXPECTED_CURL_INVOCATION" not in res.stderr, (soc, bad_url, res.stderr)
+            assert "model_base_url" in res.stderr.lower(), (soc, bad_url, res.stderr)
 
     # 2. recamera_ocr_reader RK local & remote actions
     for soc in ("rk3576", "rk3588"):
@@ -992,6 +1001,7 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
                 )
                 assert res.returncode != 0, (soc, remote_flag, bad_url)
                 assert "UNEXPECTED_CURL_INVOCATION" not in res.stderr, (soc, remote_flag, bad_url, res.stderr)
+                assert "model_base_url" in res.stderr.lower(), (soc, remote_flag, bad_url, res.stderr)
 
     # 3. recamera_ocr_reader Jetson local & remote actions
     for remote_flag in (False, True):

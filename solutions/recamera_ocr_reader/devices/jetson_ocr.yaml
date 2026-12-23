@@ -166,7 +166,7 @@ actions:
         os.makedirs(models_dir, exist_ok=True)
         lang = os.environ["INPUT_LANGUAGE"].strip()
         DEFAULT_BASE_URL = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
-        raw_base_url = os.environ.get("INPUT_MODEL_BASE_URL", "").strip()
+        raw_base_url = os.environ.get("INPUT_MODEL_BASE_URL", "")
         if not raw_base_url:
             base_url = DEFAULT_BASE_URL.rstrip("/")
         else:
@@ -730,7 +730,7 @@ remote_overrides:
           os.makedirs(models_dir, exist_ok=True)
           lang = os.environ["INPUT_LANGUAGE"].strip()
           DEFAULT_BASE_URL = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
-          raw_base_url = os.environ.get("INPUT_MODEL_BASE_URL", "").strip()
+          raw_base_url = os.environ.get("INPUT_MODEL_BASE_URL", "")
           if not raw_base_url:
               base_url = DEFAULT_BASE_URL.rstrip("/")
           else:
