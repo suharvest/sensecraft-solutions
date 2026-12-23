@@ -19,17 +19,17 @@ intro:
   cover_image: gallery/cover-20261008.jpg
   gallery:
     - type: image
-      src: gallery/panel-counting-1-before-20261009.jpg
-      caption: "Entry/exit counting on Jetson Orin Nano Super: tracked vehicle #48 before it crosses the line; inside 1 / 120, in 24, out 23 today (synthetic test clip, one vehicle)"
+      src: gallery/panel-counting-1-crossing-20261222.jpg
+      caption: "Entry/exit counting preview page: minivan #114 crossing the line inbound; inside 5 / 120, free 115, in 7, out 2 today (public parking-lot footage, Pixabay video 29947)"
       caption_i18n:
-        zh: "Jetson Orin Nano Super 出入口计数：车辆 #48 越线前；在场 1/120，今日驶入 24、驶出 23（合成测试视频，单辆车）"
-        ja: "Jetson Orin Nano Super の出入口カウント：車両 #48 がラインを越える前。場内 1/120、本日入場 24・出場 23（合成テスト映像、車両 1 台）"
+        zh: "出入口计数预览页：面包车 #114 正在越线驶入；在场 5/120，空余 115，今日驶入 7、驶出 2（公开停车场视频，Pixabay 视频 29947）"
+        ja: "出入口カウントのプレビュー画面：ミニバン #114 がラインを越えて入場中。場内 5/120、空き 115、本日入場 7・出場 2（公開の駐車場映像、Pixabay 動画 29947）"
     - type: image
-      src: gallery/panel-counting-2-after-20261009.jpg
-      caption: "Entry/exit counting on Jetson Orin Nano Super: the same vehicle after crossing; out count 23 → 24, inside 0 / 120 (synthetic test clip, one vehicle)"
+      src: gallery/panel-counting-2-totals-20261222.jpg
+      caption: "Entry/exit counting preview page, later in the same clip: red car #174 heading out; inside 7 / 120, free 113, in 11, out 4 today (public parking-lot footage, Pixabay video 29947)"
       caption_i18n:
-        zh: "Jetson Orin Nano Super 出入口计数：同一车辆越线后，今日驶出 23 → 24，在场 0/120（合成测试视频，单辆车）"
-        ja: "Jetson Orin Nano Super の出入口カウント：同じ車両がラインを越えた後。本日出場 23 → 24、場内 0/120（合成テスト映像、車両 1 台）"
+        zh: "出入口计数预览页，同一段视频稍后：红色轿车 #174 正在驶出；在场 7/120，空余 113，今日驶入 11、驶出 4（公开停车场视频，Pixabay 视频 29947）"
+        ja: "出入口カウントのプレビュー画面（同じ映像の少し後）：赤い車 #174 が出場中。場内 7/120、空き 113、本日入場 11・出場 4（公開の駐車場映像、Pixabay 動画 29947）"
   category: vision_video_ai
   solution_type: solution
   tags: [parking, vehicle-counting, mqtt, jetson, rk3588, rk3576]
