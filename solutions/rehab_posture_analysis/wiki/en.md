@@ -193,7 +193,6 @@ This solution retrained a **YOLO11n-Pose 33-Keypoint model** adhering to the Med
 | **Distal Extremity Resolution** | Truncated at wrists & ankles | 6 hand landmarks + 4 plantar landmarks | Finger extension and foot support triangles fully resolved |
 | **Keypoint Accuracy (PCK@0.05, shared 17 COCO keypoints)** | 0.753 (stock YOLO11n-Pose) | **0.811** | Same 148-person test set; see [Model Test Results](#model-test-results) |
 | **Keypoint Accuracy (PCK@0.05, 16 extra keypoints)** | Not output | **0.818** | Hands, feet, and face points used by the rehab rules |
-| **Model Size (INT8)** | 3.8 MB | **4.2 MB** | Adds 0.4 MB |
 
 ---
 
