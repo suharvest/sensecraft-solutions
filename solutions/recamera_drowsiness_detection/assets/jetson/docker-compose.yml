@@ -11,7 +11,7 @@ services:
     command: ["--mode", "drowsiness", "--config", "/app/config/config.json"]
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "${HTTP_BIND_HOST:-127.0.0.1}:8080:8080"
     depends_on:
       - mosquitto
     environment:

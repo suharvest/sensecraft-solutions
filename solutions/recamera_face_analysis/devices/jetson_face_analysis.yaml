@@ -65,7 +65,7 @@ actions:
         zh: 校验 Jetson TensorRT 运行环境
       run: |
         set -e
-        for reserved_var in FACE_TRT_IMAGE TRT_PYTHON_DIR CUDA_TARGET_LIB CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+        for reserved_var in FACE_TRT_IMAGE TRT_PYTHON_DIR CUDA_TARGET_LIB CONFIG_REV HTTP_BIND_HOST COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
           if printenv "$reserved_var" >/dev/null 2>&1; then
             echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
             exit 1
@@ -107,10 +107,8 @@ actions:
                             addr_hex, port_hex = parts[1].split(":", 1)
                             port = int(port_hex, 16)
                             addr_hex = addr_hex.upper()
-                            if port == 8080:
-                                busy.add(8080)
-                            elif port == 1883 and addr_hex in (LOOPBACK_OR_WILDCARD_HEX6 if is_v6 else LOOPBACK_OR_WILDCARD_HEX4):
-                                busy.add(1883)
+                            if port in (8080, 1883) and addr_hex in (LOOPBACK_OR_WILDCARD_HEX6 if is_v6 else LOOPBACK_OR_WILDCARD_HEX4):
+                                busy.add(port)
         if not found and shutil.which("ss"):
             found = True
             for line in subprocess.check_output(["ss", "-ltnH"], text=True).splitlines():
@@ -121,10 +119,8 @@ actions:
                     if idx > 0 and local[idx + 1:].isdigit():
                         host = local[:idx]
                         port = int(local[idx + 1:])
-                        if port == 8080:
-                            busy.add(8080)
-                        elif port == 1883 and host in LOOPBACK_OR_WILDCARD_SS:
-                            busy.add(1883)
+                        if port in (8080, 1883) and host in LOOPBACK_OR_WILDCARD_SS:
+                            busy.add(port)
         if not found:
             sys.stderr.write("Cannot inspect listening ports: neither /proc/net/tcp* nor ss is available.\n")
             sys.exit(1)
@@ -171,8 +167,8 @@ actions:
                 base_port = parsed_base.port
             except ValueError:
                 sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-            if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or (base_port is not None and not (1 <= base_port <= 65535)):
-                sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+            if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or parsed_base.query or parsed_base.fragment or (base_port is not None and not (1 <= base_port <= 65535)):
+                sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
             base_url = raw_base_url.rstrip("/")
 
         pairs = [
@@ -295,7 +291,7 @@ actions:
                         [
                             "curl", "-fsSL", "--globoff", "--proto", "=http,https",
                             "--proto-redir", "=http,https", "--connect-timeout", "15",
-                            "--max-time", "300", "--retry", "1", "-o", part, "--", f"{base_url}/{onnx}",
+                            "--max-time", "180", "--retry", "1", "-o", part, "--", f"{base_url}/{onnx}",
                         ]
                     )
                     if dl.returncode != 0:
@@ -368,7 +364,7 @@ actions:
         from urllib.parse import urlsplit
 
         workdir = sys.argv[1]
-        RESERVED_ENV = ("FACE_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+        RESERVED_ENV = ("FACE_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
         for var in RESERVED_ENV:
             if var in os.environ:
                 sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -468,6 +464,8 @@ actions:
         write_secure_bytes(cfg_path, cfg_bytes)
 
         env_lines = [
+            "COMPOSE_PROJECT_NAME=recamera_face_analysis_jetson",
+            "HTTP_BIND_HOST=127.0.0.1",
             f"FACE_TRT_IMAGE={dotenv_quote(face_img)}",
             f"CONFIG_REV={cfg_rev}",
         ]
@@ -582,7 +580,7 @@ remote_overrides:
           zh: 校验 Jetson TensorRT 运行环境
         run: |
           set -e
-          for reserved_var in FACE_TRT_IMAGE TRT_PYTHON_DIR CUDA_TARGET_LIB CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+          for reserved_var in FACE_TRT_IMAGE TRT_PYTHON_DIR CUDA_TARGET_LIB CONFIG_REV HTTP_BIND_HOST COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
             if printenv "$reserved_var" >/dev/null 2>&1; then
               echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
               exit 1
@@ -624,10 +622,8 @@ remote_overrides:
                               addr_hex, port_hex = parts[1].split(":", 1)
                               port = int(port_hex, 16)
                               addr_hex = addr_hex.upper()
-                              if port == 8080:
-                                  busy.add(8080)
-                              elif port == 1883 and addr_hex in (LOOPBACK_OR_WILDCARD_HEX6 if is_v6 else LOOPBACK_OR_WILDCARD_HEX4):
-                                  busy.add(1883)
+                              if port in (8080, 1883) and addr_hex in (LOOPBACK_OR_WILDCARD_HEX6 if is_v6 else LOOPBACK_OR_WILDCARD_HEX4):
+                                  busy.add(port)
           if not found and shutil.which("ss"):
               found = True
               for line in subprocess.check_output(["ss", "-ltnH"], text=True).splitlines():
@@ -638,10 +634,8 @@ remote_overrides:
                       if idx > 0 and local[idx + 1:].isdigit():
                           host = local[:idx]
                           port = int(local[idx + 1:])
-                          if port == 8080:
-                              busy.add(8080)
-                          elif port == 1883 and host in LOOPBACK_OR_WILDCARD_SS:
-                              busy.add(1883)
+                          if port in (8080, 1883) and host in LOOPBACK_OR_WILDCARD_SS:
+                              busy.add(port)
           if not found:
               sys.stderr.write("Cannot inspect listening ports: neither /proc/net/tcp* nor ss is available.\n")
               sys.exit(1)
@@ -692,8 +686,8 @@ remote_overrides:
                   base_port = parsed_base.port
               except ValueError:
                   sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-              if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or (base_port is not None and not (1 <= base_port <= 65535)):
-                  sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+              if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or parsed_base.query or parsed_base.fragment or (base_port is not None and not (1 <= base_port <= 65535)):
+                  sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
               base_url = raw_base_url.rstrip("/")
 
           pairs = [
@@ -816,7 +810,7 @@ remote_overrides:
                           [
                               "curl", "-fsSL", "--globoff", "--proto", "=http,https",
                               "--proto-redir", "=http,https", "--connect-timeout", "15",
-                              "--max-time", "300", "--retry", "1", "-o", part, "--", f"{base_url}/{onnx}",
+                              "--max-time", "180", "--retry", "1", "-o", part, "--", f"{base_url}/{onnx}",
                           ]
                       )
                       if dl.returncode != 0:
@@ -894,7 +888,7 @@ remote_overrides:
           from urllib.parse import urlsplit
 
           workdir = sys.argv[1]
-          RESERVED_ENV = ("FACE_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+          RESERVED_ENV = ("FACE_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
           for var in RESERVED_ENV:
               if var in os.environ:
                   sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -994,6 +988,8 @@ remote_overrides:
           write_secure_bytes(cfg_path, cfg_bytes)
 
           env_lines = [
+              "COMPOSE_PROJECT_NAME=recamera_face_analysis_jetson",
+              "HTTP_BIND_HOST=127.0.0.1",
               f"FACE_TRT_IMAGE={dotenv_quote(face_img)}",
               f"CONFIG_REV={cfg_rev}",
           ]

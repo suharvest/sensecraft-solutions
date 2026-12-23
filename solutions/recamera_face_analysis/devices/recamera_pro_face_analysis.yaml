@@ -39,7 +39,7 @@ recamera_pro_app:
           sTopic: "{{device_name}}"
           sUsername: "{{mqtt_username}}"
           sPassword: "{{mqtt_password}}"
-          sClientId: "recamera-pro-face-analysis"
+          sClientId: "recamera-pro-face-{{device_name}}"
 
 ssh:
   port: 443

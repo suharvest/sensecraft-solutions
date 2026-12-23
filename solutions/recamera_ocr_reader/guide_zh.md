@@ -65,7 +65,7 @@
 #### 快速验证
 
 - **reCamera Pro：**
-  1. 打开 `http://<摄像头 IP>/`（若自动跳转至 `443` 端口并提示自签名证书警告，属本地设备正常现象，继续访问即可）。
+  1. 直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；若浏览器提示本地自签名证书警告，属正常现象，继续访问即可）。
   2. 登录后在「应用中心」确认 `ocr` 处于运行状态，再打开左侧「实时预览」（Live Preview / Live View），将测试标签或仪表屏置于镜头前，确认文本框与识读结果实时更新。
   3. 若在步骤 1 填写了 `mqtt_host`，可在 broker 上订阅 `<device_name>/#` 验证结构化 OCR 事件到达。
 - **reCamera 2002：**
@@ -104,7 +104,7 @@
 
 - **摄像头：** 任意一台对准产线标签、铭牌或仪表屏的 RTSP / IP 摄像头；部署前先用 VLC 验证 RTSP 地址可播。
 - **共享后处理与契约：** 四款边缘主机共用同一套 DBNet 轮廓展开、透视裁剪、图像增强（`none` / `adaptive` / `clahe` / `gray`）、CTC 解码（Rockchip 可选 `chinese` / `english`；Jetson 采用统一多语种 `ppocrv5_dict.txt`）与批量 v1.0.0 MQTT 契约校验；仅推理后端插件（TensorRT / RKNN）按平台切换。
-- **随包 MQTT 服务器：** 仅监听 `127.0.0.1:1883` 供本机调试；接入远端 MES / SCADA 时，部署后修改 `config/config.json` 中的 `mqtt.host`、`mqtt.port` 与认证凭据，再执行 `docker compose up -d --force-recreate ocr` 重建容器以生效。
+- **随包 MQTT 与 Compose 项目：** 仅监听 `127.0.0.1:1883` 供本机调试；`.env` 已持久化 `COMPOSE_PROJECT_NAME`，在部署目录执行 `docker compose` 命令即可直接作用于当前部署栈。接入远端 MES / SCADA 时，部署后修改 `config/config.json` 中的 `mqtt.host`、`mqtt.port` 与认证凭据，再执行 `docker compose up -d --force-recreate ocr` 重建容器以生效。
 
 ## 步骤 1: 部署边缘 OCR AI 主机 {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
 
@@ -130,7 +130,7 @@
 | 提示 `trtexec not found`（Jetson） | 先安装 JetPack 6 TensorRT 开发工具包（`/usr/src/tensorrt/bin/trtexec`）后重新部署 |
 | `8080` 或 `1883` 端口被占用 | 停止主机上冲突服务后重试本步骤 |
 
-> **离线 / 内网部署说明：** 离线设备须预先加载固定 digest 的容器镜像（或通过 `ocr_image` 指定内网镜像库），并将已校验的 ONNX（Jetson）或 `.rknn`（Rockchip）模型预置到 `models/`（或通过 `model_base_url` 指定内网镜像地址）。具体锁定的镜像 digest 与模型校验值见 `devices/*.yaml` 与 `assets/*/docker-compose.yml`。
+> **离线 / 内网部署说明：** 离线设备须预先加载 `eclipse-mosquitto:2` 以及固定 digest 的 OCR 容器镜像（或通过 `ocr_image` 指定内网镜像库），并将已校验的 ONNX（Jetson）或 `.rknn`（Rockchip）模型预置到 `models/`（或通过 `model_base_url` 指定内网镜像地址）。具体锁定的镜像 digest 与模型校验值见 `devices/*.yaml` 与 `assets/*/docker-compose.yml`。
 
 ### 部署目标 {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_ocr.yaml default=true}
 
@@ -174,7 +174,7 @@
 
 #### 快速验证
 
-1. 打开 `http://<主机 IP>:8080/`，确认 MJPEG 画面在标签或仪表屏上正常绘制绿色文本框与识读文字。
+1. 打开 `http://<主机 IP>:8080/`，确认 MJPEG 画面在标签或仪表屏上正常绘制绿色文本框与识读文字。在 Jetson（`reComputer J40 / J30`）首次编译 TensorRT 引擎后，请结合现场实际印刷标签或仪表屏核对 `http://<主机 IP>:8080/events` 中的文字召回率。
 2. 打开 `http://<主机 IP>:8080/healthz`，核对 `backend`（`tensorrt` 或 `rknn`）、`frames_processed` 持续增长且 `mqtt.rejected == 0`。
 3. 在主机本机回环 broker 订阅批量 v1.0.0 OCR 消息：
    ```bash
@@ -187,4 +187,4 @@
 |---|---|
 | 调试页面打不开 | 在主机执行 `docker ps` 并检查 `docker logs edge-ocr-app` |
 | 预览黑屏或卡住 | 确认边缘主机到摄像头的 RTSP 地址可达 |
-| 识别乱码或漏字 | 核对 `language` 与目标文字一致，并尝试开启 `enhance=clahe` 或 `enhance=adaptive` |
+| 识别乱码或漏字 | 核对 `language` 与目标文字一致（Rockchip），检查对焦与照明，尝试 `enhance=clahe` 或 `enhance=adaptive`；Jetson 端可按需微调 `config/config.json` 中的 `det_threshold` / `box_threshold` 后重建容器 |

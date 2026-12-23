@@ -64,7 +64,7 @@
 #### 快速验证
 
 - **reCamera Pro：**
-  1. 打开 `http://<摄像头 IP>/`（若自动跳转至 `443` 端口并提示自签名证书警告，属本地设备正常现象，继续访问即可）。
+  1. 直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；若浏览器提示本地自签名证书警告，属正常现象，继续访问即可）。
   2. 登录后在「应用中心」确认 `face-analysis` 处于运行状态，再打开「实时预览」（Live Preview / Live View），确认人脸自动打码（开启 `enable_blur=true` 时）且人群属性实时刷新。
   3. 若在步骤 1 填写了 `mqtt_host`，可在 broker 上订阅 `<device_name>/#` 验证匿名属性事件到达。
 - **reCamera 2002：**
@@ -99,11 +99,11 @@
 
 ## 套餐: IP 摄像头 + 边缘 AI 主机 {#ip_camera_box}
 
-在 **reComputer J40 / J30**（`edge-face-trt`）或 **reComputer RK3588 / RK3576**（`edge-face-rknn`）上运行共享边缘人脸分析容器（`--mode attributes`，YuNet-640 + FairFace-R34 + 默认高斯隐私打码），拉取现有 RTSP 摄像头画面，在 `8080` 端口提供只读调试页并向 MQTT 发布通过契约校验的匿名 JSON。
+在 **reComputer J40 / J30**（`edge-face-trt`）或 **reComputer RK3588 / RK3576**（`edge-face-rknn`）上运行共享边缘人脸分析容器（`--mode attributes`，YuNet-640 + FairFace-R34 + 默认高斯隐私打码），拉取现有 RTSP 摄像头画面，默认在回环地址 `127.0.0.1:8080` 提供只读调试页并向 MQTT 发布通过契约校验的匿名 JSON。
 
 - **摄像头：** 任意一台平视对准观看区或门店入口的 RTSP / IP 摄像头；部署前先用 VLC 验证 RTSP 地址可播。
 - **共享后处理与契约：** 四款边缘主机共用同一套 YuNet 解码、FairFace ROI 裁剪（`crop_pad=-0.05`、`min_face_px=48`）、高斯人脸打码与 MQTT 契约校验；仅推理后端（TensorRT / RKNN）按平台切换。
-- **随包 MQTT 服务器：** 仅监听 `127.0.0.1:1883` 供本机调试；接入远端 BI / CMS 时，部署后修改 `config/config.json` 中的 `mqtt.host`、`mqtt.port` 与认证凭据，再执行 `docker compose up -d --force-recreate face-analysis` 重建容器以生效。
+- **随包 MQTT 与 Compose 项目：** Mosquitto 默认仅监听 `127.0.0.1:1883`，只读调试页默认仅绑定 `127.0.0.1:8080`；`.env` 已持久化 `COMPOSE_PROJECT_NAME`，在部署目录执行 `docker compose` 命令即可直接作用于当前部署栈。接入远端 BI / CMS 时，部署后修改 `config/config.json` 中的 `mqtt.host`、`mqtt.port` 与认证凭据，再执行 `docker compose up -d --force-recreate face-analysis` 重建容器以生效。
 
 ## 步骤 1: 部署边缘人脸分析 AI 主机 {#deploy_face_box type=docker_deploy required=true config=devices/jetson_face_analysis.yaml}
 
@@ -129,7 +129,7 @@
 | 提示 `trtexec not found`（Jetson） | 先安装 JetPack 6 TensorRT 开发工具包（`/usr/src/tensorrt/bin/trtexec`）后重新部署 |
 | `8080` 或 `1883` 端口被占用 | 停止主机上冲突服务后重试本步骤 |
 
-> **离线 / 内网部署说明：** 离线设备须预先加载固定 digest 的容器镜像（或通过 `face_image` 指定内网镜像库），并将已校验的 ONNX（Jetson）或 `.rknn`（Rockchip）模型预置到 `models/`（或通过 `model_base_url` 指定内网镜像地址）。具体锁定的镜像 digest 与模型校验值见 `devices/*.yaml` 与 `assets/*/docker-compose.yml`。
+> **离线 / 内网部署说明：** 离线设备须预先加载 `eclipse-mosquitto:2` 以及固定 digest 的人脸分析容器镜像（或通过 `face_image` 指定内网镜像库），并将已校验的 ONNX（Jetson）或 `.rknn`（Rockchip）模型预置到 `models/`（或通过 `model_base_url` 指定内网镜像地址）。具体锁定的镜像 digest 与模型校验值见 `devices/*.yaml` 与 `assets/*/docker-compose.yml`。
 
 ### 部署目标 {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_face_analysis.yaml default=true}
 
@@ -167,14 +167,18 @@
 
 ## 步骤 2: 验证隐私打码与 MQTT 输出 {#verify_face_box type=web_dashboard required=true config=devices/verify_face_box.yaml}
 
-打开边缘 AI 主机 `8080` 端口的只读调试页面，核对实时打码画面、后端健康计数与 MQTT JSON 输出。
+打开边缘 AI 主机回环地址 `127.0.0.1:8080` 的只读调试页面（主机本机直接访问，或远程通过 SSH 端口转发访问），核对实时打码画面、后端健康计数与 MQTT JSON 输出。
 
 ### 部署完成
 
 #### 快速验证
 
-1. 打开 `http://<主机 IP>:8080/`，确认 MJPEG 画面对检测到的人脸正常打码（当 `enable_blur=true` 时）并显示匿名人群属性标签。
-2. 打开 `http://<主机 IP>:8080/healthz`，核对 `backend`（`tensorrt` 或 `rknn`）、`mode == "attributes"`、`frames_processed` 持续增长且 `mqtt.rejected == 0`。
+1. 在边缘 AI 主机本机直接打开 `http://127.0.0.1:8080/`；如从远程电脑访问，先建立 SSH 端口转发，再在本机浏览器打开 `http://127.0.0.1:8080/`：
+   ```bash
+   ssh -L 8080:127.0.0.1:8080 <用户名>@<主机 IP>
+   ```
+   确认 MJPEG 画面对检测到的人脸正常打码（当 `enable_blur=true` 时）并显示匿名人群属性标签。（仅在隔离摄像头 VLAN 内如需局域网直连，可在 `.env` 设置 `HTTP_BIND_HOST=<主机 VLAN IP>` 后在部署目录执行 `docker compose up -d --force-recreate face-analysis`。）
+2. 打开 `http://127.0.0.1:8080/healthz`，核对 `backend`（`tensorrt` 或 `rknn`）、`mode == "attributes"`、`frames_processed` 持续增长且 `mqtt.rejected == 0`。
 3. 在主机本机回环 broker 订阅匿名人群属性消息：
    ```bash
    mosquitto_sub -h 127.0.0.1 -p 1883 -t '<device_name>/attributes/#' -v

@@ -65,7 +65,7 @@ Open the camera web console to verify live text overlays and inspect MQTT output
 #### Quick verification
 
 - **reCamera Pro:**
-  1. Open `http://<camera-ip>/` (accept the local self-signed HTTPS certificate prompt if redirected to port `443`).
+  1. Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser).
   2. Sign in, verify `ocr` is Active in **App Center**, then open **Live Preview** (or **Live View**) in the sidebar to confirm text boxes and decoded strings update on a label or meter screen.
   3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify structured OCR events arrive.
 - **reCamera 2002:**
@@ -104,7 +104,7 @@ Run the shared two-stage Edge OCR container (`edge-ocr-trt` with **PP-OCRv5-serv
 
 - **Camera:** Any RTSP / IP camera pointed at the label, nameplate, or meter screen. Test the RTSP URL in VLC before deploying.
 - **Shared post-processing & contract:** All four box targets share identical DBNet unclip decoding, perspective cropping, image enhancement (`none` / `adaptive` / `clahe` / `gray`), CTC decoding (`chinese` / `english` on Rockchip; unified multilingual `ppocrv5_dict.txt` on Jetson), and batched v1.0.0 MQTT payload validation; only the inference backend plugin (TensorRT vs. RKNN) changes per board.
-- **Bundled MQTT broker:** Listens on `127.0.0.1:1883` for local commissioning. To forward to an authenticated external MES / SCADA broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate ocr`) so the bind-mounted file inode refreshes cleanly.
+- **Bundled MQTT broker & Compose project:** Listens on `127.0.0.1:1883` for local commissioning; `.env` persists `COMPOSE_PROJECT_NAME` so `docker compose` commands run from the deployed directory target this stack. To forward to an authenticated external MES / SCADA broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate ocr`) so the bind-mounted file inode refreshes cleanly.
 
 ## Step 1: Deploy Edge OCR AI Box {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
 
@@ -130,7 +130,7 @@ Select your target Edge AI Box, RTSP camera URL, optional image enhancement (`no
 | `trtexec not found` (Jetson) | Install JetPack 6 TensorRT development tools (`/usr/src/tensorrt/bin/trtexec`) before redeploying |
 | Port `8080` or `1883` already in use | Stop the conflicting service on the host and re-run this step |
 
-> **Offline / air-gapped deployment:** Pre-load the digest-pinned container image (or override it via `ocr_image` to a private registry) and pre-stage the verified ONNX (Jetson) or `.rknn` (Rockchip) model files in `models/` (or point `model_base_url` to an internal mirror). Exact pinned image digests and model checksums live in `devices/*.yaml` and `assets/*/docker-compose.yml`.
+> **Offline / air-gapped deployment:** Pre-load both `eclipse-mosquitto:2` and the digest-pinned OCR runtime image (or override it via `ocr_image` to a private registry), and pre-stage the verified ONNX (Jetson) or `.rknn` (Rockchip) model files in `models/` (or point `model_base_url` to an internal mirror). Exact pinned image digests and model checksums live in `devices/*.yaml` and `assets/*/docker-compose.yml`.
 
 ### Target {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_ocr.yaml default=true}
 
@@ -174,7 +174,7 @@ Open the Edge AI Box commissioning page on port `8080` to verify live OCR overla
 
 #### Quick verification
 
-1. Open `http://<device-ip>:8080/` and confirm the MJPEG preview shows green text polygons and decoded strings over your label or meter display.
+1. Open `http://<device-ip>:8080/` and confirm the MJPEG preview shows green text polygons and decoded strings over your label or meter display. On Jetson (`reComputer J40 / J30`), also inspect `http://<device-ip>:8080/events` against your actual printed labels or meter screens after the first TensorRT engine build to confirm text recall under site lighting.
 2. Open `http://<device-ip>:8080/healthz` and check `backend` (`tensorrt` or `rknn`), `frames_processed` advancing, and `mqtt.rejected == 0`.
 3. Subscribe on the host loopback broker to inspect batched v1.0.0 OCR messages:
    ```bash
@@ -187,4 +187,4 @@ Open the Edge AI Box commissioning page on port `8080` to verify live OCR overla
 |---|---|
 | Commissioning page does not load | Run `docker ps` on the box and check `docker logs edge-ocr-app` |
 | Preview is blank or frozen | Verify the camera RTSP URL is reachable from the Edge AI Box |
-| Garbled or missing characters | Confirm `language` matches your label and try `enhance=clahe` or `enhance=adaptive` |
+| Garbled or missing characters | Confirm `language` matches your label (Rockchip), verify lighting/focus, try `enhance=clahe` or `enhance=adaptive`, and on Jetson tune `det_threshold` / `box_threshold` in `config/config.json` before recreating the container |

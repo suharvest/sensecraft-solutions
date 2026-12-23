@@ -555,6 +555,7 @@ def test_ocr_rk_config_writer_language_enhance_and_external_mqtt_topic(tmp_path:
         assert cfg["mqtt"]["topic"] == f"{soc}-ocr/ocr/line1-cam1/results"
         assert stat.S_IMODE(cfg_file.stat().st_mode) == 0o600
         assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
+        assert f"COMPOSE_PROJECT_NAME=recamera_ocr_reader_{soc}" in env_file.read_text(encoding="utf-8")
 
     # m4: External MQTT broker updates auto-derived topic on device_name/stream_id rename, preserves custom topic
     cfg_file = workdir / "config/config.json"
@@ -593,7 +594,7 @@ def test_ocr_rk_config_writer_language_enhance_and_external_mqtt_topic(tmp_path:
     for bad_rtsp in ("rtsp://camera:bad/live", "rtsp://camera:65536/live", "rtsp://camera:0/live", "rtsp://camera:554/live stream"):
         bad_url = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**base_env, "INPUT_RTSP_URL": bad_rtsp}, capture_output=True, text=True)
         assert bad_url.returncode != 0, bad_rtsp
-    for var in ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_ENV_FILES"):
+    for var in ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_PROJECT_NAME", "COMPOSE_ENV_FILES"):
         bad = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**base_env, var: "override"}, capture_output=True, text=True)
         assert bad.returncode != 0, var
 
@@ -642,11 +643,12 @@ def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
     assert cfg["model"]["enhance"] == "adaptive"
     assert stat.S_IMODE(cfg_file.stat().st_mode) == 0o600
     assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
+    assert "COMPOSE_PROJECT_NAME=recamera_ocr_reader_jetson" in env_file.read_text(encoding="utf-8")
 
     for bad_rtsp in ("http://not-rtsp.local/feed", "rtsp://camera:bad/live", "rtsp://camera:65536/live", "rtsp://camera:0/live", "rtsp://camera:554/a b"):
         assert subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**env, "INPUT_RTSP_URL": bad_rtsp}, capture_output=True, text=True).returncode != 0
 
-    for var in ("OCR_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV"):
+    for var in ("OCR_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV", "COMPOSE_PROJECT_NAME"):
         assert subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**env, var: "override"}, capture_output=True, text=True).returncode != 0
 
     rem_act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Configure Jetson OCR runtime", remote=True)
@@ -784,7 +786,23 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
     assert r_stale.returncode == 0, r_stale.stderr
     assert len(build_log.read_text(encoding="utf-8").splitlines()) == 1
 
-    # 6. m4 freshly built engine failing deserialization MUST fail and not overwrite good cache
+    # 6a. m4/m8 freshly built engine failing deserialization MUST fail and preserve existing good engine bytes
+    good_det_bytes = (models_dir / "ppocrv5_server_det_960.engine").read_bytes()
+    meta_invalid = json.loads((models_dir / "ppocrv5_server_det_960.engine.meta.json").read_text(encoding="utf-8"))
+    meta_invalid["trt_version"] = "8.5.2"
+    (models_dir / "ppocrv5_server_det_960.engine.meta.json").write_text(json.dumps(meta_invalid), encoding="utf-8")
+    r_bad_rebuild = subprocess.run(
+        ["/bin/sh", "-c", script],
+        cwd=workdir,
+        env={**env, "FAKE_TRTEXEC_EMIT_BAD": "1"},
+        capture_output=True,
+        text=True,
+    )
+    assert r_bad_rebuild.returncode != 0
+    assert "deserialization" in r_bad_rebuild.stderr.lower()
+    assert (models_dir / "ppocrv5_server_det_960.engine").read_bytes() == good_det_bytes
+
+    # 6b. Missing engine + failing deserialization MUST fail and leave no bad engine behind
     (models_dir / "ppocrv5_server_det_960.engine").unlink()
     r_bad_build = subprocess.run(
         ["/bin/sh", "-c", script],
@@ -993,6 +1011,10 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
             assert "model_base_url" in res.stderr.lower(), (soc, bad_url, res.stderr)
 
     # 2. recamera_ocr_reader RK local & remote actions
+    ocr_bad_urls = bad_urls + (
+        "https://mirror.example/models?token=abc",
+        "https://mirror.example/models#release",
+    )
     for soc in ("rk3576", "rk3588"):
         for remote_flag in (False, True):
             workdir = tmp_path / f"ocr_{soc}_{remote_flag}"
@@ -1001,7 +1023,7 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
             script = act["run"]
             if remote_flag:
                 script = script.replace(f"/home/$INPUT_USERNAME/recamera-ocr-{soc}/{soc}_ocr", str(workdir))
-            for bad_url in bad_urls:
+            for bad_url in ocr_bad_urls:
                 res = subprocess.run(
                     ["/bin/sh", "-c", script],
                     cwd=workdir,
@@ -1027,7 +1049,7 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
         script = act["run"]
         if remote_flag:
             script = script.replace("/home/$INPUT_USERNAME/recamera-ocr-jetson/jetson_ocr", str(workdir))
-        for bad_url in bad_urls:
+        for bad_url in ocr_bad_urls:
             res = subprocess.run(
                 ["/bin/sh", "-c", script],
                 cwd=workdir,

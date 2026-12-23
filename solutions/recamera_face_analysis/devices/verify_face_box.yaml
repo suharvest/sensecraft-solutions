@@ -5,26 +5,23 @@ name_i18n:
   zh: 打开边缘人脸分析调试控制台
 type: web_dashboard
 
-inherit_host_from: deploy_face_box
-
 user_inputs:
   - id: host
-    name: Edge AI Box IP Address
+    name: Commissioning Console Host
     type: text
     required: true
     default: "127.0.0.1"
-    default_template: "{{host}}"
-    description: IP address of your Edge AI Box (use 127.0.0.1 for local deployment)
+    description: Keep 127.0.0.1 (port 8080 binds strictly to host loopback by default; for remote hosts forward it with `ssh -L 8080:127.0.0.1:8080 <user>@<device-ip>`)
     name_i18n:
-      zh: 边缘 AI 主机 IP 地址
+      zh: 调试控制台地址
     description_i18n:
-      zh: 边缘 AI 主机 IP 地址（本地部署填 127.0.0.1）
+      zh: 保持 127.0.0.1（8080 端口默认仅监听主机回环地址；远程主机请先执行 `ssh -L 8080:127.0.0.1:8080 <用户>@<主机IP>` 建立隧道）
 
 web_dashboard:
   url: "http://{{host}}:8080/"
   title: Edge Face Analysis Commissioning Page
   title_i18n:
     zh: 边缘人脸分析调试页面
-  description: Open the live blurred MJPEG preview, inspect /healthz counters (backend, mode == attributes, mqtt.rejected == 0), and check recent demographic events at /events.
+  description: Open the loopback-bound live blurred MJPEG preview, inspect /healthz counters (backend, mode == attributes, mqtt.rejected == 0), and check recent demographic events at /events.
   description_i18n:
-    zh: 打开实时隐私打码 MJPEG 预览画面，在 /healthz 核对后端、mode == attributes 与 mqtt.rejected == 0，并在 /events 查看最近人群属性事件。
+    zh: 打开回环绑定的实时隐私打码 MJPEG 预览画面，在 /healthz 核对后端、mode == attributes 与 mqtt.rejected == 0，并在 /events 查看最近人群属性事件。

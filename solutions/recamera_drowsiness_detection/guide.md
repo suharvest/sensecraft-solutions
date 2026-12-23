@@ -64,7 +64,7 @@ Open the camera web console to verify live 468-point FaceMesh tracking and test 
 #### Quick verification
 
 - **reCamera Pro:**
-  1. Open `http://<camera-ip>/` (accept the local self-signed HTTPS certificate prompt if redirected to port `443`).
+  1. Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser).
   2. Sign in, confirm `facemesh-reader` is Active in **App Center**, then open **Live Preview** (or **Live View**) to confirm 468-point FaceMesh tracking and EAR/MAR state updates when closing eyes or yawning.
   3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify drowsiness alerts arrive.
 - **reCamera 2002:**
@@ -99,11 +99,11 @@ Open the camera web console to verify live 468-point FaceMesh tracking and test 
 
 ## Preset: IP Camera + Edge AI Box {#ip_camera_box}
 
-Run the shared Edge Drowsiness Detection container (`edge-face-trt` on **reComputer J40 / J30** or `edge-face-rknn` on **reComputer RK3588 / RK3576**) in `--mode drowsiness` (YuNet-640 + MediaPipe FaceMesh-468 + 6DRepNet head pose) against any existing RTSP camera, exposing a read-only commissioning console on port `8080` and publishing contract-validated JSON to MQTT.
+Run the shared Edge Drowsiness Detection container (`edge-face-trt` on **reComputer J40 / J30** or `edge-face-rknn` on **reComputer RK3588 / RK3576**) in `--mode drowsiness` (YuNet-640 + MediaPipe FaceMesh-468 + 6DRepNet head pose) against any existing RTSP camera, exposing a read-only commissioning console on loopback `127.0.0.1:8080` by default and publishing contract-validated JSON to MQTT.
 
 - **Camera:** Any RTSP / IP camera aimed at the driver or operator station (0.5–1.5 m). Test the RTSP URL in VLC before deploying.
 - **Shared post-processing & contract:** All four box targets share identical YuNet decoding, 468-point FaceMesh EAR/MAR/PERCLOS tracking, 6DRepNet head-pose nodding/distraction state machine, and MQTT payload validation; only the inference backend (TensorRT vs. RKNN) changes per board.
-- **Bundled MQTT broker:** Listens on `127.0.0.1:1883` for local commissioning. To forward to an authenticated external fleet / alerting broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate drowsiness`).
+- **Bundled MQTT broker & Compose project:** Mosquitto listens on `127.0.0.1:1883` and the commissioning UI binds to `127.0.0.1:8080` by default; `.env` persists `COMPOSE_PROJECT_NAME` so `docker compose` commands run from the deployed directory target this stack. To forward to an authenticated external fleet / alerting broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate drowsiness`).
 - **Important:** Assistive fatigue alert only — not a certified automotive DMS or life-safety device.
 
 ## Step 1: Deploy Edge Drowsiness AI Box {#deploy_drowsiness_box type=docker_deploy required=true config=devices/jetson_drowsiness.yaml}
@@ -130,7 +130,7 @@ Select your target Edge AI Box, RTSP camera URL, sampling FPS, and EAR/MAR sensi
 | `trtexec not found` (Jetson) | Install JetPack 6 TensorRT development tools (`/usr/src/tensorrt/bin/trtexec`) before redeploying |
 | Port `8080` or `1883` already in use | Stop the conflicting service on the host and re-run this step |
 
-> **Offline / air-gapped deployment:** Pre-load the digest-pinned container image (or override it via `dms_image` to a private registry) and pre-stage the verified ONNX (Jetson) or `.rknn` (Rockchip) model files in `models/` (or point `model_base_url` to an internal mirror). Exact pinned image digests and model checksums live in `devices/*.yaml` and `assets/*/docker-compose.yml`.
+> **Offline / air-gapped deployment:** Pre-load both `eclipse-mosquitto:2` and the digest-pinned DMS runtime image (or override it via `dms_image` to a private registry), and pre-stage the verified ONNX (Jetson) or `.rknn` (Rockchip) model files in `models/` (or point `model_base_url` to an internal mirror). Exact pinned image digests and model checksums live in `devices/*.yaml` and `assets/*/docker-compose.yml`.
 
 ### Target {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_drowsiness.yaml default=true}
 
@@ -168,14 +168,18 @@ Deploy directly on this reComputer RK3576 (6 TOPS RKNN NPU, FP16).
 
 ## Step 2: Verify Drowsiness Alerts & MQTT {#verify_drowsiness_box type=web_dashboard required=true config=devices/verify_drowsiness_box.yaml}
 
-Open the Edge AI Box commissioning page on port `8080` to verify live EAR/MAR/PERCLOS and 6DRepNet head-pose overlays, backend health counters, and MQTT JSON output.
+Open the Edge AI Box commissioning page on loopback `127.0.0.1:8080` (locally on the box or over an SSH tunnel) to verify live EAR/MAR/PERCLOS and 6DRepNet head-pose overlays, backend health counters, and MQTT JSON output.
 
 ### Deployment Complete
 
 #### Quick verification
 
-1. Open `http://<device-ip>:8080/` and confirm the MJPEG preview displays live `state`, `EAR`, `MAR`, `PERCLOS`, and `Y / P / R` head-pose angles.
-2. Open `http://<device-ip>:8080/healthz` and check `backend` (`tensorrt` or `rknn`), `mode == "drowsiness"`, `frames_processed` advancing, and `mqtt.rejected == 0`.
+1. On the Edge AI Box, open `http://127.0.0.1:8080/`. From a remote workstation, forward port `8080` over SSH first and then open `http://127.0.0.1:8080/` locally:
+   ```bash
+   ssh -L 8080:127.0.0.1:8080 <user>@<device-ip>
+   ```
+   Confirm the MJPEG preview displays live `state`, `EAR`, `MAR`, `PERCLOS`, and `Y / P / R` head-pose angles. (To expose port `8080` on an isolated camera VLAN only, set `HTTP_BIND_HOST=<box-vlan-ip>` in `.env` and run `docker compose up -d --force-recreate drowsiness` from the deployed directory.)
+2. Open `http://127.0.0.1:8080/healthz` and check `backend` (`tensorrt` or `rknn`), `mode == "drowsiness"`, `frames_processed` advancing, and `mqtt.rejected == 0`.
 3. Subscribe on the host loopback broker to inspect drowsiness messages:
    ```bash
    mosquitto_sub -h 127.0.0.1 -p 1883 -t '<device_name>/drowsiness/#' -v

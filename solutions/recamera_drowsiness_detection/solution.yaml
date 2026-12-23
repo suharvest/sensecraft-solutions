@@ -73,10 +73,10 @@ intro:
     - type: http
       port: 8080
       endpoint: /healthz
-      description: Read-only commissioning console on the IP Camera + Edge AI Box preset exposing JSON health counters at /healthz and /events, plus live HTML/MJPEG/JPEG preview pages at /, /preview.mjpg, and /snapshot.jpg.
+      description: Read-only commissioning console on the IP Camera + Edge AI Box preset bound strictly to `127.0.0.1:8080` by default (use SSH port forwarding remotely), exposing JSON health counters at /healthz and /events, plus live HTML/MJPEG/JPEG preview pages at /, /preview.mjpg, and /snapshot.jpg.
       schema_type: json
       description_i18n:
-        zh: 「IP 摄像头 + 边缘 AI 主机」套餐提供的只读调试页面，在 /healthz 与 /events 暴露 JSON 健康计数和最近疲劳告警事件，并在 /、/preview.mjpg 与 /snapshot.jpg 提供实时预览画面。
+        zh: 「IP 摄像头 + 边缘 AI 主机」套餐提供的只读调试页面，默认仅绑定主机回环 `127.0.0.1:8080`（远程通过 SSH 端口转发访问），在 /healthz 与 /events 暴露 JSON 健康计数和最近疲劳告警事件，并在 /、/preview.mjpg 与 /snapshot.jpg 提供实时预览画面。
 
   input_requirements:
     - type: camera

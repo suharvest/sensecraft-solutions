@@ -188,15 +188,28 @@ def test_face_dms_contracts_badges_compose_and_pro_apps(
     assert http_8080[0]["endpoint"] == "/healthz"
     assert http_8080[0]["schema_type"] == "json"
 
-    # Pro app contract: require_installed=true, package omitted (no public .sig)
+    # Pro app contract: require_installed=true, package omitted (no public .sig), per-device sClientId (M1)
     pro_cfg = yaml.safe_load((sol_dir / "devices" / pro_dev).read_text(encoding="utf-8"))
     assert pro_cfg["type"] == "recamera_pro_app"
     assert pro_cfg["recamera_pro_app"]["app_id"] == pro_app_id
     assert pro_cfg["recamera_pro_app"]["require_installed"] is True
     assert "package" not in pro_cfg["recamera_pro_app"]
     assert pro_cfg["ssh"]["port"] == 443 and pro_cfg["ssh"]["default_user"] == "admin"
+    mqtt_cfg = pro_cfg["recamera_pro_app"]["config_when"][0]["config"]["dMqtt"]
+    client_tpl = mqtt_cfg["sClientId"]
+    assert "{{device_name}}" in client_tpl
+    cid_a = client_tpl.replace("{{device_name}}", "cam-north")
+    cid_b = client_tpl.replace("{{device_name}}", "cam-south")
+    assert cid_a != cid_b and cid_a.endswith("cam-north") and cid_b.endswith("cam-south")
 
-    # Compose files: pinned digests, loopback mosquitto, Jetson LD_LIBRARY_PATH ends with /opt/host-libs
+    # Box verify dashboard defaults to loopback 127.0.0.1 without inherit_host_from (M2)
+    verify_name = "verify_face_box.yaml" if sol_id == "recamera_face_analysis" else "verify_drowsiness_box.yaml"
+    verify_cfg = yaml.safe_load((sol_dir / "devices" / verify_name).read_text(encoding="utf-8"))
+    verify_host = {i["id"]: i for i in verify_cfg["user_inputs"]}["host"]
+    assert verify_host["default"] == "127.0.0.1"
+    assert "inherit_host_from" not in verify_host
+
+    # Compose files: pinned digests, loopback mosquitto & HTTP 8080 (M2), Jetson LD_LIBRARY_PATH ends with /opt/host-libs
     for sub, expected_img, expected_backend in (
         ("rk", EXPECTED_FACE_RKNN_IMAGE, "rknn"),
         ("jetson", EXPECTED_FACE_TRT_IMAGE, "tensorrt"),
@@ -205,6 +218,7 @@ def test_face_dms_contracts_badges_compose_and_pro_apps(
         svc = cmp_data["services"][svc_name]
         assert expected_img in svc["image"]
         assert "localhost/" not in svc["image"]
+        assert svc["ports"] == ["${HTTP_BIND_HOST:-127.0.0.1}:8080:8080"]
         assert svc["command"] == ["--mode", mode, "--config", "/app/config/config.json"]
         assert cmp_data["services"]["mosquitto"]["ports"] == ["127.0.0.1:1883:1883"]
         hc = " ".join(svc["healthcheck"]["test"])
@@ -273,10 +287,14 @@ def test_face_and_dms_rk_config_writers_and_security(tmp_path: Path, soc: str):
     assert cfg["mqtt"]["topic"] == f"{soc}-face/attributes/cam1/results"
     assert stat.S_IMODE((fa_work / "config/config.json").stat().st_mode) == 0o600
     assert stat.S_IMODE((fa_work / ".env").stat().st_mode) == 0o600
+    fa_env_txt = (fa_work / ".env").read_text(encoding="utf-8")
+    assert f"COMPOSE_PROJECT_NAME=recamera_face_analysis_{soc}" in fa_env_txt
+    assert "HTTP_BIND_HOST=127.0.0.1" in fa_env_txt
 
-    # Reject non-canonical bool and ambient env var
+    # Reject non-canonical bool and ambient reserved env vars (including HTTP_BIND_HOST & COMPOSE_PROJECT_NAME)
     assert subprocess.run(["/bin/sh", "-c", fa_act["run"]], cwd=fa_work, env={**fa_env, "INPUT_ENABLE_BLUR": "yes"}, capture_output=True, text=True).returncode != 0
-    assert subprocess.run(["/bin/sh", "-c", fa_act["run"]], cwd=fa_work, env={**fa_env, "FACE_RKNN_IMAGE": "evil:latest"}, capture_output=True, text=True).returncode != 0
+    for reserved in ("FACE_RKNN_IMAGE", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME"):
+        assert subprocess.run(["/bin/sh", "-c", fa_act["run"]], cwd=fa_work, env={**fa_env, reserved: "override"}, capture_output=True, text=True).returncode != 0
 
     # 2. Drowsiness RK
     dms_work = tmp_path / f"dms_{soc}"
@@ -306,10 +324,14 @@ def test_face_and_dms_rk_config_writers_and_security(tmp_path: Path, soc: str):
     assert cfg2["mqtt"]["topic"] == f"{soc}-dms/drowsiness/cab1/results"
     assert stat.S_IMODE((dms_work / "config/config.json").stat().st_mode) == 0o600
     assert stat.S_IMODE((dms_work / ".env").stat().st_mode) == 0o600
+    dms_env_txt = (dms_work / ".env").read_text(encoding="utf-8")
+    assert f"COMPOSE_PROJECT_NAME=recamera_drowsiness_detection_{soc}" in dms_env_txt
+    assert "HTTP_BIND_HOST=127.0.0.1" in dms_env_txt
 
-    # Reject bad EAR/MAR and ambient env var
+    # Reject bad EAR/MAR and ambient reserved env vars
     assert subprocess.run(["/bin/sh", "-c", dms_act["run"]], cwd=dms_work, env={**dms_env, "INPUT_EAR": "0.99"}, capture_output=True, text=True).returncode != 0
-    assert subprocess.run(["/bin/sh", "-c", dms_act["run"]], cwd=dms_work, env={**dms_env, "DMS_RKNN_IMAGE": "evil:latest"}, capture_output=True, text=True).returncode != 0
+    for reserved in ("DMS_RKNN_IMAGE", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME"):
+        assert subprocess.run(["/bin/sh", "-c", dms_act["run"]], cwd=dms_work, env={**dms_env, reserved: "override"}, capture_output=True, text=True).returncode != 0
 
 
 def test_face_and_dms_jetson_config_writers_and_export_hygiene(tmp_path: Path):
@@ -341,6 +363,11 @@ def test_face_and_dms_jetson_config_writers_and_export_hygiene(tmp_path: Path):
     assert cfg["model"]["privacy_blur"] is False
     assert stat.S_IMODE((fa_work / "config/config.json").stat().st_mode) == 0o600
     assert stat.S_IMODE((fa_work / ".env").stat().st_mode) == 0o600
+    fa_j_env = (fa_work / ".env").read_text(encoding="utf-8")
+    assert "COMPOSE_PROJECT_NAME=recamera_face_analysis_jetson" in fa_j_env
+    assert "HTTP_BIND_HOST=127.0.0.1" in fa_j_env
+    for reserved in ("FACE_TRT_IMAGE", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME"):
+        assert subprocess.run(["/bin/sh", "-c", fa_act["run"]], cwd=fa_work, env={**fa_env, reserved: "override"}, capture_output=True, text=True).returncode != 0
 
     # 2. Jetson Drowsiness config writer
     dms_work = tmp_path / "dms_jetson"
@@ -366,6 +393,11 @@ def test_face_and_dms_jetson_config_writers_and_export_hygiene(tmp_path: Path):
     assert cfg2["model"]["headpose_path"] == "/models/sixdrepnet_224.engine"
     assert cfg2["model"]["drowsiness_thresholds"]["ear_threshold"] == pytest.approx(0.25)
     assert cfg2["model"]["drowsiness_thresholds"]["mar_threshold"] == pytest.approx(0.75)
+    dms_j_env = (dms_work / ".env").read_text(encoding="utf-8")
+    assert "COMPOSE_PROJECT_NAME=recamera_drowsiness_detection_jetson" in dms_j_env
+    assert "HTTP_BIND_HOST=127.0.0.1" in dms_j_env
+    for reserved in ("DMS_TRT_IMAGE", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME"):
+        assert subprocess.run(["/bin/sh", "-c", dms_act["run"]], cwd=dms_work, env={**dms_env, reserved: "override"}, capture_output=True, text=True).returncode != 0
 
     # 3. solutionctl export excludes .env, config.json, .staged, and models/*
     for sol_id in ("recamera_face_analysis", "recamera_drowsiness_detection"):
@@ -394,25 +426,324 @@ def test_face_and_dms_model_base_url_rejects_bad_urls_without_cdn_fallback(tmp_p
         tmp_path / "fail_curl",
         {"curl": 'echo "UNEXPECTED_CURL: $*" >&2; exit 99'},
     )
-    bad_urls = ("/", "   ", "https://mirror.example:0/models", "ftp://mirror.example/models")
+    bad_urls = (
+        "/",
+        "   ",
+        "https://mirror.example:0/models",
+        "ftp://mirror.example/models",
+        "https://mirror.example/models?token=abc",
+        "https://mirror.example/models#release",
+    )
     cases = [
-        ("solutions/recamera_face_analysis/devices/rk3588_face_analysis.yaml", "Verify RK3588 face analysis RKNN models", "solutions/recamera_face_analysis/assets/rk"),
-        ("solutions/recamera_face_analysis/devices/jetson_face_analysis.yaml", "Verify face analysis ONNX models and build TensorRT FP16 engines", "solutions/recamera_face_analysis/assets/jetson"),
-        ("solutions/recamera_drowsiness_detection/devices/rk3588_drowsiness.yaml", "Verify RK3588 drowsiness RKNN models", "solutions/recamera_drowsiness_detection/assets/rk"),
-        ("solutions/recamera_drowsiness_detection/devices/jetson_drowsiness.yaml", "Verify drowsiness ONNX models and build TensorRT FP16 engines", "solutions/recamera_drowsiness_detection/assets/jetson"),
+        ("solutions/recamera_face_analysis/devices/rk3588_face_analysis.yaml", "Verify RK3588 face analysis RKNN models", "solutions/recamera_face_analysis/assets/rk", "/home/$INPUT_USERNAME/recamera-face-rk3588/rk3588_face_analysis"),
+        ("solutions/recamera_face_analysis/devices/jetson_face_analysis.yaml", "Verify face analysis ONNX models and build TensorRT FP16 engines", "solutions/recamera_face_analysis/assets/jetson", "/home/$INPUT_USERNAME/recamera-face-jetson/jetson_face_analysis"),
+        ("solutions/recamera_drowsiness_detection/devices/rk3588_drowsiness.yaml", "Verify RK3588 drowsiness RKNN models", "solutions/recamera_drowsiness_detection/assets/rk", "/home/$INPUT_USERNAME/recamera-dms-rk3588/rk3588_drowsiness"),
+        ("solutions/recamera_drowsiness_detection/devices/jetson_drowsiness.yaml", "Verify drowsiness ONNX models and build TensorRT FP16 engines", "solutions/recamera_drowsiness_detection/assets/jetson", "/home/$INPUT_USERNAME/recamera-dms-jetson/jetson_drowsiness"),
     ]
-    for yaml_rel, act_name, assets_rel in cases:
-        workdir = tmp_path / Path(yaml_rel).stem
+    for yaml_rel, act_name, assets_rel, remote_wd in cases:
+        for remote_flag in (False, True):
+            workdir = tmp_path / f"{Path(yaml_rel).stem}_{remote_flag}"
+            shutil.copytree(REPO_ROOT / assets_rel, workdir)
+            act = _find_action(yaml_rel, act_name, remote=remote_flag)
+            script = act["run"].replace(remote_wd, str(workdir)) if remote_flag else act["run"]
+            for bad in bad_urls:
+                res = subprocess.run(
+                    ["/bin/sh", "-c", script],
+                    cwd=workdir,
+                    env={**os.environ, "PATH": stub_bin, "INPUT_USERNAME": "recomputer", "INPUT_MODEL_BASE_URL": bad},
+                    capture_output=True,
+                    text=True,
+                )
+                assert res.returncode != 0, (yaml_rel, remote_flag, bad)
+                assert "UNEXPECTED_CURL" not in res.stderr
+                assert "model_base_url" in res.stderr.lower()
+
+
+def test_face_and_dms_port_check_loopback_8080_and_1883(tmp_path: Path):
+    """Verify M2: Face/DMS port check treats 8080 and 1883 as loopback-bound (LAN-only non-conflict, loopback conflict)."""
+    for yaml_rel in (
+        "solutions/recamera_face_analysis/devices/rk3588_face_analysis.yaml",
+        "solutions/recamera_drowsiness_detection/devices/jetson_drowsiness.yaml",
+    ):
+        act = _find_action(yaml_rel, "Check ports 8080 and 1883 are free", remote=False)
+        tcp4 = tmp_path / f"{Path(yaml_rel).stem}_tcp4"
+        tcp6 = tmp_path / f"{Path(yaml_rel).stem}_tcp6"
+        script = act["run"].replace("/proc/net/tcp6", str(tcp6)).replace("/proc/net/tcp", str(tcp4))
+        stub_bin = _make_stub_bin(tmp_path / f"bin_{Path(yaml_rel).stem}", {"docker": "exit 0"})
+        env = {**os.environ, "PATH": stub_bin}
+
+        # LAN-only 192.168.1.60:8080 (1F90) and 192.168.1.60:1883 (075B) should NOT conflict with 127.0.0.1 bindings
+        tcp4.write_text(
+            "  sl  local_address rem_address   st\n"
+            "   0: 3C01A8C0:1F90 00000000:0000 0A\n"
+            "   1: 3C01A8C0:075B 00000000:0000 0A\n",
+            encoding="utf-8",
+        )
+        tcp6.write_text("  sl  local_address rem_address   st\n", encoding="utf-8")
+        assert subprocess.run(["/bin/sh", "-c", script], env=env, capture_output=True, text=True).returncode == 0
+
+        # Loopback 127.0.0.1:8080 MUST conflict
+        tcp4.write_text(
+            "  sl  local_address rem_address   st\n"
+            "   0: 0100007F:1F90 00000000:0000 0A\n",
+            encoding="utf-8",
+        )
+        assert subprocess.run(["/bin/sh", "-c", script], env=env, capture_output=True, text=True).returncode != 0
+
+
+def test_face_and_dms_remote_actions_username_and_reserved_env_guards(tmp_path: Path):
+    """Verify m6: remote=True verify and configure actions enforce username regex and reserved env guards before writing files."""
+    fake_site = _make_fake_rknnlite(tmp_path)
+    stub_bin = _make_stub_bin(
+        tmp_path / "remote_bin",
+        {
+            "docker": _strict_docker_stub([EXPECTED_FACE_RKNN_IMAGE, EXPECTED_FACE_TRT_IMAGE]),
+            "curl": 'echo "UNEXPECTED_CURL: $*" >&2; exit 99',
+        },
+    )
+    cases = [
+        (
+            "solutions/recamera_face_analysis/devices/rk3588_face_analysis.yaml",
+            "Verify RK3588 face analysis RKNN models",
+            "Configure and stage RK3588 face analysis runtime",
+            "solutions/recamera_face_analysis/assets/rk",
+            "/home/$INPUT_USERNAME/recamera-face-rk3588/rk3588_face_analysis",
+            "FACE_RKNN_IMAGE",
+            {
+                "INPUT_DEVICE_NAME": "rk3588-face",
+                "INPUT_STREAM_ID": "cam1",
+                "INPUT_RTSP_URL": "rtsp://admin:pass@192.168.1.64:554/stream1",
+                "INPUT_FPS": "5",
+                "INPUT_ENABLE_BLUR": "true",
+                "INPUT_FACE_IMAGE": EXPECTED_FACE_RKNN_IMAGE,
+            },
+        ),
+        (
+            "solutions/recamera_face_analysis/devices/jetson_face_analysis.yaml",
+            "Verify face analysis ONNX models and build TensorRT FP16 engines",
+            "Configure Jetson face analysis runtime",
+            "solutions/recamera_face_analysis/assets/jetson",
+            "/home/$INPUT_USERNAME/recamera-face-jetson/jetson_face_analysis",
+            "FACE_TRT_IMAGE",
+            {
+                "INPUT_DEVICE_NAME": "j30-face",
+                "INPUT_STREAM_ID": "cam1",
+                "INPUT_RTSP_URL": "rtsp://admin:pass@192.168.1.64:554/stream1",
+                "INPUT_FPS": "5",
+                "INPUT_ENABLE_BLUR": "true",
+                "INPUT_FACE_IMAGE": EXPECTED_FACE_TRT_IMAGE,
+            },
+        ),
+        (
+            "solutions/recamera_drowsiness_detection/devices/rk3576_drowsiness.yaml",
+            "Verify RK3576 drowsiness RKNN models",
+            "Configure and stage RK3576 drowsiness runtime",
+            "solutions/recamera_drowsiness_detection/assets/rk",
+            "/home/$INPUT_USERNAME/recamera-dms-rk3576/rk3576_drowsiness",
+            "DMS_RKNN_IMAGE",
+            {
+                "INPUT_DEVICE_NAME": "rk3576-dms",
+                "INPUT_STREAM_ID": "cab1",
+                "INPUT_RTSP_URL": "rtsp://admin:pass@192.168.1.65:554/stream1",
+                "INPUT_FPS": "5",
+                "INPUT_EAR": "0.21",
+                "INPUT_MAR": "0.65",
+                "INPUT_DMS_IMAGE": EXPECTED_FACE_RKNN_IMAGE,
+            },
+        ),
+        (
+            "solutions/recamera_drowsiness_detection/devices/jetson_drowsiness.yaml",
+            "Verify drowsiness ONNX models and build TensorRT FP16 engines",
+            "Configure Jetson drowsiness runtime",
+            "solutions/recamera_drowsiness_detection/assets/jetson",
+            "/home/$INPUT_USERNAME/recamera-dms-jetson/jetson_drowsiness",
+            "DMS_TRT_IMAGE",
+            {
+                "INPUT_DEVICE_NAME": "j30-dms",
+                "INPUT_STREAM_ID": "cab1",
+                "INPUT_RTSP_URL": "rtsp://admin:pass@192.168.1.65:554/stream1",
+                "INPUT_FPS": "5",
+                "INPUT_EAR": "0.21",
+                "INPUT_MAR": "0.65",
+                "INPUT_DMS_IMAGE": EXPECTED_FACE_TRT_IMAGE,
+            },
+        ),
+    ]
+    for yaml_rel, verify_name, cfg_name, assets_rel, remote_wd, img_var, extra_env in cases:
+        workdir = tmp_path / f"rem_{Path(yaml_rel).stem}"
         shutil.copytree(REPO_ROOT / assets_rel, workdir)
-        act = _find_action(yaml_rel, act_name, remote=False)
-        for bad in bad_urls:
-            res = subprocess.run(
-                ["/bin/sh", "-c", act["run"]],
-                cwd=workdir,
-                env={**os.environ, "PATH": stub_bin, "INPUT_MODEL_BASE_URL": bad},
-                capture_output=True,
-                text=True,
-            )
-            assert res.returncode != 0, (yaml_rel, bad)
-            assert "UNEXPECTED_CURL" not in res.stderr
-            assert "model_base_url" in res.stderr.lower()
+        verify_script = _find_action(yaml_rel, verify_name, remote=True)["run"].replace(remote_wd, str(workdir))
+        cfg_script = _find_action(yaml_rel, cfg_name, remote=True)["run"].replace(remote_wd, str(workdir))
+        base_env = {**os.environ, "PATH": stub_bin, "PYTHONPATH": str(fake_site), "INPUT_USERNAME": "recomputer", **extra_env}
+
+        for bad_user in ("bad;user", "..", ".hidden"):
+            r_v = subprocess.run(["/bin/sh", "-c", verify_script], env={**base_env, "INPUT_USERNAME": bad_user}, capture_output=True, text=True)
+            assert r_v.returncode != 0 and "username" in r_v.stderr.lower() and "invalid" in r_v.stderr.lower(), (yaml_rel, "verify", bad_user, r_v.stderr)
+            r_c = subprocess.run(["/bin/sh", "-c", cfg_script], env={**base_env, "INPUT_USERNAME": bad_user}, capture_output=True, text=True)
+            assert r_c.returncode != 0 and "username" in r_c.stderr.lower() and "invalid" in r_c.stderr.lower(), (yaml_rel, "cfg", bad_user, r_c.stderr)
+
+        for reserved in (img_var, "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME"):
+            r_res = subprocess.run(["/bin/sh", "-c", cfg_script], env={**base_env, reserved: "evil"}, capture_output=True, text=True)
+            assert r_res.returncode != 0, (yaml_rel, reserved)
+
+        assert not (workdir / ".env").exists()
+        assert not (workdir / "config/config.json").exists()
+
+        r_ok = subprocess.run(["/bin/sh", "-c", cfg_script], env=base_env, capture_output=True, text=True)
+        assert r_ok.returncode == 0, (yaml_rel, r_ok.stderr)
+        assert (workdir / ".env").is_file() and (workdir / "config/config.json").is_file()
+
+
+@pytest.mark.parametrize(
+    "yaml_rel,act_name,assets_rel,model_specs",
+    [
+        (
+            "solutions/recamera_face_analysis/devices/jetson_face_analysis.yaml",
+            "Verify face analysis ONNX models and build TensorRT FP16 engines",
+            "solutions/recamera_face_analysis/assets/jetson",
+            [
+                ("yunet_face_640.onnx", "yunet_face_640.engine", EXPECTED_ONNX_SHAS["yunet_face_640.onnx"]),
+                ("fairface_r34_224.onnx", "fairface_r34_224.engine", EXPECTED_ONNX_SHAS["fairface_r34_224.onnx"]),
+            ],
+        ),
+        (
+            "solutions/recamera_drowsiness_detection/devices/jetson_drowsiness.yaml",
+            "Verify drowsiness ONNX models and build TensorRT FP16 engines",
+            "solutions/recamera_drowsiness_detection/assets/jetson",
+            [
+                ("yunet_face_640.onnx", "yunet_face_640.engine", EXPECTED_ONNX_SHAS["yunet_face_640.onnx"]),
+                ("facemesh_468_192.onnx", "facemesh_468_192.engine", EXPECTED_ONNX_SHAS["facemesh_468_192.onnx"]),
+                ("sixdrepnet_224.onnx", "sixdrepnet_224.engine", EXPECTED_ONNX_SHAS["sixdrepnet_224.onnx"]),
+            ],
+        ),
+    ],
+)
+def test_face_and_dms_jetson_engine_cache_provenance_and_rebuild(
+    tmp_path: Path,
+    yaml_rel: str,
+    act_name: str,
+    assets_rel: str,
+    model_specs: list[tuple[str, str, str]],
+):
+    """Verify m7: Jetson TRT build/cache/deserialization/stale-metadata/failed-rebuild preservation for Face & DMS."""
+    workdir = tmp_path / Path(yaml_rel).stem
+    shutil.copytree(REPO_ROOT / assets_rel, workdir)
+    models_dir = workdir / "models"
+    models_dir.mkdir(exist_ok=True)
+
+    tegra_file = tmp_path / "nv_tegra_release"
+    tegra_file.write_text("# R36 (release), REVISION: 4.3\n", encoding="utf-8")
+
+    host_trt_pkg = tmp_path / "host_dist_packages" / "tensorrt"
+    host_trt_pkg.mkdir(parents=True)
+    (host_trt_pkg / "__init__.py").write_text(
+        "__version__ = '10.3.0'\n"
+        "class Logger:\n"
+        "    ERROR = 1\n"
+        "    def __init__(self, level): pass\n"
+        "class Runtime:\n"
+        "    def __init__(self, logger): pass\n"
+        "    def deserialize_cuda_engine(self, blob):\n"
+        "        return object() if blob.startswith(b'VALID_TRT_10_3:') else None\n",
+        encoding="utf-8",
+    )
+
+    rogue_trt_site = tmp_path / "rogue_site"
+    (rogue_trt_site / "tensorrt").mkdir(parents=True)
+    (rogue_trt_site / "tensorrt/__init__.py").write_text(
+        "__version__ = '99.9.9'\n"
+        "class Logger:\n"
+        "    ERROR = 1\n"
+        "    def __init__(self, level): pass\n"
+        "class Runtime:\n"
+        "    def __init__(self, logger): pass\n"
+        "    def deserialize_cuda_engine(self, blob): return object()\n",
+        encoding="utf-8",
+    )
+
+    build_log = tmp_path / f"{Path(yaml_rel).stem}_trtexec.log"
+    fake_trtexec = tmp_path / f"{Path(yaml_rel).stem}_trtexec"
+    fake_trtexec.write_text(
+        "#!/bin/sh\n"
+        f'echo "$*" >> "{build_log}"\n'
+        'for arg in "$@"; do\n'
+        '  case "$arg" in\n'
+        '    --saveEngine=*) out="${arg#--saveEngine=}" ;;\n'
+        '    --onnx=*) src="${arg#--onnx=}" ;;\n'
+        "  esac\n"
+        "done\n"
+        'if [ "${FAKE_TRTEXEC_EMIT_BAD:-0}" = "1" ]; then\n'
+        '  printf "BAD_ENGINE_BYTES" > "$out"\n'
+        "else\n"
+        '  printf "VALID_TRT_10_3:%s" "$(basename "$src")" > "$out"\n'
+        "fi\n",
+        encoding="utf-8",
+    )
+    fake_trtexec.chmod(0o755)
+
+    script = (
+        _find_action(yaml_rel, act_name, remote=False)["run"]
+        .replace("/etc/nv_tegra_release", str(tegra_file))
+        .replace("/usr/src/tensorrt/bin/trtexec", str(fake_trtexec))
+        .replace("/usr/lib/python3.10/dist-packages/tensorrt", str(host_trt_pkg))
+    )
+    for onnx_name, _eng_name, real_sha in model_specs:
+        raw = f"fake-onnx-{onnx_name}".encode("utf-8")
+        (models_dir / onnx_name).write_bytes(raw)
+        script = script.replace(real_sha, hashlib.sha256(raw).hexdigest())
+
+    env = {**os.environ, "PYTHONPATH": str(rogue_trt_site), "INPUT_MODEL_BASE_URL": ""}
+    first_eng = models_dir / model_specs[0][1]
+    first_meta = models_dir / f"{model_specs[0][1]}.meta.json"
+
+    # 1. Fresh build compiles every model and binds to host TRT 10.3.0
+    r1 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r1.returncode == 0, r1.stderr
+    assert len(build_log.read_text(encoding="utf-8").splitlines()) == len(model_specs)
+    meta = json.loads(first_meta.read_text(encoding="utf-8"))
+    assert meta["trt_version"] == "10.3.0"
+
+    # 2. Cache hit skips trtexec
+    build_log.write_text("", encoding="utf-8")
+    r2 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r2.returncode == 0, r2.stderr
+    assert build_log.read_text(encoding="utf-8") == ""
+
+    # 3. Corrupted cached engine with matching digest triggers exactly 1 rebuild
+    bad_blob = b"CORRUPT_ENGINE_WITH_MATCHING_SHA"
+    first_eng.write_bytes(bad_blob)
+    meta_bad = dict(meta)
+    meta_bad["engine_sha256"] = hashlib.sha256(bad_blob).hexdigest()
+    first_meta.write_text(json.dumps(meta_bad), encoding="utf-8")
+    r3 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
+    assert r3.returncode == 0, r3.stderr
+    assert len(build_log.read_text(encoding="utf-8").splitlines()) == 1
+    good_bytes = first_eng.read_bytes()
+    assert good_bytes.startswith(b"VALID_TRT_10_3:")
+
+    # 4. Stale metadata triggers rebuild; failed rebuild preserves existing good engine bytes
+    meta_stale = json.loads(first_meta.read_text(encoding="utf-8"))
+    meta_stale["trt_version"] = "8.5.2"
+    first_meta.write_text(json.dumps(meta_stale), encoding="utf-8")
+    r4 = subprocess.run(
+        ["/bin/sh", "-c", script],
+        cwd=workdir,
+        env={**env, "FAKE_TRTEXEC_EMIT_BAD": "1"},
+        capture_output=True,
+        text=True,
+    )
+    assert r4.returncode != 0
+    assert "deserialization" in r4.stderr.lower()
+    assert first_eng.read_bytes() == good_bytes
+
+    # 5. Missing engine + bad trtexec output fails and leaves no engine behind
+    first_eng.unlink()
+    r5 = subprocess.run(
+        ["/bin/sh", "-c", script],
+        cwd=workdir,
+        env={**env, "FAKE_TRTEXEC_EMIT_BAD": "1"},
+        capture_output=True,
+        text=True,
+    )
+    assert r5.returncode != 0
+    assert not first_eng.exists()

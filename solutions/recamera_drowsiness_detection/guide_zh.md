@@ -64,7 +64,7 @@
 #### 快速验证
 
 - **reCamera Pro：**
-  1. 打开 `http://<摄像头 IP>/`（若自动跳转至 `443` 端口并提示自签名证书警告，属本地设备正常现象，继续访问即可）。
+  1. 直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；若浏览器提示本地自签名证书警告，属正常现象，继续访问即可）。
   2. 登录后在「应用中心」确认 `facemesh-reader` 处于运行状态，再打开「实时预览」（Live Preview / Live View），确认 468 点关键点跟踪以及闭眼/打哈欠触发状态正常更新。
   3. 若在步骤 1 填写了 `mqtt_host`，可在 broker 上订阅 `<device_name>/#` 验证困倦告警消息到达。
 - **reCamera 2002：**
@@ -99,11 +99,11 @@
 
 ## 套餐: IP 摄像头 + 边缘 AI 主机 {#ip_camera_box}
 
-在 **reComputer J40 / J30**（`edge-face-trt`）或 **reComputer RK3588 / RK3576**（`edge-face-rknn`）上运行共享边缘困倦检测容器（`--mode drowsiness`，YuNet-640 + MediaPipe FaceMesh-468 + 6DRepNet 头部姿态），拉取现有 RTSP 摄像头画面，在 `8080` 端口提供只读调试页并向 MQTT 发布通过契约校验的疲劳预警 JSON。
+在 **reComputer J40 / J30**（`edge-face-trt`）或 **reComputer RK3588 / RK3576**（`edge-face-rknn`）上运行共享边缘困倦检测容器（`--mode drowsiness`，YuNet-640 + MediaPipe FaceMesh-468 + 6DRepNet 头部姿态），拉取现有 RTSP 摄像头画面，默认在回环地址 `127.0.0.1:8080` 提供只读调试页并向 MQTT 发布通过契约校验的疲劳预警 JSON。
 
 - **摄像头：** 任意一台对准驾驶员或值守工位（建议距离 0.5–1.5 米）的 RTSP / IP 摄像头；部署前先用 VLC 验证 RTSP 地址可播。
 - **共享后处理与契约：** 四款边缘主机共用同一套 YuNet 解码、468 点 FaceMesh EAR/MAR/PERCLOS 跟踪、6DRepNet 头部姿态点头/分神状态机与 MQTT 契约校验；仅推理后端（TensorRT / RKNN）按平台切换。
-- **随包 MQTT 服务器：** 仅监听 `127.0.0.1:1883` 供本机调试；接入远端车队/告警平台时，部署后修改 `config/config.json` 中的 `mqtt.host`、`mqtt.port` 与认证凭据，再执行 `docker compose up -d --force-recreate drowsiness` 重建容器以生效。
+- **随包 MQTT 与 Compose 项目：** Mosquitto 默认仅监听 `127.0.0.1:1883`，只读调试页默认仅绑定 `127.0.0.1:8080`；`.env` 已持久化 `COMPOSE_PROJECT_NAME`，在部署目录执行 `docker compose` 命令即可直接作用于当前部署栈。接入远端车队/告警平台时，部署后修改 `config/config.json` 中的 `mqtt.host`、`mqtt.port` 与认证凭据，再执行 `docker compose up -d --force-recreate drowsiness` 重建容器以生效。
 - **重要提示：** 仅作辅助疲劳提醒，非车规 DMS 或生命安全认证设备。
 
 ## 步骤 1: 部署边缘困倦检测 AI 主机 {#deploy_drowsiness_box type=docker_deploy required=true config=devices/jetson_drowsiness.yaml}
@@ -130,7 +130,7 @@
 | 提示 `trtexec not found`（Jetson） | 先安装 JetPack 6 TensorRT 开发工具包（`/usr/src/tensorrt/bin/trtexec`）后重新部署 |
 | `8080` 或 `1883` 端口被占用 | 停止主机上冲突服务后重试本步骤 |
 
-> **离线 / 内网部署说明：** 离线设备须预先加载固定 digest 的容器镜像（或通过 `dms_image` 指定内网镜像库），并将已校验的 ONNX（Jetson）或 `.rknn`（Rockchip）模型预置到 `models/`（或通过 `model_base_url` 指定内网镜像地址）。具体锁定的镜像 digest 与模型校验值见 `devices/*.yaml` 与 `assets/*/docker-compose.yml`。
+> **离线 / 内网部署说明：** 离线设备须预先加载 `eclipse-mosquitto:2` 以及固定 digest 的困倦检测容器镜像（或通过 `dms_image` 指定内网镜像库），并将已校验的 ONNX（Jetson）或 `.rknn`（Rockchip）模型预置到 `models/`（或通过 `model_base_url` 指定内网镜像地址）。具体锁定的镜像 digest 与模型校验值见 `devices/*.yaml` 与 `assets/*/docker-compose.yml`。
 
 ### 部署目标 {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_drowsiness.yaml default=true}
 
@@ -168,14 +168,18 @@
 
 ## 步骤 2: 验证困倦告警与 MQTT 输出 {#verify_drowsiness_box type=web_dashboard required=true config=devices/verify_drowsiness_box.yaml}
 
-打开边缘 AI 主机 `8080` 端口的只读调试页面，核对实时 EAR / MAR / PERCLOS 与 6DRepNet 头部姿态叠加画面、后端健康计数与 MQTT JSON 输出。
+打开边缘 AI 主机回环地址 `127.0.0.1:8080` 的只读调试页面（主机本机直接访问，或远程通过 SSH 端口转发访问），核对实时 EAR / MAR / PERCLOS 与 6DRepNet 头部姿态叠加画面、后端健康计数与 MQTT JSON 输出。
 
 ### 部署完成
 
 #### 快速验证
 
-1. 打开 `http://<主机 IP>:8080/`，确认 MJPEG 画面实时显示 `state`、`EAR`、`MAR`、`PERCLOS` 及 `Y / P / R` 头部姿态角。
-2. 打开 `http://<主机 IP>:8080/healthz`，核对 `backend`（`tensorrt` 或 `rknn`）、`mode == "drowsiness"`、`frames_processed` 持续增长且 `mqtt.rejected == 0`。
+1. 在边缘 AI 主机本机直接打开 `http://127.0.0.1:8080/`；如从远程电脑访问，先建立 SSH 端口转发，再在本机浏览器打开 `http://127.0.0.1:8080/`：
+   ```bash
+   ssh -L 8080:127.0.0.1:8080 <用户名>@<主机 IP>
+   ```
+   确认 MJPEG 画面实时显示 `state`、`EAR`、`MAR`、`PERCLOS` 及 `Y / P / R` 头部姿态角。（仅在隔离摄像头 VLAN 内如需局域网直连，可在 `.env` 设置 `HTTP_BIND_HOST=<主机 VLAN IP>` 后在部署目录执行 `docker compose up -d --force-recreate drowsiness`。）
+2. 打开 `http://127.0.0.1:8080/healthz`，核对 `backend`（`tensorrt` 或 `rknn`）、`mode == "drowsiness"`、`frames_processed` 持续增长且 `mqtt.rejected == 0`。
 3. 在主机本机回环 broker 订阅困倦检测消息：
    ```bash
    mosquitto_sub -h 127.0.0.1 -p 1883 -t '<device_name>/drowsiness/#' -v
