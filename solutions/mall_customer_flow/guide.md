@@ -4,7 +4,7 @@ Deploy MallFlow on an edge AI host (`reComputer J40` / `reComputer J30` with Ten
 
 ## Step 1: Deploy MallFlow Stack {#deploy_host type=docker_deploy required=true config=devices/jetson.yaml}
 
-Starts `mallflow-jetson` (`jetson-v1.0.1`, host CUDA/TensorRT mounts) or `mallflow-rk` (`rk-v1.0.1`, `/dev/dri` and `/usr/lib/librknnrt.so` mounts) on port `8000` with Apache-2.0 **YOLOX-Tiny** detection, **OpenVINO `person-reidentification-retail-0287`** Re-ID (default; set `REID_BACKEND=histogram` for zero-weight MIT color-histogram fallback), and 3 CC0/Public-Domain demo streams auto-downloaded with SHA256 verification.
+Starts `mallflow-jetson` (`jetson-v1.0.2`, host CUDA/TensorRT mounts) or `mallflow-rk` (`rk-v1.0.2`, `/dev/dri` and `/usr/lib/librknnrt.so` mounts) on port `8000` with Apache-2.0 **YOLOX-Tiny** detection, **OpenVINO `person-reidentification-retail-0287`** Re-ID (default; set `REID_BACKEND=histogram` for zero-weight MIT color-histogram fallback), and 3 CC0/Public-Domain demo streams auto-downloaded with SHA256 verification.
 
 ### Troubleshooting
 

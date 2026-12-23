@@ -4,7 +4,7 @@
 
 ## 步骤 1: 部署 MallFlow 容器栈 {#deploy_host type=docker_deploy required=true config=devices/jetson.yaml}
 
-在端口 `8000` 启动 `mallflow-jetson`（`jetson-v1.0.1`，挂载宿主机 CUDA 与 TensorRT 运行时）或 `mallflow-rk`（`rk-v1.0.1`，挂载 `/dev/dri` 与 `/usr/lib/librknnrt.so`），默认启用 Apache-2.0 **YOLOX-Tiny** 行人检测、**OpenVINO `person-reidentification-retail-0287`** Re-ID（可通过 `REID_BACKEND=histogram` 切换回零权重 MIT 颜色直方图兜底）以及自动校验下载的 3 路 CC0/公有领域演示视频。
+在端口 `8000` 启动 `mallflow-jetson`（`jetson-v1.0.2`，挂载宿主机 CUDA 与 TensorRT 运行时）或 `mallflow-rk`（`rk-v1.0.2`，挂载 `/dev/dri` 与 `/usr/lib/librknnrt.so`），默认启用 Apache-2.0 **YOLOX-Tiny** 行人检测、**OpenVINO `person-reidentification-retail-0287`** Re-ID（可通过 `REID_BACKEND=histogram` 切换回零权重 MIT 颜色直方图兜底）以及自动校验下载的 3 路 CC0/公有领域演示视频。
 
 ### 故障排查
 
