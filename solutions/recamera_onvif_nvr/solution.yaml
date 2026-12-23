@@ -11,7 +11,13 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: gallery/recamera.svg
+  cover_image: gallery/recamera-2002-poe.webp
+  gallery:
+    - type: image
+      src: gallery/recamera-2002-poe.webp
+      caption: reCamera 2002 camera unit used as an ONVIF and RTSP network camera for NVRs and Home Assistant
+      caption_i18n:
+        zh: 作为标准 ONVIF 与 RTSP 网络摄像头接入 NVR 及 Home Assistant 的 reCamera 2002 实拍
   category: vision_video_ai
   solution_type: technical
   tags: [recamera, onvif, rtsp, nvr, vms, home-assistant, ip-camera]

@@ -7,7 +7,7 @@ name_i18n:
 intro:
   summary: See which shelves attract customers, which aisles get ignored — works with reCamera, IP cameras + AI boxes, pick the best fit for your store
   description_file: description.md
-  cover_image: gallery/cover.svg
+  cover_image: gallery/grafana-dashboard.png
   gallery:
     - type: image
       src: gallery/grafana-dashboard.png

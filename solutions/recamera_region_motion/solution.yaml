@@ -11,7 +11,13 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: gallery/cover.svg
+  cover_image: gallery/region-motion-live.webp
+  gallery:
+    - type: image
+      src: gallery/region-motion-live.webp
+      caption: Live reCamera region motion detection window showing RTSP feed and custom polygon detection zone
+      caption_i18n:
+        zh: reCamera 选区运动检测实时界面，展示 RTSP 画面与自定义多边形检测区域
   category: vision_video_ai
   solution_type: technical
   tags: [recamera, motion-detection, camera, rtsp, mqtt, home-assistant]

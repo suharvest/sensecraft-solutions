@@ -12,13 +12,13 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: gallery/cover.svg
+  cover_image: gallery/watcher-space-scene.webp
   gallery:
     - type: image
-      src: gallery/demo.svg
-      caption: Face Recognition Demo
+      src: gallery/watcher-space-scene.webp
+      caption: SenseCAP Watcher — physical voice and vision AI agent on a desk stand
       caption_i18n:
-        zh: 人脸识别演示
+        zh: SenseCAP Watcher——桌面立式部署的语音与视觉 AI 智能体终端
     - type: image
       src: gallery/architecture.svg
       caption: Display System Architecture

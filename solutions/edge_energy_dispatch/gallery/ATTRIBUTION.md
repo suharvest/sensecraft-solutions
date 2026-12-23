@@ -4,7 +4,8 @@
 
 | File | What it is | Referenced? | Origin |
 |---|---|---|---|
-| `architecture.svg` | End-to-end 3-layer system architecture diagram (Telemetry & Weather Calibration → Edge Forecasting & 24h LP MPC → Observe-First / Optional Fail-Closed Actuation) | **Yes** — `intro.cover_image` & `intro.gallery[]` | Original first-party SVG created for this solution package |
+| `status-console-live.webp` | Real screenshot of the running `:8290` read-only HTTP status console (`OBSERVE` mode, recommended power, SoC, and 24-hour P10/P50/P90 load forecast & battery dispatch schedule) | **Yes** — `intro.cover_image` & `intro.gallery[]` | Captured locally from `planetai-energy` (`edge_energy_dispatch:v0.2.0`) running `EnergyDispatchRuntime(ingest_mode="baseline")` with the bundled `global_lgbm.pkl` model and HiGHS solver |
+| `architecture.svg` | End-to-end 3-layer system architecture diagram (Telemetry & Weather Calibration → Edge Forecasting & 24h LP MPC → Observe-First / Optional Fail-Closed Actuation) | **Yes** — `intro.gallery[]` | Original first-party SVG created for this solution package |
 
 No third-party images, brand marks, or stock graphics are included.
 

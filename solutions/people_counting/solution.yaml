@@ -16,8 +16,14 @@ intro:
   description_file_i18n:
     zh: description_zh.md
     ja: description_ja.md
-  cover_image: https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-101021112-grove-vision-ai-module-v2-45font.jpg
+  cover_image: gallery/people-counting-live.webp
   gallery:
+    - type: image
+      src: gallery/people-counting-live.webp
+      caption: Live people counting preview on Grove Vision AI V2 showing corridor line-crossing, zone occupancy, and SSCMA JSON events
+      caption_i18n:
+        zh: Grove Vision AI V2 实时人流计数画面，展示走廊过线计数、区域人数统计与 SSCMA JSON 事件流
+        ja: Grove Vision AI V2 のリアルタイム人流カウント画面——廊下ライン通過、エリア滞在人数、SSCMA JSON イベントを表示
     - type: image
       src: https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/1/-/1-101021112-grove-vision-ai-module-v2-45font.jpg
       caption: Grove Vision AI Module V2 — Arm Cortex-M55 + Ethos-U55 NPU micro vision AI module

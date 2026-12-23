@@ -27,8 +27,13 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: gallery/recordings-console.webp
+  cover_image: gallery/dialogue-console-live.webp
   gallery:
+    - type: image
+      src: gallery/dialogue-console-live.webp
+      caption: SenseCraft Voice dialogue mode demo — speaker-separated counter transcripts with automatic [[PHONE]] PII redaction and live audio waveform
+      caption_i18n:
+        zh: SenseCraft Voice 对话模式演示——带说话人分离、[[PHONE]] 隐私自动脱敏与实时音频波形的门店转写界面
     - type: image
       src: gallery/recordings-console.webp
       caption: The server-stack recordings console (demo data) — transcripts with speaker labels and per-record status, shown with the [[NAME]]/[[PHONE]] placeholder format the redaction step outputs

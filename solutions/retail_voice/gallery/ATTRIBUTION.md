@@ -154,3 +154,14 @@ Captured at 1280 x 960 CSS viewport, `deviceScaleFactor: 2` (2560 x 2622
 PNG, full page). OCR (`tesseract -l chi_sim+eng`) finds no Chinese text;
 the handful of hits are misreads of UI icon glyphs and the volume-slider
 dashes, verified against the rendered screenshot.
+
+## 2026-12-23 — dialogue-console-live.webp (verified Mode 1 demo frame)
+
+`dialogue-console-live.webp` (1280×720) is a clean 16:9 frame extracted at `t=28.0s`
+from the verified Mode 1 English demo video (`retail_voice_orin_nx_demo_v3_en.mp4`,
+published on Seeed CDN as
+`https://files.seeedstudio.com/ReferenceDesign/landpage_asset/retail_voice/retail_voice_orin_nx_demo_v3_en-d7225da6.mp4`).
+It shows the SenseCraft Voice dialogue mode UI with speaker-separated transcripts,
+automatic `[[PHONE]]` PII redaction highlight, and live audio waveform bar in a
+clean 16:9 layout suitable for solution cards. `recordings-console.webp` remains
+in `intro.gallery[]` immediately after it.
