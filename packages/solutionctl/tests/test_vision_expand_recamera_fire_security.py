@@ -168,12 +168,17 @@ def test_fire_smoke_j30_and_ai_camera_contract():
             assert "VE_MQTT_PASSWORD" not in (act.get("env") or {})
     assert inputs_by_id["debug_stream"]["default"] == "disabled"
 
-    # Hostname regex bounds total length <= 253, supports multi-label FQDNs, rejects malformed labels/octets
+    # Hostname regex enforces RFC 63-char labels, supports multi-label FQDNs, rejects malformed labels/octets
     mh_re = re.compile(inputs_by_id["mqtt_host"]["validation"]["pattern"])
-    for ok in ("", "broker.local", "broker.site.region.example.com", "192.168.1.50"):
+    for ok in (
+        "",
+        "broker.local",
+        "broker.site.region.floor.building.example.com",
+        f"{'a' * 63}.local",
+        "192.168.1.50",
+    ):
         assert mh_re.fullmatch(ok)
-    oversized = ".".join(["a" * 60] * 5)
-    for bad in ("hub..local", "hub-", "999.1.1.1", oversized):
+    for bad in ("hub..local", "hub-", "999.1.1.1", f"{'a' * 64}.local"):
         assert not mh_re.fullmatch(bad)
 
 
@@ -245,16 +250,34 @@ def test_edge_security_ai_camera_contract():
     inputs_by_id = {i["id"]: i for i in pro["user_inputs"]}
     assert "default" not in inputs_by_id["mqtt_host"] and inputs_by_id["mqtt_host"]["required"] is True
     host_re = re.compile(inputs_by_id["mqtt_host"]["validation"]["pattern"])
-    assert host_re.fullmatch("192.168.1.50") and host_re.fullmatch("hub.local")
-    oversized = ".".join(["a" * 60] * 5)
-    for bad_host in ("12345", "12.34", "999.999.999.999", "hub..local", "hub-", oversized):
-        assert not host_re.fullmatch(bad_host)
+    for ok_host in (
+        "192.168.1.50",
+        "hub.local",
+        "broker.site.region.floor.building.example.com",
+        f"{'a' * 63}.local",
+    ):
+        assert host_re.fullmatch(ok_host), f"Expected valid host: {ok_host}"
+    for bad_host in ("12345", "12.34", "999.999.999.999", "hub..local", "hub-", f"{'a' * 64}.local"):
+        assert not host_re.fullmatch(bad_host), f"Expected invalid host: {bad_host}"
 
     for cred_id in ("mqtt_username", "mqtt_password"):
         cred_re = re.compile(inputs_by_id[cred_id]["validation"]["pattern"])
         assert cred_re.fullmatch("") and cred_re.fullmatch("user123") and cred_re.fullmatch("p@ss001")
-        for bad in ("12345", "00123", "3.14", "-42", " 99 ", "\u00a012345\u00a0", "\t009\t"):
-            assert not cred_re.fullmatch(bad)
+        for bad in (
+            "12345",
+            "00123",
+            "3.14",
+            "-42",
+            "+42",
+            "1e3",
+            "1E-3",
+            "1.5e+2",
+            ".5",
+            " 99 ",
+            "\u00a012345\u00a0",
+            "\t009\t",
+        ):
+            assert not cred_re.fullmatch(bad), f"Expected numeric/whitespace credential rejected: {bad!r}"
 
     c2002 = _load_yaml("solutions/edge_security/devices/recamera_2002_security.yaml")
     assert c2002["binary"]["auto_start"] is True
@@ -517,91 +540,122 @@ def test_filesystem_hardening_rejects_symlinks_and_dirs(tmp_path):
     assert res_dir.returncode != 0
 
 
-@pytest.mark.parametrize("shell_cmd", SHELLS)
-@pytest.mark.parametrize("fail_dest", ["vision-edge.config.json", "vision-edge.conf", "vision-edge.secrets"])
-@pytest.mark.parametrize(
-    "rel,act_name,old_env,new_env",
-    [
-        (
-            "solutions/fire_smoke_detection/devices/recamera_2002_fire_smoke.yaml",
-            "Write vision-edge configuration for fire & smoke detection",
-            {
-                "VE_DEVICE_ID": "yard-old",
-                "VE_STREAM_ID": "cam-01",
-                "VE_CONFIDENCE": "0.35",
-                "VE_WINDOW_SIZE": "8",
-                "VE_MIN_HITS": "5",
-                "VE_COOLDOWN_S": "5.0",
-                "VE_MQTT_HOST": "192.168.1.50",
-                "VE_MQTT_PORT": "1883",
-                "VE_MQTT_USERNAME": "u1",
-                "VE_DEBUG_STREAM": "disabled",
-            },
-            {
-                "VE_DEVICE_ID": "yard-new",
-                "VE_STREAM_ID": "cam-01",
-                "VE_CONFIDENCE": "0.5",
-                "VE_WINDOW_SIZE": "8",
-                "VE_MIN_HITS": "5",
-                "VE_COOLDOWN_S": "5.0",
-                "VE_MQTT_HOST": "192.168.1.51",
-                "VE_MQTT_PORT": "1883",
-                "VE_MQTT_USERNAME": "u2",
-                "VE_DEBUG_STREAM": "ws_lan",
-            },
-        ),
-        (
-            "solutions/edge_security/devices/recamera_2002_security.yaml",
-            "Write vision-edge configuration for Edge Security Shared Hub",
-            {
-                "VE_DEVICE_ID": "gate-old",
-                "VE_STREAM_ID": "cam-0",
-                "VE_CONFIDENCE": "0.35",
-                "VE_MQTT_HOST": "192.168.1.50",
-                "VE_MQTT_PORT": "1883",
-                "VE_MQTT_USERNAME": "u1",
-                "VE_PREVIEW_ADVERTISE_HOST": "",
-                "VE_DEBUG_STREAM": "disabled",
-            },
-            {
-                "VE_DEVICE_ID": "gate-new",
-                "VE_STREAM_ID": "cam-0",
-                "VE_CONFIDENCE": "0.5",
-                "VE_MQTT_HOST": "192.168.1.51",
-                "VE_MQTT_PORT": "1883",
-                "VE_MQTT_USERNAME": "u2",
-                "VE_PREVIEW_ADVERTISE_HOST": "192.168.1.60",
-                "VE_DEBUG_STREAM": "ws_lan",
-            },
-        ),
-    ],
-)
-def test_mid_commit_rename_failure_rolls_back_all_live_files(
-    tmp_path, shell_cmd, fail_dest, rel, act_name, old_env, new_env
-):
-    """M-R6-01: failure at any promotion mv restores all earlier live files and keeps candidate intact."""
+_ROLLBACK_WRITERS = [
+    (
+        "solutions/fire_smoke_detection/devices/recamera_2002_fire_smoke.yaml",
+        "Write vision-edge configuration for fire & smoke detection",
+        {
+            "VE_DEVICE_ID": "yard-old",
+            "VE_STREAM_ID": "cam-01",
+            "VE_CONFIDENCE": "0.35",
+            "VE_WINDOW_SIZE": "8",
+            "VE_MIN_HITS": "5",
+            "VE_COOLDOWN_S": "5.0",
+            "VE_MQTT_HOST": "192.168.1.50",
+            "VE_MQTT_PORT": "1883",
+            "VE_MQTT_USERNAME": "u1",
+            "VE_DEBUG_STREAM": "disabled",
+        },
+        {
+            "VE_DEVICE_ID": "yard-new",
+            "VE_STREAM_ID": "cam-01",
+            "VE_CONFIDENCE": "0.5",
+            "VE_WINDOW_SIZE": "8",
+            "VE_MIN_HITS": "5",
+            "VE_COOLDOWN_S": "5.0",
+            "VE_MQTT_HOST": "192.168.1.51",
+            "VE_MQTT_PORT": "1883",
+            "VE_MQTT_USERNAME": "u2",
+            "VE_DEBUG_STREAM": "ws_lan",
+        },
+    ),
+    (
+        "solutions/edge_security/devices/recamera_2002_security.yaml",
+        "Write vision-edge configuration for Edge Security Shared Hub",
+        {
+            "VE_DEVICE_ID": "gate-old",
+            "VE_STREAM_ID": "cam-0",
+            "VE_CONFIDENCE": "0.35",
+            "VE_MQTT_HOST": "192.168.1.50",
+            "VE_MQTT_PORT": "1883",
+            "VE_MQTT_USERNAME": "u1",
+            "VE_PREVIEW_ADVERTISE_HOST": "",
+            "VE_DEBUG_STREAM": "disabled",
+        },
+        {
+            "VE_DEVICE_ID": "gate-new",
+            "VE_STREAM_ID": "cam-0",
+            "VE_CONFIDENCE": "0.5",
+            "VE_MQTT_HOST": "192.168.1.51",
+            "VE_MQTT_PORT": "1883",
+            "VE_MQTT_USERNAME": "u2",
+            "VE_PREVIEW_ADVERTISE_HOST": "192.168.1.60",
+            "VE_DEBUG_STREAM": "ws_lan",
+        },
+    ),
+]
+
+
+def _setup_rollback_fixture(tmp_path, shell_cmd, initial_state, rel, act_name, old_env):
     apps_dir = tmp_path / "apps"
     etc_dir = tmp_path / "etc"
     apps_dir.mkdir(parents=True)
     etc_dir.mkdir(parents=True)
     pw_live = apps_dir / "vision-edge.mqtt.password"
-    pw_live.write_text("old-pw", encoding="utf-8")
-    pw_live.chmod(0o600)
-
-    # Establish initial live state
-    res_ok, apps_dir, conf_path, secrets_path = _run_hook(rel, "after", act_name, old_env, tmp_path, shell_cmd=shell_cmd)
-    assert res_ok.returncode == 0, res_ok.stderr
     cfg_file = apps_dir / "vision-edge.config.json"
-    orig_cfg = cfg_file.read_text(encoding="utf-8")
-    orig_conf = conf_path.read_text(encoding="utf-8")
+    conf_path = etc_dir / "vision-edge.conf"
+    secrets_path = etc_dir / "vision-edge.secrets"
 
-    # Stage new candidate password + secrets file containing legacy VE_MQTT_PASSWORD
+    orig_cfg = None
+    orig_conf = None
+    if initial_state == "existing":
+        pw_live.write_text("old-pw", encoding="utf-8")
+        pw_live.chmod(0o600)
+        res_ok, _, _, _ = _run_hook(rel, "after", act_name, old_env, tmp_path, shell_cmd=shell_cmd)
+        assert res_ok.returncode == 0, res_ok.stderr
+        orig_cfg = cfg_file.read_text(encoding="utf-8")
+        orig_conf = conf_path.read_text(encoding="utf-8")
+
     pw_cand = apps_dir / "vision-edge.mqtt.password.new"
     pw_cand.write_text("new-pw", encoding="utf-8")
     pw_cand.chmod(0o600)
     secrets_path.write_text("VE_RTSP_USER=admin\nVE_MQTT_PASSWORD=legacy\n", encoding="utf-8")
     secrets_path.chmod(0o600)
     orig_sec = secrets_path.read_text(encoding="utf-8")
+    return apps_dir, etc_dir, cfg_file, conf_path, pw_live, pw_cand, secrets_path, orig_cfg, orig_conf, orig_sec
+
+
+def _assert_rolled_back(
+    initial_state, apps_dir, etc_dir, cfg_file, conf_path, pw_live, pw_cand, secrets_path, orig_cfg, orig_conf, orig_sec
+):
+    if initial_state == "existing":
+        assert cfg_file.read_text(encoding="utf-8") == orig_cfg
+        assert conf_path.read_text(encoding="utf-8") == orig_conf
+        assert pw_live.read_text(encoding="utf-8") == "old-pw"
+    else:
+        assert not cfg_file.exists()
+        assert not conf_path.exists()
+        assert not pw_live.exists()
+    assert pw_cand.read_text(encoding="utf-8") == "new-pw"
+    assert secrets_path.read_text(encoding="utf-8") == orig_sec
+    assert not list(apps_dir.glob(".ve_*"))
+    assert not list(etc_dir.glob(".ve_*"))
+
+
+@pytest.mark.parametrize("shell_cmd", SHELLS)
+@pytest.mark.parametrize("initial_state", ["existing", "first_install"])
+@pytest.mark.parametrize(
+    "fail_dest",
+    ["vision-edge.mqtt.password", "vision-edge.config.json", "vision-edge.conf", "vision-edge.secrets"],
+)
+@pytest.mark.parametrize("rel,act_name,old_env,new_env", _ROLLBACK_WRITERS)
+def test_mid_commit_rename_failure_rolls_back_all_live_files(
+    tmp_path, shell_cmd, initial_state, fail_dest, rel, act_name, old_env, new_env
+):
+    """M-R6-01 & m-R7-03: promotion mv failure restores existing or removes first-install live files."""
+    apps_dir, etc_dir, cfg_file, conf_path, pw_live, pw_cand, secrets_path, orig_cfg, orig_conf, orig_sec = (
+        _setup_rollback_fixture(tmp_path, shell_cmd, initial_state, rel, act_name, old_env)
+    )
 
     # Inject mv failure ONLY on the promotion move (not backup restoration) for `fail_dest`.
     # Use a shell function so both /bin/sh and standalone busybox ash intercept `mv`.
@@ -631,13 +685,42 @@ def test_mid_commit_rename_failure_rolls_back_all_live_files(
     )
     assert res_fail.returncode != 0
     assert f"injected promotion mv failure for {fail_dest}" in res_fail.stderr
-    assert cfg_file.read_text(encoding="utf-8") == orig_cfg
-    assert conf_path.read_text(encoding="utf-8") == orig_conf
-    assert pw_live.read_text(encoding="utf-8") == "old-pw"
-    assert pw_cand.read_text(encoding="utf-8") == "new-pw"
-    assert secrets_path.read_text(encoding="utf-8") == orig_sec
-    assert not list(apps_dir.glob(".ve_*"))
-    assert not list(etc_dir.glob(".ve_*"))
+    _assert_rolled_back(
+        initial_state, apps_dir, etc_dir, cfg_file, conf_path, pw_live, pw_cand, secrets_path, orig_cfg, orig_conf, orig_sec
+    )
+
+
+@pytest.mark.parametrize("shell_cmd", SHELLS)
+@pytest.mark.parametrize("initial_state", ["existing", "first_install"])
+@pytest.mark.parametrize("rel,act_name,old_env,new_env", _ROLLBACK_WRITERS)
+def test_candidate_removal_failure_rolls_back_all_live_files(
+    tmp_path, shell_cmd, initial_state, rel, act_name, old_env, new_env
+):
+    """M-R7-01: failure removing staged candidate password rolls back all promoted live files."""
+    apps_dir, etc_dir, cfg_file, conf_path, pw_live, pw_cand, secrets_path, orig_cfg, orig_conf, orig_sec = (
+        _setup_rollback_fixture(tmp_path, shell_cmd, initial_state, rel, act_name, old_env)
+    )
+
+    real_rm = shutil.which("rm")
+    assert real_rm
+    rm_prefix = f"""rm() {{
+  for _arg in "$@"; do
+    case "$_arg" in
+      */vision-edge.mqtt.password.new) echo "injected rm failure for candidate password" >&2; return 1 ;;
+    esac
+  done
+  "{real_rm}" "$@"
+}}
+"""
+
+    res_fail, _, _, _ = _run_hook(
+        rel, "after", act_name, new_env, tmp_path, shell_cmd=shell_cmd, script_prefix=rm_prefix
+    )
+    assert res_fail.returncode != 0
+    assert "injected rm failure for candidate password" in res_fail.stderr
+    _assert_rolled_back(
+        initial_state, apps_dir, etc_dir, cfg_file, conf_path, pw_live, pw_cand, secrets_path, orig_cfg, orig_conf, orig_sec
+    )
 
 
 def test_config_writer_actions_do_not_interpolate_placeholders_in_shell():

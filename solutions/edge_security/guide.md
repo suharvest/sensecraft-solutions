@@ -236,7 +236,7 @@ Choose the mode matching your camera hardware (**reCamera Pro** via HTTPS App Ce
 | Symptom | Action |
 |---------|--------|
 | Wrong deployment fields appear | Select the mode below matching your camera (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH). |
-| Camera does not appear on Hub Devices page | Confirm `mqtt_host` points to the Shared Hub LAN IP, port `1883` is reachable from the camera subnet, and broker + Hub + camera credentials match. |
+| Camera does not appear on Hub Devices page | Confirm `mqtt_host` points to the Shared Hub LAN IP, port `1883` is reachable from the camera subnet, and each client (Hub and each camera) authenticates against its own valid broker account. |
 | Duplicate device flapping online/offline | Give each camera node a distinct `device_name`. |
 
 ### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_security.yaml default=true}

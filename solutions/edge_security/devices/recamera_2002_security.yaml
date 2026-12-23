@@ -81,7 +81,7 @@ actions:
         }
         check_host() {
           [ "${#1}" -le 253 ] || { echo "Invalid $2: exceeds 253 chars" >&2; exit 1; }
-          printf '%s\n' "$1" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?){0,5}|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $2" >&2; exit 1; }
+          printf '%s\n' "$1" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $2" >&2; exit 1; }
         }
 
         for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH"; do
@@ -214,7 +214,7 @@ actions:
         }
         check_host() {
           [ "${#1}" -le 253 ] || { echo "Invalid $2: exceeds 253 chars" >&2; exit 1; }
-          printf '%s\n' "$1" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?){0,5}|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $2" >&2; exit 1; }
+          printf '%s\n' "$1" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $2" >&2; exit 1; }
         }
 
         for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH"; do
@@ -465,8 +465,8 @@ actions:
         mv -f "$CONF_TMP" "$CONF_PATH"; CONF_TMP=""
         if [ "$REPLACE_SEC" -eq 1 ]; then mv -f "$SEC_TMP" "$SECRETS_PATH"; SEC_TMP=""; fi
         if [ "$USE_PW" -eq 0 ] && [ -f "$PW_PATH" ]; then rm -f "$PW_PATH"; fi
-        COMMIT_ACTIVE=0
         if [ "$PROMOTE_PW" -eq 1 ]; then rm -f "$PW_CAND"; fi
+        COMMIT_ACTIVE=0
 
 user_inputs:
   - id: host
@@ -520,7 +520,7 @@ user_inputs:
     required: true
     placeholder: "192.168.1.50"
     validation:
-      pattern: "^([A-Za-z]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?){0,5}|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
+      pattern: "^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
     description: LAN IPv4 address or valid DNS hostname of the machine running the Shared Hub preset
     description_i18n:
       zh: 运行「共享 Hub」套餐的主机局域网 IPv4 地址或有效 DNS 主机名
@@ -562,7 +562,7 @@ user_inputs:
     required: false
     placeholder: "192.168.1.60"
     validation:
-      pattern: "^(|[A-Za-z]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?){0,5}|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
+      pattern: "^(|[A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
     description: Fill in with the camera's LAN IP to let the Shared Hub proxy `/preview/<stream_id>.jpg` on port 8099 (camera VLAN recommended); leave empty to keep preview on loopback `127.0.0.1`
     description_i18n:
       zh: 填写摄像头局域网 IP 后将在 `0.0.0.0:8099` 开放预览供共享 Hub 代理规则底图（建议部署在摄像头 VLAN）；留空则仅监听本机 `127.0.0.1`

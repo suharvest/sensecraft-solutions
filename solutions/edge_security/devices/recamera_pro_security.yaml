@@ -104,7 +104,7 @@ user_inputs:
     required: true
     placeholder: "192.168.1.50"
     validation:
-      pattern: "^([A-Za-z]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,39}[A-Za-z0-9])?){0,5}|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
+      pattern: "^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
     description: LAN IPv4 address or letter-prefixed hostname of the machine running the Shared Hub preset
     description_i18n:
       zh: 运行「共享 Hub」套餐的主机局域网 IPv4 地址或字母开头的主机名
@@ -124,10 +124,10 @@ user_inputs:
     type: text
     required: false
     validation:
-      pattern: "^(|.*[!-,/:-~].*)$"
-    description: Leave empty for anonymous broker access; if set, include at least one ASCII letter or non-numeric symbol (purely numeric values are coerced to numbers by the deployer)
+      pattern: "^(|[!-~]*[!-*,/:-DF-df-~][!-~]*)$"
+    description: Leave empty for anonymous broker access; if set, use non-whitespace ASCII containing at least one character outside numeric syntax (0-9, +, -, ., e/E) so the deployer preserves it as a string
     description_i18n:
-      zh: 匿名连接可留空；填写时须包含至少一个 ASCII 字母或非数字符号（纯数字会被部署器转为数值而被应用中心拒收）
+      zh: 匿名连接可留空；填写时须使用不含空白的可见 ASCII 且至少包含一个非数值语法字符（0-9、+、-、.、e/E 以外），避免被部署器转为数值而被应用中心拒收
   - id: mqtt_password
     name: MQTT Password (Optional, requires MQTT Username)
     name_i18n:
@@ -135,10 +135,10 @@ user_inputs:
     type: password
     required: false
     validation:
-      pattern: "^(|.*[!-,/:-~].*)$"
-    description: Applied only when MQTT Username is also set; include at least one ASCII letter or non-numeric symbol
+      pattern: "^(|[!-~]*[!-*,/:-DF-df-~][!-~]*)$"
+    description: Applied only when MQTT Username is also set; use non-whitespace ASCII containing at least one character outside numeric syntax (0-9, +, -, ., e/E)
     description_i18n:
-      zh: 仅在同时填写 MQTT 用户名时生效；填写时须包含至少一个 ASCII 字母或非数字符号
+      zh: 仅在同时填写 MQTT 用户名时生效；填写时须使用不含空白的可见 ASCII 且至少包含一个非数值语法字符（0-9、+、-、.、e/E 以外）
   - id: confidence
     name: Person Detection Threshold
     name_i18n:

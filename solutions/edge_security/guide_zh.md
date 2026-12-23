@@ -236,7 +236,7 @@ Jetson、RK3588 与 Hailo 检测器已与共享 Hub 联调通过；RK3576 复用
 | 现象 | 处理 |
 |------|------|
 | 表单字段与摄像头不匹配 | 请在下方切换与设备一致的模式（**reCamera Pro** 对应应用中心 HTTPS，**reCamera 2002** 对应 SSH）。 |
-| Hub 设备页看不到摄像头 | 确认 `mqtt_host` 指向共享 Hub 局域网 IP、摄像头网段可访问 `1883` 端口，且 broker、Hub 与摄像头三方凭据一致。 |
+| Hub 设备页看不到摄像头 | 确认 `mqtt_host` 指向共享 Hub 局域网 IP、摄像头网段可访问 `1883` 端口，且 Hub 与各摄像头均使用各自对应的有效 broker 账号鉴权接入。 |
 | 同一设备在线离线反复跳动 | 为每台摄像头节点设置互不重复的 `device_name`。 |
 
 ### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_security.yaml default=true}
