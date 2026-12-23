@@ -146,6 +146,9 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     }
     for ref in ("recomputer_rk3576", "recomputer_rk3588"):
         assert ref in compute_opts
+        assert compute_opts[ref].get("verified") == ["hardware"]
+    for ref in ("recomputer_j30", "recomputer_j40"):
+        assert ref in compute_opts
         assert "hardware" not in (compute_opts[ref].get("verified") or [])
 
     usa_rk_compose = yaml.safe_load((usa_dir / "assets/edge-rk/docker-compose.yml").read_text(encoding="utf-8"))
@@ -207,9 +210,16 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         if g["id"] == "compute"
         for o in g["options"]
     }
-    for ref in ("recomputer_j40", "recomputer_j30", "recomputer_rk3588", "recomputer_rk3576"):
+    for ref in ("recomputer_j30", "recomputer_rk3588", "recomputer_rk3576"):
         assert ref in ocr_compute
-        assert "hardware" not in (ocr_compute[ref].get("verified") or [])
+        assert ocr_compute[ref].get("verified") == ["hardware"]
+    assert "recomputer_j40" in ocr_compute
+    assert "hardware" not in (ocr_compute["recomputer_j40"].get("verified") or [])
+    ai_cam = ocr_presets["ai_camera"]
+    assert not ai_cam.get("verified")
+    for g in ai_cam["device_groups"]:
+        for o in g["options"]:
+            assert not o.get("verified")
     # Verify HTTP port 8080 endpoint metadata points strictly to JSON /healthz
     http_ifaces = [
         i for i in ocr_meta["intro"].get("output_interfaces") or []
@@ -1028,3 +1038,90 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
             assert res.returncode != 0, ("jetson", remote_flag, bad_url)
             assert "UNEXPECTED_CURL_INVOCATION" not in res.stderr, ("jetson", remote_flag, bad_url, res.stderr)
             assert "model_base_url" in res.stderr.lower(), ("jetson", remote_flag, bad_url, res.stderr)
+
+
+def test_fixed_jetson_compose_files_order_container_syslibs_before_host_arch_libs():
+    """Regression guard for the 3 fixed Jetson Compose services: exact LD_LIBRARY_PATH and host arch mounts."""
+    expected_services = [
+        (
+            "solutions/recamera_ocr_reader/assets/jetson/docker-compose.yml",
+            "ocr",
+            "/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs",
+            [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "${TRT_PYTHON_DIR:-/usr/lib/python3.10/dist-packages/tensorrt}:/usr/local/lib/python3.10/dist-packages/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/opt/host-libs:ro",
+                "${CUDA_TARGET_LIB:-/usr/local/cuda/targets/aarch64-linux/lib}:/opt/host-cuda-libs:ro",
+            ],
+        ),
+        (
+            "solutions/unmanned_store_access/assets/edge/docker-compose.yml",
+            "face-rec-api",
+            "/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs",
+            [
+                "${MODELS_DIR:-/opt/usa/models}:/models",
+                "${TRT_PYTHON_DIR:-/usr/lib/python3.10/dist-packages/tensorrt}:/usr/local/lib/python3.10/dist-packages/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/opt/host-libs:ro",
+                "${CUDA_TARGET_LIB:-/usr/local/cuda/targets/aarch64-linux/lib}:/opt/host-cuda-libs:ro",
+            ],
+        ),
+        (
+            "solutions/depth_anything_v3/assets/jetson/docker-compose.yml",
+            "depth-anything-v3",
+            "/opt/ros/humble/lib:/usr/local/lib:/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/usr/lib:/host-cuda:/usr/lib/aarch64-linux-gnu/nvidia:/host-libs:/host-syslibs",
+            [
+                "/tmp/.X11-unix:/tmp/.X11-unix",
+                "${HOST_XAUTHORITY_FILE:-/tmp/depth_anything_v3.xauth}:/root/.Xauthority:ro",
+                "./run_camera_depth_rtsp.sh:/workspace/ros2-depth-anything-v3-trt/run_camera_depth_rtsp.sh:ro",
+                "/dev:/dev",
+                "/etc/localtime:/etc/localtime:ro",
+                "/run/jtop.sock:/run/jtop.sock",
+                "/tmp/argus_socket:/tmp/argus_socket",
+                "/etc/enctune.conf:/etc/enctune.conf:ro",
+                "depth-anything-v3-engines:/workspace/ros2-depth-anything-v3-trt/onnx",
+                "/usr/lib/aarch64-linux-gnu:/host-libs:ro",
+                "/usr/lib/aarch64-linux-gnu/nvidia:/usr/lib/aarch64-linux-gnu/nvidia:ro",
+                "/usr/local/cuda/lib64:/host-cuda:ro",
+                "/lib/aarch64-linux-gnu:/host-syslibs:ro",
+            ],
+        ),
+    ]
+    for rel_path, svc_name, expected_ld, expected_vols in expected_services:
+        doc = yaml.safe_load((REPO_ROOT / rel_path).read_text(encoding="utf-8"))
+        svc = doc["services"][svc_name]
+        env = svc["environment"]
+        if isinstance(env, dict):
+            actual_ld = env["LD_LIBRARY_PATH"]
+        else:
+            ld_items = [
+                x for x in env
+                if isinstance(x, str) and (x == "LD_LIBRARY_PATH" or x.startswith("LD_LIBRARY_PATH="))
+            ]
+            assert len(ld_items) == 1 and "=" in ld_items[0], (rel_path, svc_name, ld_items)
+            actual_ld = ld_items[0].split("=", 1)[1]
+        assert actual_ld == expected_ld, (rel_path, svc_name, actual_ld)
+        assert svc["volumes"] == expected_vols, (rel_path, svc_name, svc["volumes"])
+
+
+def test_inspection_hardware_verified_options_are_precise():
+    """Confirm RK3588/RK3576 option-level hardware badges on inspection solutions without over-claiming untested targets."""
+    for sol_id in ("edge_inspection_assembly", "edge_inspection_surface"):
+        meta = yaml.safe_load((REPO_ROOT / "solutions" / sol_id / "solution.yaml").read_text(encoding="utf-8"))
+        presets = {p["id"]: p for p in meta["intro"]["presets"]}
+        assert not presets["ip_camera_box"].get("verified")
+        assert not presets["recamera_pro"].get("verified")
+        for g in presets["recamera_pro"]["device_groups"]:
+            for o in g["options"]:
+                assert not o.get("verified"), (sol_id, "recamera_pro", o["device_ref"])
+        compute_opts = {
+            o["device_ref"]: o.get("verified")
+            for g in presets["ip_camera_box"]["device_groups"]
+            if g["id"] == "compute"
+            for o in g["options"]
+            if o.get("verified")
+        }
+        assert compute_opts == {
+            "recomputer_rk3588": ["hardware"],
+            "recomputer_rk3576": ["hardware"],
+        }, (sol_id, compute_opts)

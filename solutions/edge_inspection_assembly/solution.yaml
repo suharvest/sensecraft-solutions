@@ -156,7 +156,9 @@ intro:
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
             - device_ref: recomputer_rk3588
+              verified: [hardware]
             - device_ref: recomputer_rk3576
+              verified: [hardware]
             - device_ref: recomputer_r20_industrial
           default: recomputer_j30
         - id: camera
