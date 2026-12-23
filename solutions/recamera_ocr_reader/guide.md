@@ -1,13 +1,42 @@
-## Preset: reCamera 2002 {#recamera_2002}
+## Preset: AI Camera {#ai_camera}
 
-Install the native C++ PP-OCRv3 service (`ppocr-reader`) and selected Chinese or English models directly on a **reCamera 2002**, then verify live text extraction and MQTT output.
+Run two-stage OCR directly on an all-in-one AI camera — choose **reCamera Pro** (App Center `ocr` app with optional authenticated MQTT forwarding) or **reCamera 2002** (native C++ PP-OCRv3 with selectable Chinese/English models and image enhancement).
 
-- **Device:** reCamera 2002 reachable over USB (`192.168.42.1`) or LAN SSH.
-- **Exclusive camera access:** Only one vision pipeline can own the camera at a time; deploying installs `ppocr-reader_0.6.0_riscv64.deb` and disables `node-red` and `sscma-node` autostart in `/etc/init.d/` (removing an `S*` symlink if it already points to a `K*` script, or renaming `S*` to `K*`). To restore both services later, switch back in Console System Settings, or under `/etc/init.d/` recreate the `S*` symlinks (for symlinked scripts) / rename `K*node-red*` and `K*sscma-node*` back to `S*`.
+- **Devices:** reCamera Pro (USB `192.168.42.1` or LAN HTTPS port `443`) or reCamera 2002 (USB `192.168.42.1` or LAN SSH).
+- **Exclusive camera access (reCamera 2002):** Deploying disables the built-in Node-RED and SSCMA services while running; you can restore them later from the camera console's System Settings.
 
-## Step 1: Deploy PP-OCRv3 Reader {#deploy_ppocr type=recamera_cpp required=true config=devices/recamera_ppocr.yaml}
+## Step 1: Deploy OCR App {#deploy_ocr_camera type=recamera_pro_app required=true config=devices/recamera_pro_ocr.yaml}
 
-Choose the recognition language (`chinese` or `english`), optional image enhancement (`none`, `adaptive`, `clahe`, or `gray`), and MQTT broker address. The deployer uploads the `.deb` package and required `.cvimodel` + dictionary files, writes override flags to `/etc/ppocr-reader.conf` when non-default options are selected (removing it to use built-in defaults for default Chinese OCR), and starts `ppocr-reader`.
+Select the mode matching your camera hardware below to activate **reCamera Pro** (App Center) or install native C++ PP-OCRv3 on **reCamera 2002** (SSH).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Wrong deployment fields shown | Select the mode below that matches your camera (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH). |
+| Cannot reach camera IP | Confirm the camera is powered on and on the same LAN (USB default `192.168.42.1`). |
+
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_ocr.yaml default=true}
+
+Configure and activate the `ocr` application from the **reCamera Pro** App Center. Enter your web console credentials (default user `admin`) and a device name; leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward OCR events to an authenticated MQTT broker.
+
+### Prerequisites
+
+1. Connect reCamera Pro via USB (`192.168.42.1`) or local network (HTTPS port `443`).
+2. Confirm the `ocr` app is installed in the device's **App Center**.
+3. Use your web dashboard account (`admin` by default), not SSH credentials.
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Login rejected | Use the web console password (default user `admin`), not SSH credentials |
+| App not found in App Center | Open the device web panel -> **App Center**, install `ocr`, then re-run this step |
+| Connection timeout | Check the camera IP and make sure HTTPS port `443` is reachable |
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_ppocr.yaml}
+
+Install `ppocr-reader_0.6.0_riscv64.deb` and the selected Chinese or English `.cvimodel` + dictionary files on **reCamera 2002** over SSH. Choose recognition `language` (`chinese` or `english`), optional `enhance` (`none`, `adaptive`, `clahe`, or `gray`), and MQTT broker address; non-default overrides are written to `/etc/ppocr-reader.conf`.
 
 ### Prerequisites
 
@@ -23,10 +52,11 @@ Choose the recognition language (`chinese` or `english`), optional image enhance
 | Password rejected | Try `recamera` or `recamera.2` |
 | Service exits immediately | Another camera app still holds the video pipeline; reboot the camera and re-run this step |
 | Garbled or empty characters | Confirm the selected `language` matches your target text, check focus/lighting, or try `enhance=clahe` |
+| Restore built-in Node-RED / SSCMA services | Switch back in Console System Settings, or under `/etc/init.d/` recreate the `S*` symlinks (for symlinked scripts) / rename `K*node-red*` and `K*sscma-node*` back to `S*` |
 
 ---
 
-## Step 2: Verify Live OCR & MQTT Output {#verify_ocr type=web_dashboard required=true config=devices/verify_ocr_2002.yaml}
+## Step 2: Verify Live OCR & MQTT Output {#verify_ocr_camera type=web_dashboard required=true config=devices/verify_ocr_camera.yaml}
 
 Open the camera web console to verify live text overlays and inspect MQTT output.
 
@@ -34,81 +64,37 @@ Open the camera web console to verify live text overlays and inspect MQTT output
 
 #### Quick verification
 
-1. Open `http://<camera-ip>/`, sign in with your camera credentials, and open the active **OCR Text Reader** debug view (or play `rtsp://<camera-ip>:8554/live0`).
-2. Hold a printed Chinese/English label or point the lens at a meter display — bounding boxes and decoded strings should update in real time.
-3. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
-   - If you configured an external LAN broker:
-     ```bash
-     mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
-     ```
-   - If you kept `mqtt_host=localhost`, subscribe locally on the camera over SSH (this deployment does not expose the local broker on `0.0.0.0`):
-     ```bash
-     ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
-     ```
-   Confirm JSON payloads appear with the recognized text strings.
+- **reCamera Pro:**
+  1. Open `http://<camera-ip>/` (accept the local self-signed HTTPS certificate prompt if redirected to port `443`).
+  2. Sign in, verify `ocr` is Active in **App Center**, then open **Live Preview** (or **Live View**) in the sidebar to confirm text boxes and decoded strings update on a label or meter screen.
+  3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify structured OCR events arrive.
+- **reCamera 2002:**
+  1. Open `http://<camera-ip>/`, sign in with your camera credentials, and open the active **OCR Text Reader** debug view (or play `rtsp://<camera-ip>:8554/live0`).
+  2. Hold a printed Chinese/English label or point the lens at a meter display — bounding boxes and decoded strings should update in real time.
+  3. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
+     - External LAN broker:
+       ```bash
+       mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
+       ```
+     - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
+       ```bash
+       ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
+       ```
 
 #### Next steps
 
 - Integrate the MQTT JSON feed into your MES, Node-RED flow, or Home Assistant MQTT sensors by pointing `mqtt_host` to your LAN MQTT broker.
-- **MQTT scope & security:** The reCamera 2002 form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
-- If specular glare or faint thermal ink reduces recall, re-deploy Step 1 with `enhance=clahe` or `enhance=adaptive`.
+- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
+- If specular glare or faint thermal ink reduces recall on reCamera 2002, re-deploy Step 1 with `enhance=clahe` or `enhance=adaptive`.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | Web page does not load | Wait 30–60 seconds after deployment for the camera service to initialize, then refresh |
-| No MQTT messages | Verify `mqtt_host` and your configured `mqtt_port` (default `1883`) are reachable from the camera and your subscriber |
-| Low accuracy on dark screens | Add diffused front lighting or enable `clahe` image enhancement |
-
----
-
-## Preset: reCamera Pro {#recamera_pro}
-
-Configure and activate the `ocr` application from the **reCamera Pro** App Center, optionally forwarding recognized text events to your MQTT broker.
-
-- **Device:** reCamera Pro reachable over USB (`192.168.42.1`) or LAN HTTPS (port 443).
-- **Prerequisite:** Ensure the `ocr` app is installed from the camera's own App Center before running Step 1.
-
-## Step 1: Activate OCR App on reCamera Pro {#deploy_pro_ocr type=recamera_pro_app required=true config=devices/recamera_pro_ocr.yaml}
-
-Enter the reCamera Pro web console credentials (default user `admin`) and a device name. Leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward OCR events to an authenticated MQTT broker.
-
-### Prerequisites
-
-1. Connect reCamera Pro via USB (`192.168.42.1`) or local network.
-2. Confirm the `ocr` app is installed in the device's **App Center**.
-3. Use your web dashboard account (`admin` by default), not SSH credentials.
-
-### Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| Login rejected | Use the web console password (default user `admin`), not SSH credentials |
-| App not found in App Center | Open the device web panel -> **App Center**, install `ocr`, then re-run this step |
-| Connection timeout | Check the camera IP and make sure HTTPS port `443` is reachable |
-
----
-
-## Step 2: Verify OCR in Live Preview {#verify_pro_ocr type=web_dashboard required=true config=devices/verify_ocr_pro.yaml}
-
-Open the reCamera Pro web dashboard and verify real-time OCR detections in Live Preview.
-
-### Deployment Complete
-
-#### Quick verification
-
-1. Open `http://<camera-ip>/` (accept the local self-signed HTTPS certificate prompt if redirected to port `443`).
-2. Sign in, verify `ocr` is Active in **App Center**, then open **Live Preview** (or **Live View**) in the sidebar to confirm text boxes and decoded strings appear on a test label or meter screen.
-3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify structured OCR events arrive.
-
-### Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| Certificate warning in browser | Expected for a local device self-signed certificate; proceed to open the dashboard |
-| No detections shown | Verify the `ocr` app shows Active in **App Center**, and re-test with a well-lit printed label |
-| No MQTT events | Confirm `mqtt_host`, `mqtt_port`, and broker credentials entered in Step 1 |
+| Certificate warning in browser (reCamera Pro) | Expected for a local device self-signed certificate; proceed to open the dashboard |
+| No detections shown | On reCamera Pro verify `ocr` is Active in **App Center**; on reCamera 2002 confirm `language` matches your label and test under diffused lighting |
+| No MQTT messages | Verify `mqtt_host`, `mqtt_port` (default `1883`), and broker credentials (reCamera Pro) are reachable from the camera |
 
 ---
 
@@ -126,8 +112,13 @@ Select your target Edge AI Box, RTSP camera URL, recognition language (`chinese`
 
 ### Prerequisites
 
-1. **Jetson (reComputer J40 / J30):** JetPack 6.x with NVIDIA container runtime, `/usr/src/tensorrt/bin/trtexec`, and `/usr/lib/python3.10/dist-packages/tensorrt`. Deployment automatically pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03` image and downloads SHA-256 verified PP-OCRv3 ONNX weights from the Seeed CDN (`sensecraft-statics.seeed.cc`) to build FP16 engines on-device (about 5–8 minutes on Orin NX). For offline boards, prepare both (1) the pre-loaded container image (or private registry override via `ocr_image`) and (2) the verified ONNX files pre-staged in `models/` (or an internal mirror via `model_base_url`).
-2. **Rockchip NPU (reComputer RK3588 / RK3576):** Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`. Deployment automatically pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71` image and downloads the board's SHA-256 verified `.rknn` weights from the Seeed CDN (`sensecraft-statics.seeed.cc`). For offline boards, prepare both (1) the pre-loaded container image (or private registry override via `ocr_image`) and (2) the verified `.rknn` files pre-staged in `models/` (or an internal mirror via `model_base_url`).
+- **Jetson (reComputer J40 / J30):**
+  - JetPack 6.x with Docker, NVIDIA container runtime, and TensorRT tools installed.
+  - Internet access to pull the OCR image and models (or pre-staged offline artifacts; see Troubleshooting).
+  - First boot compiles FP16 TensorRT engines on-device (about 5–8 minutes on Orin NX); later restarts reuse them.
+- **Rockchip NPU (reComputer RK3588 / RK3576):**
+  - Docker and Rockchip `rknpu2` (2.3.x) with `rknn_toolkit_lite2` installed under system Python 3.
+  - Internet access to pull the OCR image and `.rknn` models (or pre-staged offline artifacts; see Troubleshooting).
 
 ### Troubleshooting
 
@@ -136,8 +127,10 @@ Select your target Edge AI Box, RTSP camera URL, recognition language (`chinese`
 | `download failed` or `sha256 mismatch` | Confirm access to `sensecraft-statics.seeed.cc`, or pre-stage the verified model files in `models/` / supply `model_base_url` |
 | `Failed to pull OCR image` | Confirm access to `sensecraft-missionpack.seeed.cn`, or pre-load the image and set `ocr_image` |
 | `librknnrt.so not found` or `rknnlite is not importable` | Install Rockchip `rknpu2` (2.3.x) and `rknn_toolkit_lite2` under system `python3` |
-| `trtexec not found` (Jetson) | Install JetPack 6 TensorRT development tools before redeploying |
+| `trtexec not found` (Jetson) | Install JetPack 6 TensorRT development tools (`/usr/src/tensorrt/bin/trtexec`) before redeploying |
 | Port `8080` or `1883` already in use | Stop the conflicting service on the host and re-run this step |
+
+> **Offline / air-gapped deployment:** Pre-load the digest-pinned container image (or override it via `ocr_image` to a private registry) and pre-stage the verified ONNX (Jetson) or `.rknn` (Rockchip) model files in `models/` (or point `model_base_url` to an internal mirror). Exact pinned image digests and model checksums live in `devices/*.yaml` and `assets/*/docker-compose.yml`.
 
 ### Target {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_ocr.yaml default=true}
 

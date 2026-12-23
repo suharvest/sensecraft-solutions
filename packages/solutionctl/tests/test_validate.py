@@ -1629,7 +1629,7 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
 
     # 1. Verify the 3 new A-class standalone RDs + exact artifact provenance against devices/apps/*.yaml
     a_class_expected = {
-        "recamera_ocr_reader": ["recamera_2002", "recamera_pro", "ip_camera_box"],
+        "recamera_ocr_reader": ["ai_camera", "ip_camera_box"],
         "recamera_drowsiness_detection": ["recamera_2002"],
         "recamera_face_analysis": ["recamera_2002"],
     }
@@ -1860,6 +1860,37 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
             assert "ppocr-reader_0.6.0_riscv64.deb" in ocr_txt and "ocr" in ocr_txt
             assert "1883" in ocr_txt and "mosquitto_sub" in ocr_txt and "mosquitto.conf" in ocr_txt
             assert "sscma-node" in ocr_txt and "mqtt_username" in ocr_txt and "mqtt_password" in ocr_txt
+            assert "sha256:" not in ocr_txt
+            usa_txt = (REPO_ROOT / "solutions/unmanned_store_access" / lang_file).read_text(encoding="utf-8")
+            assert "sha256:" not in usa_txt
+
+        # Verify unified ai_camera ### Mode parity on recamera_ocr_reader & recamera_heatmap_grafana
+        for sol_id, step_id, exp_modes in (
+            (
+                "recamera_ocr_reader",
+                "deploy_ocr_camera",
+                [
+                    ("recamera_pro", "recamera_pro", "devices/recamera_pro_ocr.yaml", True),
+                    ("recamera_2002", "recamera_2002", "devices/recamera_ppocr.yaml", False),
+                ],
+            ),
+            (
+                "recamera_heatmap_grafana",
+                "deploy_camera",
+                [
+                    ("recamera_pro", "recamera_pro", "devices/recamera_pro.yaml", True),
+                    ("recamera_2002", "recamera_2002", "devices/recamera_cpp.yaml", False),
+                ],
+            ),
+        ):
+            sol_dir = REPO_ROOT / "solutions" / sol_id
+            for lang, fname in (("en", "guide.md"), ("zh", "guide_zh.md")):
+                g = parse_single_language_guide((sol_dir / fname).read_text(encoding="utf-8"), lang)
+                assert not g.errors, (sol_id, fname, g.errors)
+                ai_preset = next(p for p in g.presets if p.id == "ai_camera")
+                step = next(s for s in ai_preset.steps if s.id == step_id)
+                got_modes = [(m.id, m.device, m.config_file, bool(m.default)) for m in (step.modes or [])]
+                assert got_modes == exp_modes, (sol_id, fname, got_modes)
 
         for desc_file in ("description.md", "description_zh.md"):
             hm_desc = (REPO_ROOT / "solutions/recamera_heatmap_grafana" / desc_file).read_text(encoding="utf-8")
