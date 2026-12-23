@@ -1489,7 +1489,7 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
         "edge_inspection_assembly": ["ip_camera_box", "recamera_pro"],
         "edge_security": ["single_box", "hub_only"],
     }
-    remote_only_exceptions = {("edge_security", "single_box")}
+    remote_only_exceptions: set[tuple[str, str]] = set()
     non_docker_presets = {
         ("edge_inspection_assembly", "recamera_pro"),
         ("edge_inspection_surface", "recamera_pro"),
@@ -2068,8 +2068,8 @@ def test_wave2_batch2_mode_cross_deployer_merge():
     finally:
         mp.register_step_type_provider(prev_provider)
 
-    # Verify rehab_posture_analysis verify dashboards inherit host from unified deploy_rehab step
-    for fname in ("verify_recamera_pro.yaml", "verify_recamera_2002.yaml"):
+    # Verify rehab_posture_analysis verify dashboard inherits host from unified deploy_rehab step
+    for fname in ("verify_recamera_pro.yaml",):
         vdata = yaml.safe_load((REPO_ROOT / "solutions/rehab_posture_analysis/devices" / fname).read_text(encoding="utf-8"))
         assert vdata.get("inherit_host_from") == "deploy_rehab", fname
 

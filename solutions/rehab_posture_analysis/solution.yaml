@@ -109,8 +109,8 @@ intro:
       default: recamera_pro
       # reCamera 2002 option withheld until rep counting and compensation alerts
       # are ported to SG2002 (the shipped 2002 binary shows elbow/knee angles only).
-      # devices/recamera_2002.yaml, devices/verify_recamera_2002.yaml and the
-      # packaging/recamera-deb build stay in place so the port can re-enable it.
+      # packaging/recamera-deb stays in place; restore devices/recamera_2002.yaml
+      # and devices/verify_recamera_2002.yaml from git history when re-enabling.
   stats:
     difficulty: beginner
     estimated_time: 5min
