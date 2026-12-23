@@ -1482,17 +1482,19 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
 
     expected_presets = {
         "bus_violence_detection": ["ip_camera_box"],
-        "fire_smoke_detection": ["ip_camera_box"],
+        "fire_smoke_detection": ["ip_camera_box", "ai_camera"],
         "mall_customer_flow": ["ip_camera_box"],
         "gun_detection_frigate": ["ip_camera_box"],
         "edge_inspection_surface": ["ip_camera_box", "recamera_pro"],
         "edge_inspection_assembly": ["ip_camera_box", "recamera_pro"],
-        "edge_security": ["single_box", "hub_only"],
+        "edge_security": ["single_box", "hub_only", "ai_camera"],
     }
     remote_only_exceptions: set[tuple[str, str]] = set()
     non_docker_presets = {
         ("edge_inspection_assembly", "recamera_pro"),
         ("edge_inspection_surface", "recamera_pro"),
+        ("fire_smoke_detection", "ai_camera"),
+        ("edge_security", "ai_camera"),
     }
 
     def _signature(guide):
@@ -1504,6 +1506,10 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
                     (t.id, t.target_type, t.device, t.config_file, bool(t.default))
                     for t in (st.targets or [])
                 ]
+                modes_sig = [
+                    (m.id, m.device, m.config_file, bool(m.default))
+                    for m in (st.modes or [])
+                ]
                 steps_sig.append(
                     (
                         st.id,
@@ -1513,6 +1519,7 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
                         bool(st.verify_override),
                         st.target_inherit_from,
                         targets_sig,
+                        modes_sig,
                     )
                 )
             sig.append((pr.id, steps_sig))
@@ -1599,6 +1606,10 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
     sec_by_id = {p["id"]: p for p in sec["intro"]["presets"]}
     assert not sec_by_id["single_box"].get("verified")
     assert sec_by_id["hub_only"].get("verified") == ["hardware"]
+    assert not sec_by_id["ai_camera"].get("verified")
+    for g in sec_by_id["ai_camera"]["device_groups"]:
+        for o in g.get("options") or []:
+            assert not o.get("verified"), f"edge_security/ai_camera/{o['device_ref']} must not claim verified"
     verified_single_box_opts = {
         o["device_ref"]: o.get("verified")
         for g in sec_by_id["single_box"]["device_groups"]

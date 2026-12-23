@@ -125,16 +125,16 @@ that one listens on the network, and anything that can reach the port can
 publish on the detection topics — including fabricated detections and verdicts,
 which a security workbench will display as real alerts. Put that host on a
 management or camera VLAN, and add a `password_file` to
-`assets/hub/config/mosquitto.conf` with matching credentials in each detector's
-config. The same applies if you republish a single-box broker on the LAN to
+`assets/hub/config/mosquitto.conf` alongside `MQTT_USERNAME` / `MQTT_PASSWORD`
+on the `hub` service in `docker-compose.yml` and matching credentials in each
+detector's config (see the step-by-step authentication checklist in the
+deployment guide). The same applies if you republish a single-box broker on the LAN to
 attach a second detector: change the port binding and add the password file,
 not just the first. The workbench on 8090 is unaffected — it requires a login.
 
 Scope of the numbers above:
 
-- **The reCamera detection node is not built.** The payload contract is
-  published so it can be added without changing the hub. The Hailo node is
-  built and verified; see the Hailo preset.
+- **AI camera nodes (`reCamera Pro` / `reCamera 2002`) are pre-hardware-verification staging targets.** Both use the shared generic vision base (`vision-generic` / `vision-edge`) and publish the standard `esk_hub_v1` MQTT contract into `Shared Hub`; full on-camera-to-Hub chassis acceptance is still pending. The Hailo node is built and verified on the reference board.
 - **The multi-stream numbers are GPU and memory measurements taken with worker
   processes**, not eight cameras and eight sets of rules. Run a site pilot at
   your own stream count before committing to it.
@@ -146,11 +146,11 @@ Scope of the numbers above:
 
 | Role | Requirement |
 |---|---|
-| Camera | Any fixed RTSP camera. H.264 is required — the Jetson, RK3588 and RK3576 options decode it in hardware, and the Hailo option decodes it on the CPU because the Pi 5 has no H.264 decoder. The camera must not move after the rules are drawn. |
-| Detection node | A Jetson Orin (Orin Nano 8GB or Orin NX 16GB) on JetPack 6.x with TensorRT and the nvidia container runtime, **or** an RK3588 / RK3576 board with the `rknpu2` runtime and `rknn_toolkit_lite2` installed, **or** a reComputer Industrial R20 series unit with a Hailo-8 on the PCIe slot, its driver and matching HailoRT. |
-| Aggregation host | Not required. The broker and the hub run on the detection machine itself. Only the optional Shared Hub preset needs a separate always-on arm64 or x86_64 machine with Docker. |
+| Camera | For **Single Box**: any fixed H.264 RTSP camera (Jetson, RK3588 and RK3576 decode in hardware; Hailo decodes on CPU because Pi 5 has no H.264 decoder). For **AI Camera Node (Shared Hub)**: no external RTSP camera is needed — `reCamera Pro` or `reCamera 2002` runs person detection on-camera. In all presets the camera must stay rigidly mounted once rules are drawn. |
+| Detection node | A Jetson Orin (Orin Nano 8GB or Orin NX 16GB) on JetPack 6.x with TensorRT and the nvidia container runtime, **or** an RK3588 / RK3576 board with the `rknpu2` runtime and `rknn_toolkit_lite2` installed, **or** a reComputer Industrial R20 series unit with a Hailo-8 on the PCIe slot, its driver and matching HailoRT, **or** a `reCamera Pro` / `reCamera 2002` camera node (paired with an existing **Shared Hub**). |
+| Aggregation host | Not required for **Single Box** (broker and hub run on the detection machine itself). Required for **AI Camera Node (Shared Hub)** and multi-box expansion via the **Shared Hub** preset on an always-on arm64 or x86_64 machine with Docker. |
 | Disk | About 6 GB free on the detection machine for the Jetson, RK3588 and RK3576 options — detector image, hub image, the TensorRT engine (on Jetson), and the alert database. The Hailo option needs about 4 GB; it builds no engine. |
-| Network | Detectors reach the hub on port 1883. Operators reach the hub on 8090. The camera preview on 8099 must be reachable from the operator's browser, otherwise the rule editor has no backdrop. **Only the Shared Hub preset exposes 1883 on the network**; the Single Box preset binds it to loopback. See the broker note below. |
+| Network | Detectors reach the hub on port 1883. Operators reach the hub on 8090. On Single Box and reCamera 2002 (when `preview_advertise_host` is set), port 8099 serves preview frames for the rule editor; on reCamera Pro, remote HTTP preview stays disabled (`preview_port: 0`) until Shared Hub adds authenticated preview fetching. **Only the Shared Hub preset exposes 1883 on the network**; the Single Box preset binds it to loopback. |
 
 ## Choosing a Preset
 
@@ -165,6 +165,11 @@ Scope of the numbers above:
   and each detector's `mqtt_host` is then repointed at it. The aggregation host
   itself needs no accelerator — verified on an RK3588 board carrying both
   detectors at **3.7% of one CPU core and 52.8 MB RSS**.
+- **AI Camera Node (Shared Hub)** — attaches a **reCamera Pro** (`vision-generic`)
+  or **reCamera 2002** (`vision-edge`) directly to an existing Shared Hub over
+  MQTT (`esk_hub_v1`) so person detection and tracking run on the camera itself
+  without an external RTSP decode box. Pre-hardware-verification staging preset;
+  validate on your target Shared Hub before production rollout.
 
 ## One Failure Mode Worth Knowing Before You Start
 

@@ -102,14 +102,14 @@ Jetson 数据取自一台 Orin NX 16GB，系统 JetPack 6.1（L4T R36.4.3）；R
 内部网络连它，局域网上没有任何东西能往里发消息。「共享 Hub」套餐是有意的例外:远程检测器
 必须能连到 1883，所以那一个监听在网络上，任何能连到该端口的机器都可以往检测主题发消息
 ——包括伪造的检测结果和判定事件，而安防工作台会把它们当成真告警显示。把那台主机放到管理网
-或摄像头 VLAN，并在 `assets/hub/config/mosquitto.conf` 里加 `password_file`、在各检测器
-配置里配上对应凭据。如果你为了接第二台检测器而把某个单机套餐的 broker 重新发布到局域网，
+或摄像头 VLAN，并在 `assets/hub/config/mosquitto.conf` 里加 `password_file`、
+在 `docker-compose.yml` 的 `hub` 服务里配置 `MQTT_USERNAME` / `MQTT_PASSWORD`、
+再在各检测器配置里配上对应凭据（完整步骤见部署指南）。如果你为了接第二台检测器而把某个单机套餐的 broker 重新发布到局域网，
 同样适用:改端口绑定的同时要加密码文件，不能只做前一半。8090 上的工作台不受影响，它需要登录。
 
 上面这些数字的适用范围：
 
-- **reCamera 的探测节点尚未构建。** 报文契约已公开，新增它不需要改动 hub。Hailo 的
-  探测节点已构建并实测，见 Hailo 套餐。
+- **AI 摄像头节点（`reCamera Pro` / `reCamera 2002`）当前为预发布目标。** 两款设备均基于通用视觉基座（`vision-generic` / `vision-edge`）并按标准 `esk_hub_v1` 契约直连「共享 Hub」，端到端实机联调验收待补充。Hailo 探测节点已在参考板上构建并实测。
 - **多路数据是用工作进程测的 GPU 与内存开销**，不是八台摄像头配八套规则跑出来的。
   按自己的路数上机之前先做一轮现场试点。
 - **小目标精度的结论只在 COCO 上成立。** 标定素材里几乎没有远处的人，因此广角俯拍、
@@ -119,11 +119,11 @@ Jetson 数据取自一台 Orin NX 16GB，系统 JetPack 6.1（L4T R36.4.3）；R
 
 | 角色 | 要求 |
 |---|---|
-| 摄像头 | 任意固定机位的 RTSP 摄像头。必须是 H.264——Jetson、RK3588 与 RK3576 硬件选项走硬解，Hailo 硬件选项走 CPU 软解（Pi 5 没有 H.264 硬解）。规则画好之后摄像头不能再移动。 |
-| 探测节点 | 一台 JetPack 6.x 的 Jetson Orin（Orin Nano 8GB 或 Orin NX 16GB），装有 TensorRT 与 nvidia 容器运行时；**或者**一块装有 `rknpu2` 运行时和 `rknn_toolkit_lite2` 的 RK3588 / RK3576 板卡；**或者**一台 PCIe 插槽上装了 Hailo-8、并装好驱动与版本匹配 HailoRT 的 reComputer Industrial R20 系列。 |
-| 汇聚主机 | 不需要。broker 和 hub 就跑在做检测的那台机器上。只有可选的「共享 Hub」套餐才需要另一台常开、装有 Docker 的 arm64 或 x86_64 机器。 |
+| 摄像头 | **单机部署**：任意固定机位 H.264 RTSP 摄像头（Jetson、RK3588 与 RK3576 走硬解，Hailo 走 CPU 软解）。**AI 摄像头节点（接入共享 Hub）**：无需外接 RTSP 摄像头，由 `reCamera Pro` 或 `reCamera 2002` 在摄像头端直接完成检测。所有套餐下规则画好后机位均不能移动。 |
+| 探测节点 | 一台 JetPack 6.x 的 Jetson Orin（Orin Nano 8GB 或 Orin NX 16GB），装有 TensorRT 与 nvidia 容器运行时；**或者**一块装有 `rknpu2` 运行时和 `rknn_toolkit_lite2` 的 RK3588 / RK3576 板卡；**或者**一台 PCIe 插槽上装了 Hailo-8、并装好驱动与版本匹配 HailoRT 的 reComputer Industrial R20 系列；**或者**配合已有「共享 Hub」使用的 `reCamera Pro` / `reCamera 2002` AI 摄像头节点。 |
+| 汇聚主机 | **单机部署**不需要（broker 与 hub 就在检测机本机运行）。**AI 摄像头节点（接入共享 Hub）**与多机汇聚扩展需要先在一台常开、装有 Docker 的 arm64 或 x86_64 机器上部署「共享 Hub」套餐。 |
 | 磁盘 | Jetson、RK3588 与 RK3576 选项在检测机器上约需 6 GB 空闲：检测器镜像、hub 镜像、引擎文件（Jetson）以及告警数据库。Hailo 选项约需 4 GB，它不构建引擎。 |
-| 网络 | 检测器要能连到 hub 的 1883 端口，值班终端要能连到 8090。摄像头预览端口 8099 必须能被值班浏览器访问，否则规则编辑器没有底图。**只有「共享 Hub」套餐把 1883 暴露到网络上**，单机套餐绑在 loopback 上；放到通用网络之前先看下面那条说明。 |
+| 网络 | 检测器连到 hub 的 1883 端口，值班终端连到 8090。单机套餐及填写 `preview_advertise_host` 后的 reCamera 2002 通过 8099 端口提供规则编辑器预览底图；reCamera Pro 在共享 Hub 支持鉴权预览代理前默认关闭远程预览（`preview_port: 0`）。**只有「共享 Hub」套餐把 1883 暴露到网络上**，单机套餐绑在 loopback 上。 |
 
 ## 怎么选套餐
 
@@ -136,6 +136,10 @@ Jetson 数据取自一台 Orin NX 16GB，系统 JetPack 6.1（L4T R36.4.3）；R
   希望它们共用一份告警列表时才用：在另一台常开机器上装 broker 和 hub，再把各台检测器
   的 `mqtt_host` 指过去。汇聚主机本身不需要加速器——在一块 RK3588 板卡上同时承载
   两个检测器实测占**单核 3.7%、RSS 52.8 MB**。
+- **AI 摄像头节点（接入共享 Hub）**——将 **reCamera Pro**（`vision-generic`）或
+  **reCamera 2002**（`vision-edge`）直接通过 MQTT（`esk_hub_v1`）接入现有共享 Hub，
+  在摄像头端完成人体检测与跟踪，无需外接 RTSP 解码盒子。该套餐为预发布目标，投运前请在
+  目标共享 Hub 上确认链路正常。
 
 ## 开始之前值得知道的一种失效形态
 

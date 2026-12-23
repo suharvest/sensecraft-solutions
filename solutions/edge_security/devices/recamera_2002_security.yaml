@@ -1,0 +1,590 @@
+version: "1.0"
+id: recamera_2002_security
+name: reCamera 2002 — Security Node (vision-edge)
+name_i18n:
+  zh: reCamera 2002——安防检测节点（vision-edge）
+type: recamera_cpp
+device_class: recamera
+
+detection:
+  method: network_scan
+  manual_entry: true
+  requirements: []
+
+ssh:
+  port: 22
+  default_user: recamera
+  default_host: 192.168.42.1
+  connection_timeout: 30
+  command_timeout: 300
+
+binary:
+  deb_package:
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/vision-edge_0.1.0_riscv64.deb
+    name: vision-edge
+    includes_init_script: true
+    checksum:
+      sha256: 52fe31d9b28bdf90b0ae2fb1ed42454033f59fac4d29e555a47f1870db77f984
+  models:
+    - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolo8n_cv181x_int8.cvimodel
+      target_path: /userdata/local/models
+      filename: yolo8n_cv181x_int8.cvimodel
+      checksum:
+        sha256: c7d634f568fee4d7c2a6396fa4babeb2b1174980a9ef806cd3436f3793eaf8d0
+  service_name: vision-edge
+  service_priority: 92
+  auto_start: true
+
+actions:
+  before:
+    - name: Preflight inputs and device prerequisites for Edge Security
+      name_i18n:
+        zh: 预检共享 Hub 安防参数与设备前置条件
+      sudo: true
+      env:
+        VE_DEVICE_ID: "{{device_name}}"
+        VE_STREAM_ID: "{{stream_id}}"
+        VE_CONFIDENCE: "{{confidence}}"
+        VE_MQTT_HOST: "{{mqtt_host}}"
+        VE_MQTT_PORT: "{{mqtt_port}}"
+        VE_MQTT_USERNAME: "{{mqtt_username}}"
+        VE_PREVIEW_ADVERTISE_HOST: "{{preview_advertise_host}}"
+        VE_DEBUG_STREAM: "{{debug_stream}}"
+      run: |
+        set -eu
+        APPS_DIR="${VE_APPS_DIR:-/userdata/local/apps}"
+        CONF_PATH="${VE_CONF_PATH:-/etc/vision-edge.conf}"
+        SECRETS_PATH="${VE_SECRETS_PATH:-/etc/vision-edge.secrets}"
+        MODEL_PATH="${VE_MODEL_PATH:-/userdata/local/models/yolo8n_cv181x_int8.cvimodel}"
+
+        DEVICE_ID="${VE_DEVICE_ID:-}"
+        STREAM_ID="${VE_STREAM_ID:-}"
+        CONFIDENCE="${VE_CONFIDENCE:-0.35}"
+        MQTT_HOST="${VE_MQTT_HOST:-}"
+        MQTT_PORT="${VE_MQTT_PORT:-1883}"
+        MQTT_USER="${VE_MQTT_USERNAME:-}"
+        PREVIEW_ADV="${VE_PREVIEW_ADVERTISE_HOST:-}"
+        DEBUG_STREAM="${VE_DEBUG_STREAM:-disabled}"
+
+        CR=$(printf '\r')
+        NL='
+        '
+
+        reject_ascii() {
+          case "$1" in *"$CR"*|*"$NL"*) echo "Invalid $2: multiline forbidden" >&2; exit 1 ;; esac
+          [ -z "$(printf '%s' "$1" | LC_ALL=C tr -d '\040-\176')" ] || { echo "Invalid $2: control/non-ASCII forbidden" >&2; exit 1; }
+        }
+        reject_path() {
+          reject_ascii "$1" "$2"
+          case "$1" in /*) ;; *) echo "Invalid $2: must be absolute path" >&2; exit 1 ;; esac
+          case "$1" in *\"*|*\\*) echo "Invalid $2: unsafe path chars" >&2; exit 1 ;; esac
+        }
+        check_host() {
+          [ "${#1}" -le 253 ] || { echo "Invalid $2: exceeds 253 chars" >&2; exit 1; }
+          printf '%s\n' "$1" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $2" >&2; exit 1; }
+        }
+
+        for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH"; do
+          reject_path "${pair#*:}" "${pair%%:*}"
+        done
+        for pair in "device_name:$DEVICE_ID" "stream_id:$STREAM_ID" "confidence:$CONFIDENCE" "mqtt_host:$MQTT_HOST" "mqtt_port:$MQTT_PORT" "mqtt_username:$MQTT_USER" "preview_advertise_host:$PREVIEW_ADV" "debug_stream:$DEBUG_STREAM"; do
+          reject_ascii "${pair#*:}" "${pair%%:*}"
+        done
+
+        printf '%s\n' "$DEVICE_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid device_name" >&2; exit 1; }
+        printf '%s\n' "$STREAM_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid stream_id" >&2; exit 1; }
+        printf '%s\n' "$CONFIDENCE" | LC_ALL=C grep -qE '^(0\.(0[5-9]|[1-8][0-9]|9[0-5])|0\.[1-9])$' || { echo "Invalid confidence: must be in [0.05, 0.95]" >&2; exit 1; }
+        [ -n "$MQTT_HOST" ] || { echo "mqtt_host is required" >&2; exit 1; }
+        check_host "$MQTT_HOST" "mqtt_host"
+        printf '%s\n' "$MQTT_PORT" | LC_ALL=C grep -qE '^[1-9][0-9]{0,4}$' && [ "$MQTT_PORT" -ge 1 ] && [ "$MQTT_PORT" -le 65535 ] || { echo "Invalid mqtt_port: must be 1..65535" >&2; exit 1; }
+        if [ -n "$MQTT_USER" ]; then
+          printf '%s\n' "$MQTT_USER" | LC_ALL=C grep -qE '^[A-Za-z0-9._:@+-]{1,128}$' || { echo "Invalid mqtt_username" >&2; exit 1; }
+        fi
+        [ -z "$PREVIEW_ADV" ] || check_host "$PREVIEW_ADV" "preview_advertise_host"
+        case "$DEBUG_STREAM" in
+          disabled|ws_lan) ;;
+          *) echo "Invalid debug_stream" >&2; exit 1 ;;
+        esac
+
+        check_ancestors() {
+          target="$1"; cur=""; old_ifs="$IFS"; IFS='/'; set -f
+          for part in $target; do
+            [ -n "$part" ] || continue
+            cur="$cur/$part"
+            [ ! -L "$cur" ] || { set +f; IFS="$old_ifs"; echo "Refusing symlink ancestor: $cur" >&2; exit 1; }
+            if [ -e "$cur" ]; then
+              [ -d "$cur" ] || { set +f; IFS="$old_ifs"; echo "Ancestor is not a directory: $cur" >&2; exit 1; }
+              if [ "$(id -u)" = "0" ]; then
+                meta=$(ls -ld "$cur"); mode=$(printf '%s\n' "$meta" | awk '{print $1}'); owner=$(printf '%s\n' "$meta" | awk '{print $3}')
+                [ "$owner" = "root" ] || { set +f; IFS="$old_ifs"; echo "Untrusted owner ($owner) for $cur" >&2; exit 1; }
+                case "$mode" in d????-??-*) ;; *) set +f; IFS="$old_ifs"; echo "Untrusted writable permissions ($mode) for $cur" >&2; exit 1 ;; esac
+              fi
+            fi
+          done
+          set +f; IFS="$old_ifs"
+        }
+
+        check_ancestors "$APPS_DIR"
+        check_ancestors "$(dirname "$CONF_PATH")"
+        check_ancestors "$(dirname "$SECRETS_PATH")"
+
+        CFG_PATH="$APPS_DIR/vision-edge.config.json"
+        PW_PATH="$APPS_DIR/vision-edge.mqtt.password"
+        PW_CAND="$APPS_DIR/vision-edge.mqtt.password.new"
+        for p in "$CFG_PATH" "$PW_PATH" "$PW_CAND" "$CONF_PATH" "$SECRETS_PATH"; do
+          [ ! -L "$p" ] || { echo "Refusing symlink destination: $p" >&2; exit 1; }
+          if [ -e "$p" ] && { [ -d "$p" ] || [ ! -f "$p" ]; }; then echo "Refusing non-regular destination: $p" >&2; exit 1; fi
+        done
+
+        # Match vision-edge postinst deterministic prerequisites before opkg touches the device.
+        if [ -e "$CFG_PATH" ]; then
+          command -v python3 >/dev/null 2>&1 || { echo "Existing $CFG_PATH requires python3 for vision-edge postinst verification" >&2; exit 1; }
+          [ -r "$CFG_PATH" ] || { echo "Existing $CFG_PATH is unreadable" >&2; exit 1; }
+        fi
+        if [ -e "$SECRETS_PATH" ]; then
+          [ -r "$SECRETS_PATH" ] || { echo "Existing $SECRETS_PATH is unreadable" >&2; exit 1; }
+          s_meta=$(ls -ld "$SECRETS_PATH"); s_mode=$(printf '%s\n' "$s_meta" | awk '{print $1}'); s_owner=$(printf '%s\n' "$s_meta" | awk '{print $3}')
+          case "$s_mode" in
+            -r??------*|-?w?------*|----------*) ;;
+            *) echo "Unsafe permissions ($s_mode) on $SECRETS_PATH" >&2; exit 1 ;;
+          esac
+          if [ "$(id -u)" = "0" ] && [ "$s_owner" != "root" ]; then
+            echo "Untrusted owner ($s_owner) on $SECRETS_PATH; require root" >&2; exit 1
+          fi
+        fi
+
+        if [ -n "$MQTT_USER" ]; then
+          if [ -f "$PW_CAND" ]; then PW_SRC="$PW_CAND"
+          elif [ -f "$PW_PATH" ]; then PW_SRC="$PW_PATH"
+          else echo "Missing on-device MQTT password file ($PW_CAND or $PW_PATH)" >&2; exit 1
+          fi
+          pw_meta=$(ls -ld "$PW_SRC"); pw_mode=$(printf '%s\n' "$pw_meta" | awk '{print $1}'); pw_owner=$(printf '%s\n' "$pw_meta" | awk '{print $3}')
+          case "$pw_mode" in -rw-------*) ;; *) echo "Unsafe permissions ($pw_mode) on $PW_SRC; require exact 0600" >&2; exit 1 ;; esac
+          if [ "$(id -u)" = "0" ] && [ "$pw_owner" != "root" ]; then echo "Untrusted owner ($pw_owner) on $PW_SRC; require root" >&2; exit 1; fi
+          pw_size=$(wc -c < "$PW_SRC" | tr -d ' ')
+          [ "$pw_size" -ge 1 ] && [ "$pw_size" -le 4096 ] || { echo "Invalid $PW_SRC: must be 1..4096 bytes" >&2; exit 1; }
+          if LC_ALL=C grep -q "$CR" "$PW_SRC" || [ "$(wc -l < "$PW_SRC" | tr -d ' ')" -gt 0 ]; then
+            echo "Invalid $PW_SRC: must be a single line with no CR/LF" >&2; exit 1
+          fi
+        fi
+
+  after:
+    - name: Write vision-edge configuration for Edge Security Shared Hub
+      name_i18n:
+        zh: 写入 vision-edge 共享 Hub 安防配置
+      sudo: true
+      env:
+        VE_DEVICE_ID: "{{device_name}}"
+        VE_STREAM_ID: "{{stream_id}}"
+        VE_CONFIDENCE: "{{confidence}}"
+        VE_MQTT_HOST: "{{mqtt_host}}"
+        VE_MQTT_PORT: "{{mqtt_port}}"
+        VE_MQTT_USERNAME: "{{mqtt_username}}"
+        VE_PREVIEW_ADVERTISE_HOST: "{{preview_advertise_host}}"
+        VE_DEBUG_STREAM: "{{debug_stream}}"
+      run: |
+        set -eu
+        APPS_DIR="${VE_APPS_DIR:-/userdata/local/apps}"
+        CONF_PATH="${VE_CONF_PATH:-/etc/vision-edge.conf}"
+        SECRETS_PATH="${VE_SECRETS_PATH:-/etc/vision-edge.secrets}"
+        MODEL_PATH="${VE_MODEL_PATH:-/userdata/local/models/yolo8n_cv181x_int8.cvimodel}"
+        MODEL_SHA256="c7d634f568fee4d7c2a6396fa4babeb2b1174980a9ef806cd3436f3793eaf8d0"
+
+        DEVICE_ID="${VE_DEVICE_ID:-}"
+        STREAM_ID="${VE_STREAM_ID:-}"
+        CONFIDENCE="${VE_CONFIDENCE:-0.35}"
+        MQTT_HOST="${VE_MQTT_HOST:-}"
+        MQTT_PORT="${VE_MQTT_PORT:-1883}"
+        MQTT_USER="${VE_MQTT_USERNAME:-}"
+        PREVIEW_ADV="${VE_PREVIEW_ADVERTISE_HOST:-}"
+        DEBUG_STREAM="${VE_DEBUG_STREAM:-disabled}"
+
+        CR=$(printf '\r')
+        NL='
+        '
+
+        reject_ascii() {
+          case "$1" in *"$CR"*|*"$NL"*) echo "Invalid $2: multiline forbidden" >&2; exit 1 ;; esac
+          [ -z "$(printf '%s' "$1" | LC_ALL=C tr -d '\040-\176')" ] || { echo "Invalid $2: control/non-ASCII forbidden" >&2; exit 1; }
+        }
+        reject_path() {
+          reject_ascii "$1" "$2"
+          case "$1" in /*) ;; *) echo "Invalid $2: must be absolute path" >&2; exit 1 ;; esac
+          case "$1" in *\"*|*\\*) echo "Invalid $2: unsafe path chars" >&2; exit 1 ;; esac
+        }
+        check_host() {
+          [ "${#1}" -le 253 ] || { echo "Invalid $2: exceeds 253 chars" >&2; exit 1; }
+          printf '%s\n' "$1" | LC_ALL=C grep -qE '^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$' || { echo "Invalid $2" >&2; exit 1; }
+        }
+
+        for pair in "apps_dir:$APPS_DIR" "conf_path:$CONF_PATH" "secrets_path:$SECRETS_PATH" "model_path:$MODEL_PATH"; do
+          reject_path "${pair#*:}" "${pair%%:*}"
+        done
+        for pair in "device_name:$DEVICE_ID" "stream_id:$STREAM_ID" "confidence:$CONFIDENCE" "mqtt_host:$MQTT_HOST" "mqtt_port:$MQTT_PORT" "mqtt_username:$MQTT_USER" "preview_advertise_host:$PREVIEW_ADV" "debug_stream:$DEBUG_STREAM"; do
+          reject_ascii "${pair#*:}" "${pair%%:*}"
+        done
+
+        printf '%s\n' "$DEVICE_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid device_name" >&2; exit 1; }
+        printf '%s\n' "$STREAM_ID" | LC_ALL=C grep -qE '^[A-Za-z][A-Za-z0-9_-]{0,63}$' || { echo "Invalid stream_id" >&2; exit 1; }
+        printf '%s\n' "$CONFIDENCE" | LC_ALL=C grep -qE '^(0\.(0[5-9]|[1-8][0-9]|9[0-5])|0\.[1-9])$' || { echo "Invalid confidence" >&2; exit 1; }
+        [ -n "$MQTT_HOST" ] || { echo "mqtt_host is required" >&2; exit 1; }
+        check_host "$MQTT_HOST" "mqtt_host"
+        printf '%s\n' "$MQTT_PORT" | LC_ALL=C grep -qE '^[1-9][0-9]{0,4}$' && [ "$MQTT_PORT" -ge 1 ] && [ "$MQTT_PORT" -le 65535 ] || { echo "Invalid mqtt_port" >&2; exit 1; }
+        if [ -n "$MQTT_USER" ]; then
+          printf '%s\n' "$MQTT_USER" | LC_ALL=C grep -qE '^[A-Za-z0-9._:@+-]{1,128}$' || { echo "Invalid mqtt_username" >&2; exit 1; }
+        fi
+        PREVIEW_BIND="127.0.0.1"
+        if [ -n "$PREVIEW_ADV" ]; then
+          check_host "$PREVIEW_ADV" "preview_advertise_host"
+          PREVIEW_BIND="0.0.0.0"
+        fi
+        case "$DEBUG_STREAM" in
+          disabled) STREAM_MODE_VAL="none"; DEBUG_ENABLED_VAL="0" ;;
+          ws_lan)   STREAM_MODE_VAL="ws";   DEBUG_ENABLED_VAL="1" ;;
+          *) echo "Invalid debug_stream" >&2; exit 1 ;;
+        esac
+
+        ensure_dir() {
+          target="$1"; cur=""; old_ifs="$IFS"; IFS='/'; set -f
+          for part in $target; do
+            [ -n "$part" ] || continue
+            cur="$cur/$part"
+            [ ! -L "$cur" ] || { set +f; IFS="$old_ifs"; echo "Refusing symlink ancestor: $cur" >&2; exit 1; }
+            if [ -e "$cur" ]; then
+              [ -d "$cur" ] || { set +f; IFS="$old_ifs"; echo "Ancestor is not a directory: $cur" >&2; exit 1; }
+            else
+              mkdir "$cur"; chmod 755 "$cur"
+            fi
+            if [ "$(id -u)" = "0" ]; then
+              meta=$(ls -ld "$cur"); mode=$(printf '%s\n' "$meta" | awk '{print $1}'); owner=$(printf '%s\n' "$meta" | awk '{print $3}')
+              [ "$owner" = "root" ] || { set +f; IFS="$old_ifs"; echo "Untrusted owner ($owner) for $cur" >&2; exit 1; }
+              case "$mode" in d????-??-*) ;; *) set +f; IFS="$old_ifs"; echo "Untrusted writable permissions ($mode) for $cur" >&2; exit 1 ;; esac
+            fi
+          done
+          set +f; IFS="$old_ifs"
+        }
+
+        CONF_DIR=$(dirname "$CONF_PATH")
+        SECRETS_DIR=$(dirname "$SECRETS_PATH")
+        ensure_dir "$APPS_DIR"
+        ensure_dir "$CONF_DIR"
+        ensure_dir "$SECRETS_DIR"
+
+        CFG_PATH="$APPS_DIR/vision-edge.config.json"
+        PW_PATH="$APPS_DIR/vision-edge.mqtt.password"
+        PW_CAND="$APPS_DIR/vision-edge.mqtt.password.new"
+        for p in "$CFG_PATH" "$PW_PATH" "$PW_CAND" "$CONF_PATH" "$SECRETS_PATH"; do
+          [ ! -L "$p" ] || { echo "Refusing symlink destination: $p" >&2; exit 1; }
+          if [ -e "$p" ] && { [ -d "$p" ] || [ ! -f "$p" ]; }; then echo "Refusing non-regular destination: $p" >&2; exit 1; fi
+        done
+
+        CFG_TMP=""; CONF_TMP=""; SEC_TMP=""; PW_TMP=""
+        CFG_BAK=""; PW_BAK=""; CONF_BAK=""; SEC_BAK=""
+        HAD_CFG=0; HAD_PW=0; HAD_CONF=0; HAD_SEC=0
+        USE_PW=0; PROMOTE_PW=0; REPLACE_SEC=0; TOUCH_PW=0; COMMIT_ACTIVE=0
+
+        restore_file() {
+          if [ "$1" -eq 1 ]; then
+            if [ -n "$2" ] && [ -f "$2" ] && mv -f "$2" "$3"; then return 0; fi
+            echo "ERROR: failed to restore $3 from $2 (backup preserved)" >&2
+            return 1
+          elif [ -e "$3" ] && [ ! -d "$3" ]; then
+            rm -f "$3" && return 0
+            echo "ERROR: failed to remove $3 during rollback" >&2
+            return 1
+          fi
+          return 0
+        }
+
+        cleanup() {
+          rc=$?; rb_fail=0
+          if [ "$rc" -ne 0 ] && [ "$COMMIT_ACTIVE" -eq 1 ]; then
+            if restore_file "$HAD_CFG" "$CFG_BAK" "$CFG_PATH"; then CFG_BAK=""; else rb_fail=1; fi
+            if [ "$TOUCH_PW" -eq 1 ]; then
+              if restore_file "$HAD_PW" "$PW_BAK" "$PW_PATH"; then PW_BAK=""; else rb_fail=1; fi
+            fi
+            if restore_file "$HAD_CONF" "$CONF_BAK" "$CONF_PATH"; then CONF_BAK=""; else rb_fail=1; fi
+            if [ "$REPLACE_SEC" -eq 1 ]; then
+              if restore_file "$HAD_SEC" "$SEC_BAK" "$SECRETS_PATH"; then SEC_BAK=""; else rb_fail=1; fi
+            fi
+          fi
+          rm -f "${CFG_TMP:-}" "${CONF_TMP:-}" "${SEC_TMP:-}" "${PW_TMP:-}" 2>/dev/null || true
+          if [ "$rb_fail" -eq 0 ]; then
+            rm -f "${CFG_BAK:-}" "${PW_BAK:-}" "${CONF_BAK:-}" "${SEC_BAK:-}" 2>/dev/null || true
+          else
+            echo "ERROR: rollback incomplete; preserved remaining backup file(s)" >&2
+          fi
+        }
+        trap 'cleanup' EXIT
+        trap 'exit 129' HUP
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        if [ -n "$MQTT_USER" ]; then
+          if [ -f "$PW_CAND" ]; then PW_SRC="$PW_CAND"; PROMOTE_PW=1
+          elif [ -f "$PW_PATH" ]; then PW_SRC="$PW_PATH"
+          else echo "Missing on-device MQTT password file ($PW_CAND or $PW_PATH)" >&2; exit 1
+          fi
+          pw_meta=$(ls -ld "$PW_SRC"); pw_mode=$(printf '%s\n' "$pw_meta" | awk '{print $1}'); pw_owner=$(printf '%s\n' "$pw_meta" | awk '{print $3}')
+          case "$pw_mode" in -rw-------*) ;; *) echo "Unsafe permissions ($pw_mode) on $PW_SRC; require exact 0600" >&2; exit 1 ;; esac
+          if [ "$(id -u)" = "0" ] && [ "$pw_owner" != "root" ]; then echo "Untrusted owner ($pw_owner) on $PW_SRC; require root" >&2; exit 1; fi
+          pw_size=$(wc -c < "$PW_SRC" | tr -d ' ')
+          [ "$pw_size" -ge 1 ] && [ "$pw_size" -le 4096 ] || { echo "Invalid $PW_SRC: must be 1..4096 bytes" >&2; exit 1; }
+          if LC_ALL=C grep -q "$CR" "$PW_SRC" || [ "$(wc -l < "$PW_SRC" | tr -d ' ')" -gt 0 ]; then
+            echo "Invalid $PW_SRC: must be a single line with no CR/LF" >&2; exit 1
+          fi
+          if [ "$PROMOTE_PW" -eq 1 ]; then
+            PW_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_pw.XXXXXX")
+            cp "$PW_CAND" "$PW_TMP"
+            chmod 600 "$PW_TMP"
+          fi
+          USE_PW=1
+        fi
+
+        # Stage config JSON and service conf before touching any live file.
+        CFG_TMP=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg.XXXXXX")
+        {
+          printf '{\n'
+          printf '  "schema": "vb.config/1",\n'
+          printf '  "device_id": "%s",\n' "$DEVICE_ID"
+          printf '  "backend": {\n'
+          printf '    "name": "cvi",\n'
+          printf '    "model_path": "%s",\n' "$MODEL_PATH"
+          printf '    "model_sha256": "%s",\n' "$MODEL_SHA256"
+          printf '    "input_size": [640, 640],\n'
+          printf '    "align": "center",\n'
+          printf '    "score_threshold": %s,\n' "$CONFIDENCE"
+          printf '    "nms_threshold": 0.45,\n'
+          printf '    "decoder": {\n'
+          printf '      "type": "yolov8_dfl",\n'
+          printf '      "num_classes": 80,\n'
+          printf '      "reg_max": 16,\n'
+          printf '      "strides": [8, 16, 32]\n'
+          printf '    }\n'
+          printf '  },\n'
+          printf '  "tracker": {\n'
+          printf '    "enabled": true,\n'
+          printf '    "iou_threshold": 0.2,\n'
+          printf '    "max_lost_s": 0.75,\n'
+          printf '    "min_hits": 1,\n'
+          printf '    "class_aware": true,\n'
+          printf '    "anchor": "center"\n'
+          printf '  },\n'
+          printf '  "mqtt": {\n'
+          printf '    "enabled": true,\n'
+          printf '    "host": "%s",\n' "$MQTT_HOST"
+          printf '    "port": %s,\n' "$MQTT_PORT"
+          printf '    "topic_root": "sensecraft/security/%s",\n' "$DEVICE_ID"
+          printf '    "status_interval_s": 30'
+          if [ -n "$MQTT_USER" ]; then printf ',\n    "username": "%s"' "$MQTT_USER"; fi
+          if [ "$USE_PW" -eq 1 ]; then printf ',\n    "password_file": "%s"' "$PW_PATH"; fi
+          printf '\n  },\n'
+          printf '  "streams": [\n'
+          printf '    {\n'
+          printf '      "stream_id": "%s",\n' "$STREAM_ID"
+          printf '      "url": "camera://vpss0",\n'
+          printf '      "options": {\n'
+          printf '        "max_fps": 10,\n'
+          printf '        "classes_filter": [0],\n'
+          printf '        "analyzers": []\n'
+          printf '      }\n'
+          printf '    }\n'
+          printf '  ],\n'
+          printf '  "app": {\n'
+          printf '    "name": "edge-security-node",\n'
+          printf '    "module": "vision_base.apps:GenericVisionApp",\n'
+          printf '    "options": {\n'
+          printf '      "labels": { "0": "person" },\n'
+          printf '      "privacy_blur": { "enabled": false, "classes": [0] },\n'
+          printf '      "output": {\n'
+          printf '        "profile": "esk_hub_v1",\n'
+          printf '        "preview_port": 8099,\n'
+          printf '        "preview_bind_host": "%s",\n' "$PREVIEW_BIND"
+          printf '        "preview_advertise_host": "%s",\n' "$PREVIEW_ADV"
+          printf '        "snapshot_max_kb": 200\n'
+          printf '      }\n'
+          printf '    }\n'
+          printf '  }\n'
+          printf '}\n'
+        } > "$CFG_TMP"
+        chmod 600 "$CFG_TMP"
+        if command -v python3 >/dev/null 2>&1; then
+          python3 -m json.tool "$CFG_TMP" >/dev/null
+        fi
+
+        CONF_TMP=$(umask 022 && mktemp "$CONF_DIR/.ve_conf.XXXXXX")
+        {
+          printf '# Managed by SenseCraft edge_security deployment.\n'
+          printf 'CONFIG_PATH=%s\n' "$CFG_PATH"
+          printf 'STREAM_MODE=%s\n' "$STREAM_MODE_VAL"
+          printf 'PREVIEW_ENABLED=1\n'
+          printf 'DEBUG_ENABLED=%s\n' "$DEBUG_ENABLED_VAL"
+        } > "$CONF_TMP"
+        chmod 644 "$CONF_TMP"
+
+        # Filter legacy VE_MQTT_PASSWORD with byte-level integrity and explicit cmp status checks
+        # (defends against BusyBox awk returning 0 on /dev/full write truncation and cmp exit 2).
+        REPLACE_SEC=0
+        if [ -f "$SECRETS_PATH" ]; then
+          SEC_TMP=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec.XXXXXX")
+          ORIG_BYTES=$(wc -c < "$SECRETS_PATH" | tr -d ' ')
+          awk '!/^VE_MQTT_PASSWORD=/' "$SECRETS_PATH" > "$SEC_TMP"
+          DROP_BYTES=$(awk '/^VE_MQTT_PASSWORD=/{printf "%s\n", $0}' "$SECRETS_PATH" | wc -c | tr -d ' ')
+          KEEP_BYTES=$(awk '!/^VE_MQTT_PASSWORD=/{printf "%s\n", $0}' "$SECRETS_PATH" | wc -c | tr -d ' ')
+          STAGED_BYTES=$(wc -c < "$SEC_TMP" | tr -d ' ')
+          SUM_BYTES=$((KEEP_BYTES + DROP_BYTES))
+          if [ "$SUM_BYTES" -lt "$ORIG_BYTES" ] || [ "$SUM_BYTES" -gt $((ORIG_BYTES + 1)) ] || [ "$STAGED_BYTES" -ne "$KEEP_BYTES" ]; then
+            echo "Secrets filtering integrity check failed for $SECRETS_PATH" >&2
+            exit 1
+          fi
+          chmod 600 "$SEC_TMP"
+          if [ "$DROP_BYTES" -gt 0 ]; then
+            set +e
+            cmp -s "$SECRETS_PATH" "$SEC_TMP"
+            cmp_rc=$?
+            set -e
+            case "$cmp_rc" in
+              0) REPLACE_SEC=0 ;;
+              1) REPLACE_SEC=1 ;;
+              *) echo "cmp error ($cmp_rc) comparing $SECRETS_PATH" >&2; exit 1 ;;
+            esac
+          fi
+        fi
+
+        # Back up live files right before the rename sequence so any mid-commit
+        # failure restores all promoted files as a unit; engine `auto_start: true`
+        # handles K->S / active_app registration + single start.
+        if [ "$PROMOTE_PW" -eq 1 ] || { [ "$USE_PW" -eq 0 ] && [ -f "$PW_PATH" ]; }; then TOUCH_PW=1; fi
+        if [ -f "$CFG_PATH" ]; then HAD_CFG=1; CFG_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg_bak.XXXXXX"); cp -p "$CFG_PATH" "$CFG_BAK"; fi
+        if [ "$TOUCH_PW" -eq 1 ] && [ -f "$PW_PATH" ]; then HAD_PW=1; PW_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_pw_bak.XXXXXX"); cp -p "$PW_PATH" "$PW_BAK"; fi
+        if [ -f "$CONF_PATH" ]; then HAD_CONF=1; CONF_BAK=$(umask 077 && mktemp "$CONF_DIR/.ve_conf_bak.XXXXXX"); cp -p "$CONF_PATH" "$CONF_BAK"; fi
+        if [ "$REPLACE_SEC" -eq 1 ] && [ -f "$SECRETS_PATH" ]; then HAD_SEC=1; SEC_BAK=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec_bak.XXXXXX"); cp -p "$SECRETS_PATH" "$SEC_BAK"; fi
+
+        COMMIT_ACTIVE=1
+        if [ "$PROMOTE_PW" -eq 1 ]; then mv -f "$PW_TMP" "$PW_PATH"; PW_TMP=""; fi
+        mv -f "$CFG_TMP" "$CFG_PATH"; CFG_TMP=""
+        mv -f "$CONF_TMP" "$CONF_PATH"; CONF_TMP=""
+        if [ "$REPLACE_SEC" -eq 1 ]; then mv -f "$SEC_TMP" "$SECRETS_PATH"; SEC_TMP=""; fi
+        if [ "$USE_PW" -eq 0 ] && [ -f "$PW_PATH" ]; then rm -f "$PW_PATH"; fi
+        if [ "$PROMOTE_PW" -eq 1 ]; then rm -f "$PW_CAND"; fi
+        COMMIT_ACTIVE=0
+
+user_inputs:
+  - id: host
+    name: Device IP Address
+    name_i18n:
+      zh: 设备 IP 地址
+    type: text
+    default: "192.168.42.1"
+    placeholder: "192.168.42.1"
+    description: IP address of your reCamera 2002 (USB default 192.168.42.1)
+    description_i18n:
+      zh: reCamera 2002 的 IP 地址（USB 默认 192.168.42.1）
+    required: true
+    validation:
+      pattern: '^((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])$'
+  - id: password
+    name: SSH Password
+    name_i18n:
+      zh: SSH 密码
+    type: password
+    required: true
+    description: SSH password for user `recamera` (factory default is usually `recamera` or `recamera.1`)
+    description_i18n:
+      zh: "`recamera` 用户的 SSH 密码（出厂默认通常为 `recamera` 或 `recamera.1`）"
+  - id: device_name
+    name: Camera Device ID
+    name_i18n:
+      zh: 摄像头设备 ID
+    type: text
+    default: "recamera-2002-01"
+    required: true
+    validation:
+      pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+    description: Unique detector name shown on the Shared Hub Devices page (start with a letter)
+    description_i18n:
+      zh: 共享 Hub 设备页显示的唯一名称（须以字母开头）
+  - id: stream_id
+    name: Stream ID
+    name_i18n:
+      zh: 视频流 ID
+    type: text
+    default: "cam-0"
+    required: true
+    validation:
+      pattern: "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+  - id: mqtt_host
+    name: Shared Hub MQTT Broker Host
+    name_i18n:
+      zh: 共享 Hub MQTT 服务器地址
+    type: text
+    required: true
+    placeholder: "192.168.1.50"
+    validation:
+      pattern: "^([A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
+    description: LAN IPv4 address or valid DNS hostname of the machine running the Shared Hub preset
+    description_i18n:
+      zh: 运行「共享 Hub」套餐的主机局域网 IPv4 地址或有效 DNS 主机名
+  - id: mqtt_port
+    name: MQTT Broker Port
+    name_i18n:
+      zh: MQTT 端口
+    type: text
+    default: "1883"
+    required: true
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+  - id: mqtt_username
+    name: MQTT Username (Optional)
+    name_i18n:
+      zh: MQTT 用户名（可选）
+    type: text
+    required: false
+    description: Leave empty for anonymous broker access. If set, pre-stage the candidate password directly on the camera as exact `0600` `/userdata/local/apps/vision-edge.mqtt.password.new` (or retain existing `vision-edge.mqtt.password`) over SSH so secrets never appear in remote command arguments.
+    description_i18n:
+      zh: 匿名访问可留空。填写用户名时，请先通过 SSH 在摄像头本机创建严格 `0600` 权限的候选文件 `/userdata/local/apps/vision-edge.mqtt.password.new`（或沿用已有 `vision-edge.mqtt.password`），避免密码出现在远程命令行参数中。
+  - id: confidence
+    name: Person Detection Threshold
+    name_i18n:
+      zh: 人体检测置信度阈值
+    type: text
+    default: "0.35"
+    required: true
+    validation:
+      pattern: "^(0\\.(0[5-9]|[1-8][0-9]|9[0-5])|0\\.[1-9])$"
+    description: Minimum score in [0.05, 0.95] (default 0.35)
+    description_i18n:
+      zh: 最低检测置信度，范围 [0.05, 0.95]（默认 0.35）
+  - id: preview_advertise_host
+    name: Camera LAN IP for Hub Preview (Optional)
+    name_i18n:
+      zh: 摄像头局域网预览地址（可选）
+    type: text
+    required: false
+    placeholder: "192.168.1.60"
+    validation:
+      pattern: "^(|[A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
+    description: Fill in with the camera's LAN IP to let the Shared Hub proxy `/preview/<stream_id>.jpg` on port 8099 (camera VLAN recommended); leave empty to keep preview on loopback `127.0.0.1`
+    description_i18n:
+      zh: 填写摄像头局域网 IP 后将在 `0.0.0.0:8099` 开放预览供共享 Hub 代理规则底图（建议部署在摄像头 VLAN）；留空则仅监听本机 `127.0.0.1`
+  - id: debug_stream
+    name: LAN Debug WebSocket Stream (Port 8001)
+    name_i18n:
+      zh: 局域网调试 WebSocket 视频流（8001 端口）
+    type: select
+    default: "disabled"
+    required: true
+    options:
+      - value: "disabled"
+        label: Disabled (recommended — keeps port 8001 closed)
+        label_i18n:
+          zh: 关闭（推荐——保持 8001 调试端口关闭）
+      - value: "ws_lan"
+        label: Enabled on LAN (unauthenticated debug WebSocket ws://<ip>:8001)
+        label_i18n:
+          zh: 仅限内网调试开启（无鉴权 WebSocket ws://<ip>:8001）
+    description: Keeps unauthenticated port 8001 closed by default; enable only on an isolated commissioning LAN
+    description_i18n:
+      zh: 默认关闭无鉴权 8001 端口；仅建议在隔离调试局域网内按需开启
+
+post_deployment:
+  open_browser: false
