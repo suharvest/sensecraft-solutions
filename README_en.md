@@ -25,7 +25,6 @@ Deploy offline voice AI, computer vision, smart retail, robotics, and more — d
 | [Depth Anything v3](solutions/depth_anything_v3/) | Jetson | Depth estimation |
 | [Industrial Security](solutions/edge_security/) | Jetson · RK3588 · Hailo | Security / Vision |
 | [Gun Detection (Frigate)](solutions/gun_detection_frigate/) | Jetson | Security / Vision |
-| [NVBlox + Orbbec](solutions/nvblox_orbbec/) | Jetson | 3D reconstruction |
 | [reCamera Heatmap (Grafana)](solutions/recamera_heatmap_grafana/) | reCamera | Analytics / Dashboard |
 | [reCamera Parking Monitor](solutions/recamera_parking_monitor/) | reCamera | Smart Parking |
 | [reCamera Ecosystem](solutions/recamera_ecosystem/) | reCamera | Platform tools |
