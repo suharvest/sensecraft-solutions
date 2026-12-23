@@ -98,16 +98,16 @@ actions:
             function on_seg(ax, ay, bx, by, px, py) {
               minx = (ax < bx ? ax : bx); maxx = (ax > bx ? ax : bx)
               miny = (ay < by ? ay : by); maxy = (ay > by ? ay : by)
-              return (px >= minx - 1e-12 && px <= maxx + 1e-12 && py >= miny - 1e-12 && py <= maxy + 1e-12)
+              return (px >= minx && px <= maxx && py >= miny && py <= maxy)
             }
             function seg_hit(ax, ay, bx, by, cx, cy, dx, dy) {
               o1 = orient(ax, ay, bx, by, cx, cy); o2 = orient(ax, ay, bx, by, dx, dy)
               o3 = orient(cx, cy, dx, dy, ax, ay); o4 = orient(cx, cy, dx, dy, bx, by)
-              if (((o1 > 1e-12 && o2 < -1e-12) || (o1 < -1e-12 && o2 > 1e-12)) && ((o3 > 1e-12 && o4 < -1e-12) || (o3 < -1e-12 && o4 > 1e-12))) return 1
-              if (o1 >= -1e-12 && o1 <= 1e-12 && on_seg(ax, ay, bx, by, cx, cy)) return 1
-              if (o2 >= -1e-12 && o2 <= 1e-12 && on_seg(ax, ay, bx, by, dx, dy)) return 1
-              if (o3 >= -1e-12 && o3 <= 1e-12 && on_seg(cx, cy, dx, dy, ax, ay)) return 1
-              if (o4 >= -1e-12 && o4 <= 1e-12 && on_seg(cx, cy, dx, dy, bx, by)) return 1
+              if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) return 1
+              if (o1 == 0 && on_seg(ax, ay, bx, by, cx, cy)) return 1
+              if (o2 == 0 && on_seg(ax, ay, bx, by, dx, dy)) return 1
+              if (o3 == 0 && on_seg(cx, cy, dx, dy, ax, ay)) return 1
+              if (o4 == 0 && on_seg(cx, cy, dx, dy, bx, by)) return 1
               return 0
             }
             {
@@ -123,20 +123,22 @@ actions:
                 n = 0
                 while (match(poly, /\[ *[0-9.]+ *, *[0-9.]+ *\]/)) {
                   pt = substr(poly, RSTART + 1, RLENGTH - 2); poly = substr(poly, RSTART + RLENGTH)
-                  split(pt, xy, ","); n++; x[n] = xy[1] + 0.0; y[n] = xy[2] + 0.0
+                  split(pt, xy, ","); n++
+                  x[n] = int((xy[1] + 0.0) * 1000000 + 0.5)
+                  y[n] = int((xy[2] + 0.0) * 1000000 + 0.5)
                 }
                 if (n < 3 || n > 16) exit 1
                 for (i = 1; i <= n; i++) for (j = i + 1; j <= n; j++) if (x[i] == x[j] && y[i] == y[j]) { print "Invalid polygon: duplicate vertex in " id_part > "/dev/stderr"; exit 1 }
-                area2 = 0.0
+                area2 = 0
                 for (i = 1; i <= n; i++) { j = (i % n) + 1; area2 += x[i] * y[j] - x[j] * y[i] }
                 if (area2 < 0) area2 = -area2
-                if (area2 <= 1e-8) { print "Invalid polygon: degenerate area in " id_part > "/dev/stderr"; exit 1 }
+                if (area2 <= 10000) { print "Invalid polygon: degenerate area in " id_part > "/dev/stderr"; exit 1 }
                 sign = 0
                 for (i = 1; i <= n; i++) {
                   j = (i % n) + 1; k = (j % n) + 1
                   cr = orient(x[i], y[i], x[j], y[j], x[k], y[k])
-                  if (cr > 1e-12) cur = 1
-                  else if (cr < -1e-12) cur = -1
+                  if (cr > 0) cur = 1
+                  else if (cr < 0) cur = -1
                   else {
                     if ((x[j] - x[i]) * (x[k] - x[j]) + (y[j] - y[i]) * (y[k] - y[j]) <= 0) { print "Invalid polygon: backtracking edge in " id_part > "/dev/stderr"; exit 1 }
                     cur = 0
@@ -321,16 +323,16 @@ actions:
           function on_seg(ax, ay, bx, by, px, py) {
             minx = (ax < bx ? ax : bx); maxx = (ax > bx ? ax : bx)
             miny = (ay < by ? ay : by); maxy = (ay > by ? ay : by)
-            return (px >= minx - 1e-12 && px <= maxx + 1e-12 && py >= miny - 1e-12 && py <= maxy + 1e-12)
+            return (px >= minx && px <= maxx && py >= miny && py <= maxy)
           }
           function seg_hit(ax, ay, bx, by, cx, cy, dx, dy) {
             o1 = orient(ax, ay, bx, by, cx, cy); o2 = orient(ax, ay, bx, by, dx, dy)
             o3 = orient(cx, cy, dx, dy, ax, ay); o4 = orient(cx, cy, dx, dy, bx, by)
-            if (((o1 > 1e-12 && o2 < -1e-12) || (o1 < -1e-12 && o2 > 1e-12)) && ((o3 > 1e-12 && o4 < -1e-12) || (o3 < -1e-12 && o4 > 1e-12))) return 1
-            if (o1 >= -1e-12 && o1 <= 1e-12 && on_seg(ax, ay, bx, by, cx, cy)) return 1
-            if (o2 >= -1e-12 && o2 <= 1e-12 && on_seg(ax, ay, bx, by, dx, dy)) return 1
-            if (o3 >= -1e-12 && o3 <= 1e-12 && on_seg(cx, cy, dx, dy, ax, ay)) return 1
-            if (o4 >= -1e-12 && o4 <= 1e-12 && on_seg(cx, cy, dx, dy, bx, by)) return 1
+            if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) return 1
+            if (o1 == 0 && on_seg(ax, ay, bx, by, cx, cy)) return 1
+            if (o2 == 0 && on_seg(ax, ay, bx, by, dx, dy)) return 1
+            if (o3 == 0 && on_seg(cx, cy, dx, dy, ax, ay)) return 1
+            if (o4 == 0 && on_seg(cx, cy, dx, dy, bx, by)) return 1
             return 0
           }
           {
@@ -346,20 +348,22 @@ actions:
               n = 0
               while (match(poly, /\[ *[0-9.]+ *, *[0-9.]+ *\]/)) {
                 pt = substr(poly, RSTART + 1, RLENGTH - 2); poly = substr(poly, RSTART + RLENGTH)
-                split(pt, xy, ","); n++; x[n] = xy[1] + 0.0; y[n] = xy[2] + 0.0
+                split(pt, xy, ","); n++
+                x[n] = int((xy[1] + 0.0) * 1000000 + 0.5)
+                y[n] = int((xy[2] + 0.0) * 1000000 + 0.5)
               }
               if (n < 3 || n > 16) exit 1
               for (i = 1; i <= n; i++) for (j = i + 1; j <= n; j++) if (x[i] == x[j] && y[i] == y[j]) { print "Invalid polygon: duplicate vertex in " id_part > "/dev/stderr"; exit 1 }
-              area2 = 0.0
+              area2 = 0
               for (i = 1; i <= n; i++) { j = (i % n) + 1; area2 += x[i] * y[j] - x[j] * y[i] }
               if (area2 < 0) area2 = -area2
-              if (area2 <= 1e-8) { print "Invalid polygon: degenerate area in " id_part > "/dev/stderr"; exit 1 }
+              if (area2 <= 10000) { print "Invalid polygon: degenerate area in " id_part > "/dev/stderr"; exit 1 }
               sign = 0
               for (i = 1; i <= n; i++) {
                 j = (i % n) + 1; k = (j % n) + 1
                 cr = orient(x[i], y[i], x[j], y[j], x[k], y[k])
-                if (cr > 1e-12) cur = 1
-                else if (cr < -1e-12) cur = -1
+                if (cr > 0) cur = 1
+                else if (cr < 0) cur = -1
                 else {
                   if ((x[j] - x[i]) * (x[k] - x[j]) + (y[j] - y[i]) * (y[k] - y[j]) <= 0) { print "Invalid polygon: backtracking edge in " id_part > "/dev/stderr"; exit 1 }
                   cur = 0
@@ -590,19 +594,47 @@ actions:
         } > "$CONF_TMP"
         chmod 644 "$CONF_TMP"
 
-        # Filter legacy VE_MQTT_PASSWORD with byte-level integrity and explicit cmp status checks
-        # (defends against BusyBox awk returning 0 on /dev/full write truncation and cmp exit 2).
+        # Filter legacy VE_MQTT_PASSWORD with exact byte conservation and trailing-newline
+        # preservation (defends against BusyBox awk returning 0 on /dev/full and cmp exit 2).
         REPLACE_SEC=0
         if [ -f "$SECRETS_PATH" ]; then
           [ -r "$SECRETS_PATH" ] || { echo "Cannot read $SECRETS_PATH" >&2; exit 1; }
           SEC_TMP=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec.XXXXXX")
           ORIG_BYTES=$(wc -c < "$SECRETS_PATH" | tr -d ' ')
-          awk '!/^[[:space:]]*VE_MQTT_PASSWORD=/' "$SECRETS_PATH" > "$SEC_TMP"
-          DROP_BYTES=$(awk '/^[[:space:]]*VE_MQTT_PASSWORD=/{printf "%s\n", $0}' "$SECRETS_PATH" | wc -c | tr -d ' ')
-          KEEP_BYTES=$(awk '!/^[[:space:]]*VE_MQTT_PASSWORD=/{printf "%s\n", $0}' "$SECRETS_PATH" | wc -c | tr -d ' ')
+          HAD_NL=1
+          if [ "$ORIG_BYTES" -gt 0 ] && [ "$(tail -c 1 "$SECRETS_PATH" | wc -l | tr -d ' ')" -eq 0 ]; then HAD_NL=0; fi
+          awk -v had_nl="$HAD_NL" '
+            {
+              if ($0 ~ /^[[:space:]]*VE_MQTT_PASSWORD=/) { last_drop = 1; next }
+              last_drop = 0
+              if (has_prev) printf "%s\n", prev
+              prev = $0; has_prev = 1
+            }
+            END { if (has_prev) { if (had_nl || last_drop) printf "%s\n", prev; else printf "%s", prev } }
+          ' "$SECRETS_PATH" > "$SEC_TMP"
+          KEEP_BYTES=$(awk -v had_nl="$HAD_NL" '
+            {
+              if ($0 ~ /^[[:space:]]*VE_MQTT_PASSWORD=/) { last_drop = 1; next }
+              last_drop = 0
+              if (has_prev) b += length(prev) + 1
+              prev = $0; has_prev = 1
+            }
+            END { if (has_prev) b += length(prev) + ((had_nl || last_drop) ? 1 : 0); print b + 0 }
+          ' "$SECRETS_PATH")
+          DROP_BYTES=$(awk -v had_nl="$HAD_NL" '
+            {
+              if ($0 ~ /^[[:space:]]*VE_MQTT_PASSWORD=/) {
+                last_drop = 1
+                if (has_prev) b += length(prev) + 1
+                prev = $0; has_prev = 1
+                next
+              }
+              last_drop = 0
+            }
+            END { if (has_prev) b += length(prev) + ((had_nl || !last_drop) ? 1 : 0); print b + 0 }
+          ' "$SECRETS_PATH")
           STAGED_BYTES=$(wc -c < "$SEC_TMP" | tr -d ' ')
-          SUM_BYTES=$((KEEP_BYTES + DROP_BYTES))
-          if [ "$SUM_BYTES" -lt "$ORIG_BYTES" ] || [ "$SUM_BYTES" -gt $((ORIG_BYTES + 1)) ] || [ "$STAGED_BYTES" -ne "$KEEP_BYTES" ]; then
+          if [ $((KEEP_BYTES + DROP_BYTES)) -ne "$ORIG_BYTES" ] || [ "$STAGED_BYTES" -ne "$KEEP_BYTES" ]; then
             echo "Secrets filtering integrity check failed for $SECRETS_PATH" >&2
             exit 1
           fi
@@ -702,9 +734,9 @@ user_inputs:
     required: true
     validation:
       pattern: '^\[ *\{ *"id" *: *"[A-Za-z0-9_-]{1,32}" *, *"polygon" *: *\[ *\[ *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *, *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *\] *(, *\[ *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *, *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *\] *){2,15}\] *\} *(, *\{ *"id" *: *"[A-Za-z0-9_-]{1,32}" *, *"polygon" *: *\[ *\[ *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *, *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *\] *(, *\[ *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *, *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *\] *){2,15}\] *\} *)*\]$'
-    description: Single-line printable ASCII JSON array (<=8,192 chars, 1–64 bays); each object must contain only `id` (`[A-Za-z0-9_-]{1,32}`, unique) and a simple convex `polygon` of 3–16 `[x, y]` vertices in `[0.0, 1.0]`
+    description: Single-line printable ASCII JSON array with no outer whitespace (<=8,192 chars, 1–64 bays); each object must list `id` (`[A-Za-z0-9_-]{1,32}`, unique) before `polygon` (3–16 simple convex `[x, y]` vertices in decimal `[0, 1]` with up to 6 fractional digits)
     description_i18n:
-      zh: 单行可见 ASCII JSON 数组（<=8,192 字符，1–64 个车位）；每项仅含唯一 `id`（`[A-Za-z0-9_-]{1,32}`）与 3–16 个 `[0.0, 1.0]` 顶点的简单凸多边形 `polygon`
+      zh: 无首尾空白的单行可见 ASCII JSON 数组（<=8,192 字符，1–64 个车位）；每项须按 `id`（`[A-Za-z0-9_-]{1,32}`，唯一）在前、`polygon` 在后的顺序排列，顶点为 3–16 个 `[0, 1]` 十进制坐标（最多 6 位小数）的简单凸多边形
   - id: unknown_after_s
     name: Unknown Timeout (Seconds)
     name_i18n:

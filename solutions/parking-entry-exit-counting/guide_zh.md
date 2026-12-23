@@ -187,7 +187,7 @@
 
 ### 部署完成
 
-- **订阅 MQTT（双平台通用）**：执行 `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '<site_id>/parking/<entrance_id>/crossing' -t '<site_id>/parking/<entrance_id>/occupancy' -v`（若 broker 开启鉴权请附加 `-u <用户名> -P <密码>`），确认连接时收到 retained `.../occupancy` 消息，且车辆越线后收到成对的 `.../crossing` 与 `.../occupancy` 消息。
+- **订阅 MQTT（双平台通用）**：执行 `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '<site_id>/parking/<entrance_id>/crossing' -t '<site_id>/parking/<entrance_id>/occupancy' -v`（若 broker 开启鉴权，请通过 `0600` 权限的 Mosquitto 客户端选项文件传入凭据，勿在命令行使用 `-P` 暴露密码），确认连接时收到 retained `.../occupancy` 消息，且车辆越线后收到成对的 `.../crossing` 与 `.../occupancy` 消息。
 - **reCamera Pro**：浏览器打开 `https://<camera-ip>/` 查看应用中心运行状态与实时检测框。
 - **reCamera 2002（SSH 登录摄像头）**：执行 `curl -fsS http://127.0.0.1:8099/healthz`，确认 `"status": "ok"`、`"infer_failed": false`、`"frame_stale": false` 与 `"mqtt_connected": true`；可抓取 `http://127.0.0.1:8099/snapshot.jpg` 辅助核对画面构图与计数线坐标。
 

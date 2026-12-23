@@ -143,7 +143,7 @@ Confirm the camera runtime is active and publishing `fire_smoke.alert/1` alerts.
 
 - **reCamera Pro**: Open `https://<camera-ip>/` in a browser, confirm `vision-generic` is active in App Center with live OSD boxes, and check MQTT if configured.
 - **reCamera 2002 (SSH on camera)**: Run `curl -fsS http://127.0.0.1:8099/healthz` and verify `"status": "ok"`, `"infer_failed": false`, `"frame_stale": false`, `"frames" > 0`, and (when MQTT is configured) `"mqtt_connected": true` (note: HTTP 200 may still return `"status": "degraded"`). Check daemon status with `[ -x /etc/init.d/S92vision-edge ] && /etc/init.d/S92vision-edge status || /etc/init.d/K92vision-edge status`, and fetch `http://127.0.0.1:8099/snapshot.jpg` (or `/preview/<stream_id>.jpg`) for a loopback snapshot.
-- **MQTT alerts (both cameras, recommended)**: Subscribe to `vision/fire-smoke/#` on your configured broker to verify `fire_smoke.alert/1` payloads.
+- **MQTT alerts (both cameras, recommended)**: Run `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t 'vision/fire-smoke/<device_id>/<stream_id>' -v` (for authenticated brokers, pass credentials via a `0600` Mosquitto client options file rather than `-P` in CLI arguments) to verify `fire_smoke.alert/1` payloads from this camera.
 - **Optional LAN debug stream (reCamera 2002)**: If you explicitly enabled `debug_stream=ws_lan` on an isolated commissioning LAN, connect to `ws://<camera-ip>:8001/` (`/results` for JSON).
 
 ### Troubleshooting

@@ -12,6 +12,7 @@ import re
 import shutil
 import stat
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -120,6 +121,18 @@ def _get_action(rel: str, hook: str, name: str) -> dict:
     raise AssertionError(f"Action {hook}/{name!r} not found in {rel}")
 
 
+@pytest.fixture()
+def work_root(tmp_path: Path):
+    """M1: provide a fixture root traversable by uid 65534 when pytest itself runs as root."""
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        with tempfile.TemporaryDirectory(dir="/tmp", prefix="sc_ve_test_") as td:
+            os.chmod(td, 0o755)
+            os.chown(td, 65534, 65534)
+            yield Path(td)
+    else:
+        yield tmp_path
+
+
 def _run_hook(
     rel: str,
     hook: str,
@@ -132,6 +145,7 @@ def _run_hook(
     script_prefix: str = "",
 ):
     act = _get_action(rel, hook, action_name)
+    tmp_path.mkdir(parents=True, exist_ok=True)
     apps_dir = tmp_path / "apps"
     conf_path = tmp_path / "etc" / "vision-edge.conf"
     secrets_path = tmp_path / "etc" / "vision-edge.secrets"
@@ -145,17 +159,18 @@ def _run_hook(
     }
     cmd = (shell_cmd or ["/bin/sh", "-c"]) + [script_prefix + act["run"]]
     run_kwargs: dict = {"env": env, "capture_output": True, "text": True}
-    # m6: keep production root ancestor checks intact while allowing root-run CI
-    # (where pytest tmp_path sits under 1777 /tmp) to exercise fixtures unprivileged.
+    # M1: keep production root ancestor checks intact while allowing root-run CI
+    # (where /tmp is 1777) to exercise fixtures unprivileged inside a traversable dir.
     if hasattr(os, "geteuid") and os.geteuid() == 0:
         unpriv = 65534
+        os.chmod(tmp_path, 0o755)
+        os.chown(tmp_path, unpriv, unpriv)
         for root_dir, dirs, files in os.walk(tmp_path):
             os.chown(root_dir, unpriv, unpriv)
             for name in dirs + files:
                 p = os.path.join(root_dir, name)
                 if not os.path.islink(p):
                     os.chown(p, unpriv, unpriv)
-        os.chown(tmp_path, unpriv, unpriv)
         run_kwargs["user"] = unpriv
     res = subprocess.run(cmd, **run_kwargs)
     return res, apps_dir, conf_path, secrets_path
@@ -330,7 +345,8 @@ def test_parking_solutions_ai_camera_contract_and_pro_analyzer_templates():
 
 
 @pytest.mark.parametrize("shell_cmd", SHELLS)
-def test_recamera_2002_counting_writer_and_validation(tmp_path, shell_cmd):
+def test_recamera_2002_counting_writer_and_validation(work_root, shell_cmd):
+    tmp_path = work_root
     rel = "solutions/parking-entry-exit-counting/devices/recamera_2002_counting.yaml"
     pre_name = "Preflight inputs and device prerequisites for parking counting"
     act_name = "Write vision-edge configuration for parking vehicle counting"
@@ -397,12 +413,18 @@ def test_recamera_2002_counting_writer_and_validation(tmp_path, shell_cmd):
     assert secrets_path.read_text(encoding="utf-8") == "VE_RTSP_USER=admin\n"
     assert "STREAM_MODE=none" in conf_path.read_text(encoding="utf-8")
 
-    # B1: unrelated-only secrets file stays byte-for-byte identical
-    secrets_path.write_text("VE_RTSP_USER=admin\nVE_RTSP_PASS=keepme\n", encoding="utf-8")
+    # B1 + m1: unrelated-only secrets file stays byte-for-byte identical, and unterminated final kept line preserves absence of trailing LF
+    secrets_path.write_bytes(b"VE_RTSP_USER=admin\nVE_RTSP_PASS=keepme\n")
     secrets_path.chmod(0o600)
     res_clean, _, _, _ = _run_hook(rel, "after", act_name, {**env, "VE_MQTT_USERNAME": ""}, tmp_path, shell_cmd=shell_cmd)
     assert res_clean.returncode == 0, res_clean.stderr
-    assert secrets_path.read_text(encoding="utf-8") == "VE_RTSP_USER=admin\nVE_RTSP_PASS=keepme\n"
+    assert secrets_path.read_bytes() == b"VE_RTSP_USER=admin\nVE_RTSP_PASS=keepme\n"
+
+    secrets_path.write_bytes(b"VE_MQTT_PASSWORD=drop\nVE_RTSP_PASS=keep")
+    secrets_path.chmod(0o600)
+    res_unterm, _, _, _ = _run_hook(rel, "after", act_name, {**env, "VE_MQTT_USERNAME": ""}, tmp_path, shell_cmd=shell_cmd)
+    assert res_unterm.returncode == 0, res_unterm.stderr
+    assert secrets_path.read_bytes() == b"VE_RTSP_PASS=keep"
 
     # M3: unambiguous '_' separator prevents ("lot-a", "b") vs ("lot", "a-b") collision
     res_c1, apps_c1, _, _ = _run_hook(
@@ -416,23 +438,39 @@ def test_recamera_2002_counting_writer_and_validation(tmp_path, shell_cmd):
     sf2 = Path(json.loads((apps_c2 / "vision-edge.config.json").read_text())["app"]["options"]["output"]["state_file"]).name
     assert sf1 == "counting_lot-a_b.json" and sf2 == "counting_lot_a-b.json" and sf1 != sf2
 
-    # Negative validation cases
-    for bad in (
-        {"VE_SITE_ID": "DemoLot"},
-        {"VE_SITE_ID": "123lot"},
-        {"VE_ENTRANCE_ID": "gate_1"},
-        {"VE_LINE_AX": "0.5", "VE_LINE_AY": "0.5", "VE_LINE_BX": "0.5", "VE_LINE_BY": "0.5"},
-        {"VE_MQTT_HOST": ""},
-        {"VE_ENTRY_DIRECTION": "sideways"},
-        {"VE_CAPACITY": "100001"},
-        {"VE_INITIAL_OCCUPANCY": "200001"},
+    # m3 + m6: clean isolated negative fixture with positive control (including distinct 0.0001 endpoints)
+    neg_dir = tmp_path / "neg_cnt"
+    anon_env = {**env, "VE_MQTT_USERNAME": ""}
+    res_ctrl, _, _, _ = _run_hook(rel, "before", pre_name, anon_env, neg_dir, shell_cmd=shell_cmd)
+    assert res_ctrl.returncode == 0, res_ctrl.stderr
+    res_tiny, _, _, _ = _run_hook(
+        rel,
+        "before",
+        pre_name,
+        {**anon_env, "VE_LINE_AX": "0", "VE_LINE_AY": "0", "VE_LINE_BX": "0.0001", "VE_LINE_BY": "0"},
+        neg_dir,
+        shell_cmd=shell_cmd,
+    )
+    assert res_tiny.returncode == 0, res_tiny.stderr
+
+    for bad, expected_err in (
+        ({"VE_SITE_ID": "DemoLot"}, "Invalid site_id"),
+        ({"VE_SITE_ID": "123lot"}, "Invalid site_id"),
+        ({"VE_ENTRANCE_ID": "gate_1"}, "Invalid entrance_id"),
+        ({"VE_LINE_AX": "0.5", "VE_LINE_AY": "0.5", "VE_LINE_BX": "0.5", "VE_LINE_BY": "0.5"}, "endpoints A and B must not coincide"),
+        ({"VE_MQTT_HOST": ""}, "mqtt_host is required"),
+        ({"VE_ENTRY_DIRECTION": "sideways"}, "Invalid entry_direction"),
+        ({"VE_CAPACITY": "100001"}, "Invalid capacity"),
+        ({"VE_INITIAL_OCCUPANCY": "200001"}, "Invalid initial_occupancy"),
     ):
-        res_bad, _, _, _ = _run_hook(rel, "before", pre_name, {**env, **bad}, tmp_path, shell_cmd=shell_cmd)
+        res_bad, _, _, _ = _run_hook(rel, "before", pre_name, {**anon_env, **bad}, neg_dir, shell_cmd=shell_cmd)
         assert res_bad.returncode != 0, f"Expected preflight rejection for {bad}"
+        assert expected_err in res_bad.stderr, f"Expected {expected_err!r} in stderr for {bad}: {res_bad.stderr!r}"
 
 
 @pytest.mark.parametrize("shell_cmd", SHELLS)
-def test_recamera_2002_occupancy_writer_and_validation(tmp_path, shell_cmd):
+def test_recamera_2002_occupancy_writer_and_validation(work_root, shell_cmd):
+    tmp_path = work_root
     rel = "solutions/parking-space-occupancy-detection/devices/recamera_2002_occupancy.yaml"
     pre_name = "Preflight inputs and device prerequisites for parking bay occupancy"
     act_name = "Write vision-edge configuration for parking bay occupancy"
@@ -478,13 +516,19 @@ def test_recamera_2002_occupancy_writer_and_validation(tmp_path, shell_cmd):
     assert out_cfg["state_file"] == str(apps_dir / "parking-state" / "slots_my-lot_cam-01.json")
     assert "STREAM_MODE=none" in conf_path.read_text(encoding="utf-8")
 
-    # B1: verify exact secrets filtering + untouched unrelated secrets
+    # B1 + m1: verify exact secrets filtering + unterminated final kept line preservation
     sec_path = tmp_path / "etc" / "vision-edge.secrets"
-    sec_path.write_text("VE_RTSP_USER=admin\nVE_MQTT_PASSWORD=legacy\n", encoding="utf-8")
+    sec_path.write_bytes(b"VE_RTSP_USER=admin\nVE_MQTT_PASSWORD=legacy\n")
     sec_path.chmod(0o600)
     res_sec, _, _, _ = _run_hook(rel, "after", act_name, env, tmp_path, shell_cmd=shell_cmd)
     assert res_sec.returncode == 0, res_sec.stderr
-    assert sec_path.read_text(encoding="utf-8") == "VE_RTSP_USER=admin\n"
+    assert sec_path.read_bytes() == b"VE_RTSP_USER=admin\n"
+
+    sec_path.write_bytes(b"VE_MQTT_PASSWORD=drop\nVE_RTSP_PASS=keep")
+    sec_path.chmod(0o600)
+    res_sec2, _, _, _ = _run_hook(rel, "after", act_name, env, tmp_path, shell_cmd=shell_cmd)
+    assert res_sec2.returncode == 0, res_sec2.stderr
+    assert sec_path.read_bytes() == b"VE_RTSP_PASS=keep"
 
     # M3: non-colliding slot state filenames
     res_s1, apps_s1, _, _ = _run_hook(
@@ -498,8 +542,9 @@ def test_recamera_2002_occupancy_writer_and_validation(tmp_path, shell_cmd):
     sf2 = Path(json.loads((apps_s2 / "vision-edge.config.json").read_text())["app"]["options"]["output"]["state_file"]).name
     assert sf1 == "slots_lot-a_b.json" and sf2 == "slots_lot_a-b.json" and sf1 != sf2
 
-    # Negative polygon / geometry / injection / parameter validation cases (M1, M2, m1)
+    # Negative polygon / geometry / injection / parameter validation cases (M1, M2, m1, m2, m3)
     non_convex = '[{"id":"BAD","polygon":[[0.1,0.1],[0.9,0.1],[0.5,0.4],[0.9,0.9],[0.1,0.9]]}]'
+    micro_concave = '[{"id":"A","polygon":[[0,0],[0.000001,0.000001],[0.000002,0.000001],[1,1],[0,1]]}]'
     pentagram = '[{"id":"STAR","polygon":[[0.5,0],[0.8,1],[0,0.35],[1,0.35],[0.2,1]]}]'
     bowtie = '[{"id":"BOW","polygon":[[0.1,0.1],[0.9,0.9],[0.9,0.1],[0.1,0.9]]}]'
     backtrack = '[{"id":"BT","polygon":[[0,0],[0.5,0],[0.2,0],[0,1]]}]'
@@ -512,30 +557,35 @@ def test_recamera_2002_occupancy_writer_and_validation(tmp_path, shell_cmd):
     out_of_range = '[{"id":"P-01","polygon":[[0.1,0.1],[1.2,0.1],[0.3,0.3],[0.1,0.3]]}]'
     sibling_inject = '[{"id":"A","polygon":[[0,0],[0,1],[1,0]]}],"classes":[7]'
     malformed_balanced = '[{"id":"A","polygon":[]},]'
-    for bad in (
-        {"VE_SLOTS_JSON": non_convex},
-        {"VE_SLOTS_JSON": pentagram},
-        {"VE_SLOTS_JSON": bowtie},
-        {"VE_SLOTS_JSON": backtrack},
-        {"VE_SLOTS_JSON": dup_vertex},
-        {"VE_SLOTS_JSON": degenerate},
-        {"VE_SLOTS_JSON": dup_ids},
-        {"VE_SLOTS_JSON": out_of_range},
-        {"VE_SLOTS_JSON": sibling_inject},
-        {"VE_SLOTS_JSON": malformed_balanced},
-        {"VE_SLOTS_JSON": "[]"},
-        {"VE_UNKNOWN_AFTER_S": "0.4"},
-        {"VE_UNKNOWN_AFTER_S": "3600.1"},
-        {"VE_MQTT_HOST": ""},
-        {"VE_CAMERA_ID": "Cam01"},
+    neg_occ_dir = tmp_path / "neg_occ"
+    res_occ_ctrl, _, _, _ = _run_hook(rel, "before", pre_name, env, neg_occ_dir, shell_cmd=shell_cmd)
+    assert res_occ_ctrl.returncode == 0, res_occ_ctrl.stderr
+    for bad, expected_err in (
+        ({"VE_SLOTS_JSON": non_convex}, "non-convex"),
+        ({"VE_SLOTS_JSON": micro_concave}, "non-convex"),
+        ({"VE_SLOTS_JSON": pentagram}, "self-intersecting"),
+        ({"VE_SLOTS_JSON": bowtie}, "degenerate area"),
+        ({"VE_SLOTS_JSON": backtrack}, "backtracking"),
+        ({"VE_SLOTS_JSON": dup_vertex}, "duplicate vertex"),
+        ({"VE_SLOTS_JSON": degenerate}, "degenerate"),
+        ({"VE_SLOTS_JSON": dup_ids}, "duplicate slot id"),
+        ({"VE_SLOTS_JSON": out_of_range}, "Invalid slots_json"),
+        ({"VE_SLOTS_JSON": sibling_inject}, "Invalid slots_json"),
+        ({"VE_SLOTS_JSON": malformed_balanced}, "Invalid slots_json"),
+        ({"VE_SLOTS_JSON": "[]"}, "Invalid slots_json"),
+        ({"VE_UNKNOWN_AFTER_S": "0.4"}, "Invalid unknown_after_s"),
+        ({"VE_UNKNOWN_AFTER_S": "3600.1"}, "Invalid unknown_after_s"),
+        ({"VE_MQTT_HOST": ""}, "mqtt_host is required"),
+        ({"VE_CAMERA_ID": "Cam01"}, "Invalid camera_id"),
     ):
-        res_bad, _, _, _ = _run_hook(rel, "before", pre_name, {**env, **bad}, tmp_path, shell_cmd=shell_cmd)
+        res_bad, _, _, _ = _run_hook(rel, "before", pre_name, {**env, **bad}, neg_occ_dir, shell_cmd=shell_cmd)
         assert res_bad.returncode != 0, f"Expected preflight rejection for {bad}"
+        assert expected_err in res_bad.stderr, f"Expected {expected_err!r} in stderr for {bad}: {res_bad.stderr!r}"
 
-    # Pure POSIX path without python3 on PATH enforces IDENTICAL strict grammar & simple convexity (M2 + m1)
+    # Pure POSIX path without python3 on PATH enforces IDENTICAL strict grammar & exact convexity (M2 + m2 + m3)
     nopy_bin = tmp_path / "nopy_bin"
     nopy_bin.mkdir()
-    for tool in ("awk", "chmod", "cmp", "cp", "dirname", "grep", "id", "ls", "mkdir", "mktemp", "mv", "rm", "tr", "wc"):
+    for tool in ("awk", "chmod", "cmp", "cp", "dirname", "grep", "id", "ls", "mkdir", "mktemp", "mv", "rm", "tail", "tr", "wc"):
         src = shutil.which(tool)
         if src:
             (nopy_bin / tool).symlink_to(src)
@@ -546,17 +596,30 @@ def test_recamera_2002_occupancy_writer_and_validation(tmp_path, shell_cmd):
     assert res_nopy.returncode == 0, res_nopy.stderr
     assert json.loads((nopy_apps / "vision-edge.config.json").read_text(encoding="utf-8"))["device_id"] == "cam-01"
 
-    for bad_nopy in (malformed_balanced, sibling_inject, pentagram, non_convex):
+    # Fresh clean dir with NO existing config.json so postinst python3 preflight is not triggered (m3)
+    nopy_neg = tmp_path / "nopy_neg"
+    res_nopy_ctrl, _, _, _ = _run_hook(
+        rel, "before", pre_name, env, nopy_neg, shell_cmd=shell_cmd, replace_path=str(nopy_bin)
+    )
+    assert res_nopy_ctrl.returncode == 0, res_nopy_ctrl.stderr
+    for bad_nopy, expected_err in (
+        (malformed_balanced, "Invalid slots_json"),
+        (sibling_inject, "Invalid slots_json"),
+        (pentagram, "self-intersecting"),
+        (micro_concave, "non-convex"),
+        (non_convex, "non-convex"),
+    ):
         res_nopy_bad, _, _, _ = _run_hook(
             rel,
             "before",
             pre_name,
             {**env, "VE_SLOTS_JSON": bad_nopy},
-            nopy_tmp,
+            nopy_neg,
             shell_cmd=shell_cmd,
             replace_path=str(nopy_bin),
         )
         assert res_nopy_bad.returncode != 0, f"Python-free path must reject {bad_nopy!r}"
+        assert expected_err in res_nopy_bad.stderr, f"Expected {expected_err!r} in stderr: {res_nopy_bad.stderr!r}"
 
 
 @pytest.mark.parametrize("shell_cmd", SHELLS)
@@ -629,9 +692,10 @@ def test_recamera_2002_occupancy_writer_and_validation(tmp_path, shell_cmd):
     ],
 )
 def test_parking_2002_commit_rollback_on_rename_and_candidate_rm_failure(
-    tmp_path, shell_cmd, initial_state, rel, act_name, old_env, new_env
+    work_root, shell_cmd, initial_state, rel, act_name, old_env, new_env
 ):
     """Both rename failure and candidate removal failure roll back all live files cleanly."""
+    tmp_path = work_root
     real_mv = shutil.which("mv")
     real_rm = shutil.which("rm")
     assert real_mv and real_rm

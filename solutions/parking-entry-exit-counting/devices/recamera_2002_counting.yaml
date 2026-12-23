@@ -118,8 +118,11 @@ actions:
         check_unit_float "$LINE_AY" "line_a_y"
         check_unit_float "$LINE_BX" "line_b_x"
         check_unit_float "$LINE_BY" "line_b_y"
-        awk -v ax="$LINE_AX" -v ay="$LINE_AY" -v bx="$LINE_BX" -v by="$LINE_BY" 'BEGIN { dx=bx-ax; dy=by-ay; exit ((dx*dx + dy*dy) > 1e-8 ? 0 : 1) }' \
-          || { echo "Invalid counting line: endpoints A and B must not coincide" >&2; exit 1; }
+        awk -v ax="$LINE_AX" -v ay="$LINE_AY" -v bx="$LINE_BX" -v by="$LINE_BY" 'BEGIN {
+          iax = int(ax * 10000 + 0.5); iay = int(ay * 10000 + 0.5)
+          ibx = int(bx * 10000 + 0.5); iby = int(by * 10000 + 0.5)
+          exit ((iax != ibx || iay != iby) ? 0 : 1)
+        }' || { echo "Invalid counting line: endpoints A and B must not coincide" >&2; exit 1; }
         printf '%s\n' "$CONFIDENCE" | LC_ALL=C grep -qE '^(0\.(0[5-9]|[1-8][0-9]|9[0-5])|0\.[1-9])$' || { echo "Invalid confidence: must be in [0.05, 0.95]" >&2; exit 1; }
         [ -n "$MQTT_HOST" ] || { echo "mqtt_host is required for parking_counting_v1" >&2; exit 1; }
         check_host "$MQTT_HOST" "mqtt_host"
@@ -283,8 +286,11 @@ actions:
         check_unit_float "$LINE_AY" "line_a_y"
         check_unit_float "$LINE_BX" "line_b_x"
         check_unit_float "$LINE_BY" "line_b_y"
-        awk -v ax="$LINE_AX" -v ay="$LINE_AY" -v bx="$LINE_BX" -v by="$LINE_BY" 'BEGIN { dx=bx-ax; dy=by-ay; exit ((dx*dx + dy*dy) > 1e-8 ? 0 : 1) }' \
-          || { echo "Invalid counting line: endpoints A and B must not coincide" >&2; exit 1; }
+        awk -v ax="$LINE_AX" -v ay="$LINE_AY" -v bx="$LINE_BX" -v by="$LINE_BY" 'BEGIN {
+          iax = int(ax * 10000 + 0.5); iay = int(ay * 10000 + 0.5)
+          ibx = int(bx * 10000 + 0.5); iby = int(by * 10000 + 0.5)
+          exit ((iax != ibx || iay != iby) ? 0 : 1)
+        }' || { echo "Invalid counting line: endpoints A and B must not coincide" >&2; exit 1; }
         printf '%s\n' "$CONFIDENCE" | LC_ALL=C grep -qE '^(0\.(0[5-9]|[1-8][0-9]|9[0-5])|0\.[1-9])$' || { echo "Invalid confidence" >&2; exit 1; }
         [ -n "$MQTT_HOST" ] || { echo "mqtt_host is required for parking_counting_v1" >&2; exit 1; }
         check_host "$MQTT_HOST" "mqtt_host"
@@ -507,19 +513,47 @@ actions:
         } > "$CONF_TMP"
         chmod 644 "$CONF_TMP"
 
-        # Filter legacy VE_MQTT_PASSWORD with byte-level integrity and explicit cmp status checks
-        # (defends against BusyBox awk returning 0 on /dev/full write truncation and cmp exit 2).
+        # Filter legacy VE_MQTT_PASSWORD with exact byte conservation and trailing-newline
+        # preservation (defends against BusyBox awk returning 0 on /dev/full and cmp exit 2).
         REPLACE_SEC=0
         if [ -f "$SECRETS_PATH" ]; then
           [ -r "$SECRETS_PATH" ] || { echo "Cannot read $SECRETS_PATH" >&2; exit 1; }
           SEC_TMP=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec.XXXXXX")
           ORIG_BYTES=$(wc -c < "$SECRETS_PATH" | tr -d ' ')
-          awk '!/^[[:space:]]*VE_MQTT_PASSWORD=/' "$SECRETS_PATH" > "$SEC_TMP"
-          DROP_BYTES=$(awk '/^[[:space:]]*VE_MQTT_PASSWORD=/{printf "%s\n", $0}' "$SECRETS_PATH" | wc -c | tr -d ' ')
-          KEEP_BYTES=$(awk '!/^[[:space:]]*VE_MQTT_PASSWORD=/{printf "%s\n", $0}' "$SECRETS_PATH" | wc -c | tr -d ' ')
+          HAD_NL=1
+          if [ "$ORIG_BYTES" -gt 0 ] && [ "$(tail -c 1 "$SECRETS_PATH" | wc -l | tr -d ' ')" -eq 0 ]; then HAD_NL=0; fi
+          awk -v had_nl="$HAD_NL" '
+            {
+              if ($0 ~ /^[[:space:]]*VE_MQTT_PASSWORD=/) { last_drop = 1; next }
+              last_drop = 0
+              if (has_prev) printf "%s\n", prev
+              prev = $0; has_prev = 1
+            }
+            END { if (has_prev) { if (had_nl || last_drop) printf "%s\n", prev; else printf "%s", prev } }
+          ' "$SECRETS_PATH" > "$SEC_TMP"
+          KEEP_BYTES=$(awk -v had_nl="$HAD_NL" '
+            {
+              if ($0 ~ /^[[:space:]]*VE_MQTT_PASSWORD=/) { last_drop = 1; next }
+              last_drop = 0
+              if (has_prev) b += length(prev) + 1
+              prev = $0; has_prev = 1
+            }
+            END { if (has_prev) b += length(prev) + ((had_nl || last_drop) ? 1 : 0); print b + 0 }
+          ' "$SECRETS_PATH")
+          DROP_BYTES=$(awk -v had_nl="$HAD_NL" '
+            {
+              if ($0 ~ /^[[:space:]]*VE_MQTT_PASSWORD=/) {
+                last_drop = 1
+                if (has_prev) b += length(prev) + 1
+                prev = $0; has_prev = 1
+                next
+              }
+              last_drop = 0
+            }
+            END { if (has_prev) b += length(prev) + ((had_nl || !last_drop) ? 1 : 0); print b + 0 }
+          ' "$SECRETS_PATH")
           STAGED_BYTES=$(wc -c < "$SEC_TMP" | tr -d ' ')
-          SUM_BYTES=$((KEEP_BYTES + DROP_BYTES))
-          if [ "$SUM_BYTES" -lt "$ORIG_BYTES" ] || [ "$SUM_BYTES" -gt $((ORIG_BYTES + 1)) ] || [ "$STAGED_BYTES" -ne "$KEEP_BYTES" ]; then
+          if [ $((KEEP_BYTES + DROP_BYTES)) -ne "$ORIG_BYTES" ] || [ "$STAGED_BYTES" -ne "$KEEP_BYTES" ]; then
             echo "Secrets filtering integrity check failed for $SECRETS_PATH" >&2
             exit 1
           fi

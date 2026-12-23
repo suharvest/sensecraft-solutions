@@ -201,7 +201,7 @@
 |------|----------|
 | 表单字段与摄像头不匹配 | 请在下方切换与设备一致的模式（**reCamera Pro** 对应应用中心 HTTPS，**reCamera 2002** 对应 SSH）。 |
 | `site_id` 或 `camera_id` 校验失败 | 须以小写字母开头，仅限小写字母、数字和 `-`（最长 32 字符）。 |
-| `slots_json` 被拒绝 | 确认是单行可见 ASCII JSON 数组（reCamera 2002 不超过 8,192 字符，1–64 个车位），每项仅含唯一 `id`（`[A-Za-z0-9_-]{1,32}`）与 3–16 个 `[0.0, 1.0]` 顶点的简单凸多边形 `polygon`。 |
+| `slots_json` 被拒绝 | 确认是无首尾空白的单行可见 ASCII JSON 数组（reCamera 2002 不超过 8,192 字符，1–64 个车位），每项须按唯一 `id`（`[A-Za-z0-9_-]{1,32}`）在前、`polygon` 在后的顺序排列，顶点为 3–16 个 `[0, 1]` 十进制坐标（最多 6 位小数）的简单凸多边形。 |
 
 ### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_occupancy.yaml default=true}
 
@@ -243,7 +243,7 @@
 
 ### 部署完成
 
-- **订阅 MQTT（双平台通用）**：执行 `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '<site_id>/parking/<camera_id>/slots' -v`（若 broker 开启鉴权请附加 `-u <用户名> -P <密码>`），确认 `stream_ok` 为 `true`，车辆驶入约 3 秒后变为 `occupied`、驶离约 5 秒后变回 `free`。
+- **订阅 MQTT（双平台通用）**：执行 `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '<site_id>/parking/<camera_id>/slots' -v`（若 broker 开启鉴权，请通过 `0600` 权限的 Mosquitto 客户端选项文件传入凭据，勿在命令行使用 `-P` 暴露密码），确认 `stream_ok` 为 `true`，车辆驶入约 3 秒后变为 `occupied`、驶离约 5 秒后变回 `free`。
 - **reCamera Pro**：浏览器打开 `https://<camera-ip>/` 查看应用中心运行状态与实时检测框。
 - **reCamera 2002（SSH 登录摄像头）**：执行 `curl -fsS http://127.0.0.1:8099/healthz`，确认 `"status": "ok"`、`"infer_failed": false`、`"frame_stale": false` 与 `"mqtt_connected": true`；可抓取 `http://127.0.0.1:8099/snapshot.jpg` 辅助量取车位归一化顶点坐标。
 

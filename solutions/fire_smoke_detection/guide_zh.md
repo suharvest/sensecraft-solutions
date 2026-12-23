@@ -143,7 +143,7 @@
 
 - **reCamera Pro**：浏览器打开 `https://<camera-ip>/`，在应用中心确认 `vision-generic` 已激活并显示实时检测框，如配置了 MQTT 可进一步订阅校验告警。
 - **reCamera 2002（SSH 登录摄像头）**：执行 `curl -fsS http://127.0.0.1:8099/healthz`，确认 JSON 返回 `"status": "ok"`、`"infer_failed": false`、`"frame_stale": false`、`"frames" > 0`，并在启用 MQTT 时返回 `"mqtt_connected": true`（HTTP 200 也可能包含 `"status": "degraded"`）；执行 `[ -x /etc/init.d/S92vision-edge ] && /etc/init.d/S92vision-edge status || /etc/init.d/K92vision-edge status` 确认进程在线，并可访问 `http://127.0.0.1:8099/snapshot.jpg`（或 `/preview/<stream_id>.jpg`）获取本机回环抓图。
-- **MQTT 告警（双平台通用，推荐）**：订阅你配置的 MQTT 服务器上的 `vision/fire-smoke/#`，确认收到 `fire_smoke.alert/1` 载荷。
+- **MQTT 告警（双平台通用，推荐）**：执行 `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t 'vision/fire-smoke/<device_id>/<stream_id>' -v`（若 broker 开启鉴权，请通过 `0600` 权限的 Mosquitto 客户端选项文件传入凭据，勿在命令行使用 `-P` 暴露密码），确认收到该摄像头发布的 `fire_smoke.alert/1` 载荷。
 - **可选局域网调试流（reCamera 2002）**：仅当步骤 1 显式启用 `debug_stream=ws_lan`（隔离调试网）时，可连接 `ws://<camera-ip>:8001/`（`/results` 为 JSON 结果）。
 
 ### 故障排查
