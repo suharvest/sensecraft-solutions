@@ -219,11 +219,12 @@ Jetson、RK3588 与 Hailo 检测器已与共享 Hub 联调通过；RK3576 复用
 将 **reCamera Pro**（`vision-generic`，RV1126B NPU）或 **reCamera 2002**（`vision-edge`，SG2002 TPU）部署为端侧人体检测节点，按标准 `esk_hub_v1`（`sensecraft.detection/1`）契约直连已有**共享 Hub** 的 MQTT broker。
 
 - **需要先有共享 Hub：** 请先在隔离的摄像头/管理 VLAN 内的常开主机上部署「共享 Hub」套餐。
-- **为共享 Hub 开启 MQTT 鉴权（向更广网络暴露 1883 端口前推荐完成全部 4 步）：**
-  1. 在共享 Hub 主机的 compose 目录下生成 Mosquitto 密码文件 `./config/passwd`（为 Hub 与各摄像头创建账号，可用 `mosquitto_passwd`），并在 `docker-compose.yml` 的 `mosquitto.volumes` 中挂载 `./config/passwd:/mosquitto/config/passwd:ro`。
-  2. 在 `config/mosquitto.conf` 中将 `allow_anonymous true` 改为 `allow_anonymous false`，并添加 `password_file /mosquitto/config/passwd`。
-  3. 在 `docker-compose.yml` 的 `hub.environment` 中添加对应的 `MQTT_USERNAME` 与 `MQTT_PASSWORD`，确保 Hub 订阅端自身重启后也能正常鉴权接入。
-  4. 执行 `docker compose up -d` 重启服务，先用 `curl -fsS http://127.0.0.1:8090/api/health` 确认 Hub 恢复正常，再接入各摄像头节点。
+- **为共享 Hub 开启 MQTT 鉴权（向更广网络暴露 1883 端口前推荐完成全部 5 步）：**
+  1. 在共享 Hub 主机的 compose 目录下交互式创建 `./config/passwd` 并写入 Hub 账号（勿使用 `-b` 在命令行暴露明文密码）：`docker run --rm -it -v "$PWD/config:/mosquitto/config" eclipse-mosquitto:2 mosquitto_passwd -c /mosquitto/config/passwd hub-svc`。
+  2. 为每台摄像头追加独立账号（**不要加 `-c`**，否则会覆盖已有账号）：`docker run --rm -it -v "$PWD/config:/mosquitto/config" eclipse-mosquitto:2 mosquitto_passwd /mosquitto/config/passwd recamera-01`。
+  3. 在 `docker-compose.yml` 的 `mosquitto.volumes` 中挂载 `./config/passwd:/mosquitto/config/passwd:ro`，并在 `config/mosquitto.conf` 中设置 `allow_anonymous false` 与 `password_file /mosquitto/config/passwd`。
+  4. 在 `docker-compose.yml` 的 `hub.environment` 中添加与 `hub-svc` 匹配的 `MQTT_USERNAME` 与 `MQTT_PASSWORD`，确保 Hub 订阅端自身重启后也能正常鉴权接入。
+  5. 执行 `docker compose up -d` 重启服务，确认 `curl -fsS http://127.0.0.1:8090/api/health` 返回 `"mqtt_connected": true`（仅 `"ok": true` 不代表 broker 鉴权已通），随后再接入各摄像头节点。
 - **验证状态：** 预发布目标，正式投运前请在共享 Hub 工作台上实测确认摄像头在线、检测帧率与告警链路正常。
 
 ## 步骤 1: 部署 AI 摄像头安防节点 {#deploy_edge_security_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_security.yaml}
@@ -263,7 +264,7 @@ Jetson、RK3588 与 Hailo 检测器已与共享 Hub 联调通过；RK3576 复用
 
 1. 将 reCamera 2002 接入与共享 Hub 互通的局域网/VLAN（初次配置也可先通过 USB `192.168.42.1` 连接）。
 2. 准备好 SSH 用户 `recamera`、设备密码以及共享 Hub 的局域网 IP（`mqtt_host`）。
-3. 鉴权 MQTT 服务器（可选）：为避免密码出现在远程 SSH 命令行参数中，填写 `mqtt_username` 前请先通过 SSH 在摄像头本机通过标准输入创建 root 属主、`0600` 权限的密码文件：`sudo sh -c 'umask 077 && mkdir -p /userdata/local/apps && IFS= read -r pw && printf "%s" "$pw" > /userdata/local/apps/vision-edge.mqtt.password && chmod 600 /userdata/local/apps/vision-edge.mqtt.password'`（输入密码后回车）。
+3. 鉴权 MQTT 服务器（可选）：为避免密码出现在远程命令行参数中或在激活前覆盖线上密码，填写 `mqtt_username` 前请先通过 SSH 在摄像头本机通过标准输入创建独立的严格 `0600` 候选文件（拒绝符号链接）：`sudo sh -c 'set -eu; [ ! -L /userdata ] && [ ! -L /userdata/local ] && [ ! -L /userdata/local/apps ]; mkdir -p /userdata/local/apps; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); IFS= read -r pw; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" /userdata/local/apps/vision-edge.mqtt.password.new'`（输入密码后回车）。
 4. 可选 Hub 规则编辑器预览底图：将 `preview_advertise_host` 设为摄像头局域网 IP（建议在摄像头 VLAN 内使用），即可让共享 Hub 代理 `8099` 端口的 `/preview/<stream_id>.jpg`；留空则保持 HTTP 预览仅监听 `127.0.0.1`。无鉴权 WebSocket `8001` 端口由 `debug_stream` 独立控制（默认 `disabled` 关闭）。
 
 ### 故障排查

@@ -125,8 +125,10 @@ that one listens on the network, and anything that can reach the port can
 publish on the detection topics — including fabricated detections and verdicts,
 which a security workbench will display as real alerts. Put that host on a
 management or camera VLAN, and add a `password_file` to
-`assets/hub/config/mosquitto.conf` with matching credentials in each detector's
-config. The same applies if you republish a single-box broker on the LAN to
+`assets/hub/config/mosquitto.conf` alongside `MQTT_USERNAME` / `MQTT_PASSWORD`
+on the `hub` service in `docker-compose.yml` and matching credentials in each
+detector's config (see the step-by-step authentication checklist in the
+deployment guide). The same applies if you republish a single-box broker on the LAN to
 attach a second detector: change the port binding and add the password file,
 not just the first. The workbench on 8090 is unaffected — it requires a login.
 

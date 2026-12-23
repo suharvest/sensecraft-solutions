@@ -25,10 +25,11 @@ Takes an RTSP IP camera stream (or local MP4 feed), detects `smoke` and `fire` i
 
 ## Output Interfaces
 
-| Interface | Endpoint / Topic | Schema |
-|---|---|---|
-| MQTT | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1` (batched JSON) |
-| Web UI | `http://<host>:8082/` | SenseCraft Web Monitor (`zh` / `en`) |
+| Interface | Preset | Endpoint / Topic | Schema |
+|---|---|---|---|
+| MQTT | `ip_camera_box` / `ai_camera` (optional on camera) | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1` (batched JSON) |
+| Web UI | `ip_camera_box` | `http://<host>:8082/` | SenseCraft Web Monitor (`zh` / `en`) |
+| Health / Loopback Preview | `ai_camera` (`reCamera 2002`) | `http://127.0.0.1:8099/healthz` | Runtime readiness & loopback snapshot |
 
 ## Deployment Comparison
 

@@ -96,7 +96,7 @@ Installs `vision-edge_0.1.0_riscv64.deb` and `fire_smoke_yolo11n_cv181x_int8.cvi
 
 1. Connect reCamera 2002 via USB (`192.168.42.1`) or LAN Ethernet/PoE.
 2. Have SSH user `recamera` and your device password ready.
-3. Authenticated MQTT broker (optional): to avoid passing secrets in remote command arguments, create the root-owned `0600` password file directly on the camera over SSH (reading the password from stdin) before filling in `mqtt_username`: `sudo sh -c 'umask 077 && mkdir -p /userdata/local/apps && IFS= read -r pw && printf "%s" "$pw" > /userdata/local/apps/vision-edge.mqtt.password && chmod 600 /userdata/local/apps/vision-edge.mqtt.password'`.
+3. Authenticated MQTT broker (optional): to avoid passing secrets in remote command arguments or overwriting a live password before activation succeeds, stage a separate root-owned exact `0600` candidate file directly on the camera over SSH (reading from stdin, refusing symlinks) before filling in `mqtt_username`: `sudo sh -c 'set -eu; [ ! -L /userdata ] && [ ! -L /userdata/local ] && [ ! -L /userdata/local/apps ]; mkdir -p /userdata/local/apps; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); IFS= read -r pw; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" /userdata/local/apps/vision-edge.mqtt.password.new'`.
 4. Optional video streams: to expose the unauthenticated debug WebSocket stream (`ws://<camera-ip>:8001/`) on an isolated commissioning LAN, select **Enabled on LAN** for `debug_stream`; for authenticated RTSP (`rtsp://<camera-ip>:8554/live0`), add `VE_RTSP_USER` and `VE_RTSP_PASS` to `0600` `/etc/vision-edge.secrets` and switch `STREAM_MODE=both` in `/etc/vision-edge.conf`.
 
 ### Troubleshooting
@@ -104,7 +104,7 @@ Installs `vision-edge_0.1.0_riscv64.deb` and `fire_smoke_yolo11n_cv181x_int8.cvi
 | Issue | Solution |
 |---|---|
 | `min_hits` validation error | Ensure `1 <= min_hits <= window_size` (default `min_hits=5`, `window_size=8`). |
-| `K92vision-edge` fails to start | Check `/var/log/vision-edge.log` over SSH to verify `/userdata/local/apps/vision-edge.config.json` and model SHA-256 (`5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b`). |
+| `K92vision-edge` / `S92vision-edge` fails to start or `/healthz` readiness fails | Check `/var/log/vision-edge.log` over SSH to verify `/userdata/local/apps/vision-edge.config.json`, model SHA-256 (`5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b`), and broker reachability. |
 | Conflicting camera app running | `K92vision-edge` sends graceful `SIGTERM` to conflicting VPSS apps; if another daemon holds VPSS, stop it cleanly or reboot the camera. |
 
 ## Step 2: Verify Camera Health and Alerts {#verify_ai_camera type=video_stream required=true verify=true}
@@ -113,7 +113,7 @@ Confirm the camera daemon is running and publishing `fire_smoke.alert/1` alerts.
 
 ### Deployment Complete
 
-- **Local health check (SSH on camera)**: Run `curl -fsS http://127.0.0.1:8099/healthz` and `/etc/init.d/K92vision-edge status`.
+- **Local health check (SSH on camera)**: Run `curl -fsS http://127.0.0.1:8099/healthz` and `[ -x /etc/init.d/S92vision-edge ] && /etc/init.d/S92vision-edge status || /etc/init.d/K92vision-edge status`.
 - **MQTT alerts (recommended)**: Subscribe to `vision/fire-smoke/#` on your configured broker to verify `fire_smoke.alert/1` payloads.
 - **Optional LAN debug stream**: If you explicitly enabled `debug_stream=ws_lan` on an isolated commissioning LAN, connect to `ws://<camera-ip>:8001/` (`/results` for JSON).
 

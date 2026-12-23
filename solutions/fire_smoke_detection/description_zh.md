@@ -25,10 +25,11 @@
 
 ## 输出接口
 
-| 接口 | 地址 / Topic | 契约 |
-|---|---|---|
-| MQTT | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1`（批量 JSON） |
-| Web UI | `http://<host>:8082/` | SenseCraft Web 监控面板（中/英） |
+| 接口 | 适用套餐 | 地址 / Topic | 契约 |
+|---|---|---|---|
+| MQTT | `ip_camera_box` / `ai_camera`（摄像头可选） | `vision/fire-smoke/<device_id>/<stream_id>` | `fire_smoke.alert/1`（批量 JSON） |
+| Web UI | `ip_camera_box` | `http://<host>:8082/` | SenseCraft Web 监控面板（中/英） |
+| 健康检查 / 本机回环预览 | `ai_camera`（`reCamera 2002`） | `http://127.0.0.1:8099/healthz` | 运行时就绪状态与本机回环抓图 |
 
 ## 套餐选型说明
 

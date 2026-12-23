@@ -102,8 +102,9 @@ Jetson 数据取自一台 Orin NX 16GB，系统 JetPack 6.1（L4T R36.4.3）；R
 内部网络连它，局域网上没有任何东西能往里发消息。「共享 Hub」套餐是有意的例外:远程检测器
 必须能连到 1883，所以那一个监听在网络上，任何能连到该端口的机器都可以往检测主题发消息
 ——包括伪造的检测结果和判定事件，而安防工作台会把它们当成真告警显示。把那台主机放到管理网
-或摄像头 VLAN，并在 `assets/hub/config/mosquitto.conf` 里加 `password_file`、在各检测器
-配置里配上对应凭据。如果你为了接第二台检测器而把某个单机套餐的 broker 重新发布到局域网，
+或摄像头 VLAN，并在 `assets/hub/config/mosquitto.conf` 里加 `password_file`、
+在 `docker-compose.yml` 的 `hub` 服务里配置 `MQTT_USERNAME` / `MQTT_PASSWORD`、
+再在各检测器配置里配上对应凭据（完整步骤见部署指南）。如果你为了接第二台检测器而把某个单机套餐的 broker 重新发布到局域网，
 同样适用:改端口绑定的同时要加密码文件，不能只做前一半。8090 上的工作台不受影响，它需要登录。
 
 上面这些数字的适用范围：

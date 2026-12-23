@@ -220,10 +220,11 @@ Deploy a **reCamera Pro** (`vision-generic`, RV1126B NPU) or **reCamera 2002** (
 
 - **Requires an existing Shared Hub:** Deploy the **Shared Hub** preset first on an always-on host on an isolated camera/management VLAN.
 - **Enabling MQTT authentication on Shared Hub (recommended before exposing port 1883 wider):**
-  1. On the Shared Hub host (in its compose directory), create a Mosquitto password file (`config/passwd`) with an account for the Hub and each camera, e.g. `docker compose exec mosquitto mosquitto_passwd -c -b /mosquitto/data/passwd hub-svc <hub-pass>` (or create `./config/passwd` on the host with `mosquitto_passwd`), and mount `./config/passwd:/mosquitto/config/passwd:ro` under `mosquitto.volumes` in `docker-compose.yml`.
-  2. In `config/mosquitto.conf`, replace `allow_anonymous true` with `allow_anonymous false` and add `password_file /mosquitto/config/passwd`.
-  3. In `docker-compose.yml` under `hub.environment`, add `MQTT_USERNAME` and `MQTT_PASSWORD` matching the Hub account so the Hub subscriber itself authenticates after restart.
-  4. Apply with `docker compose up -d`, then verify `curl -fsS http://127.0.0.1:8090/api/health` and confirm the Hub reconnects cleanly before pointing camera publishers at it.
+  1. On the Shared Hub host (in its compose directory), create `./config/passwd` interactively for the Hub account (never pass `-b` plaintext passwords in CLI arguments): `docker run --rm -it -v "$PWD/config:/mosquitto/config" eclipse-mosquitto:2 mosquitto_passwd -c /mosquitto/config/passwd hub-svc`.
+  2. Append one account per camera publisher **without `-c`** (using `-c` again overwrites existing accounts): `docker run --rm -it -v "$PWD/config:/mosquitto/config" eclipse-mosquitto:2 mosquitto_passwd /mosquitto/config/passwd recamera-01`.
+  3. Mount `./config/passwd:/mosquitto/config/passwd:ro` under `mosquitto.volumes` in `docker-compose.yml`, and in `config/mosquitto.conf` set `allow_anonymous false` and `password_file /mosquitto/config/passwd`.
+  4. In `docker-compose.yml` under `hub.environment`, add `MQTT_USERNAME` and `MQTT_PASSWORD` matching the `hub-svc` account so the Hub subscriber itself authenticates after restart.
+  5. Apply with `docker compose up -d`, then verify `curl -fsS http://127.0.0.1:8090/api/health` returns `"mqtt_connected": true` (note: `"ok": true` alone does not prove broker auth succeeded) before pointing camera publishers at it.
 - **Verification status:** Pre-hardware-verification staging preset; verify online status, detections, and alerts on your Shared Hub workbench before production rollout.
 
 ## Step 1: Deploy AI Camera Security Node {#deploy_edge_security_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_security.yaml}
@@ -263,7 +264,7 @@ Installs `vision-edge_0.1.0_riscv64.deb` and `yolo8n_cv181x_int8.cvimodel` over 
 
 1. Connect reCamera 2002 to the same LAN/VLAN as the Shared Hub (or USB `192.168.42.1` during initial setup).
 2. Have SSH user `recamera`, device password, and the Shared Hub IP (`mqtt_host`) ready.
-3. Authenticated MQTT broker (optional): to avoid passing secrets in remote command arguments, create the root-owned `0600` password file directly on the camera over SSH (reading the password from stdin) before filling in `mqtt_username`: `sudo sh -c 'umask 077 && mkdir -p /userdata/local/apps && IFS= read -r pw && printf "%s" "$pw" > /userdata/local/apps/vision-edge.mqtt.password && chmod 600 /userdata/local/apps/vision-edge.mqtt.password'`.
+3. Authenticated MQTT broker (optional): to avoid passing secrets in remote command arguments or overwriting a live password before activation succeeds, stage a separate root-owned exact `0600` candidate file directly on the camera over SSH (reading from stdin, refusing symlinks) before filling in `mqtt_username`: `sudo sh -c 'set -eu; [ ! -L /userdata ] && [ ! -L /userdata/local ] && [ ! -L /userdata/local/apps ]; mkdir -p /userdata/local/apps; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); IFS= read -r pw; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" /userdata/local/apps/vision-edge.mqtt.password.new'`.
 4. Optional Hub preview backdrop: set `preview_advertise_host` to the camera's LAN IP (camera VLAN recommended) so the Shared Hub rule editor can proxy `/preview/<stream_id>.jpg` on port `8099`; leave empty to keep HTTP preview bound to loopback `127.0.0.1`. Separately, keep `debug_stream=disabled` (default) to keep unauthenticated WebSocket port `8001` closed.
 
 ### Troubleshooting

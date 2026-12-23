@@ -96,7 +96,7 @@
 
 1. 通过 USB（默认 IP `192.168.42.1`）或局域网以太网/PoE 连接 reCamera 2002。
 2. 准备好 SSH 用户 `recamera` 及设备密码。
-3. 鉴权 MQTT 服务器（可选）：为避免密码出现在远程 SSH 命令行参数中，填写 `mqtt_username` 前请先通过 SSH 在摄像头本机通过标准输入创建 root 属主、`0600` 权限的密码文件：`sudo sh -c 'umask 077 && mkdir -p /userdata/local/apps && IFS= read -r pw && printf "%s" "$pw" > /userdata/local/apps/vision-edge.mqtt.password && chmod 600 /userdata/local/apps/vision-edge.mqtt.password'`（输入密码后回车）。
+3. 鉴权 MQTT 服务器（可选）：为避免密码出现在远程命令行参数中或在激活前覆盖线上密码，填写 `mqtt_username` 前请先通过 SSH 在摄像头本机通过标准输入创建独立的严格 `0600` 候选文件（拒绝符号链接）：`sudo sh -c 'set -eu; [ ! -L /userdata ] && [ ! -L /userdata/local ] && [ ! -L /userdata/local/apps ]; mkdir -p /userdata/local/apps; tmp=$(umask 077 && mktemp /userdata/local/apps/.ve_pw_stage.XXXXXX); IFS= read -r pw; printf "%s" "$pw" > "$tmp"; chmod 600 "$tmp"; mv -f "$tmp" /userdata/local/apps/vision-edge.mqtt.password.new'`（输入密码后回车）。
 4. 可选视频流：如在隔离调试内网需要开放无鉴权 WebSocket 调试视频流（`ws://<camera-ip>:8001/`），可在表单中将 `debug_stream` 选为**仅限内网调试开启**；如需开启鉴权 RTSP（`rtsp://<camera-ip>:8554/live0`），请在 `0600` 权限的 `/etc/vision-edge.secrets` 中写入 `VE_RTSP_USER` 与 `VE_RTSP_PASS`，并将 `/etc/vision-edge.conf` 的 `STREAM_MODE` 改为 `both`。
 
 ### 故障排查
@@ -104,7 +104,7 @@
 | 问题 | 解决方法 |
 |---|---|
 | `min_hits` 参数校验失败 | 请确保满足 `1 <= min_hits <= window_size`（默认 `min_hits=5`、`window_size=8`）。 |
-| `K92vision-edge` 启动失败 | 通过 SSH 查看 `/var/log/vision-edge.log`，确认 `/userdata/local/apps/vision-edge.config.json` 与模型 SHA-256（`5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b`）一致。 |
+| `K92vision-edge` / `S92vision-edge` 启动或 `/healthz` 就绪校验失败 | 通过 SSH 查看 `/var/log/vision-edge.log`，确认 `/userdata/local/apps/vision-edge.config.json`、模型 SHA-256（`5432481c4a6e7fb802899312b5a33e335725d873d684e91f1a9f24df95634a2b`）及 MQTT 服务器连通性。 |
 | 摄像头被其他应用占用 | `K92vision-edge` 会向冲突 VPSS 进程发送温和的 `SIGTERM`；如仍被占用，请先停止旧应用或重启摄像头。 |
 
 ## 步骤 2: 验证摄像头状态与告警输出 {#verify_ai_camera type=video_stream required=true verify=true}
@@ -113,7 +113,7 @@
 
 ### 部署完成
 
-- **本机健康检查（SSH 登录摄像头）**：执行 `curl -fsS http://127.0.0.1:8099/healthz` 与 `/etc/init.d/K92vision-edge status`。
+- **本机健康检查（SSH 登录摄像头）**：执行 `curl -fsS http://127.0.0.1:8099/healthz` 与 `[ -x /etc/init.d/S92vision-edge ] && /etc/init.d/S92vision-edge status || /etc/init.d/K92vision-edge status`。
 - **MQTT 告警（推荐）**：订阅你配置的 MQTT 服务器上的 `vision/fire-smoke/#`，确认收到 `fire_smoke.alert/1` 载荷。
 - **可选局域网调试流**：仅当步骤 1 显式启用 `debug_stream=ws_lan`（隔离调试网）时，可连接 `ws://<camera-ip>:8001/`（`/results` 为 JSON 结果）。
 

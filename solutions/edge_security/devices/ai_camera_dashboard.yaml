@@ -5,22 +5,13 @@ name_i18n:
   zh: 在共享 Hub 工作台验证摄像头接入
 type: web_dashboard
 
-user_inputs:
-  - id: hub_host
-    name: Shared Hub Host
-    name_i18n:
-      zh: 共享 Hub 主机地址
-    type: text
-    required: true
-    placeholder: "192.168.1.50"
-    validation:
-      pattern: "^([A-Za-z][A-Za-z0-9._-]{0,252}|((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]))$"
-    description: IP or hostname of the machine running the Shared Hub preset (port 8090)
-    description_i18n:
-      zh: 运行「共享 Hub」套餐的主机 IP 或主机名（8090 端口）
+# Resolves the Shared Hub host from Step 1 (`mqtt_host` collected in both
+# `recamera_pro_security.yaml` and `recamera_2002_security.yaml`) so the URL
+# resolves automatically after Step 1 completes.
+inherit_host_from: deploy_edge_security_ai_camera
 
 web_dashboard:
-  url: "http://{{hub_host}}:8090"
+  url: "http://{{deploy.mqtt_host}}:8090"
   open_in: browser
   title: Edge Security Workbench
   title_i18n:
