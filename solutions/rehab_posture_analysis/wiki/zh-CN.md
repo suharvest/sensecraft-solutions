@@ -79,7 +79,7 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
             </div>
             <div class="info-content">
                 <h3>相机端侧推理</h3>
-                <p>reCamera Pro (RV1126B 3 TOPS) 在 NPU 上运行 33 点 INT8 模型，经局域网把 HUD 推送到患者面前的大屏。</p>
+                <p>reCamera Pro (RV1126B 3 TOPS) 在 NPU 上运行 33 点 INT8 模型，经局域网把 HUD 推送到患者面前的大屏：NPU 推理 41.7 ms，端到端 16 FPS（上一版模型，2026 年 10 月实测）。</p>
             </div>
         </li>
     </ul>
@@ -225,7 +225,7 @@ solution-cli deploy --solution rehab_posture_analysis --target recamera --host 1
 
 ## 模型实测
 
-以下数据均来自表中列出的测试板卡。这些板卡只是模型的测试平台，不属于本方案的硬件清单。
+第 2、3 节数据来自表中列出的测试板卡，这些板卡只是模型的测试平台，不属于本方案的硬件清单；第 4 节数据来自 reCamera Pro。
 
 ### 1. 模型与训练数据
 - **模型**：YOLO11n-Pose，33 个关键点（BlazePose 布局），输入 640×640；
@@ -253,6 +253,14 @@ solution-cli deploy --solution rehab_posture_analysis --target recamera --host 1
 
 - 视频为 25 fps，端到端 25.1 FPS 即跟上原视频实时处理；
 - 每一轮测试都标出了手肘外展代偿。INT8 版本标出的次数较少（RK3588 INT8 为 5 次，RK3576 INT8 为 7 次），FP16 与 TensorRT 版本为 9 次。
+
+### 4. reCamera Pro
+
+| 设备 | 精度 | NPU 推理 | 端到端 FPS |
+|---|---|---|---|
+| reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
+
+2026 年 10 月用上一版模型实测，后处理在 Python 中运行；当前模型在 reCamera Pro 上实测后更新。
 
 ---
 

@@ -429,7 +429,7 @@ selection_notes:
     設置前の確認事項：患者の正面 **2.0〜3.5 m**、高さ **1.2〜1.5 m** の平視位置に固定してください。胴体と主要関節が画角内に収まる必要があり、強い逆光を避けて設置します。'
 results:
   zh: |-
-    模型实测 —— **辅助动作规范指导，不作医疗诊断依据**。以下数据来自表中列出的测试板卡，这些板卡是模型的测试平台，不属于本方案的硬件清单。
+    模型实测 —— **辅助动作规范指导，不作医疗诊断依据**。二头弯举测试所用板卡是模型的测试平台，不属于本方案的硬件清单；最后一张表来自 reCamera Pro。
 
     | 测试项 | 结果 | 条件 |
     |---|---|---|
@@ -450,8 +450,14 @@ results:
     | Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
 
     每一轮测试都标出了手肘外展代偿；INT8 版本标出的次数较少（RK3588 INT8 为 5 次，RK3576 INT8 为 7 次），FP16 与 TensorRT 版本为 9 次。
+
+    | 设备 | 精度 | NPU 推理 | 端到端 FPS |
+    |---|---|---|---|
+    | reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
+
+    2026 年 10 月用上一版模型实测，后处理在 Python 中运行；当前模型在 reCamera Pro 上实测后更新。
   en: |-
-    Model test results — **assistive movement guidance, not medical diagnosis**. The numbers come from the boards named below; these boards are model test platforms and are not part of this solution's hardware.
+    Model test results — **assistive movement guidance, not medical diagnosis**. The bicep-curl boards below are model test platforms and are not part of this solution's hardware; the last table is from reCamera Pro.
 
     | Metric | Result | Conditions |
     |---|---|---|
@@ -472,8 +478,14 @@ results:
     | Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
 
     Elbow-flare compensation was flagged in every run; INT8 builds flagged fewer episodes (5 on RK3588 INT8, 7 on RK3576 INT8) than the FP16 and TensorRT builds (9).
+
+    | Device | Precision | NPU inference | End-to-end FPS |
+    |---|---|---|---|
+    | reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
+
+    Measured in October 2026 with the previous model version; post-processing runs in Python. These figures will be updated when the current model is measured on reCamera Pro.
   ja: |-
-    モデル実測 —— **動作指導の補助であり医療診断用ではありません**。以下の数値は表に記載したボードで測定したものです。これらのボードはモデルの検証環境であり、本ソリューションのハードウェア構成には含まれません。
+    モデル実測 —— **動作指導の補助であり医療診断用ではありません**。カール試験のボードはモデルの検証環境であり、本ソリューションのハードウェア構成には含まれません。最後の表は reCamera Pro での測定値です。
 
     | 測定項目 | 結果 | 条件 |
     |---|---|---|
@@ -494,6 +506,12 @@ results:
     | Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
 
     肘の開き（エルボーフレア）代償はすべての実行で検出されました。INT8 版の検出回数は少なく（RK3588 INT8 で 5 回、RK3576 INT8 で 7 回）、FP16 版と TensorRT 版は 9 回でした。
+
+    | デバイス | 精度 | NPU 推論 | エンドツーエンド FPS |
+    |---|---|---|---|
+    | reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
+
+    2026 年 10 月に旧バージョンのモデルで実測。後処理は Python で実行しています。現行モデルを reCamera Pro で実測した時点で更新します。
 outputs:
   zh: '部署完就靠这两个接口接数据与画面。
 

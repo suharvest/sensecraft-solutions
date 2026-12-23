@@ -79,7 +79,7 @@ In outpatient clinics, senior rehabilitation centers, or home exercise corners, 
             </div>
             <div class="info-content">
                 <h3>On-Camera Inference</h3>
-                <p>reCamera Pro (RV1126B 3 TOPS) runs the 33-keypoint INT8 model on its NPU and serves the HUD to the patient-facing display over the LAN.</p>
+                <p>reCamera Pro (RV1126B 3 TOPS) runs the 33-keypoint INT8 model on its NPU and serves the HUD to the patient-facing display over the LAN: 41.7 ms NPU inference, 16 FPS end-to-end (previous model, Oct 2026).</p>
             </div>
         </li>
     </ul>
@@ -225,7 +225,7 @@ Full Video Stream (1080p)
 
 ## Model Test Results
 
-The numbers below come from the boards named in each table. These boards are where the model was tested; they are not part of this solution's hardware list.
+Sections 2 and 3 come from the boards named in their tables; these boards are where the model was tested and are not part of this solution's hardware list. Section 4 is from reCamera Pro.
 
 ### 1. Model and Training Data
 - **Model**: YOLO11n-Pose, 33 keypoints (BlazePose layout), 640×640 input;
@@ -253,6 +253,14 @@ One bicep-curl video (988 frames, 25 fps, 19 curls counted by hand), run through
 
 - The clip is 25 fps, so 25.1 FPS end-to-end keeps up with the video in real time;
 - Elbow-flare compensation was flagged in every run. INT8 builds flagged fewer episodes (5 on RK3588 INT8, 7 on RK3576 INT8) than the FP16 and TensorRT builds (9).
+
+### 4. reCamera Pro
+
+| Device | Precision | NPU Inference | End-to-End FPS |
+|---|---|---|---|
+| reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
+
+Measured in October 2026 with the previous model version; post-processing runs in Python. These figures will be updated when the current model is measured on reCamera Pro.
 
 ---
 
