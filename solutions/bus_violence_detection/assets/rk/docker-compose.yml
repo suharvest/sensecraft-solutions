@@ -13,7 +13,7 @@ services:
         max-file: "3"
 
   violence-vision:
-    image: sensecraft-missionpack.seeed.cn/solution/violence-vision-rk:0.1.0-rc1
+    image: sensecraft-missionpack.seeed.cn/solution/violence-vision-rk:0.1.0-ippfix-nosamples@sha256:d79f051d6d314cd4eaff050c6130ffa1b94ddbf730f6a195e102fb9a570e75e5
     network_mode: host
     restart: unless-stopped
     privileged: true
@@ -21,6 +21,7 @@ services:
       - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
       - ./config/config.yaml:/app/config.yaml:ro
       - ./models:/app/models:ro
+      - ./data:/app/data
     tmpfs:
       - /root/.cache:size=64m
     logging:

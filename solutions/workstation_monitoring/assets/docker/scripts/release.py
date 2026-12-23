@@ -23,7 +23,7 @@ STATE = ROOT / 'release-state'
 PERSISTENT = ROOT / 'persistent'
 JOURNAL = STATE / 'release.json'
 PROJECT = os.environ.get('COMPOSE_PROJECT_NAME', 'jetson_worktime')
-IMAGE = 'chenduola6/jetson-worktime:0.1.0-rc1-jp62-r36.4.3'
+IMAGE = 'sensecraft-missionpack.seeed.cn/solution/jetson-worktime:0.1.0-ippfix'
 IDENT_RE = re.compile(r'[A-Za-z0-9_-]{1,100}')
 
 

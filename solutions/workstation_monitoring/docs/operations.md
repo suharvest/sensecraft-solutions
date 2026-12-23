@@ -14,7 +14,7 @@
 | 内部设备／步骤 ID、Compose 项目名称 | `jetson_worktime` |
 | 默认部署目录 | `~/.sensecraft/deployments/jetson_worktime/` |
 | 容器内应用目录 | `/opt/jetson-worktime/` |
-| 镜像仓库 | `chenduola6/jetson-worktime` |
+| 镜像仓库 | `sensecraft-missionpack.seeed.cn/solution/jetson-worktime` |
 
 部署器按远程基础路径与内部设备 ID 拼接部署目录，因此设备 ID 和双语指南中的步骤锚点继续使用 `jetson_worktime`。已有配置、数据库、数据集与训练输出继续保存在原目录。Compose 项目名称、`WORKTIME_*` 环境变量、应用内部包名及容器路径均沿用现有值。
 
@@ -33,7 +33,7 @@ python3 scripts/release.py diagnose
 
 `persistent/configs` 保存摄像头与区域设置；`persistent/data` 保存 SQLite、模型、图片与训练记录；`persistent/outputs` 保存训练产物；`persistent/logs` 保存状态文件。容器控制台日志使用 Docker local 日志驱动轮换，每服务最多约 100MB。默认关闭逐帧观察诊断，避免长期运行快速写满磁盘。应用在上传或导入模型前保留 2GB 空闲空间，但仍应定期归档图片与训练产物。
 
-本方案不停止或删除其他 Compose 项目。默认端口已被占用时应换端口；安装阶段不会杀死占用端口的程序。USB 相机限定 V4L2 设备类型访问，设备目录只读挂载。程序以 SSH 用户同一 UID/GID 运行，根文件系统只读。
+本方案不停止或删除其他 Compose 项目。默认端口已被占用时应换端口；安装阶段不会杀死占用端口的程序。USB 相机限定 V4L2 设备类型访问，设备目录只读挂载。程序以 SSH 用户同一 UID/GID 运行，根文件系统只读。容器镜像未内置 `tzdata`，网页看板按浏览器本地时区显示时间；如需调整容器系统日志的时区偏移，可在 `TZ` 中填写 POSIX 格式（如 `CST-8`）。
 
 ## 手动恢复
 

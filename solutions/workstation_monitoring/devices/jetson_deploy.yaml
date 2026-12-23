@@ -38,7 +38,7 @@ docker:
   offline:
     arch: aarch64
     images:
-      - chenduola6/jetson-worktime:0.1.0-rc1-jp62-r36.4.3
+      - sensecraft-missionpack.seeed.cn/solution/jetson-worktime:0.1.0-ippfix
   services:
     - name: web
       required: true

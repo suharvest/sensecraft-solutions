@@ -5,7 +5,7 @@ name_i18n:
   zh: reComputer RK3576 停车场计数
 type: docker_deploy
 
-# Runtime image: compose default (nrd-parking-rk:20261009b, pinned by digest).
+# Runtime image: compose default (nrd-parking-rk:20261223-i18n, pinned by digest).
 # Model: count_vehicle416_rk3576 bundle (files: + after_upload fallback).
 # Host libraries (RKNN runtime, RGA, MPP, GStreamer) are detected on the board
 # by the first after_upload action and written to the compose project's .env;

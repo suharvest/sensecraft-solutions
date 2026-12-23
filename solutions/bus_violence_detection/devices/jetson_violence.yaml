@@ -1,5 +1,3 @@
-# Note: 0.1.0-rc1 image has a known upstream MQTT BatchPublisher(broker_host=...) bug;
-# do not bump tag until upstream 0.1.0 fixes MQTT publishing.
 version: "1.0"
 id: jetson_violence
 name: NVIDIA Jetson Orin NX
@@ -41,9 +39,9 @@ user_inputs:
     required: false
     default: ""
     placeholder: "rtsp://user:pass@192.168.1.64:554/media/video1"
-    description: Leave empty to run with the built-in demo video.
+    description: The clean image ships without bundled demo videos. Provide an RTSP URL here or set it in the Web UI after boot (the server boots cleanly in waiting mode if left empty).
     description_i18n:
-      zh: 留空则使用镜像内置演示视频运行。
+      zh: 精简镜像不含内置演示视频；请在此填写 RTSP 地址，或启动后在 Web 面板中配置（留空时服务将以等待模式正常启动）。
 
 pre_checks:
   - type: disk_space

@@ -4,7 +4,7 @@ name: reComputer J30 / J40 Vehicle Counting
 name_i18n:
   zh: reComputer J30 / J40 车辆计数
 type: docker_deploy
-# Runtime image: compose default (nrd-parking-jetson:20261009b, pinned by digest).
+# Runtime image: compose default (nrd-parking-jetson:20261223-i18n, pinned by digest).
 # Model: count_vehicle416_orin_nano bundle, TensorRT FP16 engine built on
 # Jetson Orin Nano or Orin NX (reComputer J30 / J40) / L4T R36.4 / TensorRT 10.3
 # (the before action enforces it). Engines are built on Orin Nano; Orin NX is the

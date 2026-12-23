@@ -91,7 +91,7 @@ Open the counting line page, draw the line across the lane, check the in/out sid
 
 1. The device IP and counter service port are carried over from Step 1 (127.0.0.1 for a deployment on this device). Open the page; it shows the live camera picture.
 2. Press and drag on the picture to draw a line across the whole lane; drag the dot at either end to fine-tune it. Put the line where vehicles drive through steadily and are fully visible, away from where they queue for the barrier.
-3. Check the bilingual "进 IN" (entry) and "出 OUT" (exit) labels shown on the editor page on either side of the line: IN must be the side a vehicle is on after it has entered the car park. If they are reversed, click "Swap in/out".
+3. Check the "IN" (entry) and "OUT" (exit) labels shown on the editor page on either side of the line (the editor defaults to English with an EN/ZH toggle button): IN must be the side a vehicle is on after it has entered the car park. If they are reversed, click "Swap in/out".
 4. Click "Save". The line applies immediately and is kept across restarts and redeployments.
 5. Under "Vehicles inside now", enter the number of vehicles parked inside right now and click "Set".
 

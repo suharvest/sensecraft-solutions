@@ -16,7 +16,7 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGE = 'chenduola6/jetson-worktime:0.1.0-rc1-jp62-r36.4.3'
+IMAGE = 'sensecraft-missionpack.seeed.cn/solution/jetson-worktime:0.1.0-ippfix'
 
 
 def run(*args, capture=False, cwd=ROOT, env=None):
@@ -103,7 +103,13 @@ def publish(image):
     run('docker', 'push', image)
     value = json.loads((ROOT / 'release-manifest.json').read_text())
     digests = inspected(image).get('RepoDigests', [])
-    digests = [d for d in digests if d.split('@')[0].endswith('chenduola6/jetson-worktime')]
+    name_without_digest = image.split('@', 1)[0]
+    repo = (
+        name_without_digest.rsplit(':', 1)[0]
+        if ':' in name_without_digest.rsplit('/', 1)[-1]
+        else name_without_digest
+    )
+    digests = [d for d in digests if d.split('@')[0] == repo or d.split('@')[0].endswith('/' + repo)]
     if not digests:
         raise RuntimeError('Push finished but the registry digest was not recorded')
     value['registry_digest'] = digests[0]
