@@ -104,11 +104,13 @@ intro:
     wiki_i18n:
       zh: https://wiki.seeedstudio.com/cn/solutions/retail-heatmap-grafana/
   presets:
-    - id: recamera
-      name: AI Camera Direct
-      description: Plug in a reCamera and start tracking — built-in AI, no extra hardware
-      verified:
-        - deploy-smoke
+    - id: ai_camera
+      name: AI Camera
+      name_i18n:
+        zh: AI 摄像头
+      description: Plug in a reCamera Pro or reCamera 2002 for built-in people detection and tracking, connected to a local Grafana heatmap dashboard.
+      description_i18n:
+        zh: 接上 reCamera Pro 或 reCamera 2002 就能本地检测与跟踪人流，搭配本地 Grafana 热力图看板。
       device_groups:
         - id: camera
           name: AI Camera
@@ -116,8 +118,15 @@ intro:
           type: single
           required: true
           options:
+            - device_ref: recamera_pro
+              label: reCamera Pro
+              label_i18n:
+                zh: reCamera Pro
             - device_ref: recamera_2002
-          default: recamera_2002
+              label: reCamera 2002
+              label_i18n:
+                zh: reCamera 2002
+          default: recamera_pro
           name_i18n:
             zh: AI 摄像头
         - id: server
@@ -135,38 +144,6 @@ intro:
         wiki_i18n:
           zh: https://wiki.seeedstudio.com/cn/solutions/retail-heatmap-grafana/
         github: https://github.com/xr686/reCamera-with-Heatmap
-      name_i18n:
-        zh: AI 摄像头直连
-      description_i18n:
-        zh: 接上 reCamera 就能用，摄像头自带 AI 识别，不需要额外设备
-    - id: recamera_pro
-      name: reCamera Pro
-      description: Newer hardware, one-camera setup. App ships via the device App Center, wired to dashboard.
-      description_i18n:
-        zh: 更新一代硬件，同样一台摄像头。应用随设备应用中心分发，本套餐接到你的看板。
-      device_groups:
-        - id: camera
-          name: Camera
-          role: edge_camera
-          type: single
-          required: true
-          options:
-            - device_ref: recamera_pro
-          default: recamera_pro
-          name_i18n:
-            zh: 摄像头
-        - id: server
-          name: Backend Server
-          role: hub
-          type: single
-          required: true
-          options:
-            - device_ref: recomputer_r11
-          default: recomputer_r11
-          name_i18n:
-            zh: 后端服务器
-      name_i18n:
-        zh: reCamera Pro
 
     - id: rk
       name: IP Camera + Rockchip NPU

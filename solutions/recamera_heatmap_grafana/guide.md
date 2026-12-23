@@ -1,9 +1,9 @@
-## Preset: AI Camera Direct {#recamera}
+## Preset: AI Camera {#ai_camera}
 
-reCamera detects people on the camera and publishes results over MQTT; a computer or reComputer R1100 runs the dashboard and keeps the history.
+Run people detection, tracking, dwell states, and entry/exit counting directly on **reCamera Pro** or **reCamera 2002**, and publish results over MQTT to a computer or reComputer R1100 running the Grafana heatmap dashboard.
 
-- **Devices:** reCamera; a computer or reComputer R1100 for the dashboard.
-- **Software:** Docker on the dashboard machine, at least 2 GB free disk.
+- **Devices:** reCamera Pro or reCamera 2002; a computer or reComputer R1100 for the dashboard.
+- **Software:** Docker on the dashboard machine, at least 2 GB free disk. (On reCamera Pro, install `retail-vision` from the device's App Center first.)
 - **Network:** all devices on the same network.
 
 ## Step 1: Start Data Dashboard {#backend type=docker_deploy required=true config=devices/backend_deploy.yaml}
@@ -55,20 +55,45 @@ Make sure Docker Desktop is running.
 
 ---
 
-## Step 2: Connect Camera to Dashboard {#recamera type=recamera_cpp required=true config=devices/recamera_cpp.yaml}
+## Step 2: Connect Camera to Dashboard {#deploy_camera type=recamera_pro_app required=true config=devices/recamera_pro.yaml}
 
-Install the retail analytics app on the reCamera and set the broker it publishes to. The app reports dwell state (browsing / engaged / needs assistance) and entry/exit counts.
+Select the mode matching your camera below to configure **reCamera Pro** (App Center) or install the native C++ retail analytics app on **reCamera 2002** (SSH).
 
-### Wiring
+### Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| Wrong deployment fields shown | Select the mode below that matches your camera hardware (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH) |
+| No data on the dashboard | Make sure Step 1 completed and the camera and dashboard machine are on the same network |
+
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro.yaml default=true}
+
+Configure and activate `retail-vision` on **reCamera Pro** using the device's web console credentials (not SSH), an installation name, and the MQTT address of the machine from Step 1. With the MQTT address empty, results stay on the camera's own page and do not reach the dashboard.
+
+### Prerequisites
+
+1. Install the `retail-vision` app from the reCamera Pro **App Center** before running this step.
+2. Connect reCamera Pro on the same network as the Step 1 dashboard host (HTTPS port `443`, default user `admin`).
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| Says retail-vision is not in the App Center | Install it from the device's App Center first, then re-run this step |
+| No data on the dashboard | Check the MQTT address points at the machine from Step 1 and both are on the same network |
+| Avg Dwell tile stays empty | Expected; the Pro app does not report per-person dwell time. Other tiles are unaffected |
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_cpp.yaml}
+
+Install the native C++ retail analytics app on **reCamera 2002** over SSH and point it at the Step 1 MQTT broker. The app reports dwell state (browsing / engaged / needs assistance) and entry/exit counts. This step disables built-in Node-RED autostart while running.
+
+### Prerequisites
 
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/retail-heatmap-grafana/#how-to-deploy-on-site).
 
-
-1. Over USB the IP is `192.168.42.1`; over Ethernet or WiFi, find the IP in your router admin page
-2. Enter the reCamera IP, the MQTT server IP (the machine from Step 1), an installation name and a camera ID
-3. Cameras in one store share an installation name and use different camera IDs; the dashboard uses these to tell devices apart
-
-This step disables Node-RED autostart; the two cannot run at the same time.
+1. Over USB the IP is `192.168.42.1`; over Ethernet or WiFi, find the IP in your router admin page.
+2. Enter the reCamera IP, the MQTT server IP (the machine from Step 1), an installation name, and a camera ID.
+3. Cameras in one store share an installation name and use different camera IDs; the dashboard uses these to tell devices apart.
 
 ### Troubleshooting
 
@@ -82,18 +107,11 @@ This step disables Node-RED autostart; the two cannot run at the same time.
 
 ## Step 3: Map Heatmap to Floor Plan (Optional) {#heatmap type=manual required=false}
 
-The heatmap shows the camera's perspective by default. Use the built-in calibration tool to show it on your store's floor plan.
+Map the camera-view heatmap onto your store floor plan (skip if you only need the camera view).
 
-### How to Do It
-
-1. Open **http://\<server-ip\>:8080** in your browser
-2. Click the **gear icon** (top-right corner) to open calibration settings
-3. Pick the camera to calibrate ("All cameras" sets the default for any camera without its own calibration)
-4. Upload a **camera screenshot** (left side) and your **floor plan image** (right side)
-5. Click **4 reference points** on the camera view, then the same 4 spots on the floor plan; use widely spaced landmarks such as pillars, doorways or corners
-6. Click **Save**; calibration applies immediately
-
-Calibrated cameras share one floor plan. The dropdown at the top-left narrows the view to a single camera.
+1. Open **http://\<server-ip\>:8080** and click the top-right **gear icon** to open calibration settings.
+2. Pick the camera ("All cameras" sets the default) and upload a **camera screenshot** (left) and **floor plan image** (right).
+3. Click **4 widely spaced landmarks** (pillars, doorways, corners) on both images, then click **Save** (calibrated cameras share one floor plan).
 
 ### Troubleshooting
 
@@ -102,11 +120,7 @@ Calibrated cameras share one floor plan. The dropdown at the top-left narrows th
 | Heatmap doesn't align well | Open settings, click Reset, and recalibrate with different reference points |
 | Calibration survives a browser change | Expected; calibration is stored on the server |
 
-### Skip This If
-
-You only need the camera-view heatmap.
-
-## Step 4: Open Dashboard {#dashboard_recamera type=web_dashboard required=true config=devices/dashboard.yaml}
+## Step 4: Open Dashboard {#dashboard_ai_camera type=web_dashboard required=true config=devices/dashboard.yaml}
 
 Click below to open the Grafana dashboard.
 
@@ -123,62 +137,6 @@ Click below to open the Grafana dashboard.
 - **Data Dashboard**: http://\<server-ip\>:3000, login `admin` / `admin`, traffic trends
 - **Live Heatmap**: http://\<server-ip\>:8080 (calibrate via the gear icon)
 - **Video gateway**: http://\<server-ip\>:1984, discovered cameras and preview
-
----
-
-## Preset: reCamera Pro {#recamera_pro}
-
-reCamera Pro runs detection, tracking, dwell states and entry/exit counting on the device; a computer or reComputer R1100 runs the dashboard.
-
-- **Devices:** reCamera Pro; a computer or reComputer R1100 for the dashboard.
-- **App:** the `retail-vision` app installed from the reCamera Pro App Center. This solution does not provide its install package.
-- **Software:** Docker on the dashboard machine, at least 2 GB free disk.
-- **Network:** all devices on the same network.
-
-## Step 1: Start the Dashboard {#backend_pro type=docker_deploy required=true config=devices/backend_deploy.yaml}
-
-Start the MQTT broker, database, Grafana dashboard and video gateway. Skip if already deployed. Deployment discovers ONVIF cameras on the same subnet; if the backend and cameras are on different subnets, enter the camera addresses in the deploy form.
-
-### Target {#backend_pro_local type=local config=devices/backend_deploy.yaml default=true}
-
-### Target {#backend_pro_remote type=remote config=devices/backend_deploy.yaml}
-
-### Troubleshooting
-
-| Symptom | Fix |
-|---------|-----|
-| Port conflict error | Free ports 8086, 3000, 8080 and 1883 |
-| Docker not available | Local target: start Docker Desktop. Remote target: make sure the Docker service is running on the device |
-| Not enough disk | Keep at least 2 GB free |
-
-## Step 2: Configure the Camera {#recamera_pro_app type=recamera_pro_app required=true config=devices/recamera_pro.yaml}
-
-Enter the device's web console credentials (not SSH), an installation name, and the MQTT address of the machine from step 1. With the MQTT address empty, results stay on the camera's page and do not reach the dashboard.
-
-### Troubleshooting
-
-| Symptom | Fix |
-|---------|-----|
-| Says retail-vision is not in the App Center | Install it from the device's App Center first, then re-run this step |
-| No data on the dashboard | Check the MQTT address points at the machine from step 1 and both are on the same network |
-| Avg Dwell tile stays empty | Expected; the Pro app does not report per-person dwell time. Other tiles are unaffected |
-
-## Step 3: Open the Dashboard {#dashboard_pro type=web_dashboard required=true config=devices/dashboard.yaml}
-
-Click below to open the Grafana dashboard (login `admin` / `admin`).
-
-### Deployment Complete
-
-- **Dashboard**: http://\<server-ip\>:3000
-- **Live Heatmap**: http://\<server-ip\>:8080
-- **Video gateway**: http://\<server-ip\>:1984, discovered cameras and preview
-
-### Troubleshooting
-
-| Symptom | Fix |
-|---------|-----|
-| Page not loading | Make sure Step 1 deployed successfully; run `docker ps` on the server to check services |
-| Wrong host/port | If you deployed to a remote device, use its IP in the URL |
 
 ---
 

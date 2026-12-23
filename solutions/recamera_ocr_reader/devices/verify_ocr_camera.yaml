@@ -1,0 +1,30 @@
+version: "1.0"
+id: verify_ocr_camera
+name: Open Camera OCR Console
+name_i18n:
+  zh: 打开摄像头 OCR 控制台
+type: web_dashboard
+
+inherit_host_from: deploy_ocr_camera
+
+user_inputs:
+  - id: host
+    name: Camera Address
+    type: text
+    required: true
+    default: "192.168.42.1"
+    default_template: "{{host}}"
+    description: IP address of your reCamera Pro or reCamera 2002 (USB default 192.168.42.1)
+    name_i18n:
+      zh: 摄像头地址
+    description_i18n:
+      zh: reCamera Pro 或 reCamera 2002 的 IP 地址（USB 默认 192.168.42.1）
+
+web_dashboard:
+  url: "http://{{host}}/"
+  title: reCamera OCR Console
+  title_i18n:
+    zh: reCamera OCR 控制台
+  description: Open the camera web console to verify live OCR text boxes and confirm MQTT output on your configured broker port (default 1883).
+  description_i18n:
+    zh: 打开摄像头 Web 控制台查看实时 OCR 识别框，并在所配置的 MQTT 端口（默认 1883）验证结构化文本输出。
