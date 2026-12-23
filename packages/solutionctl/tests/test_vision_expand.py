@@ -180,14 +180,9 @@ def test_vision_expand_industrial_and_security_contract():
             assert dev_path.is_file(), dev_path
             dev_data = yaml.safe_load(dev_path.read_text(encoding="utf-8"))
             expected_meta = expected_shas.get((sol_id, rel))
-            if expected_meta:
-                expected_sha, expected_url = expected_meta
-                declared_files = dev_data.get("files") or []
-                assert len(declared_files) == 1, (sol_id, rel, declared_files)
-                assert declared_files[0]["url"] == expected_url
-                assert declared_files[0]["checksum"]["sha256"] == expected_sha
-            else:
-                assert not dev_data.get("files"), (sol_id, rel, "unexpected remote files declaration")
+            # Never declare unconditional `files:` SFTP fetch on RK targets: pre-staged air-gapped boards and
+            # internal `model_url` mirrors must work even when the provisioning host cannot reach the public CDN.
+            assert not dev_data.get("files"), (sol_id, rel, "must not declare unconditional files: fetch that blocks offline/mirror SSH deploy")
 
             sha_by_scope = {"local": False, "remote": False}
             for scope_name, phase, action in _iter_actions(dev_data):
@@ -207,13 +202,17 @@ def test_vision_expand_industrial_and_security_contract():
             if expected_meta:
                 assert sha_by_scope["local"] and sha_by_scope["remote"], (sol_id, rel, sha_by_scope)
 
-    # Published RKNN inspection Compose files pin the shared digest and RV1126B guide links published CDN weight (no App Center URL)
+    # Published RKNN inspection Compose files pin the shared digest; RV1126B docs carry exact published CDN URL + SHA-256 and zero unpublished App Center package URLs
     for sol_id in ("edge_inspection_assembly", "edge_inspection_surface"):
         rk_compose = yaml.safe_load((REPO_ROOT / f"solutions/{sol_id}/assets/rk/docker-compose.yml").read_text(encoding="utf-8"))
         assert rk_compose["services"]["inspection"]["image"] == f"${{INSPECTION_RKNN_IMAGE:-{expected_rknn_image}}}"
     rv_url = "https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn"
-    for gname in ("guide.md", "guide_zh.md"):
-        assert rv_url in (REPO_ROOT / f"solutions/edge_inspection_surface/{gname}").read_text(encoding="utf-8")
+    rv_sha = "a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f"
+    for gname in ("guide.md", "guide_zh.md", "devices/recamera_pro_inspection.yaml"):
+        txt = (REPO_ROOT / f"solutions/edge_inspection_surface/{gname}").read_text(encoding="utf-8")
+        assert rv_url in txt and rv_sha in txt, gname
+        for found_url in url_re.findall(txt):
+            assert not found_url.endswith(".tar.gz") and "app-center" not in found_url.lower() and "appcenter" not in found_url.lower(), (gname, found_url)
 
     # Security RK3576: digest-pinned image, read-only prerequisites (no sudo/apt/ln), non-disclosing credentials
     sec_compose = yaml.safe_load(

@@ -17,12 +17,15 @@ device_class: rk3588
 #     11,805,237 B, sha256 e5f3af6b15abaf29adbc8335f3fc0dc210ce1060f00faee5943572ea9a297671
 #     NPU smoke-tested on radxa (RK3588, librknnrt 2.3.2): p50 75.07 ms / p95 79.64 ms.
 #
-# Published artifacts: INT8 .rknn weight is hosted on Seeed CDN (see `files:`
-# below) and the shared ARM64 runtime image is digest-pinned at
+# Published artifacts: INT8 .rknn weight is hosted on Seeed CDN (downloaded and
+# SHA-256 verified in the model verification action below unless pre-staged
+# locally under models/ or overridden via model_url — no unconditional `files:`
+# SFTP fetch is declared so air-gapped pre-staged and internal-mirror SSH
+# deployments work without public CDN access) and the shared ARM64 runtime image
+# is digest-pinned at
 # sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37.
-# Offline boards can pre-stage the model under models/ or override model_url /
-# INSPECTION_RKNN_IMAGE. Full containerized E2E on a reComputer RK3588 chassis
-# is pending, so verified: [hardware] is withheld.
+# Full containerized E2E on a reComputer RK3588 chassis is pending, so
+# verified: [hardware] is withheld.
 
 docker:
   compose_file: assets/rk/docker-compose.yml
@@ -54,12 +57,6 @@ deploy_timeout: 1800
 
 post_deployment:
   open_browser: false
-
-files:
-  - url: https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn
-    remote_path: /home/{{username}}/edge-inspection-surface-rk3588/rk3588_inspection/models/yolox_tiny_neu6.rk3588.int8.calib64.normal.rknn
-    checksum:
-      sha256: a71ac7802f789e706e7ab4db2994fdb87c6e1570c5bb0c8c30242370ef0a18e4
 
 actions:
   before:
