@@ -187,7 +187,7 @@ Confirm the camera is publishing `parking.crossing/1` and `parking.occupancy/1` 
 
 ### Deployment Complete
 
-- **Subscribe on MQTT (both cameras)**: Run `mosquitto_sub -h <MQTT server IP> -p 1883 -t '<site_id>/parking/#' -v` and confirm a retained `.../occupancy` message arrives on connect and a `.../crossing` + `.../occupancy` pair arrives whenever a vehicle crosses the line.
+- **Subscribe on MQTT (both cameras)**: Run `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '<site_id>/parking/<entrance_id>/crossing' -t '<site_id>/parking/<entrance_id>/occupancy' -v` (add `-u <user> -P <pass>` when your broker requires authentication) and confirm a retained `.../occupancy` message arrives on connect and a `.../crossing` + `.../occupancy` pair arrives whenever a vehicle crosses the line.
 - **reCamera Pro**: Open `https://<camera-ip>/` to check App Center status and live bounding boxes.
 - **reCamera 2002 (SSH on camera)**: Run `curl -fsS http://127.0.0.1:8099/healthz` and verify `"status": "ok"`, `"infer_failed": false`, `"frame_stale": false`, and `"mqtt_connected": true`; fetch `http://127.0.0.1:8099/snapshot.jpg` to inspect camera framing when tuning line coordinates.
 

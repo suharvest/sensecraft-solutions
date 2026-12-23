@@ -175,9 +175,9 @@ user_inputs:
     required: true
     validation:
       pattern: "^(0(\\.[0-9]{1,4})?|1(\\.0{1,4})?)$"
-    description: Normalized X coordinate in [0.0, 1.0]; must differ from Point A
+    description: Normalized X coordinate in [0.0, 1.0]; endpoint B must differ from endpoint A in at least one coordinate (enforced during app activation)
     description_i18n:
-      zh: 归一化 X 坐标，范围 [0.0, 1.0]；终点不能与起点重合
+      zh: 归一化 X 坐标，范围 [0.0, 1.0]；终点 B 须至少在一个坐标上与起点 A 不同（应用激活时校验）
   - id: line_b_y
     name: Counting Line Point B — Y
     name_i18n:
@@ -187,9 +187,9 @@ user_inputs:
     required: true
     validation:
       pattern: "^(0(\\.[0-9]{1,4})?|1(\\.0{1,4})?)$"
-    description: Normalized Y coordinate in [0.0, 1.0]; must differ from Point A
+    description: Normalized Y coordinate in [0.0, 1.0]; endpoint B must differ from endpoint A in at least one coordinate (enforced during app activation)
     description_i18n:
-      zh: 归一化 Y 坐标，范围 [0.0, 1.0]；终点不能与起点重合
+      zh: 归一化 Y 坐标，范围 [0.0, 1.0]；终点 B 须至少在一个坐标上与起点 A 不同（应用激活时校验）
   - id: confidence
     name: Vehicle Detection Threshold
     name_i18n:

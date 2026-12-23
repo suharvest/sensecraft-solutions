@@ -201,7 +201,7 @@ Choose the mode matching your camera hardware (**reCamera Pro** via HTTPS App Ce
 |-------|----------|
 | Wrong deployment fields appear | Select the mode below matching your camera (**reCamera Pro** for HTTPS App Center or **reCamera 2002** for SSH). |
 | `site_id` or `camera_id` rejected | Both must start with a lowercase letter and use only lowercase letters, digits, and `-` (max 32 chars). |
-| `slots_json` rejected | Ensure it is a valid JSON array of 1–64 objects with unique `id` and convex 3–16-vertex `polygon` coordinates inside `[0.0, 1.0]`. |
+| `slots_json` rejected | Ensure it is a single-line printable ASCII JSON array (<=8,192 chars on reCamera 2002, 1–64 bays) where each object contains only unique `id` (`[A-Za-z0-9_-]{1,32}`) and a simple convex 3–16-vertex `polygon` with coordinates in `[0.0, 1.0]`. |
 
 ### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_occupancy.yaml default=true}
 
@@ -243,7 +243,7 @@ Confirm the camera is publishing retained `parking.slots/1` bay states to your M
 
 ### Deployment Complete
 
-- **Subscribe on MQTT (both cameras)**: Run `mosquitto_sub -h <mqtt-server-ip> -p 1883 -t '<site_id>/parking/+/slots' -v` and confirm `stream_ok: true` with your configured bays transitioning to `occupied` (~3 s after parking) and `free` (~5 s after leaving).
+- **Subscribe on MQTT (both cameras)**: Run `mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '<site_id>/parking/<camera_id>/slots' -v` (add `-u <user> -P <pass>` when your broker requires authentication) and confirm `stream_ok: true` with your configured bays transitioning to `occupied` (~3 s after parking) and `free` (~5 s after leaving).
 - **reCamera Pro**: Open `https://<camera-ip>/` to check App Center status and live bounding boxes.
 - **reCamera 2002 (SSH on camera)**: Run `curl -fsS http://127.0.0.1:8099/healthz` and verify `"status": "ok"`, `"infer_failed": false`, `"frame_stale": false`, and `"mqtt_connected": true`; fetch `http://127.0.0.1:8099/snapshot.jpg` to measure exact normalized bay vertices.
 

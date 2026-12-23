@@ -107,10 +107,10 @@ user_inputs:
     default: '[{"id":"P-01","polygon":[[0.35,0.55],[0.65,0.55],[0.65,0.90],[0.35,0.90]]}]'
     required: true
     validation:
-      pattern: "^\\[[ -~]{10,8190}\\]$"
-    description: JSON array of 1–64 bays; each bay needs a unique `id` and a convex `polygon` of 3–16 normalized `[x, y]` points in `[0.0, 1.0]`
+      pattern: '^\[ *\{ *"id" *: *"[A-Za-z0-9_-]{1,32}" *, *"polygon" *: *\[ *\[ *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *, *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *\] *(, *\[ *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *, *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *\] *){2,15}\] *\} *(, *\{ *"id" *: *"[A-Za-z0-9_-]{1,32}" *, *"polygon" *: *\[ *\[ *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *, *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *\] *(, *\[ *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *, *(0(\.[0-9]{1,6})?|1(\.0{1,6})?) *\] *){2,15}\] *\} *)*\]$'
+    description: Single-line printable ASCII JSON array (1–64 bays); each object must contain only `id` (`[A-Za-z0-9_-]{1,32}`, unique) and a simple convex `polygon` of 3–16 `[x, y]` vertices in `[0.0, 1.0]` (bay count, uniqueness, and convexity are validated fail-closed during app activation)
     description_i18n:
-      zh: 1–64 个车位的 JSON 数组；每个车位需包含唯一 `id` 与 3–16 个 `[0.0, 1.0]` 归一化顶点的凸多边形 `polygon`
+      zh: 单行可见 ASCII JSON 数组（1–64 个车位）；每项仅含唯一 `id`（`[A-Za-z0-9_-]{1,32}`）与 3–16 个 `[0.0, 1.0]` 顶点的简单凸多边形 `polygon`（车位数量、唯一性与凸性在应用激活时严格校验）
   - id: unknown_after_s
     name: Unknown Timeout (Seconds)
     name_i18n:

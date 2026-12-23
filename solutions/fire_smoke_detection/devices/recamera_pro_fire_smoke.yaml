@@ -135,9 +135,9 @@ user_inputs:
     required: true
     validation:
       pattern: "^([1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])$"
-    description: Consecutive/windowed hits required to trigger alarm (1 <= min_hits <= window_size, default 5)
+    description: Consecutive/windowed hits required to trigger alarm (1 <= min_hits <= window_size, enforced fail-closed during app activation; default 5)
     description_i18n:
-      zh: 触发告警所需的窗口内最少命中帧数（须满足 1 <= min_hits <= window_size，默认 5）
+      zh: 触发告警所需的窗口内最少命中帧数（须满足 1 <= min_hits <= window_size，应用激活时严格校验；默认 5）
   - id: cooldown_s
     name: Alarm Cooldown (Seconds)
     name_i18n:

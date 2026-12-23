@@ -151,7 +151,7 @@ actions:
         }
 
         STATE_DIR="$APPS_DIR/parking-state"
-        STATE_FILE="$STATE_DIR/counting-$SITE_ID-$ENTRANCE_ID.json"
+        STATE_FILE="$STATE_DIR/counting_${SITE_ID}_${ENTRANCE_ID}.json"
         check_ancestors "$STATE_DIR"
         check_ancestors "$(dirname "$CONF_PATH")"
         check_ancestors "$(dirname "$SECRETS_PATH")"
@@ -322,7 +322,7 @@ actions:
         CONF_DIR=$(dirname "$CONF_PATH")
         SECRETS_DIR=$(dirname "$SECRETS_PATH")
         STATE_DIR="$APPS_DIR/parking-state"
-        STATE_FILE="$STATE_DIR/counting-$SITE_ID-$ENTRANCE_ID.json"
+        STATE_FILE="$STATE_DIR/counting_${SITE_ID}_${ENTRANCE_ID}.json"
         ensure_dir_safe "$APPS_DIR"
         ensure_dir_safe "$STATE_DIR"
         chmod 700 "$STATE_DIR"
@@ -338,7 +338,7 @@ actions:
         done
 
         CFG_TMP=""; CONF_TMP=""; SEC_TMP=""; PW_TMP=""
-        CFG_BAK=""; PW_BAK=""; CONF_BAK=""; SEC_BAK=""
+        CFG_BAK=""; PW_BAK=""; CONF_BAK=""; SEC_BAK=""; CAND_BAK=""
         HAD_CFG=0; HAD_PW=0; HAD_CONF=0; HAD_SEC=0
         USE_PW=0; PROMOTE_PW=0; REPLACE_SEC=0; TOUCH_PW=0; COMMIT_ACTIVE=0
 
@@ -362,6 +362,9 @@ actions:
             if [ "$TOUCH_PW" -eq 1 ]; then
               if restore_file "$HAD_PW" "$PW_BAK" "$PW_PATH"; then PW_BAK=""; else rb_fail=1; fi
             fi
+            if [ "$PROMOTE_PW" -eq 1 ] && [ ! -e "$PW_CAND" ] && [ -n "$CAND_BAK" ]; then
+              if restore_file 1 "$CAND_BAK" "$PW_CAND"; then CAND_BAK=""; else rb_fail=1; fi
+            fi
             if restore_file "$HAD_CONF" "$CONF_BAK" "$CONF_PATH"; then CONF_BAK=""; else rb_fail=1; fi
             if [ "$REPLACE_SEC" -eq 1 ]; then
               if restore_file "$HAD_SEC" "$SEC_BAK" "$SECRETS_PATH"; then SEC_BAK=""; else rb_fail=1; fi
@@ -369,7 +372,7 @@ actions:
           fi
           rm -f "${CFG_TMP:-}" "${CONF_TMP:-}" "${SEC_TMP:-}" "${PW_TMP:-}" 2>/dev/null || true
           if [ "$rb_fail" -eq 0 ]; then
-            rm -f "${CFG_BAK:-}" "${PW_BAK:-}" "${CONF_BAK:-}" "${SEC_BAK:-}" 2>/dev/null || true
+            rm -f "${CFG_BAK:-}" "${PW_BAK:-}" "${CONF_BAK:-}" "${SEC_BAK:-}" "${CAND_BAK:-}" 2>/dev/null || true
           else
             echo "ERROR: rollback incomplete; preserved remaining backup file(s)" >&2
           fi
@@ -504,25 +507,33 @@ actions:
         } > "$CONF_TMP"
         chmod 644 "$CONF_TMP"
 
+        # Filter legacy VE_MQTT_PASSWORD with byte-level integrity and explicit cmp status checks
+        # (defends against BusyBox awk returning 0 on /dev/full write truncation and cmp exit 2).
+        REPLACE_SEC=0
         if [ -f "$SECRETS_PATH" ]; then
           [ -r "$SECRETS_PATH" ] || { echo "Cannot read $SECRETS_PATH" >&2; exit 1; }
           SEC_TMP=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec.XXXXXX")
           ORIG_BYTES=$(wc -c < "$SECRETS_PATH" | tr -d ' ')
-          DROP_BYTES=$(awk 'BEGIN { ok=0; d=0 } { ok=1; if ($0 ~ /^[[:space:]]*VE_MQTT_PASSWORD=/) { d += length($0) + 1; next } print } END { if (!ok) exit 0; print d > "/dev/stderr" }' "$SECRETS_PATH" > "$SEC_TMP" 2>&1)
-          [ -n "$DROP_BYTES" ] || DROP_BYTES=0
+          awk '!/^[[:space:]]*VE_MQTT_PASSWORD=/' "$SECRETS_PATH" > "$SEC_TMP"
+          DROP_BYTES=$(awk '/^[[:space:]]*VE_MQTT_PASSWORD=/{printf "%s\n", $0}' "$SECRETS_PATH" | wc -c | tr -d ' ')
+          KEEP_BYTES=$(awk '!/^[[:space:]]*VE_MQTT_PASSWORD=/{printf "%s\n", $0}' "$SECRETS_PATH" | wc -c | tr -d ' ')
           STAGED_BYTES=$(wc -c < "$SEC_TMP" | tr -d ' ')
-          if [ "$ORIG_BYTES" -gt 0 ] && [ "$STAGED_BYTES" -eq 0 ] && [ "$DROP_BYTES" -lt "$ORIG_BYTES" ]; then
-            echo "ERROR: failed to filter $SECRETS_PATH without data loss" >&2; exit 1
+          SUM_BYTES=$((KEEP_BYTES + DROP_BYTES))
+          if [ "$SUM_BYTES" -lt "$ORIG_BYTES" ] || [ "$SUM_BYTES" -gt $((ORIG_BYTES + 1)) ] || [ "$STAGED_BYTES" -ne "$KEEP_BYTES" ]; then
+            echo "Secrets filtering integrity check failed for $SECRETS_PATH" >&2
+            exit 1
           fi
           chmod 600 "$SEC_TMP"
-          cmp_rc=0
-          cmp -s "$SECRETS_PATH" "$SEC_TMP" || cmp_rc=$?
-          if [ "$cmp_rc" -eq 1 ]; then
-            REPLACE_SEC=1
-          elif [ "$cmp_rc" -eq 0 ]; then
-            rm -f "$SEC_TMP"; SEC_TMP=""
-          else
-            echo "ERROR: failed to compare staged secrets against $SECRETS_PATH (cmp exit $cmp_rc)" >&2; exit 1
+          if [ "$DROP_BYTES" -gt 0 ]; then
+            set +e
+            cmp -s "$SECRETS_PATH" "$SEC_TMP"
+            cmp_rc=$?
+            set -e
+            case "$cmp_rc" in
+              0) REPLACE_SEC=0 ;;
+              1) REPLACE_SEC=1 ;;
+              *) echo "cmp error ($cmp_rc) comparing $SECRETS_PATH" >&2; exit 1 ;;
+            esac
           fi
         fi
 
@@ -532,6 +543,7 @@ actions:
         if [ "$PROMOTE_PW" -eq 1 ] || { [ "$USE_PW" -eq 0 ] && [ -f "$PW_PATH" ]; }; then TOUCH_PW=1; fi
         if [ -f "$CFG_PATH" ]; then HAD_CFG=1; CFG_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_cfg_bak.XXXXXX"); cp -p "$CFG_PATH" "$CFG_BAK"; fi
         if [ "$TOUCH_PW" -eq 1 ] && [ -f "$PW_PATH" ]; then HAD_PW=1; PW_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_pw_bak.XXXXXX"); cp -p "$PW_PATH" "$PW_BAK"; fi
+        if [ "$PROMOTE_PW" -eq 1 ] && [ -f "$PW_CAND" ]; then CAND_BAK=$(umask 077 && mktemp "$APPS_DIR/.ve_cand_bak.XXXXXX"); cp -p "$PW_CAND" "$CAND_BAK"; fi
         if [ -f "$CONF_PATH" ]; then HAD_CONF=1; CONF_BAK=$(umask 077 && mktemp "$CONF_DIR/.ve_conf_bak.XXXXXX"); cp -p "$CONF_PATH" "$CONF_BAK"; fi
         if [ "$REPLACE_SEC" -eq 1 ] && [ -f "$SECRETS_PATH" ]; then HAD_SEC=1; SEC_BAK=$(umask 077 && mktemp "$SECRETS_DIR/.ve_sec_bak.XXXXXX"); cp -p "$SECRETS_PATH" "$SEC_BAK"; fi
 

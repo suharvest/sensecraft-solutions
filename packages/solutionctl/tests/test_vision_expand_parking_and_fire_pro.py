@@ -144,7 +144,20 @@ def _run_hook(
         **env_overrides,
     }
     cmd = (shell_cmd or ["/bin/sh", "-c"]) + [script_prefix + act["run"]]
-    res = subprocess.run(cmd, env=env, capture_output=True, text=True)
+    run_kwargs: dict = {"env": env, "capture_output": True, "text": True}
+    # m6: keep production root ancestor checks intact while allowing root-run CI
+    # (where pytest tmp_path sits under 1777 /tmp) to exercise fixtures unprivileged.
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        unpriv = 65534
+        for root_dir, dirs, files in os.walk(tmp_path):
+            os.chown(root_dir, unpriv, unpriv)
+            for name in dirs + files:
+                p = os.path.join(root_dir, name)
+                if not os.path.islink(p):
+                    os.chown(p, unpriv, unpriv)
+        os.chown(tmp_path, unpriv, unpriv)
+        run_kwargs["user"] = unpriv
+    res = subprocess.run(cmd, **run_kwargs)
     return res, apps_dir, conf_path, secrets_path
 
 
@@ -291,9 +304,22 @@ def test_parking_solutions_ai_camera_contract_and_pro_analyzer_templates():
     assert parsed_cnt[0]["config"]["classes"] == [2, 3, 5, 7]
     assert parsed_cnt[0]["config"]["lines"] == [{"id": "entrance", "a": [0.5, 0.2], "b": [0.5, 0.8]}]
 
-    # Render Pro occupancy analyzers_json with defaults
+    # Render Pro occupancy analyzers_json with defaults + M1 injection guard
     pro_occ = _load_yaml("solutions/parking-space-occupancy-detection/devices/recamera_pro_occupancy.yaml")
-    occ_defaults = {i["id"]: i.get("default", "") for i in pro_occ["user_inputs"]}
+    occ_inputs = {i["id"]: i for i in pro_occ["user_inputs"]}
+    occ_defaults = {k: v.get("default", "") for k, v in occ_inputs.items()}
+    slots_re = re.compile(occ_inputs["slots_json"]["validation"]["pattern"])
+    assert slots_re.fullmatch(occ_defaults["slots_json"])
+    for bad_slots in (
+        '[{"id":"A","polygon":[[0,0],[0,1],[1,0]]}],"classes":[7]',
+        '[{"id":"A","polygon":[]},]',
+        '[{"id":"A","polygon":[[0,0],[1,0]]}]',
+        '[{"id":"P 01","polygon":[[0,0],[1,0],[0,1]]}]',
+        '[{"id":"A","polygon":[[0,0],[1.2,0],[0,1]]}]',
+        '[{"id":"A","polygon":[[0,0],[1,0],[0,1]],"extra":1}]',
+        "[]",
+    ):
+        assert not slots_re.fullmatch(bad_slots), f"M1: Pro slots_json regex must reject {bad_slots!r}"
     occ_an = pro_occ["recamera_pro_app"]["config"]["analyzers_json"].replace(
         "{{slots_json}}", occ_defaults["slots_json"]
     )
@@ -359,17 +385,36 @@ def test_recamera_2002_counting_writer_and_validation(tmp_path, shell_cmd):
     assert an["config"]["classes"] == [2, 3, 5, 7]
 
     out_cfg = cfg["app"]["options"]["output"]
-    assert set(out_cfg.keys()) <= VISION_EDGE_COUNT_OUTPUT_KEYS
+    assert set(out_cfg.keys()) == VISION_EDGE_COUNT_OUTPUT_KEYS
     assert out_cfg["profile"] == "parking_counting_v1"
     assert out_cfg["site_id"] == "demo-lot" and out_cfg["entrance_id"] == "gate-a"
     assert out_cfg["in_direction"] == "backward" and out_cfg["capacity"] == 120 and out_cfg["initial_occupancy"] == 5
-    assert out_cfg["state_file"] == str(apps_dir / "parking-state" / "counting-demo-lot-gate-a.json")
+    assert out_cfg["state_file"] == str(apps_dir / "parking-state" / "counting_demo-lot_gate-a.json")
     assert stat.S_IMODE((apps_dir / "parking-state").stat().st_mode) == 0o700
     assert not pw_cand.exists()
     assert (apps_dir / "vision-edge.mqtt.password").read_text(encoding="utf-8") == "secret-gate"
-    assert "VE_MQTT_PASSWORD=" not in secrets_path.read_text(encoding="utf-8")
-    assert "VE_RTSP_USER=admin" in secrets_path.read_text(encoding="utf-8")
+    # B1 + m7: assert exact filtered secrets content (zero stray byte-count lines)
+    assert secrets_path.read_text(encoding="utf-8") == "VE_RTSP_USER=admin\n"
     assert "STREAM_MODE=none" in conf_path.read_text(encoding="utf-8")
+
+    # B1: unrelated-only secrets file stays byte-for-byte identical
+    secrets_path.write_text("VE_RTSP_USER=admin\nVE_RTSP_PASS=keepme\n", encoding="utf-8")
+    secrets_path.chmod(0o600)
+    res_clean, _, _, _ = _run_hook(rel, "after", act_name, {**env, "VE_MQTT_USERNAME": ""}, tmp_path, shell_cmd=shell_cmd)
+    assert res_clean.returncode == 0, res_clean.stderr
+    assert secrets_path.read_text(encoding="utf-8") == "VE_RTSP_USER=admin\nVE_RTSP_PASS=keepme\n"
+
+    # M3: unambiguous '_' separator prevents ("lot-a", "b") vs ("lot", "a-b") collision
+    res_c1, apps_c1, _, _ = _run_hook(
+        rel, "after", act_name, {**env, "VE_SITE_ID": "lot-a", "VE_ENTRANCE_ID": "b", "VE_MQTT_USERNAME": ""}, tmp_path / "m3_1", shell_cmd=shell_cmd
+    )
+    res_c2, apps_c2, _, _ = _run_hook(
+        rel, "after", act_name, {**env, "VE_SITE_ID": "lot", "VE_ENTRANCE_ID": "a-b", "VE_MQTT_USERNAME": ""}, tmp_path / "m3_2", shell_cmd=shell_cmd
+    )
+    assert res_c1.returncode == 0 and res_c2.returncode == 0
+    sf1 = Path(json.loads((apps_c1 / "vision-edge.config.json").read_text())["app"]["options"]["output"]["state_file"]).name
+    sf2 = Path(json.loads((apps_c2 / "vision-edge.config.json").read_text())["app"]["options"]["output"]["state_file"]).name
+    assert sf1 == "counting_lot-a_b.json" and sf2 == "counting_lot_a-b.json" and sf1 != sf2
 
     # Negative validation cases
     for bad in (
@@ -426,26 +471,58 @@ def test_recamera_2002_occupancy_writer_and_validation(tmp_path, shell_cmd):
     assert [s["id"] for s in an["config"]["slots"]] == ["B1-01", "B1-02"]
 
     out_cfg = cfg["app"]["options"]["output"]
-    assert set(out_cfg.keys()) <= VISION_EDGE_SLOT_OUTPUT_KEYS
+    assert set(out_cfg.keys()) == (VISION_EDGE_SLOT_OUTPUT_KEYS - {"heartbeat_s"})
     assert out_cfg["profile"] == "parking_slots_v1"
     assert out_cfg["site_id"] == "my-lot" and out_cfg["camera_id"] == "cam-01"
     assert out_cfg["unknown_after_s"] == 12.5
-    assert out_cfg["state_file"] == str(apps_dir / "parking-state" / "slots-my-lot-cam-01.json")
+    assert out_cfg["state_file"] == str(apps_dir / "parking-state" / "slots_my-lot_cam-01.json")
     assert "STREAM_MODE=none" in conf_path.read_text(encoding="utf-8")
 
-    # Negative polygon / geometry / parameter validation cases
+    # B1: verify exact secrets filtering + untouched unrelated secrets
+    sec_path = tmp_path / "etc" / "vision-edge.secrets"
+    sec_path.write_text("VE_RTSP_USER=admin\nVE_MQTT_PASSWORD=legacy\n", encoding="utf-8")
+    sec_path.chmod(0o600)
+    res_sec, _, _, _ = _run_hook(rel, "after", act_name, env, tmp_path, shell_cmd=shell_cmd)
+    assert res_sec.returncode == 0, res_sec.stderr
+    assert sec_path.read_text(encoding="utf-8") == "VE_RTSP_USER=admin\n"
+
+    # M3: non-colliding slot state filenames
+    res_s1, apps_s1, _, _ = _run_hook(
+        rel, "after", act_name, {**env, "VE_SITE_ID": "lot-a", "VE_CAMERA_ID": "b"}, tmp_path / "m3_s1", shell_cmd=shell_cmd
+    )
+    res_s2, apps_s2, _, _ = _run_hook(
+        rel, "after", act_name, {**env, "VE_SITE_ID": "lot", "VE_CAMERA_ID": "a-b"}, tmp_path / "m3_s2", shell_cmd=shell_cmd
+    )
+    assert res_s1.returncode == 0 and res_s2.returncode == 0
+    sf1 = Path(json.loads((apps_s1 / "vision-edge.config.json").read_text())["app"]["options"]["output"]["state_file"]).name
+    sf2 = Path(json.loads((apps_s2 / "vision-edge.config.json").read_text())["app"]["options"]["output"]["state_file"]).name
+    assert sf1 == "slots_lot-a_b.json" and sf2 == "slots_lot_a-b.json" and sf1 != sf2
+
+    # Negative polygon / geometry / injection / parameter validation cases (M1, M2, m1)
     non_convex = '[{"id":"BAD","polygon":[[0.1,0.1],[0.9,0.1],[0.5,0.4],[0.9,0.9],[0.1,0.9]]}]'
+    pentagram = '[{"id":"STAR","polygon":[[0.5,0],[0.8,1],[0,0.35],[1,0.35],[0.2,1]]}]'
+    bowtie = '[{"id":"BOW","polygon":[[0.1,0.1],[0.9,0.9],[0.9,0.1],[0.1,0.9]]}]'
+    backtrack = '[{"id":"BT","polygon":[[0,0],[0.5,0],[0.2,0],[0,1]]}]'
+    dup_vertex = '[{"id":"DV","polygon":[[0.1,0.1],[0.5,0.1],[0.5,0.5],[0.1,0.1]]}]'
     degenerate = '[{"id":"BAD","polygon":[[0.1,0.1],[0.5,0.5],[0.9,0.9]]}]'
     dup_ids = (
         '[{"id":"P-01","polygon":[[0.1,0.1],[0.3,0.1],[0.3,0.3],[0.1,0.3]]},'
         '{"id":"P-01","polygon":[[0.4,0.4],[0.6,0.4],[0.6,0.6],[0.4,0.6]]}]'
     )
     out_of_range = '[{"id":"P-01","polygon":[[0.1,0.1],[1.2,0.1],[0.3,0.3],[0.1,0.3]]}]'
+    sibling_inject = '[{"id":"A","polygon":[[0,0],[0,1],[1,0]]}],"classes":[7]'
+    malformed_balanced = '[{"id":"A","polygon":[]},]'
     for bad in (
         {"VE_SLOTS_JSON": non_convex},
+        {"VE_SLOTS_JSON": pentagram},
+        {"VE_SLOTS_JSON": bowtie},
+        {"VE_SLOTS_JSON": backtrack},
+        {"VE_SLOTS_JSON": dup_vertex},
         {"VE_SLOTS_JSON": degenerate},
         {"VE_SLOTS_JSON": dup_ids},
         {"VE_SLOTS_JSON": out_of_range},
+        {"VE_SLOTS_JSON": sibling_inject},
+        {"VE_SLOTS_JSON": malformed_balanced},
         {"VE_SLOTS_JSON": "[]"},
         {"VE_UNKNOWN_AFTER_S": "0.4"},
         {"VE_UNKNOWN_AFTER_S": "3600.1"},
@@ -455,7 +532,7 @@ def test_recamera_2002_occupancy_writer_and_validation(tmp_path, shell_cmd):
         res_bad, _, _, _ = _run_hook(rel, "before", pre_name, {**env, **bad}, tmp_path, shell_cmd=shell_cmd)
         assert res_bad.returncode != 0, f"Expected preflight rejection for {bad}"
 
-    # Pure POSIX fallback when python3 is absent from PATH
+    # Pure POSIX path without python3 on PATH enforces IDENTICAL strict grammar & simple convexity (M2 + m1)
     nopy_bin = tmp_path / "nopy_bin"
     nopy_bin.mkdir()
     for tool in ("awk", "chmod", "cmp", "cp", "dirname", "grep", "id", "ls", "mkdir", "mktemp", "mv", "rm", "tr", "wc"):
@@ -469,16 +546,17 @@ def test_recamera_2002_occupancy_writer_and_validation(tmp_path, shell_cmd):
     assert res_nopy.returncode == 0, res_nopy.stderr
     assert json.loads((nopy_apps / "vision-edge.config.json").read_text(encoding="utf-8"))["device_id"] == "cam-01"
 
-    res_nopy_bad, _, _, _ = _run_hook(
-        rel,
-        "before",
-        pre_name,
-        {**env, "VE_SLOTS_JSON": '[{"id":"P-01","polygon":[[0.1,0.1],[0.2,0.2]'},
-        nopy_tmp,
-        shell_cmd=shell_cmd,
-        replace_path=str(nopy_bin),
-    )
-    assert res_nopy_bad.returncode != 0
+    for bad_nopy in (malformed_balanced, sibling_inject, pentagram, non_convex):
+        res_nopy_bad, _, _, _ = _run_hook(
+            rel,
+            "before",
+            pre_name,
+            {**env, "VE_SLOTS_JSON": bad_nopy},
+            nopy_tmp,
+            shell_cmd=shell_cmd,
+            replace_path=str(nopy_bin),
+        )
+        assert res_nopy_bad.returncode != 0, f"Python-free path must reject {bad_nopy!r}"
 
 
 @pytest.mark.parametrize("shell_cmd", SHELLS)
@@ -558,7 +636,11 @@ def test_parking_2002_commit_rollback_on_rename_and_candidate_rm_failure(
     real_rm = shutil.which("rm")
     assert real_mv and real_rm
 
-    for mode in ("mv_conf", "rm_cand"):
+    for mode, expected_marker in (
+        ("mv_conf", "injected mv failure"),
+        ("rm_cand", "injected rm failure"),
+        ("post_rm_sig", "injected post-rm interrupt"),
+    ):
         case_dir = tmp_path / mode
         apps_dir = case_dir / "apps"
         etc_dir = case_dir / "etc"
@@ -595,7 +677,7 @@ def test_parking_2002_commit_rollback_on_rename_and_candidate_rm_failure(
   "{real_mv}" "$@"
 }}
 """
-        else:
+        elif mode == "rm_cand":
             prefix = f"""rm() {{
   for _arg in "$@"; do
     case "$_arg" in */vision-edge.mqtt.password.new) echo "injected rm failure" >&2; return 1 ;; esac
@@ -603,9 +685,25 @@ def test_parking_2002_commit_rollback_on_rename_and_candidate_rm_failure(
   "{real_rm}" "$@"
 }}
 """
+        else:
+            # m2: candidate rm succeeds, then a termination happens before COMMIT_ACTIVE=0
+            prefix = f"""rm() {{
+  for _arg in "$@"; do
+    case "$_arg" in
+      */vision-edge.mqtt.password.new)
+        "{real_rm}" "$@"
+        echo "injected post-rm interrupt" >&2
+        exit 143
+        ;;
+    esac
+  done
+  "{real_rm}" "$@"
+}}
+"""
 
         res_fail, _, _, _ = _run_hook(rel, "after", act_name, new_env, case_dir, shell_cmd=shell_cmd, script_prefix=prefix)
         assert res_fail.returncode != 0
+        assert expected_marker in res_fail.stderr, f"Expected {expected_marker!r} in stderr: {res_fail.stderr!r}"
         if initial_state == "existing":
             assert cfg_file.read_text(encoding="utf-8") == orig_cfg
             assert conf_path.read_text(encoding="utf-8") == orig_conf
