@@ -29,15 +29,15 @@ EXPECTED_USA_RKNN_IMAGE = (
     "@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d"
 )
 EXPECTED_OCR_RKNN_IMAGE = (
-    "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0"
-    "@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71"
+    "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.2.0"
+    "@sha256:e5cea1570a8a6581725b7155607091e9203b4ab0f980957f4b4b3c9e56cf7cbf"
 )
 EXPECTED_OCR_TRT_IMAGE = (
-    "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0"
-    "@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03"
+    "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.2.0"
+    "@sha256:719faa62728f601f5710047ade6781be34c981828eb21a3108820f31cf17849f"
 )
 EXPECTED_USA_CDN_BASE = "https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models"
-EXPECTED_OCR_CDN_BASE = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
+EXPECTED_OCR_CDN_BASE = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models/v2"
 
 EXPECTED_USA_RKNN_SHAS = {
     "rk3576": {
@@ -54,21 +54,20 @@ EXPECTED_USA_RKNN_SHAS = {
 
 EXPECTED_OCR_RKNN_SHAS = {
     "rk3576": {
-        "ppocr_det.rk3576.fp16.rknn": "e87cf1b5208dad964b53d9b6052e516b24b9ae34b5182429cf49670a5cc96dfd",
-        "ppocr_rec_ch.rk3576.fp16.rknn": "4d132a86feed3527c5e858aa4585362b90778011d0b9e20fe4dbf2cef8bbe0da",
-        "ppocr_rec_en.rk3576.fp16.rknn": "b6460bda91a3a5c21f5cc3ab8a5bc9d127120812cec3e8b6b6f008aa1b4facd6",
+        "ppocrv4_det_640.rk3576.fp16.rknn": "cf0001ddda493c21625e9d7958c84656288a0cc8f2841bbeeff00b7d54a4c8d9",
+        "ppocrv4_rec_ch_320.rk3576.fp16.rknn": "daf632019d88d3d3c71092ae668a025843581a4944ce72484b9ebd76845a5fe2",
+        "ppocrv4_rec_en_320.rk3576.fp16.rknn": "b82abba0c6ae5581b72a890154da7d496288d84b7b49df441b3c6ad299e0b779",
     },
     "rk3588": {
-        "ppocr_det.rk3588.fp16.rknn": "6e909d1477ca9885a71e7aeda009a432a0ebe747cd5ccd8d0cd9e5c3a24db39f",
-        "ppocr_rec_ch.rk3588.fp16.rknn": "21c79faa55d06e10c7f0dd96e85e5c6b2f85e7689a9c770c60417bc52b5f7aea",
-        "ppocr_rec_en.rk3588.fp16.rknn": "b36d2ecba35ec337f40454c2b7b40968b29f474db290c8c37c93e891df20790e",
+        "ppocrv4_det_640.rk3588.fp16.rknn": "a59153424cf0633ebfb87461ee4fdc2324822bddb369e6d67ed50a4b937623ac",
+        "ppocrv4_rec_ch_320.rk3588.fp16.rknn": "6358a6107b5e20e26300bed6328a6ac911aebc36df1ded0e82179684cbc18221",
+        "ppocrv4_rec_en_320.rk3588.fp16.rknn": "1cedf6b15b4ce9ac56b51701a951ba51e1da6ad906ecd4f7b2c4ce96c0180b53",
     },
 }
 
 EXPECTED_OCR_ONNX_SHAS = {
-    "ppocr_det_sim.onnx": "74d619d49535f5b84b5131cad38f89f35abf181e9fe5d4a73555db892de9a6cf",
-    "ppocr_rec_sim.onnx": "bca6787b5a6bdb21516436e51575c2d693177251c96385a76a258874dcc95f0f",
-    "ppocr_rec_en_sim.onnx": "4a53afba057a034d9598bcf29f8fcb908bc5578e71462432bd65ff565e2c0e36",
+    "ppocrv5_server_det_960.onnx": "851a2bd24fa36c9f7c3efa6eb5869c17c4cae16b33974c4f043eb4c0a3434cca",
+    "ppocrv5_server_rec_640.onnx": "42e626ed91046f37057c913cc44669d12641f787ae800a347bcd7c08770e3fa6",
 }
 
 
@@ -210,11 +209,11 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         if g["id"] == "compute"
         for o in g["options"]
     }
-    for ref in ("recomputer_j30", "recomputer_rk3588", "recomputer_rk3576"):
+    assert "recomputer_rk3588" in ocr_compute
+    assert ocr_compute["recomputer_rk3588"].get("verified") == ["hardware"]
+    for ref in ("recomputer_j40", "recomputer_j30", "recomputer_rk3576"):
         assert ref in ocr_compute
-        assert ocr_compute[ref].get("verified") == ["hardware"]
-    assert "recomputer_j40" in ocr_compute
-    assert "hardware" not in (ocr_compute["recomputer_j40"].get("verified") or [])
+        assert "hardware" not in (ocr_compute[ref].get("verified") or [])
     ai_cam = ocr_presets["ai_camera"]
     assert not ai_cam.get("verified")
     for g in ai_cam["device_groups"]:
@@ -255,7 +254,7 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         assert not user_pat.fullmatch(".") and not user_pat.fullmatch("..") and not user_pat.fullmatch("-bad")
         assert user_pat.fullmatch("recomputer")
         for remote_flag in (False, True):
-            verify_act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Verify {soc.upper()} PP-OCRv3 RKNN models", remote=remote_flag)
+            verify_act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Verify {soc.upper()} PP-OCRv4 RKNN models", remote=remote_flag)
             assert EXPECTED_OCR_CDN_BASE in verify_act["run"]
             for fname, sha in EXPECTED_OCR_RKNN_SHAS[soc].items():
                 assert f"{fname} {sha}" in verify_act["run"]
@@ -286,7 +285,7 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     assert not j_user_pat.fullmatch(".") and not j_user_pat.fullmatch("..") and not j_user_pat.fullmatch("-bad")
     assert j_user_pat.fullmatch("recomputer")
     for remote_flag in (False, True):
-        verify_act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines", remote=remote_flag)
+        verify_act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv5 ONNX models and build TensorRT FP16 engines", remote=remote_flag)
         assert EXPECTED_OCR_CDN_BASE in verify_act["run"]
         for fname, sha in EXPECTED_OCR_ONNX_SHAS.items():
             assert fname in verify_act["run"] and sha in verify_act["run"]
@@ -538,8 +537,8 @@ def test_ocr_rk_config_writer_language_enhance_and_external_mqtt_topic(tmp_path:
     }
 
     for lang, exp_rec, exp_dict in (
-        ("chinese", f"/models/ppocr_rec_ch.{soc}.fp16.rknn", "/app/dicts/ppocr_keys_v1.txt"),
-        ("english", f"/models/ppocr_rec_en.{soc}.fp16.rknn", "/app/dicts/en_dict.txt"),
+        ("chinese", f"/models/ppocrv4_rec_ch_320.{soc}.fp16.rknn", "/app/dicts/ppocr_keys_v1.txt"),
+        ("english", f"/models/ppocrv4_rec_en_320.{soc}.fp16.rknn", "/app/dicts/en_dict.txt"),
     ):
         res = subprocess.run(["/bin/sh", "-c", act["run"]], cwd=workdir, env={**base_env, "INPUT_LANGUAGE": lang}, capture_output=True, text=True)
         assert res.returncode == 0, res.stderr
@@ -547,9 +546,11 @@ def test_ocr_rk_config_writer_language_enhance_and_external_mqtt_topic(tmp_path:
         env_file = workdir / ".env"
         cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
         assert cfg["model"]["accelerator"] == "rknn"
-        assert cfg["model"]["det_path"] == f"/models/ppocr_det.{soc}.fp16.rknn"
+        assert cfg["model"]["det_path"] == f"/models/ppocrv4_det_640.{soc}.fp16.rknn"
         assert cfg["model"]["rec_path"] == exp_rec
         assert cfg["model"]["dict_path"] == exp_dict
+        assert cfg["model"]["det_input_size"] == [640, 640]
+        assert cfg["model"]["rec_input_size"] == [320, 48]
         assert cfg["model"]["enhance"] == "clahe"
         assert cfg["mqtt"]["topic"] == f"{soc}-ocr/ocr/line1-cam1/results"
         assert stat.S_IMODE(cfg_file.stat().st_mode) == 0o600
@@ -623,7 +624,6 @@ def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
         "INPUT_STREAM_ID": "cam1",
         "INPUT_RTSP_URL": "rtsp://admin:pass@192.168.1.64:554/stream1",
         "INPUT_FPS": "5",
-        "INPUT_LANGUAGE": "english",
         "INPUT_ENHANCE": "adaptive",
         "INPUT_OCR_IMAGE": EXPECTED_OCR_TRT_IMAGE,
     }
@@ -633,9 +633,12 @@ def test_ocr_jetson_config_writer_and_validation(tmp_path: Path):
     env_file = workdir / ".env"
     cfg = json.loads(cfg_file.read_text(encoding="utf-8"))
     assert cfg["model"]["accelerator"] == "tensorrt"
-    assert cfg["model"]["det_path"] == "/models/ppocr_det.engine"
-    assert cfg["model"]["rec_path"] == "/models/ppocr_rec_en.engine"
-    assert cfg["model"]["dict_path"] == "/app/dicts/en_dict.txt"
+    assert cfg["model"]["language"] == "multilingual"
+    assert cfg["model"]["det_path"] == "/models/ppocrv5_server_det_960.engine"
+    assert cfg["model"]["rec_path"] == "/models/ppocrv5_server_rec_640.engine"
+    assert cfg["model"]["dict_path"] == "/app/dicts/ppocrv5_dict.txt"
+    assert cfg["model"]["det_input_size"] == [960, 960]
+    assert cfg["model"]["rec_input_size"] == [640, 48]
     assert cfg["model"]["enhance"] == "adaptive"
     assert stat.S_IMODE(cfg_file.stat().st_mode) == 0o600
     assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
@@ -661,8 +664,8 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
     rec_bytes = b"fake-rec-en-onnx-v1"
     det_sha = hashlib.sha256(det_bytes).hexdigest()
     rec_sha = hashlib.sha256(rec_bytes).hexdigest()
-    (models_dir / "ppocr_det_sim.onnx").write_bytes(det_bytes)
-    (models_dir / "ppocr_rec_en_sim.onnx").write_bytes(rec_bytes)
+    (models_dir / "ppocrv5_server_det_960.onnx").write_bytes(det_bytes)
+    (models_dir / "ppocrv5_server_rec_640.onnx").write_bytes(rec_bytes)
 
     tegra_file = tmp_path / "nv_tegra_release"
     tegra_file.write_text("# R36 (release), REVISION: 4.3\n", encoding="utf-8")
@@ -718,11 +721,11 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
     )
     fake_trtexec.chmod(0o755)
 
-    act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines", remote=False)
+    act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv5 ONNX models and build TensorRT FP16 engines", remote=False)
     script = (
         act["run"]
-        .replace(EXPECTED_OCR_ONNX_SHAS["ppocr_det_sim.onnx"], det_sha)
-        .replace(EXPECTED_OCR_ONNX_SHAS["ppocr_rec_en_sim.onnx"], rec_sha)
+        .replace(EXPECTED_OCR_ONNX_SHAS["ppocrv5_server_det_960.onnx"], det_sha)
+        .replace(EXPECTED_OCR_ONNX_SHAS["ppocrv5_server_rec_640.onnx"], rec_sha)
         .replace("/etc/nv_tegra_release", str(tegra_file))
         .replace("/usr/src/tensorrt/bin/trtexec", str(fake_trtexec))
         .replace("/usr/lib/python3.10/dist-packages/tensorrt", str(host_trt_pkg))
@@ -731,17 +734,20 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
     env = {
         **os.environ,
         "PYTHONPATH": str(rogue_trt_site),
-        "INPUT_LANGUAGE": "english",
         "INPUT_MODEL_BASE_URL": "",
     }
 
     # 1. Fresh build runs trtexec twice and binds to host 10.3.0 (not rogue 99.9.9)
     r1 = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
     assert r1.returncode == 0, r1.stderr
-    assert len(build_log.read_text(encoding="utf-8").splitlines()) == 2
-    meta = json.loads((models_dir / "ppocr_det.engine.meta.json").read_text(encoding="utf-8"))
+    build_lines = build_log.read_text(encoding="utf-8").splitlines()
+    assert len(build_lines) == 2
+    assert all("--builderOptimizationLevel=2" in ln and "--memPoolSize=workspace:1024MiB" in ln for ln in build_lines)
+    meta = json.loads((models_dir / "ppocrv5_server_det_960.engine.meta.json").read_text(encoding="utf-8"))
     assert meta["onnx_sha256"] == det_sha
     assert meta["trt_version"] == "10.3.0"
+    assert meta["workspace_mb"] == 1024
+    assert meta["builder_opt_level"] == 2
 
     # 2. Re-run with valid cache skips trtexec completely
     build_log.write_text("", encoding="utf-8")
@@ -760,26 +766,26 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
     # 4. m4 independent cached-engine deserialization failure: matching digest + metadata, invalid TRT blob -> exactly 1 rebuild
     build_log.write_text("", encoding="utf-8")
     bad_blob = b"UNLOADABLE_TRT_BLOB_WITH_MATCHING_DIGEST"
-    (models_dir / "ppocr_det.engine").write_bytes(bad_blob)
+    (models_dir / "ppocrv5_server_det_960.engine").write_bytes(bad_blob)
     meta_matching_sha = dict(meta)
     meta_matching_sha["engine_sha256"] = hashlib.sha256(bad_blob).hexdigest()
-    (models_dir / "ppocr_det.engine.meta.json").write_text(json.dumps(meta_matching_sha), encoding="utf-8")
+    (models_dir / "ppocrv5_server_det_960.engine.meta.json").write_text(json.dumps(meta_matching_sha), encoding="utf-8")
     r_deser = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
     assert r_deser.returncode == 0, r_deser.stderr
     assert len(build_log.read_text(encoding="utf-8").splitlines()) == 1
-    assert (models_dir / "ppocr_det.engine").read_bytes().startswith(b"VALID_TRT_10_3:")
+    assert (models_dir / "ppocrv5_server_det_960.engine").read_bytes().startswith(b"VALID_TRT_10_3:")
 
     # 5. Stale JetPack / TensorRT metadata triggers rebuild
     build_log.write_text("", encoding="utf-8")
-    meta_stale = json.loads((models_dir / "ppocr_det.engine.meta.json").read_text(encoding="utf-8"))
+    meta_stale = json.loads((models_dir / "ppocrv5_server_det_960.engine.meta.json").read_text(encoding="utf-8"))
     meta_stale["trt_version"] = "8.5.2"
-    (models_dir / "ppocr_det.engine.meta.json").write_text(json.dumps(meta_stale), encoding="utf-8")
+    (models_dir / "ppocrv5_server_det_960.engine.meta.json").write_text(json.dumps(meta_stale), encoding="utf-8")
     r_stale = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
     assert r_stale.returncode == 0, r_stale.stderr
     assert len(build_log.read_text(encoding="utf-8").splitlines()) == 1
 
     # 6. m4 freshly built engine failing deserialization MUST fail and not overwrite good cache
-    (models_dir / "ppocr_det.engine").unlink()
+    (models_dir / "ppocrv5_server_det_960.engine").unlink()
     r_bad_build = subprocess.run(
         ["/bin/sh", "-c", script],
         cwd=workdir,
@@ -789,10 +795,10 @@ def test_ocr_jetson_engine_cache_provenance_and_rebuild(tmp_path: Path):
     )
     assert r_bad_build.returncode != 0
     assert "deserialization" in r_bad_build.stderr.lower()
-    assert not (models_dir / "ppocr_det.engine").exists()
+    assert not (models_dir / "ppocrv5_server_det_960.engine").exists()
 
     # 7. Directory at engine path is rejected (m3)
-    (models_dir / "ppocr_det.engine").mkdir()
+    (models_dir / "ppocrv5_server_det_960.engine").mkdir()
     r_dir = subprocess.run(["/bin/sh", "-c", script], cwd=workdir, env=env, capture_output=True, text=True)
     assert r_dir.returncode != 0
 
@@ -991,7 +997,7 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
         for remote_flag in (False, True):
             workdir = tmp_path / f"ocr_{soc}_{remote_flag}"
             shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/rk", workdir)
-            act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Verify {soc.upper()} PP-OCRv3 RKNN models", remote=remote_flag)
+            act = _find_action(f"solutions/recamera_ocr_reader/devices/{soc}_ocr.yaml", f"Verify {soc.upper()} PP-OCRv4 RKNN models", remote=remote_flag)
             script = act["run"]
             if remote_flag:
                 script = script.replace(f"/home/$INPUT_USERNAME/recamera-ocr-{soc}/{soc}_ocr", str(workdir))
@@ -1017,7 +1023,7 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
     for remote_flag in (False, True):
         workdir = tmp_path / f"ocr_jetson_{remote_flag}"
         shutil.copytree(REPO_ROOT / "solutions/recamera_ocr_reader/assets/jetson", workdir)
-        act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines", remote=remote_flag)
+        act = _find_action("solutions/recamera_ocr_reader/devices/jetson_ocr.yaml", "Verify PP-OCRv5 ONNX models and build TensorRT FP16 engines", remote=remote_flag)
         script = act["run"]
         if remote_flag:
             script = script.replace("/home/$INPUT_USERNAME/recamera-ocr-jetson/jetson_ocr", str(workdir))
