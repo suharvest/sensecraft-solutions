@@ -106,7 +106,7 @@ actions:
           esac
           HEALTH=$(curl -fsS --max-time 10 "$FACE_URL/health" 2>/dev/null | tr -d ' \r\n') || HEALTH=
           if [ -z "$HEALTH" ] && [ "$INPUT_DOOR_DEVICE" = "ai_host" ]; then
-            # Preset D starts this service in a later step, on the door host itself.
+            # Preset C starts this service in a later step, on the door host itself.
             echo "Face service $FACE_URL does not answer yet. Deploy the access node step before enrolling anyone."
             echo "人脸服务 $FACE_URL 还没有响应。请先完成门禁节点的部署，再注册人员。"
           else
@@ -160,8 +160,8 @@ actions:
         mkdir -p "$WORKDIR/secret"
         printf '%s' "$INPUT_FACEDB_SIGNING_KEY" > "$WORKDIR/secret/facedb.key"
         chmod 600 "$WORKDIR/secret/facedb.key"
-        # Presets A, B and C: every client of the broker has an account of its
-        # own. Preset D still uses the bench configuration.
+        # Presets A and B: every client of the broker has an account of its
+        # own. Preset C still uses the bench configuration.
         mkdir -p "$WORKDIR/broker"
         chmod 700 "$WORKDIR/broker"
         touch "$WORKDIR/broker/passwd" "$WORKDIR/broker/acl"
@@ -326,13 +326,13 @@ user_inputs:
     required: false
     placeholder: "http://192.168.1.60:18080"
     show_when: {field: face_service_here, value: "false"}
-    description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on another host. For preset D, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
+    description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on another host. For preset C, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
     validation:
       pattern: "^(https?://[^/ ]+/?|demo)$"
     name_i18n:
       zh: 人脸服务地址（注册用）
     description_i18n:
-      zh: 注册人员时管理界面调用的服务。在其他主机上启动的方法见部署说明步骤 1。套餐 D 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
+      zh: 注册人员时管理界面调用的服务。在其他主机上启动的方法见部署说明步骤 1。套餐 C 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
   - id: device_endpoints
     name: Device Control Endpoints (JSON)
     type: text
@@ -350,16 +350,16 @@ user_inputs:
     required: true
     # No default on purpose: the same cloud step serves four presets, and a
     # wrong model tag is invisible until nobody is recognised at the door.
-    description: Sets the model tag written into every library version. It must match the device at the door, or nobody is recognised. Preset A -> reCamera Pro; presets B and C -> standard reCamera; preset D -> AI host.
+    description: Sets the model tag written into every library version. It must match the device at the door, or nobody is recognised. Preset A -> reCamera Pro; preset B -> reCamera 2002 HQ PoE; preset C -> AI host.
     options:
       - value: recamera_pro
         label: reCamera Pro
         label_i18n:
           zh: reCamera Pro
       - value: recamera_std
-        label: Standard reCamera (2002 / 2002w / 2002 HQ PoE)
+        label: reCamera 2002 HQ PoE
         label_i18n:
-          zh: 标准版 reCamera（2002 / 2002w / 2002 HQ PoE）
+          zh: reCamera 2002 HQ PoE
       - value: ai_host
         label: AI host with an existing camera (reComputer J30 / J40 / RK3588 / RK3576)
         label_i18n:
@@ -367,7 +367,7 @@ user_inputs:
     name_i18n:
       zh: 门口设备
     description_i18n:
-      zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B、C 选标准版 reCamera；套餐 D 选 AI 主机。
+      zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B 选 reCamera 2002 HQ PoE；套餐 C 选 AI 主机。
   - id: camera_device_id
     name: Door Camera Device ID
     type: text
@@ -495,7 +495,7 @@ remote_overrides:
             esac
             HEALTH=$(curl -fsS --max-time 10 "$FACE_URL/health" 2>/dev/null | tr -d ' \r\n') || HEALTH=
             if [ -z "$HEALTH" ] && [ "$INPUT_DOOR_DEVICE" = "ai_host" ]; then
-              # Preset D starts this service in a later step, on the door host itself.
+              # Preset C starts this service in a later step, on the door host itself.
               echo "Face service $FACE_URL does not answer yet. Deploy the access node step before enrolling anyone."
               echo "人脸服务 $FACE_URL 还没有响应。请先完成门禁节点的部署，再注册人员。"
             else
@@ -554,8 +554,8 @@ remote_overrides:
           mkdir -p "$WORKDIR/secret"
           printf '%s' "$INPUT_FACEDB_SIGNING_KEY" > "$WORKDIR/secret/facedb.key"
           chmod 600 "$WORKDIR/secret/facedb.key"
-          # Presets A, B and C: every client of the broker has an account of its
-          # own. Preset D still uses the bench configuration.
+          # Presets A and B: every client of the broker has an account of its
+          # own. Preset C still uses the bench configuration.
           mkdir -p "$WORKDIR/broker"
           chmod 700 "$WORKDIR/broker"
           touch "$WORKDIR/broker/passwd" "$WORKDIR/broker/acl"
@@ -740,13 +740,13 @@ remote_overrides:
       required: false
       placeholder: "http://192.168.1.60:18080"
       show_when: {field: face_service_here, value: "false"}
-      description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on another host. For preset D, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
+      description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on another host. For preset C, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
       validation:
         pattern: "^(https?://[^/ ]+/?|demo)$"
       name_i18n:
         zh: 人脸服务地址（注册用）
       description_i18n:
-        zh: 注册人员时管理界面调用的服务。在其他主机上启动的方法见部署说明步骤 1。套餐 D 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
+        zh: 注册人员时管理界面调用的服务。在其他主机上启动的方法见部署说明步骤 1。套餐 C 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
     - id: device_endpoints
       name: Device Control Endpoints (JSON)
       type: text
@@ -764,16 +764,16 @@ remote_overrides:
       required: true
       # No default on purpose: the same cloud step serves four presets, and a
       # wrong model tag is invisible until nobody is recognised at the door.
-      description: Sets the model tag written into every library version. It must match the device at the door, or nobody is recognised. Preset A -> reCamera Pro; presets B and C -> standard reCamera; preset D -> AI host.
+      description: Sets the model tag written into every library version. It must match the device at the door, or nobody is recognised. Preset A -> reCamera Pro; preset B -> reCamera 2002 HQ PoE; preset C -> AI host.
       options:
         - value: recamera_pro
           label: reCamera Pro
           label_i18n:
             zh: reCamera Pro
         - value: recamera_std
-          label: Standard reCamera (2002 / 2002w / 2002 HQ PoE)
+          label: reCamera 2002 HQ PoE
           label_i18n:
-            zh: 标准版 reCamera（2002 / 2002w / 2002 HQ PoE）
+            zh: reCamera 2002 HQ PoE
         - value: ai_host
           label: AI host with an existing camera (reComputer J30 / J40 / RK3588 / RK3576)
           label_i18n:
@@ -781,7 +781,7 @@ remote_overrides:
       name_i18n:
         zh: 门口设备
       description_i18n:
-        zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B、C 选标准版 reCamera；套餐 D 选 AI 主机。
+        zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B 选 reCamera 2002 HQ PoE；套餐 C 选 AI 主机。
     - id: camera_device_id
       name: Door Camera Device ID
       type: text

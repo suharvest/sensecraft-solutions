@@ -16,8 +16,8 @@ device_class: recamera
 #
 # This file is the 2002 HQ PoE variant only. Its baseboard carries a 6-pin
 # header with a GPIO line (D1 = sysfs 490) into a relay, so [gpio] enabled is
-# fixed to true here and the unlock never leaves the camera. The plain
-# 2002 / 2002w route is a separate preset (devices/p5_recamera_std.yaml).
+# fixed to true here and the unlock never leaves the camera. The
+# 2002 and 2002w have no usable header and are not supported by this solution.
 #
 # Source of every path and figure below: unmanned-store-access
 # packaging/recamera-deb/ (the package build), docs/SPEC.md §14.3 (lifecycle
@@ -143,7 +143,7 @@ actions:
           ' "$CONF" > "$tmp" || { rm -f "$tmp"; echo "config section not found: [$section]" >&2; exit 1; }
           mv "$tmp" "$CONF"
         }
-        # Left by preset C on the same camera; one door has one output.
+        # Left by an earlier relay-node setup; one door has one output.
         rm -f /userdata/f1-access/relay.conf
         set_conf device device_id '{{device_id}}'
         set_conf device actuator_id '{{actuator_id}}'

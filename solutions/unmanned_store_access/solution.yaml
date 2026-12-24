@@ -341,9 +341,9 @@ intro:
       name: A. reCamera Pro at the Door
       name_i18n:
         zh: A. reCamera Pro 直控
-      description: Preview preset — reCamera Pro syncs signed face libraries and drives the relay from its GPIO; on-device recognition for cloud-enrolled users is pending model alignment (use B/C/D for live face-recognition unlock).
+      description: A reCamera Pro recognises on-camera and drives the relay from its own GPIO — no network hop.
       description_i18n:
-        zh: 预览套餐——reCamera Pro 同步签名人脸库并用自身 GPIO 驱动继电器；云端注册人员的端侧识别待模型口径对齐（端到端刷脸开门请选套餐 B/C/D）。
+        zh: reCamera Pro 在摄像头上识别判定，用自身 GPIO 驱动继电器，不经网络。
       device_groups:
         - id: cloud
           name: Cloud Host
@@ -488,106 +488,10 @@ intro:
             - device_ref: generic_relay_module
           default: generic_relay_module
 
-    - id: a_recamera_std
-      name: C. reCamera 2002 / 2002w
-      name_i18n:
-        zh: C. 2002 / 2002w
-      description: A 2002/2002w recognises on-camera. No usable header; unlock goes via MQTT to a relay node.
-      description_i18n:
-        zh: 2002 / 2002w 在摄像头识别判定，无可用排针，开门经 MQTT 发给继电器节点。
-      device_groups:
-        - id: cloud
-          name: Cloud Host
-          name_i18n:
-            zh: 云端主机
-          type: single
-          required: true
-          options:
-            - device_ref: external_cloud_host
-          default: external_cloud_host
-        - id: face_service
-          name: Face Service Host (for enrolment)
-          name_i18n:
-            zh: 人脸服务主机（注册用）
-          description: >-
-            Optional. Enrolling people needs a face service. It can run on your
-            own server, next to the console, so no extra host is needed; or add
-            one of these hosts to run it. One serves all doors.
-          description_i18n:
-            zh: >-
-              可选。注册人员时需要一个人脸服务，可以和管理界面跑在你自己的同一台
-              服务器上，不用另买主机；也可以另购这里的一台来运行。全部门共用一个。
-          type: single
-          required: false
-          options:
-            - device_ref: recomputer_rk3576
-            - device_ref: recomputer_rk3588
-            - device_ref: recomputer_j30
-            - device_ref: recomputer_j40
-        - id: door
-          name: Door Camera
-          name_i18n:
-            zh: 门口摄像头
-          description: >-
-            The 2002 or 2002w variant. Neither carries a usable header pin, so
-            the relay does not sit on the camera.
-          description_i18n:
-            zh: >-
-              2002 或 2002w 型号。两款都没有可用排针，继电器不接在摄像头上。
-          type: single
-          required: true
-          options:
-            - device_ref: recamera_2002
-          default: recamera_2002
-        - id: relay
-          name: Relay
-          name_i18n:
-            zh: 继电器
-          description: >-
-            The Grove Relay (SKU 103020005) is SPST-NO — "COM"/"NO" only, and
-            fail-secure is the only posture it can wire. A door controller whose
-            input is normally-closed needs an "NC" terminal: order the Grove
-            SPDT Relay 30 A (SKU 103020012) instead, and confirm its 3.3 V
-            trigger on hardware or feed its own VCC/GND from a separate 5 V
-            source. On this route the relay hangs off the relay node's own pin,
-            so the XIAO 1-Channel Relay add-on (SKU 114993555) also fits; it is
-            SPST-NO as well, so it carries the same fail-secure-only limit.
-          description_i18n:
-            zh: >-
-              Grove Relay（SKU 103020005）是 SPST-NO——只有 「COM」/「NO」，
-              接法上只能做 fail-secure。门控输入是常闭型、需要 「NC」 端子的，
-              改订 Grove SPDT 继电器 30A（SKU 103020012），并在上板前确认它的
-              3.3 V 触发，或者给它的 VCC/GND 单独接一路 5 V 电源。本路线上继电器
-              接在继电器节点自己的引脚上，XIAO 1-Channel Relay 扩展板
-              （SKU 114993555）也适用；它同样是 SPST-NO，因此同样只能做
-              fail-secure。
-          type: single
-          required: true
-          options:
-            - device_ref: generic_relay_module
-          default: generic_relay_module
-        - id: relay_node
-          name: Relay Node
-          name_i18n:
-            zh: 继电器节点
-          description: >-
-            The 2002 / 2002w have no usable header pin, so the relay is driven
-            from this node over MQTT. Without it the door has nothing to open
-            it.
-          description_i18n:
-            zh: >-
-              2002 / 2002w 没有可用排针，继电器由这个节点经 MQTT 驱动。
-              没有它这道门就没有东西能开。
-          type: single
-          required: true
-          options:
-            - device_ref: xiao_esp32s3
-          default: xiao_esp32s3
-
     - id: b_ai_host
-      name: D. AI Host + Existing Cameras
+      name: C. AI Host + Existing Cameras
       name_i18n:
-        zh: D. AI 主机 + 现有摄像头
+        zh: C. AI 主机 + 现有摄像头
       description: "For doors with existing cameras: reComputer pulls RTSP, recognises, and shuts a relay."
       description_i18n:
         zh: 适合已有摄像头的门口：reComputer 拉 RTSP 流，容器内识别，闭合继电器。

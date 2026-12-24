@@ -1,4 +1,4 @@
-# Door-side stack for Rockchip RK3588 / RK3576 AI hosts (Preset D / b_ai_host).
+# Door-side stack for Rockchip RK3588 / RK3576 AI hosts (Preset C / b_ai_host).
 #
 # Runs the same two-container security boundary as assets/edge/docker-compose.yml:
 #   face-rec-api  RKNN NPU face detection (SCRFD-500M) + embedding (ArcFace MBF512)
