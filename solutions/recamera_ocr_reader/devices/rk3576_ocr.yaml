@@ -63,7 +63,7 @@ actions:
         zh: 校验 RKNN 运行环境与 NPU 设备
       run: |
         set -e
-        for reserved_var in OCR_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+        for reserved_var in OCR_RKNN_IMAGE RKNNSITE_DIR MPP_SERVICE DMA_HEAP CONFIG_REV COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
           if printenv "$reserved_var" >/dev/null 2>&1; then
             echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
             exit 1
@@ -233,7 +233,7 @@ actions:
         from urllib.parse import urlsplit
 
         workdir, soc = sys.argv[1:3]
-        RESERVED_ENV = ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+        RESERVED_ENV = ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "MPP_SERVICE", "DMA_HEAP", "CONFIG_REV", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
         for var in RESERVED_ENV:
             if var in os.environ:
                 sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -318,7 +318,7 @@ actions:
             if ocr_img.startswith("localhost/"):
                 sys.stderr.write(
                     f"Local RKNN OCR image {ocr_img} is not loaded in Docker. "
-                    "Load it with `docker load -i edge-ocr-rknn-0.2.0-arm64.tar.gz` or set ocr_image.\n"
+                    "Load it with `docker load -i edge-ocr-rknn-0.3.0-arm64.tar.gz` or set ocr_image.\n"
                 )
                 sys.exit(1)
             if subprocess.run(["docker", "pull", ocr_img], stdout=subprocess.DEVNULL).returncode != 0:
@@ -402,6 +402,9 @@ actions:
             f"OCR_RKNN_IMAGE={dotenv_quote(ocr_img)}",
             f"RKNNSITE_DIR={dotenv_quote(rknn_immutable)}",
             f"CONFIG_REV={cfg_rev}",
+            # Hardware video decode. A device that is missing on the host would keep
+            # the container from starting, so compose falls back to /dev/null.
+            *(f"{var}={node}" for var, node in (("MPP_SERVICE", "/dev/mpp_service"), ("DMA_HEAP", "/dev/dma_heap")) if os.path.exists(node)),
         ]
         write_secure_bytes(env_path, ("\n".join(env_lines) + "\n").encode("utf-8"))
         print(f"RK3576 OCR config written (lang={lang}, enhance={enhance}, rev={cfg_rev})")
@@ -531,7 +534,7 @@ user_inputs:
     name: OCR Runtime Image (RKNN)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.2.0@sha256:e5cea1570a8a6581725b7155607091e9203b4ab0f980957f4b4b3c9e56cf7cbf"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0@sha256:330e15702690dfa0105bc5c7d63b16c22cbb0c0e203a4aca49d6848155c2337a"
     name_i18n:
       zh: OCR 运行时镜像（RKNN）
 
@@ -549,7 +552,7 @@ remote_overrides:
           zh: 校验 RKNN 运行环境与 NPU 设备
         run: |
           set -e
-          for reserved_var in OCR_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+          for reserved_var in OCR_RKNN_IMAGE RKNNSITE_DIR MPP_SERVICE DMA_HEAP CONFIG_REV COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
             if printenv "$reserved_var" >/dev/null 2>&1; then
               echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
               exit 1
@@ -729,7 +732,7 @@ remote_overrides:
           from urllib.parse import urlsplit
 
           workdir, soc = sys.argv[1:3]
-          RESERVED_ENV = ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+          RESERVED_ENV = ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "MPP_SERVICE", "DMA_HEAP", "CONFIG_REV", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
           for var in RESERVED_ENV:
               if var in os.environ:
                   sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -814,7 +817,7 @@ remote_overrides:
               if ocr_img.startswith("localhost/"):
                   sys.stderr.write(
                       f"Local RKNN OCR image {ocr_img} is not loaded in Docker. "
-                      "Load it with `docker load -i edge-ocr-rknn-0.2.0-arm64.tar.gz` or set ocr_image.\n"
+                      "Load it with `docker load -i edge-ocr-rknn-0.3.0-arm64.tar.gz` or set ocr_image.\n"
                   )
                   sys.exit(1)
               if subprocess.run(["docker", "pull", ocr_img], stdout=subprocess.DEVNULL).returncode != 0:
@@ -898,6 +901,9 @@ remote_overrides:
               f"OCR_RKNN_IMAGE={dotenv_quote(ocr_img)}",
               f"RKNNSITE_DIR={dotenv_quote(rknn_immutable)}",
               f"CONFIG_REV={cfg_rev}",
+              # Hardware video decode. A device that is missing on the host would keep
+              # the container from starting, so compose falls back to /dev/null.
+              *(f"{var}={node}" for var, node in (("MPP_SERVICE", "/dev/mpp_service"), ("DMA_HEAP", "/dev/dma_heap")) if os.path.exists(node)),
           ]
           write_secure_bytes(env_path, ("\n".join(env_lines) + "\n").encode("utf-8"))
           print(f"RK3576 OCR config written (lang={lang}, enhance={enhance}, rev={cfg_rev})")
@@ -1049,6 +1055,6 @@ remote_overrides:
       name: OCR Runtime Image (RKNN)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.2.0@sha256:e5cea1570a8a6581725b7155607091e9203b4ab0f980957f4b4b3c9e56cf7cbf"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0@sha256:330e15702690dfa0105bc5c7d63b16c22cbb0c0e203a4aca49d6848155c2337a"
       name_i18n:
         zh: OCR 运行时镜像（RKNN）

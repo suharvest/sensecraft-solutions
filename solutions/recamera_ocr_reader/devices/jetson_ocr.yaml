@@ -8,7 +8,7 @@ device_class: jetson
 
 # Shared PP-OCRv5-server TensorRT runtime on NVIDIA Jetson Orin (reComputer J40 / J30).
 #
-# Uses the Phase 0.5 shared OCR runtime (`edge-ocr-trt:0.2.0`) + direct host
+# Uses the Phase 0.5 shared OCR runtime (`edge-ocr-trt:0.3.0`) + direct host
 # TensorRT + ctypes libcudart backend (zero torch/ultralytics/pycuda). Builds
 # FP16 TensorRT engines on-device from the canonical SHA-256 verified
 # PP-OCRv5-server ONNX exports (960x960 det, 640x48 unified multilingual rec,
@@ -439,7 +439,7 @@ actions:
             if ocr_img.startswith("localhost/"):
                 sys.stderr.write(
                     f"Local TensorRT OCR image {ocr_img} is not loaded in Docker. "
-                    "Load it with `docker load -i edge-ocr-trt-0.2.0-arm64.tar.gz` or set ocr_image.\n"
+                    "Load it with `docker load -i edge-ocr-trt-0.3.0-arm64.tar.gz` or set ocr_image.\n"
                 )
                 sys.exit(1)
             if subprocess.run(["docker", "pull", ocr_img], stdout=subprocess.DEVNULL).returncode != 0:
@@ -593,7 +593,7 @@ user_inputs:
     name: OCR Runtime Image (TensorRT)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.2.0@sha256:719faa62728f601f5710047ade6781be34c981828eb21a3108820f31cf17849f"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.3.0@sha256:cbc7676760fb57d3f4b8395cdf0a6ba43938847180a880131958a29d16a41d86"
     name_i18n:
       zh: OCR 运行时镜像（TensorRT）
 
@@ -993,7 +993,7 @@ remote_overrides:
               if ocr_img.startswith("localhost/"):
                   sys.stderr.write(
                       f"Local TensorRT OCR image {ocr_img} is not loaded in Docker. "
-                      "Load it with `docker load -i edge-ocr-trt-0.2.0-arm64.tar.gz` or set ocr_image.\n"
+                      "Load it with `docker load -i edge-ocr-trt-0.3.0-arm64.tar.gz` or set ocr_image.\n"
                   )
                   sys.exit(1)
               if subprocess.run(["docker", "pull", ocr_img], stdout=subprocess.DEVNULL).returncode != 0:
@@ -1169,6 +1169,6 @@ remote_overrides:
       name: OCR Runtime Image (TensorRT)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.2.0@sha256:719faa62728f601f5710047ade6781be34c981828eb21a3108820f31cf17849f"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.3.0@sha256:cbc7676760fb57d3f4b8395cdf0a6ba43938847180a880131958a29d16a41d86"
       name_i18n:
         zh: OCR 运行时镜像（TensorRT）

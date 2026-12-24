@@ -62,7 +62,7 @@ actions:
         zh: 校验 RKNN 运行环境与 NPU 设备
       run: |
         set -e
-        for reserved_var in DMS_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV HTTP_BIND_HOST COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+        for reserved_var in DMS_RKNN_IMAGE RKNNSITE_DIR MPP_SERVICE DMA_HEAP CONFIG_REV HTTP_BIND_HOST COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
           if printenv "$reserved_var" >/dev/null 2>&1; then
             echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
             exit 1
@@ -223,7 +223,7 @@ actions:
         from urllib.parse import urlsplit
 
         workdir, soc = sys.argv[1:3]
-        RESERVED_ENV = ("DMS_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+        RESERVED_ENV = ("DMS_RKNN_IMAGE", "RKNNSITE_DIR", "MPP_SERVICE", "DMA_HEAP", "CONFIG_REV", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
         for var in RESERVED_ENV:
             if var in os.environ:
                 sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -393,6 +393,9 @@ actions:
             f"DMS_RKNN_IMAGE={dotenv_quote(dms_img)}",
             f"RKNNSITE_DIR={dotenv_quote(rknn_immutable)}",
             f"CONFIG_REV={cfg_rev}",
+            # Hardware video decode. A device that is missing on the host would keep
+            # the container from starting, so compose falls back to /dev/null.
+            *(f"{var}={node}" for var, node in (("MPP_SERVICE", "/dev/mpp_service"), ("DMA_HEAP", "/dev/dma_heap")) if os.path.exists(node)),
         ]
         write_secure_bytes(env_path, ("\n".join(env_lines) + "\n").encode("utf-8"))
         print(f"RK3588 drowsiness config written (ear={ear_val}, mar={mar_val}, rev={cfg_rev})")
@@ -522,7 +525,7 @@ user_inputs:
     name: DMS Runtime Image (RKNN)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.1.0@sha256:2967868c02503c26b5713e2517d94440d482918a48164b413723a4891266df00"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a"
     name_i18n:
       zh: 困倦检测运行时镜像（RKNN）
 
@@ -540,7 +543,7 @@ remote_overrides:
           zh: 校验 RKNN 运行环境与 NPU 设备
         run: |
           set -e
-          for reserved_var in DMS_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV HTTP_BIND_HOST COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+          for reserved_var in DMS_RKNN_IMAGE RKNNSITE_DIR MPP_SERVICE DMA_HEAP CONFIG_REV HTTP_BIND_HOST COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
             if printenv "$reserved_var" >/dev/null 2>&1; then
               echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
               exit 1
@@ -711,7 +714,7 @@ remote_overrides:
           from urllib.parse import urlsplit
 
           workdir, soc = sys.argv[1:3]
-          RESERVED_ENV = ("DMS_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+          RESERVED_ENV = ("DMS_RKNN_IMAGE", "RKNNSITE_DIR", "MPP_SERVICE", "DMA_HEAP", "CONFIG_REV", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
           for var in RESERVED_ENV:
               if var in os.environ:
                   sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -881,6 +884,9 @@ remote_overrides:
               f"DMS_RKNN_IMAGE={dotenv_quote(dms_img)}",
               f"RKNNSITE_DIR={dotenv_quote(rknn_immutable)}",
               f"CONFIG_REV={cfg_rev}",
+              # Hardware video decode. A device that is missing on the host would keep
+              # the container from starting, so compose falls back to /dev/null.
+              *(f"{var}={node}" for var, node in (("MPP_SERVICE", "/dev/mpp_service"), ("DMA_HEAP", "/dev/dma_heap")) if os.path.exists(node)),
           ]
           write_secure_bytes(env_path, ("\n".join(env_lines) + "\n").encode("utf-8"))
           print(f"RK3588 drowsiness config written (ear={ear_val}, mar={mar_val}, rev={cfg_rev})")
@@ -1032,6 +1038,6 @@ remote_overrides:
       name: DMS Runtime Image (RKNN)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.1.0@sha256:2967868c02503c26b5713e2517d94440d482918a48164b413723a4891266df00"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a"
       name_i18n:
         zh: 困倦检测运行时镜像（RKNN）
