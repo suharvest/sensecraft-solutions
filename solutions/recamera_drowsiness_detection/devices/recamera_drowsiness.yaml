@@ -20,11 +20,11 @@ ssh:
 
 binary:
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/facemesh-reader_0.4.1_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/facemesh-reader_0.4.2_riscv64.deb
     name: facemesh-reader
     includes_init_script: true
     checksum:
-      sha256: 7909114b9284d7a9af2873742c706a587a01bd89f07a6d292457186e5102866e
+      sha256: 6f0442ea57a4525606fc483c150563384ca7a86b8f241c28020a424e7ffb3e8b
 
   models:
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolov8n_face_cv181x_int8.cvimodel

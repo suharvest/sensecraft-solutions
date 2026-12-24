@@ -86,7 +86,7 @@ Configure and activate `retail-vision` on **reCamera Pro** using the device's we
 
 ### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_cpp.yaml}
 
-Install the native C++ retail analytics app on **reCamera 2002** over SSH and point it at the Step 1 MQTT broker. The app reports dwell state (browsing / engaged / needs assistance) and entry/exit counts. This step disables built-in Node-RED autostart while running.
+Install the native C++ retail analytics app on **reCamera 2002** over SSH and point it at the Step 1 MQTT broker. The app reports dwell state (browsing / engaged / needs assistance) and entry/exit counts. This step disables built-in Node-RED autostart while running. **Privacy Blur** is on by default: people are blurred in the video. With people in view the camera then analyses about 9 frames per second instead of 15; entry counts in our tests stayed in the same range. Your choice replaces the setting in the camera console and applies to every app on this camera that can blur.
 
 ### Prerequisites
 

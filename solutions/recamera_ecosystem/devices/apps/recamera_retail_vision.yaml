@@ -21,11 +21,11 @@ ssh:
 binary:
   # .deb 包安装（包含 init 脚本 K92retail-vision）
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/retail-vision_1.5.2_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/retail-vision_1.5.3_riscv64.deb
     name: retail-vision
     includes_init_script: true
     checksum:
-      sha256: e06d6d5f7c03e4b345ea9214beea88e3c2d599829e0fc48334c688a8cffd9f6f
+      sha256: 87d904da50d9df391c2c3db78f0a5700506abed2e71c584474685929247f8e91
 
   # 模型文件部署（复用通用 person 检测模型 yolo11n）
   models:

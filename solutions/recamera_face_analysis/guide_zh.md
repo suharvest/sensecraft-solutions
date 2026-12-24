@@ -36,7 +36,7 @@
 
 ### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_face_analysis.yaml}
 
-通过 SSH 在 **reCamera 2002** 上安装 `face-analysis_0.6.3_riscv64.deb` 与三套 CV181x `.cvimodel` 模型。选择是否开启视频流隐私打码（推荐保持 `true`）并填写 MQTT 服务器地址，配置会自动写入 `/etc/face-analysis.conf`。
+通过 SSH 在 **reCamera 2002** 上安装 `face-analysis_0.6.4_riscv64.deb` 与三套 CV181x `.cvimodel` 模型。选择是否开启视频流隐私打码（推荐保持 `true`）并填写 MQTT 服务器地址，MQTT 配置会写入 `/etc/face-analysis.conf`。隐私打码以这次的选择为准，会覆盖摄像头控制台里的设置，并对这台摄像头上所有支持打码的应用生效。
 
 ### 前置条件
 
@@ -50,8 +50,9 @@
 |---|---|
 | SSH 连接失败 | USB 连接使用 `192.168.42.1`；Wi-Fi 或以太网连接请查看路由器 DHCP 列表 |
 | 密码被拒绝 | 尝试 `recamera` 或 `recamera.2` |
+| 提示 `Could not save the Privacy Blur setting` | 清理摄像头 `/userdata` 分区的空间，再重新执行本步骤。设置没有保存成功时，应用不会启动 |
 | 服务启动后立刻退出 | 其他摄像头应用仍占用视频管线；重启摄像头后重新执行本步骤 |
-| RTSP 画面未打码 | 确认步骤 1 中 `enable_blur=true` 并检查 `/etc/face-analysis.conf` 中 `BLUR_ENABLED=1` |
+| RTSP 画面未打码 | 在摄像头控制台打开「隐私打码」，或用 `enable_blur=true` 重新执行步骤 1；此时 `/userdata/local/blur.conf` 里有 `BLUR_ENABLED=1` |
 
 ---
 

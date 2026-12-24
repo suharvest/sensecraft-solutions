@@ -86,7 +86,7 @@
 
 ### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_cpp.yaml}
 
-通过 SSH 在 **reCamera 2002** 上安装原生 C++ 零售分析应用，并指向步骤 1 的 MQTT broker。应用输出驻足状态（浏览 / 驻足 / 需要帮助）与进出店计数；运行时会自动停用内置 Node-RED 自启动。
+通过 SSH 在 **reCamera 2002** 上安装原生 C++ 零售分析应用，并指向步骤 1 的 MQTT broker。应用输出驻足状态（浏览 / 驻足 / 需要帮助）与进出店计数；运行时会自动停用内置 Node-RED 自启动。**隐私打码**默认开启：视频里的人会被打码。这时画面里有人的话，每秒约分析 9 帧，关着是 15 帧；实测进出计数的结果在同一范围。这里的选择会覆盖摄像头控制台里的设置，并对这台摄像头上所有支持打码的应用生效。
 
 ### 前置条件
 
