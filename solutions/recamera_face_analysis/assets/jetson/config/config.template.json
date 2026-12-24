@@ -1,0 +1,28 @@
+{
+  "device_name": "jetson-face",
+  "source": {
+    "stream_id": "cam1",
+    "uri": "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101",
+    "fps": 5
+  },
+  "model": {
+    "accelerator": "tensorrt",
+    "yunet_path": "/models/yunet_face_640.engine",
+    "fairface_path": "/models/fairface_r34_224.engine",
+    "conf_thres": 0.5,
+    "iou_thres": 0.45,
+    "max_faces": 5,
+    "min_face_px": 48,
+    "crop_pad": -0.05,
+    "privacy_blur": true
+  },
+  "mqtt": {
+    "enabled": true,
+    "host": "mosquitto",
+    "port": 1883,
+    "topic": "jetson-face/attributes/cam1/results"
+  },
+  "http": {
+    "port": 8080
+  }
+}

@@ -1,0 +1,969 @@
+version: "1.0"
+id: rk3588_face_analysis
+name: reComputer RK3588
+name_i18n:
+  zh: reComputer RK3588
+type: docker_deploy
+device_class: rk3588
+
+# Shared Edge Face Analysis RKNN runtime on Rockchip RK3588 (6 TOPS NPU).
+#
+# Precompiled FP16 RKNN weights converted with rknn-toolkit2 2.3.2:
+#   - yunet_face_640.rk3588.fp16.rknn
+#       sha256 543beb3c58f2336027e5391b2e6d00da8fd7f089abfb619250c48e281a9a9881
+#   - fairface_r34_224.rk3588.fp16.rknn
+#       sha256 0a4eee38a3b282ae055d2ddfdeaac0ef8e02d2fd10ffb178a8101ba6c22a23b2
+
+detection:
+  method: local
+  requirements:
+    - docker_installed
+    - docker_running
+    - docker_compose_installed
+
+docker:
+  compose_file: assets/rk/docker-compose.yml
+  compose_dir: assets/rk
+  options:
+    project_name: recamera_face_analysis_rk3588
+    remove_orphans: true
+  services:
+    - name: face-analysis
+      port: 8080
+      required: true
+    - name: mosquitto
+      port: 1883
+      required: true
+
+ssh:
+  port: 22
+  default_user: recomputer
+  auth_methods:
+    - password
+  connection_timeout: 30
+  command_timeout: 1800
+
+pre_checks:
+  - type: disk_space
+    min_gb: 3
+    description: Shared RKNN face runtime image, YuNet-640 + FairFace-R34 FP16 RKNN weights (~45 MB), staged host RKNN runtime, and mosquitto.
+
+deploy_timeout: 1800
+
+post_deployment:
+  open_browser: false
+
+actions:
+  before:
+    - name: Validate RKNN runtime and NPU device
+      name_i18n:
+        zh: 校验 RKNN 运行环境与 NPU 设备
+      run: |
+        set -e
+        for reserved_var in FACE_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV HTTP_BIND_HOST COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+          if printenv "$reserved_var" >/dev/null 2>&1; then
+            echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
+            exit 1
+          fi
+        done
+        [ -e /dev/dri ] || { echo "No /dev/dri — Rockchip NPU device node not found." >&2; exit 1; }
+        [ -f /usr/lib/librknnrt.so ] || { echo "/usr/lib/librknnrt.so not found — install Rockchip rknpu2 runtime (2.3.x) first." >&2; exit 1; }
+        strings /usr/lib/librknnrt.so 2>/dev/null | grep -m1 "librknnrt version" || true
+        python3 - <<'PY'
+        import importlib.util, os, sys
+        spec = importlib.util.find_spec("rknnlite")
+        if spec is None or not spec.origin:
+            sys.stderr.write("rknnlite (rknn_toolkit_lite2) is not importable by system python3.\n")
+            sys.exit(1)
+        print("rknnlite site-packages:", os.path.dirname(os.path.dirname(spec.origin)))
+        PY
+        docker info >/dev/null 2>&1 || { echo "Docker daemon is not reachable." >&2; exit 1; }
+        docker compose version >/dev/null 2>&1 || { echo "docker compose plugin is missing." >&2; exit 1; }
+
+    - name: Check ports 8080 and 1883 are free
+      name_i18n:
+        zh: 检查 8080 与 1883 端口是否空闲
+      run: |
+        set -e
+        python3 - <<'PY'
+        import os, re, shutil, subprocess, sys
+        PROJECT = "recamera_face_analysis_rk3588"
+        LOOPBACK_OR_WILDCARD_HEX4 = {"00000000", "0100007F"}
+        LOOPBACK_OR_WILDCARD_HEX6 = {
+            "00000000000000000000000000000000",
+            "0000000000000000FFFF000000000000",
+            "0000000000000000FFFF00000100007F",
+        }
+        LOOPBACK_OR_WILDCARD_SS = {"0.0.0.0", "*", "[::]", "::", "127.0.0.1", "[::ffff:127.0.0.1]", "[::ffff:0.0.0.0]"}
+        busy = set()
+        found = False
+        for path, is_v6 in (("/proc/net/tcp", False), ("/proc/net/tcp6", True)):
+            if os.path.isfile(path):
+                found = True
+                with open(path, encoding="utf-8") as fh:
+                    next(fh, None)
+                    for line in fh:
+                        parts = line.split()
+                        if len(parts) >= 4 and parts[3] == "0A":
+                            addr_hex, port_hex = parts[1].split(":", 1)
+                            port = int(port_hex, 16)
+                            addr_hex = addr_hex.upper()
+                            if port in (8080, 1883) and addr_hex in (LOOPBACK_OR_WILDCARD_HEX6 if is_v6 else LOOPBACK_OR_WILDCARD_HEX4):
+                                busy.add(port)
+        if not found and shutil.which("ss"):
+            found = True
+            for line in subprocess.check_output(["ss", "-ltnH"], text=True).splitlines():
+                cols = line.split()
+                if len(cols) >= 4:
+                    local = cols[3]
+                    idx = local.rfind(":")
+                    if idx > 0 and local[idx + 1:].isdigit():
+                        host = local[:idx]
+                        port = int(local[idx + 1:])
+                        if port in (8080, 1883) and host in LOOPBACK_OR_WILDCARD_SS:
+                            busy.add(port)
+        if not found:
+            sys.stderr.write("Cannot inspect listening ports: neither /proc/net/tcp* nor ss is available.\n")
+            sys.exit(1)
+        owned = set()
+        res = subprocess.run(["docker", "ps", "--filter", f"label=com.docker.compose.project={PROJECT}", "--format", "{{.Ports}}"], capture_output=True, text=True)
+        if res.returncode == 0:
+            for line in res.stdout.splitlines():
+                for m in re.finditer(r"(?:^|,| )(?:\[[0-9a-fA-F:]+\]:|[0-9a-fA-F.:]+:)?(\d+)->", line):
+                    owned.add(int(m.group(1)))
+        conflicts = [p for p in (8080, 1883) if p in busy and p not in owned]
+        if conflicts:
+            sys.stderr.write(f"Required port(s) already in use: {', '.join(map(str, conflicts))}\n")
+            sys.exit(1)
+        print("port check done")
+        PY
+
+    - name: Verify RK3588 face analysis RKNN models
+      name_i18n:
+        zh: 校验 RK3588 人脸分析 RKNN 模型
+      timeout: 900
+      env:
+        INPUT_MODEL_BASE_URL: "{{model_base_url}}"
+      run: |
+        set -e
+        if [ -f "assets/rk/docker-compose.yml" ]; then WORKDIR="assets/rk"; elif [ -f "./docker-compose.yml" ]; then WORKDIR="."; else echo "docker-compose.yml not found" >&2; exit 1; fi
+        MODELS_DIR="$WORKDIR/models"
+        mkdir -p "$MODELS_DIR"
+        DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/edge_face_dms/models"
+        BASE_URL=$(python3 - "$DEFAULT_BASE_URL" <<'PY'
+        import os, sys, unicodedata
+        from urllib.parse import urlsplit
+        raw = os.environ.get("INPUT_MODEL_BASE_URL", "")
+        if not raw:
+            print(sys.argv[1].rstrip("/"))
+            sys.exit(0)
+        if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in raw):
+            sys.stderr.write("model_base_url must not contain whitespace or control characters.\n"); sys.exit(1)
+        try:
+            p = urlsplit(raw)
+            port = p.port
+        except ValueError:
+            sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
+        if p.scheme.lower() not in ("http", "https") or not p.hostname or "?" in raw or "#" in raw or p.query or p.fragment or (port is not None and not (1 <= port <= 65535)):
+            sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
+        print(raw.rstrip("/"))
+        PY
+        )
+        set -- \
+          "yunet_face_640.rk3588.fp16.rknn 543beb3c58f2336027e5391b2e6d00da8fd7f089abfb619250c48e281a9a9881" \
+          "fairface_r34_224.rk3588.fp16.rknn 0a4eee38a3b282ae055d2ddfdeaac0ef8e02d2fd10ffb178a8101ba6c22a23b2"
+        for entry in "$@"; do
+          f=${entry%% *}; want=${entry##* }
+          target="$MODELS_DIR/$f"
+          [ ! -d "$target" ] || { echo "Expected regular file at $target, found directory." >&2; exit 1; }
+          if [ -f "$target" ] && [ -s "$target" ] && echo "$want  $target" | sha256sum -c - >/dev/null 2>&1; then
+            echo "$f: verified"
+            continue
+          fi
+          part=$(mktemp "$MODELS_DIR/.tmp.${f}.XXXXXX")
+          trap 'rm -f "$part"' EXIT INT TERM
+          if ! curl -fsSL --globoff --proto '=http,https' --proto-redir '=http,https' \
+              --connect-timeout 15 --max-time 180 --retry 1 -o "$part" -- "$BASE_URL/$f"; then
+            rm -f "$part"
+            echo "$f: download failed (URL redacted)" >&2
+            exit 1
+          fi
+          if ! echo "$want  $part" | sha256sum -c - >/dev/null 2>&1; then
+            rm -f "$part"
+            echo "$f: sha256 mismatch after download" >&2
+            exit 1
+          fi
+          chmod 644 "$part"
+          mv -f "$part" "$target"
+          trap - EXIT INT TERM
+          echo "$f: downloaded and verified"
+        done
+
+    - name: Configure and stage RK3588 face analysis runtime
+      name_i18n:
+        zh: 写入配置并暂存 RK3588 人脸分析运行依赖
+      env:
+        INPUT_DEVICE_NAME: "{{device_name}}"
+        INPUT_STREAM_ID: "{{stream_id}}"
+        INPUT_RTSP_URL: "{{rtsp_url}}"
+        INPUT_FPS: "{{source_fps}}"
+        INPUT_ENABLE_BLUR: "{{enable_blur}}"
+        INPUT_FACE_IMAGE: "{{face_image}}"
+      run: |
+        set -e
+        if [ -f "assets/rk/docker-compose.yml" ]; then WORKDIR="assets/rk"; elif [ -f "./docker-compose.yml" ]; then WORKDIR="."; else echo "docker-compose.yml not found" >&2; exit 1; fi
+        ABS_WORKDIR=$(cd "$WORKDIR" && pwd)
+        python3 - "$ABS_WORKDIR" "rk3588" <<'PY'
+        from __future__ import annotations
+        import hashlib, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
+        from urllib.parse import urlsplit
+
+        workdir, soc = sys.argv[1:3]
+        RESERVED_ENV = ("FACE_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+        for var in RESERVED_ENV:
+            if var in os.environ:
+                sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
+                sys.exit(1)
+        tpl_path = os.path.join(workdir, "config", "config.template.json")
+        cfg_path = os.path.join(workdir, "config", "config.json")
+        env_path = os.path.join(workdir, ".env")
+        staged_root = os.path.join(workdir, ".staged")
+
+        def write_secure_bytes(path: str, data: bytes) -> None:
+            parent = os.path.dirname(os.path.abspath(path))
+            fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".tmp.")
+            try:
+                os.fchmod(fd, 0o600)
+                with os.fdopen(fd, "wb") as fh:
+                    fd = -1
+                    fh.write(data)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.replace(tmp_path, path)
+                tmp_path = None
+            finally:
+                if fd >= 0:
+                    os.close(fd)
+                if tmp_path and os.path.exists(tmp_path):
+                    try:
+                        os.unlink(tmp_path)
+                    except OSError:
+                        pass
+
+        def tree_digest(root: str) -> str:
+            h = hashlib.sha256()
+            for dp, dns, fns in os.walk(root):
+                dns.sort(); fns.sort()
+                h.update(os.path.relpath(dp, root).encode("utf-8") + b"\0")
+                for fn in fns:
+                    fp = os.path.join(dp, fn)
+                    h.update(fn.encode("utf-8") + b"\0")
+                    if os.path.islink(fp):
+                        h.update(b"L:" + os.readlink(fp).encode("utf-8") + b"\0")
+                    else:
+                        with open(fp, "rb") as fh:
+                            while chunk := fh.read(65536):
+                                h.update(chunk)
+                        h.update(b"\0")
+            return h.hexdigest()[:12]
+
+        def dotenv_quote(val: str) -> str:
+            return '"' + val.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$") + '"'
+
+        device_name = os.environ["INPUT_DEVICE_NAME"].strip()
+        stream_id = os.environ["INPUT_STREAM_ID"].strip()
+        rtsp_url = os.environ["INPUT_RTSP_URL"].strip()
+        fps = int(os.environ["INPUT_FPS"])
+        enable_blur_raw = os.environ["INPUT_ENABLE_BLUR"].strip()
+        face_img = os.environ["INPUT_FACE_IMAGE"].strip()
+
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", device_name):
+            sys.stderr.write(f"Invalid device_name: {device_name!r}\n"); sys.exit(1)
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", stream_id):
+            sys.stderr.write(f"Invalid stream_id: {stream_id!r}\n"); sys.exit(1)
+        if not rtsp_url or any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in rtsp_url):
+            sys.stderr.write("rtsp_url must not contain whitespace or control characters.\n"); sys.exit(1)
+        try:
+            parsed_rtsp = urlsplit(rtsp_url)
+            rtsp_port = parsed_rtsp.port
+        except ValueError:
+            sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+        if rtsp_port is not None and not (1 <= rtsp_port <= 65535):
+            sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+        if parsed_rtsp.scheme.lower() not in ("rtsp", "rtsps") or not parsed_rtsp.hostname:
+            sys.stderr.write("rtsp_url must be a valid rtsp:// or rtsps:// URL.\n"); sys.exit(1)
+        if not (1 <= fps <= 15):
+            sys.stderr.write(f"source_fps must be between 1 and 15 (got {fps}).\n"); sys.exit(1)
+        if enable_blur_raw not in ("true", "false"):
+            sys.stderr.write(f"Invalid enable_blur (expected 'true' or 'false'): {enable_blur_raw!r}\n"); sys.exit(1)
+        privacy_blur = (enable_blur_raw == "true")
+
+        if subprocess.run(["docker", "image", "inspect", face_img], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+            if face_img.startswith("localhost/"):
+                sys.stderr.write(
+                    f"Local RKNN face image {face_img} is not loaded in Docker. "
+                    "Load it first or set face_image to a reachable registry digest.\n"
+                )
+                sys.exit(1)
+            if subprocess.run(["docker", "pull", face_img], stdout=subprocess.DEVNULL).returncode != 0:
+                sys.stderr.write(f"Failed to pull face runtime image: {face_img}\n"); sys.exit(1)
+
+        spec = importlib.util.find_spec("rknnlite")
+        if spec is None or not spec.origin:
+            sys.stderr.write("rknnlite not importable by system python3.\n"); sys.exit(1)
+        site_dir = os.path.dirname(os.path.dirname(spec.origin))
+        os.makedirs(staged_root, exist_ok=True)
+        stage_dir = tempfile.mkdtemp(dir=staged_root, prefix=".tmp.rknnsite.")
+        try:
+            shutil.copytree(os.path.join(site_dir, "rknnlite"), os.path.join(stage_dir, "rknnlite"), symlinks=True)
+            for pkg in ("ruamel", "ruamel.yaml", "psutil"):
+                src_pkg = os.path.join(site_dir, pkg)
+                if os.path.isdir(src_pkg):
+                    shutil.copytree(src_pkg, os.path.join(stage_dir, pkg), symlinks=True)
+                elif os.path.isfile(src_pkg):
+                    shutil.copy2(src_pkg, os.path.join(stage_dir, pkg))
+            probe = subprocess.run(
+                [
+                    "docker", "run", "--rm", "--entrypoint", "python3",
+                    "-e", "PYTHONPATH=/rknnsite:/app",
+                    "-v", f"{stage_dir}:/rknnsite:ro",
+                    "-v", "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                    face_img, "-c",
+                    "import rknnlite; from rknnlite.api import RKNNLite; print('RKNNLite probe OK:', RKNNLite.__name__)",
+                ],
+                timeout=60,
+            )
+            if probe.returncode != 0:
+                sys.exit(probe.returncode)
+            rknn_hash = tree_digest(stage_dir)
+            rknn_immutable = os.path.join(staged_root, f"rknnsite-{rknn_hash}")
+            if os.path.isdir(rknn_immutable):
+                if tree_digest(rknn_immutable) != rknn_hash:
+                    sys.stderr.write(f"Corrupt staged directory: {rknn_immutable}\n"); sys.exit(1)
+                shutil.rmtree(stage_dir)
+            else:
+                os.replace(stage_dir, rknn_immutable)
+            stage_dir = None
+        finally:
+            if stage_dir and os.path.exists(stage_dir):
+                shutil.rmtree(stage_dir, ignore_errors=True)
+
+        with open(cfg_path if os.path.isfile(cfg_path) else tpl_path, encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        old_dev = str(cfg.get("device_name") or "")
+        old_stream = str((cfg.get("source") or {}).get("stream_id") or "")
+        old_auto_topic = f"{old_dev}/attributes/{old_stream}/results" if (old_dev and old_stream) else ""
+        new_auto_topic = f"{device_name}/attributes/{stream_id}/results"
+        cfg["device_name"] = device_name
+        cfg["source"] = {"stream_id": stream_id, "uri": rtsp_url, "fps": fps}
+        cfg["model"].update({
+            "accelerator": "rknn",
+            "yunet_path": f"/models/yunet_face_640.{soc}.fp16.rknn",
+            "fairface_path": f"/models/fairface_r34_224.{soc}.fp16.rknn",
+            "privacy_blur": privacy_blur,
+        })
+        prev_mqtt = dict(cfg.get("mqtt") or {})
+        cur_topic = str(prev_mqtt.get("topic") or "").strip()
+        if prev_mqtt.get("host") in ("mosquitto", "127.0.0.1", "localhost", "::1", None, ""):
+            prev_mqtt["enabled"] = True
+            prev_mqtt["host"] = "mosquitto"
+            prev_mqtt["port"] = 1883
+        if not cur_topic or (old_auto_topic and cur_topic == old_auto_topic):
+            prev_mqtt["topic"] = new_auto_topic
+        cfg["mqtt"] = prev_mqtt
+
+        cfg_bytes = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
+        cfg_rev = hashlib.sha256(cfg_bytes + rknn_immutable.encode("utf-8")).hexdigest()[:12]
+        write_secure_bytes(cfg_path, cfg_bytes)
+
+        env_lines = [
+            f"COMPOSE_PROJECT_NAME=recamera_face_analysis_{soc}",
+            "HTTP_BIND_HOST=127.0.0.1",
+            f"FACE_RKNN_IMAGE={dotenv_quote(face_img)}",
+            f"RKNNSITE_DIR={dotenv_quote(rknn_immutable)}",
+            f"CONFIG_REV={cfg_rev}",
+        ]
+        write_secure_bytes(env_path, ("\n".join(env_lines) + "\n").encode("utf-8"))
+        print(f"RK3588 face analysis config written (privacy_blur={privacy_blur}, rev={cfg_rev})")
+        PY
+
+  after:
+    - name: Verify face analysis commissioning service is healthy
+      name_i18n:
+        zh: 验证人脸分析调试服务已就绪
+      timeout: 120
+      run: |
+        set -e
+        OK=0
+        LAST_ERR="no response from 127.0.0.1:8080/healthz"
+        for i in $(seq 1 15); do
+          if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
+            if python3 - "$BODY" <<'PY'
+        import json, sys
+        try:
+            doc = json.loads(sys.argv[1])
+        except Exception:
+            sys.exit(1)
+        if not isinstance(doc, dict) or doc.get("status") != "ok" or doc.get("backend") != "rknn" or doc.get("mode") != "attributes":
+            sys.exit(1)
+        print("Face analysis /healthz OK:", doc)
+        PY
+            then
+              OK=1
+              break
+            fi
+            LAST_ERR="unexpected /healthz payload: $BODY"
+          fi
+          sleep 2
+        done
+        if [ "$OK" != "1" ]; then
+          echo "Face analysis /healthz check failed ($LAST_ERR)" >&2
+          exit 1
+        fi
+
+user_inputs:
+  - id: device_name
+    name: Device Name
+    type: text
+    default: "rk3588-face"
+    required: true
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+    name_i18n:
+      zh: 设备名称
+  - id: stream_id
+    name: Stream ID
+    type: text
+    default: "cam1"
+    required: true
+    validation:
+      pattern: "^[A-Za-z0-9_-]+$"
+    name_i18n:
+      zh: 视频流 ID
+  - id: rtsp_url
+    name: Camera RTSP URL
+    type: text
+    required: true
+    placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
+    name_i18n:
+      zh: 摄像头 RTSP 地址
+  - id: source_fps
+    name: Sampling FPS (1-15)
+    type: text
+    default: "5"
+    required: true
+    validation:
+      pattern: "^([1-9]|1[0-5])$"
+    name_i18n:
+      zh: 采样帧率（1–15）
+  - id: enable_blur
+    name: Privacy Blur
+    type: select
+    default: "true"
+    required: true
+    options:
+      - value: "true"
+        label: Enabled (blur faces)
+        label_i18n:
+          zh: 开启（打码）
+      - value: "false"
+        label: Disabled (show faces)
+        label_i18n:
+          zh: 关闭（不打码）
+    name_i18n:
+      zh: 人脸隐私遮罩
+  - id: model_base_url
+    name: RKNN Model Mirror Base URL (optional)
+    type: text
+    required: false
+    default: ""
+    placeholder: "https://sensecraft-statics.seeed.cc/solution-app/edge_face_dms/models"
+    description: Optional HTTP(S) mirror base URL hosting verified .rknn weights. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
+    name_i18n:
+      zh: RKNN 模型镜像基础地址（可选）
+    description_i18n:
+      zh: 可选：存放已校验 .rknn 权重的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
+  - id: face_image
+    name: Face Runtime Image (RKNN)
+    type: text
+    required: true
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.1.0@sha256:2967868c02503c26b5713e2517d94440d482918a48164b413723a4891266df00"
+    name_i18n:
+      zh: 人脸分析运行时镜像（RKNN）
+
+remote_overrides:
+  remote_path: /home/{{username}}/recamera-face-rk3588
+  compose_dir: assets/rk
+  detection:
+    method: network_scan
+    manual_entry: true
+
+  actions:
+    before:
+      - name: Validate RKNN runtime and NPU device
+        name_i18n:
+          zh: 校验 RKNN 运行环境与 NPU 设备
+        run: |
+          set -e
+          for reserved_var in FACE_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV HTTP_BIND_HOST COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+            if printenv "$reserved_var" >/dev/null 2>&1; then
+              echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
+              exit 1
+            fi
+          done
+          [ -e /dev/dri ] || { echo "No /dev/dri — Rockchip NPU device node not found." >&2; exit 1; }
+          [ -f /usr/lib/librknnrt.so ] || { echo "/usr/lib/librknnrt.so not found — install Rockchip rknpu2 runtime (2.3.x) first." >&2; exit 1; }
+          strings /usr/lib/librknnrt.so 2>/dev/null | grep -m1 "librknnrt version" || true
+          python3 - <<'PY'
+          import importlib.util, os, sys
+          spec = importlib.util.find_spec("rknnlite")
+          if spec is None or not spec.origin:
+              sys.stderr.write("rknnlite (rknn_toolkit_lite2) is not importable by system python3.\n")
+              sys.exit(1)
+          print("rknnlite site-packages:", os.path.dirname(os.path.dirname(spec.origin)))
+          PY
+          docker info >/dev/null 2>&1 || { echo "Docker daemon is not reachable." >&2; exit 1; }
+          docker compose version >/dev/null 2>&1 || { echo "docker compose plugin is missing." >&2; exit 1; }
+
+      - name: Check ports 8080 and 1883 are free
+        name_i18n:
+          zh: 检查 8080 与 1883 端口是否空闲
+        run: |
+          set -e
+          python3 - <<'PY'
+          import os, re, shutil, subprocess, sys
+          PROJECT = "recamera_face_analysis_rk3588"
+          LOOPBACK_OR_WILDCARD_HEX4 = {"00000000", "0100007F"}
+          LOOPBACK_OR_WILDCARD_HEX6 = {
+              "00000000000000000000000000000000",
+              "0000000000000000FFFF000000000000",
+              "0000000000000000FFFF00000100007F",
+          }
+          LOOPBACK_OR_WILDCARD_SS = {"0.0.0.0", "*", "[::]", "::", "127.0.0.1", "[::ffff:127.0.0.1]", "[::ffff:0.0.0.0]"}
+          busy = set()
+          found = False
+          for path, is_v6 in (("/proc/net/tcp", False), ("/proc/net/tcp6", True)):
+              if os.path.isfile(path):
+                  found = True
+                  with open(path, encoding="utf-8") as fh:
+                      next(fh, None)
+                      for line in fh:
+                          parts = line.split()
+                          if len(parts) >= 4 and parts[3] == "0A":
+                              addr_hex, port_hex = parts[1].split(":", 1)
+                              port = int(port_hex, 16)
+                              addr_hex = addr_hex.upper()
+                              if port in (8080, 1883) and addr_hex in (LOOPBACK_OR_WILDCARD_HEX6 if is_v6 else LOOPBACK_OR_WILDCARD_HEX4):
+                                  busy.add(port)
+          if not found and shutil.which("ss"):
+              found = True
+              for line in subprocess.check_output(["ss", "-ltnH"], text=True).splitlines():
+                  cols = line.split()
+                  if len(cols) >= 4:
+                      local = cols[3]
+                      idx = local.rfind(":")
+                      if idx > 0 and local[idx + 1:].isdigit():
+                          host = local[:idx]
+                          port = int(local[idx + 1:])
+                          if port in (8080, 1883) and host in LOOPBACK_OR_WILDCARD_SS:
+                              busy.add(port)
+          if not found:
+              sys.stderr.write("Cannot inspect listening ports: neither /proc/net/tcp* nor ss is available.\n")
+              sys.exit(1)
+          owned = set()
+          res = subprocess.run(["docker", "ps", "--filter", f"label=com.docker.compose.project={PROJECT}", "--format", "{{.Ports}}"], capture_output=True, text=True)
+          if res.returncode == 0:
+              for line in res.stdout.splitlines():
+                  for m in re.finditer(r"(?:^|,| )(?:\[[0-9a-fA-F:]+\]:|[0-9a-fA-F.:]+:)?(\d+)->", line):
+                      owned.add(int(m.group(1)))
+          conflicts = [p for p in (8080, 1883) if p in busy and p not in owned]
+          if conflicts:
+              sys.stderr.write(f"Required port(s) already in use: {', '.join(map(str, conflicts))}\n")
+              sys.exit(1)
+          print("port check done")
+          PY
+
+    after_upload:
+      - name: Verify RK3588 face analysis RKNN models
+        name_i18n:
+          zh: 校验 RK3588 人脸分析 RKNN 模型
+        timeout: 900
+        env:
+          INPUT_USERNAME: "{{username}}"
+          INPUT_MODEL_BASE_URL: "{{model_base_url}}"
+        run: |
+          set -e
+          case "$INPUT_USERNAME" in
+            ""|.*|-*|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
+          esac
+          WORKDIR="/home/$INPUT_USERNAME/recamera-face-rk3588/rk3588_face_analysis"
+          MODELS_DIR="$WORKDIR/models"
+          mkdir -p "$MODELS_DIR"
+          DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/edge_face_dms/models"
+          BASE_URL=$(python3 - "$DEFAULT_BASE_URL" <<'PY'
+          import os, sys, unicodedata
+          from urllib.parse import urlsplit
+          raw = os.environ.get("INPUT_MODEL_BASE_URL", "")
+          if not raw:
+              print(sys.argv[1].rstrip("/"))
+              sys.exit(0)
+          if any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in raw):
+              sys.stderr.write("model_base_url must not contain whitespace or control characters.\n"); sys.exit(1)
+          try:
+              p = urlsplit(raw)
+              port = p.port
+          except ValueError:
+              sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
+          if p.scheme.lower() not in ("http", "https") or not p.hostname or "?" in raw or "#" in raw or p.query or p.fragment or (port is not None and not (1 <= port <= 65535)):
+              sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
+          print(raw.rstrip("/"))
+          PY
+          )
+          set -- \
+            "yunet_face_640.rk3588.fp16.rknn 543beb3c58f2336027e5391b2e6d00da8fd7f089abfb619250c48e281a9a9881" \
+            "fairface_r34_224.rk3588.fp16.rknn 0a4eee38a3b282ae055d2ddfdeaac0ef8e02d2fd10ffb178a8101ba6c22a23b2"
+          for entry in "$@"; do
+            f=${entry%% *}; want=${entry##* }
+            target="$MODELS_DIR/$f"
+            [ ! -d "$target" ] || { echo "Expected regular file at $target, found directory." >&2; exit 1; }
+            if [ -f "$target" ] && [ -s "$target" ] && echo "$want  $target" | sha256sum -c - >/dev/null 2>&1; then
+              echo "$f: verified"
+              continue
+            fi
+            part=$(mktemp "$MODELS_DIR/.tmp.${f}.XXXXXX")
+            trap 'rm -f "$part"' EXIT INT TERM
+            if ! curl -fsSL --globoff --proto '=http,https' --proto-redir '=http,https' \
+                --connect-timeout 15 --max-time 180 --retry 1 -o "$part" -- "$BASE_URL/$f"; then
+              rm -f "$part"
+              echo "$f: download failed (URL redacted)" >&2
+              exit 1
+            fi
+            if ! echo "$want  $part" | sha256sum -c - >/dev/null 2>&1; then
+              rm -f "$part"
+              echo "$f: sha256 mismatch after download" >&2
+              exit 1
+            fi
+            chmod 644 "$part"
+            mv -f "$part" "$target"
+            trap - EXIT INT TERM
+            echo "$f: downloaded and verified"
+          done
+
+      - name: Configure and stage RK3588 face analysis runtime
+        name_i18n:
+          zh: 写入配置并暂存 RK3588 人脸分析运行依赖
+        env:
+          INPUT_USERNAME: "{{username}}"
+          INPUT_DEVICE_NAME: "{{device_name}}"
+          INPUT_STREAM_ID: "{{stream_id}}"
+          INPUT_RTSP_URL: "{{rtsp_url}}"
+          INPUT_FPS: "{{source_fps}}"
+          INPUT_ENABLE_BLUR: "{{enable_blur}}"
+          INPUT_FACE_IMAGE: "{{face_image}}"
+        run: |
+          set -e
+          case "$INPUT_USERNAME" in
+            ""|.*|-*|*[!A-Za-z0-9._-]*) echo "Invalid SSH username." >&2; exit 1 ;;
+          esac
+          WORKDIR="/home/$INPUT_USERNAME/recamera-face-rk3588/rk3588_face_analysis"
+          find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
+          find "$WORKDIR" -name '.DS_Store' -delete 2>/dev/null || true
+          python3 - "$WORKDIR" "rk3588" <<'PY'
+          from __future__ import annotations
+          import hashlib, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
+          from urllib.parse import urlsplit
+
+          workdir, soc = sys.argv[1:3]
+          RESERVED_ENV = ("FACE_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "HTTP_BIND_HOST", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+          for var in RESERVED_ENV:
+              if var in os.environ:
+                  sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
+                  sys.exit(1)
+          tpl_path = os.path.join(workdir, "config", "config.template.json")
+          cfg_path = os.path.join(workdir, "config", "config.json")
+          env_path = os.path.join(workdir, ".env")
+          staged_root = os.path.join(workdir, ".staged")
+
+          def write_secure_bytes(path: str, data: bytes) -> None:
+              parent = os.path.dirname(os.path.abspath(path))
+              fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".tmp.")
+              try:
+                  os.fchmod(fd, 0o600)
+                  with os.fdopen(fd, "wb") as fh:
+                      fd = -1
+                      fh.write(data)
+                      fh.flush()
+                      os.fsync(fh.fileno())
+                  os.replace(tmp_path, path)
+                  tmp_path = None
+              finally:
+                  if fd >= 0:
+                      os.close(fd)
+                  if tmp_path and os.path.exists(tmp_path):
+                      try:
+                          os.unlink(tmp_path)
+                      except OSError:
+                          pass
+
+          def tree_digest(root: str) -> str:
+              h = hashlib.sha256()
+              for dp, dns, fns in os.walk(root):
+                  dns.sort(); fns.sort()
+                  h.update(os.path.relpath(dp, root).encode("utf-8") + b"\0")
+                  for fn in fns:
+                      fp = os.path.join(dp, fn)
+                      h.update(fn.encode("utf-8") + b"\0")
+                      if os.path.islink(fp):
+                          h.update(b"L:" + os.readlink(fp).encode("utf-8") + b"\0")
+                      else:
+                          with open(fp, "rb") as fh:
+                              while chunk := fh.read(65536):
+                                  h.update(chunk)
+                          h.update(b"\0")
+              return h.hexdigest()[:12]
+
+          def dotenv_quote(val: str) -> str:
+              return '"' + val.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$") + '"'
+
+          device_name = os.environ["INPUT_DEVICE_NAME"].strip()
+          stream_id = os.environ["INPUT_STREAM_ID"].strip()
+          rtsp_url = os.environ["INPUT_RTSP_URL"].strip()
+          fps = int(os.environ["INPUT_FPS"])
+          enable_blur_raw = os.environ["INPUT_ENABLE_BLUR"].strip()
+          face_img = os.environ["INPUT_FACE_IMAGE"].strip()
+
+          if not re.fullmatch(r"[A-Za-z0-9_-]+", device_name):
+              sys.stderr.write(f"Invalid device_name: {device_name!r}\n"); sys.exit(1)
+          if not re.fullmatch(r"[A-Za-z0-9_-]+", stream_id):
+              sys.stderr.write(f"Invalid stream_id: {stream_id!r}\n"); sys.exit(1)
+          if not rtsp_url or any(ch.isspace() or unicodedata.category(ch).startswith("C") for ch in rtsp_url):
+              sys.stderr.write("rtsp_url must not contain whitespace or control characters.\n"); sys.exit(1)
+          try:
+              parsed_rtsp = urlsplit(rtsp_url)
+              rtsp_port = parsed_rtsp.port
+          except ValueError:
+              sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+          if rtsp_port is not None and not (1 <= rtsp_port <= 65535):
+              sys.stderr.write("rtsp_url has an invalid port.\n"); sys.exit(1)
+          if parsed_rtsp.scheme.lower() not in ("rtsp", "rtsps") or not parsed_rtsp.hostname:
+              sys.stderr.write("rtsp_url must be a valid rtsp:// or rtsps:// URL.\n"); sys.exit(1)
+          if not (1 <= fps <= 15):
+              sys.stderr.write(f"source_fps must be between 1 and 15 (got {fps}).\n"); sys.exit(1)
+          if enable_blur_raw not in ("true", "false"):
+              sys.stderr.write(f"Invalid enable_blur (expected 'true' or 'false'): {enable_blur_raw!r}\n"); sys.exit(1)
+          privacy_blur = (enable_blur_raw == "true")
+
+          if subprocess.run(["docker", "image", "inspect", face_img], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+              if face_img.startswith("localhost/"):
+                  sys.stderr.write(
+                      f"Local RKNN face image {face_img} is not loaded in Docker. "
+                      "Load it first or set face_image to a reachable registry digest.\n"
+                  )
+                  sys.exit(1)
+              if subprocess.run(["docker", "pull", face_img], stdout=subprocess.DEVNULL).returncode != 0:
+                  sys.stderr.write(f"Failed to pull face runtime image: {face_img}\n"); sys.exit(1)
+
+          spec = importlib.util.find_spec("rknnlite")
+          if spec is None or not spec.origin:
+              sys.stderr.write("rknnlite not importable by system python3.\n"); sys.exit(1)
+          site_dir = os.path.dirname(os.path.dirname(spec.origin))
+          os.makedirs(staged_root, exist_ok=True)
+          stage_dir = tempfile.mkdtemp(dir=staged_root, prefix=".tmp.rknnsite.")
+          try:
+              shutil.copytree(os.path.join(site_dir, "rknnlite"), os.path.join(stage_dir, "rknnlite"), symlinks=True)
+              for pkg in ("ruamel", "ruamel.yaml", "psutil"):
+                  src_pkg = os.path.join(site_dir, pkg)
+                  if os.path.isdir(src_pkg):
+                      shutil.copytree(src_pkg, os.path.join(stage_dir, pkg), symlinks=True)
+                  elif os.path.isfile(src_pkg):
+                      shutil.copy2(src_pkg, os.path.join(stage_dir, pkg))
+              probe = subprocess.run(
+                  [
+                      "docker", "run", "--rm", "--entrypoint", "python3",
+                      "-e", "PYTHONPATH=/rknnsite:/app",
+                      "-v", f"{stage_dir}:/rknnsite:ro",
+                      "-v", "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                      face_img, "-c",
+                      "import rknnlite; from rknnlite.api import RKNNLite; print('RKNNLite probe OK:', RKNNLite.__name__)",
+                  ],
+                  timeout=60,
+              )
+              if probe.returncode != 0:
+                  sys.exit(probe.returncode)
+              rknn_hash = tree_digest(stage_dir)
+              rknn_immutable = os.path.join(staged_root, f"rknnsite-{rknn_hash}")
+              if os.path.isdir(rknn_immutable):
+                  if tree_digest(rknn_immutable) != rknn_hash:
+                      sys.stderr.write(f"Corrupt staged directory: {rknn_immutable}\n"); sys.exit(1)
+                  shutil.rmtree(stage_dir)
+              else:
+                  os.replace(stage_dir, rknn_immutable)
+              stage_dir = None
+          finally:
+              if stage_dir and os.path.exists(stage_dir):
+                  shutil.rmtree(stage_dir, ignore_errors=True)
+
+          with open(cfg_path if os.path.isfile(cfg_path) else tpl_path, encoding="utf-8") as fh:
+              cfg = json.load(fh)
+          old_dev = str(cfg.get("device_name") or "")
+          old_stream = str((cfg.get("source") or {}).get("stream_id") or "")
+          old_auto_topic = f"{old_dev}/attributes/{old_stream}/results" if (old_dev and old_stream) else ""
+          new_auto_topic = f"{device_name}/attributes/{stream_id}/results"
+          cfg["device_name"] = device_name
+          cfg["source"] = {"stream_id": stream_id, "uri": rtsp_url, "fps": fps}
+          cfg["model"].update({
+              "accelerator": "rknn",
+              "yunet_path": f"/models/yunet_face_640.{soc}.fp16.rknn",
+              "fairface_path": f"/models/fairface_r34_224.{soc}.fp16.rknn",
+              "privacy_blur": privacy_blur,
+          })
+          prev_mqtt = dict(cfg.get("mqtt") or {})
+          cur_topic = str(prev_mqtt.get("topic") or "").strip()
+          if prev_mqtt.get("host") in ("mosquitto", "127.0.0.1", "localhost", "::1", None, ""):
+              prev_mqtt["enabled"] = True
+              prev_mqtt["host"] = "mosquitto"
+              prev_mqtt["port"] = 1883
+          if not cur_topic or (old_auto_topic and cur_topic == old_auto_topic):
+              prev_mqtt["topic"] = new_auto_topic
+          cfg["mqtt"] = prev_mqtt
+
+          cfg_bytes = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
+          cfg_rev = hashlib.sha256(cfg_bytes + rknn_immutable.encode("utf-8")).hexdigest()[:12]
+          write_secure_bytes(cfg_path, cfg_bytes)
+
+          env_lines = [
+              f"COMPOSE_PROJECT_NAME=recamera_face_analysis_{soc}",
+              "HTTP_BIND_HOST=127.0.0.1",
+              f"FACE_RKNN_IMAGE={dotenv_quote(face_img)}",
+              f"RKNNSITE_DIR={dotenv_quote(rknn_immutable)}",
+              f"CONFIG_REV={cfg_rev}",
+          ]
+          write_secure_bytes(env_path, ("\n".join(env_lines) + "\n").encode("utf-8"))
+          print(f"RK3588 face analysis config written (privacy_blur={privacy_blur}, rev={cfg_rev})")
+          PY
+
+    after:
+      - name: Verify face analysis commissioning service is healthy
+        name_i18n:
+          zh: 验证人脸分析调试服务已就绪
+        timeout: 120
+        run: |
+          set -e
+          OK=0
+          LAST_ERR="no response from 127.0.0.1:8080/healthz"
+          for i in $(seq 1 15); do
+            if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
+              if python3 - "$BODY" <<'PY'
+          import json, sys
+          try:
+              doc = json.loads(sys.argv[1])
+          except Exception:
+              sys.exit(1)
+          if not isinstance(doc, dict) or doc.get("status") != "ok" or doc.get("backend") != "rknn" or doc.get("mode") != "attributes":
+              sys.exit(1)
+          print("Face analysis /healthz OK:", doc)
+          PY
+              then
+                OK=1
+                break
+              fi
+              LAST_ERR="unexpected /healthz payload: $BODY"
+            fi
+            sleep 2
+          done
+          if [ "$OK" != "1" ]; then
+            echo "Face analysis /healthz check failed ($LAST_ERR)" >&2
+            exit 1
+          fi
+
+  user_inputs:
+    - id: host
+      name: RK3588 IP Address
+      type: text
+      required: true
+      placeholder: "192.168.1.60"
+      name_i18n:
+        zh: RK3588 IP 地址
+    - id: username
+      name: SSH Username
+      type: text
+      default: recomputer
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_][A-Za-z0-9._-]*$"
+      name_i18n:
+        zh: SSH 用户名
+    - id: password
+      name: SSH Password
+      type: password
+      required: true
+      name_i18n:
+        zh: SSH 密码
+    - id: device_name
+      name: Device Name
+      type: text
+      default: "rk3588-face"
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_-]+$"
+      name_i18n:
+        zh: 设备名称
+    - id: stream_id
+      name: Stream ID
+      type: text
+      default: "cam1"
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_-]+$"
+      name_i18n:
+        zh: 视频流 ID
+    - id: rtsp_url
+      name: Camera RTSP URL
+      type: text
+      required: true
+      placeholder: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
+      name_i18n:
+        zh: 摄像头 RTSP 地址
+    - id: source_fps
+      name: Sampling FPS (1-15)
+      type: text
+      default: "5"
+      required: true
+      validation:
+        pattern: "^([1-9]|1[0-5])$"
+      name_i18n:
+        zh: 采样帧率（1–15）
+    - id: enable_blur
+      name: Privacy Blur
+      type: select
+      default: "true"
+      required: true
+      options:
+        - value: "true"
+          label: Enabled (blur faces)
+          label_i18n:
+            zh: 开启（打码）
+        - value: "false"
+          label: Disabled (show faces)
+          label_i18n:
+            zh: 关闭（不打码）
+      name_i18n:
+        zh: 人脸隐私遮罩
+    - id: model_base_url
+      name: RKNN Model Mirror Base URL (optional)
+      type: text
+      required: false
+      default: ""
+      placeholder: "https://sensecraft-statics.seeed.cc/solution-app/edge_face_dms/models"
+      description: Optional HTTP(S) mirror base URL hosting verified .rknn weights. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
+      name_i18n:
+        zh: RKNN 模型镜像基础地址（可选）
+      description_i18n:
+        zh: 可选：存放已校验 .rknn 权重的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
+    - id: face_image
+      name: Face Runtime Image (RKNN)
+      type: text
+      required: true
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.1.0@sha256:2967868c02503c26b5713e2517d94440d482918a48164b413723a4891266df00"
+      name_i18n:
+        zh: 人脸分析运行时镜像（RKNN）

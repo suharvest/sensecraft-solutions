@@ -6,20 +6,17 @@ name_i18n:
 type: docker_deploy
 device_class: jetson
 
-# Shared PP-OCRv3 TensorRT runtime on NVIDIA Jetson Orin (reComputer J40 / J30).
+# Shared PP-OCRv5-server TensorRT runtime on NVIDIA Jetson Orin (reComputer J40 / J30).
 #
-# Uses the Phase 0.5 shared PP-OCRv3 core + direct host TensorRT + ctypes
-# libcudart backend (zero torch/ultralytics/pycuda). Builds FP16 TensorRT engines
-# on-device from the canonical SHA-256 verified PP-OCRv3 ONNX exports:
-#   - ppocr_det_sim.onnx    (2,326,738 B, sha256 74d619d49535f5b84b5131cad38f89f35abf181e9fe5d4a73555db892de9a6cf)
-#       TRT FP16 smoke-tested on orin-nx (L4T R36.4.3, TRT 10.3, MAXN_SUPER): build 280 s, median 3.00 ms / p95 7.53 ms.
-#   - ppocr_rec_sim.onnx    (10,671,639 B, sha256 bca6787b5a6bdb21516436e51575c2d693177251c96385a76a258874dcc95f0f)
-#       TRT FP16 smoke-tested on orin-nx (L4T R36.4.3, TRT 10.3, MAXN_SUPER): build 164 s, median 1.38 ms / p95 3.82 ms.
-#   - ppocr_rec_en_sim.onnx (8,973,870 B, sha256 4a53afba057a034d9598bcf29f8fcb908bc5578e71462432bd65ff565e2c0e36)
-#       TRT FP16 smoke-tested on orin-nx (L4T R36.4.3, TRT 10.3, MAXN_SUPER): build 154 s, median 1.26 ms / p95 3.68 ms.
-#
-# Full containerized RTSP->OCR->MQTT E2E on a reComputer J30/J40 chassis is
-# pending, so option-level verified: [hardware] is intentionally withheld.
+# Uses the Phase 0.5 shared OCR runtime (`edge-ocr-trt:0.2.0`) + direct host
+# TensorRT + ctypes libcudart backend (zero torch/ultralytics/pycuda). Builds
+# FP16 TensorRT engines on-device from the canonical SHA-256 verified
+# PP-OCRv5-server ONNX exports (960x960 det, 640x48 unified multilingual rec,
+# bundled /app/dicts/ppocrv5_dict.txt):
+#   - ppocrv5_server_det_960.onnx
+#       87,677,220 B, sha256 851a2bd24fa36c9f7c3efa6eb5869c17c4cae16b33974c4f043eb4c0a3434cca
+#   - ppocrv5_server_rec_640.onnx
+#       84,117,928 B, sha256 42e626ed91046f37057c913cc44669d12641f787ae800a347bcd7c08770e3fa6
 
 detection:
   method: local
@@ -53,7 +50,7 @@ ssh:
 pre_checks:
   - type: disk_space
     min_gb: 6
-    description: Shared TRT OCR image, PP-OCRv3 ONNX models, on-device FP16 TensorRT engines, and mosquitto.
+    description: Shared TRT OCR image, PP-OCRv5-server ONNX models, on-device FP16 TensorRT engines, and mosquitto.
   - type: nvidia_runtime
     description: Check the NVIDIA container runtime is available.
 
@@ -69,7 +66,7 @@ actions:
         zh: 校验 Jetson TensorRT 运行环境
       run: |
         set -e
-        for reserved_var in OCR_TRT_IMAGE TRT_PYTHON_DIR CUDA_TARGET_LIB CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+        for reserved_var in OCR_TRT_IMAGE TRT_PYTHON_DIR CUDA_TARGET_LIB CONFIG_REV COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
           if printenv "$reserved_var" >/dev/null 2>&1; then
             echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
             exit 1
@@ -145,12 +142,11 @@ actions:
         print("port check done")
         PY
 
-    - name: Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines
+    - name: Verify PP-OCRv5 ONNX models and build TensorRT FP16 engines
       name_i18n:
-        zh: 校验 PP-OCRv3 ONNX 模型并构建 TensorRT FP16 引擎
-      timeout: 1800
+        zh: 校验 PP-OCRv5 ONNX 模型并构建 TensorRT FP16 引擎
+      timeout: 2400
       env:
-        INPUT_LANGUAGE: "{{language}}"
         INPUT_MODEL_BASE_URL: "{{model_base_url}}"
       run: |
         set -e
@@ -164,8 +160,7 @@ actions:
         workdir = sys.argv[1]
         models_dir = os.path.join(workdir, "models")
         os.makedirs(models_dir, exist_ok=True)
-        lang = os.environ["INPUT_LANGUAGE"].strip()
-        DEFAULT_BASE_URL = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
+        DEFAULT_BASE_URL = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models/v2"
         raw_base_url = os.environ.get("INPUT_MODEL_BASE_URL", "")
         if not raw_base_url:
             base_url = DEFAULT_BASE_URL.rstrip("/")
@@ -177,20 +172,13 @@ actions:
                 base_port = parsed_base.port
             except ValueError:
                 sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-            if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or (base_port is not None and not (1 <= base_port <= 65535)):
-                sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+            if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or "?" in raw_base_url or "#" in raw_base_url or parsed_base.query or parsed_base.fragment or (base_port is not None and not (1 <= base_port <= 65535)):
+                sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
             base_url = raw_base_url.rstrip("/")
 
-        if lang == "chinese":
-            rec_pair = ("ppocr_rec_sim.onnx", "ppocr_rec_ch.engine", "bca6787b5a6bdb21516436e51575c2d693177251c96385a76a258874dcc95f0f")
-        elif lang == "english":
-            rec_pair = ("ppocr_rec_en_sim.onnx", "ppocr_rec_en.engine", "4a53afba057a034d9598bcf29f8fcb908bc5578e71462432bd65ff565e2c0e36")
-        else:
-            sys.stderr.write(f"Unsupported language: {lang}\n"); sys.exit(1)
-
         pairs = [
-            ("ppocr_det_sim.onnx", "ppocr_det.engine", "74d619d49535f5b84b5131cad38f89f35abf181e9fe5d4a73555db892de9a6cf"),
-            rec_pair,
+            ("ppocrv5_server_det_960.onnx", "ppocrv5_server_det_960.engine", "851a2bd24fa36c9f7c3efa6eb5869c17c4cae16b33974c4f043eb4c0a3434cca"),
+            ("ppocrv5_server_rec_640.onnx", "ppocrv5_server_rec_640.engine", "42e626ed91046f37057c913cc44669d12641f787ae800a347bcd7c08770e3fa6"),
         ]
 
         HOST_TRT_BINDING_DIR = "/usr/lib/python3.10/dist-packages/tensorrt"
@@ -279,7 +267,8 @@ actions:
                 or meta.get("trt_version") != trt_version
                 or meta.get("tegra_release") != tegra_release
                 or meta.get("precision") != "fp16"
-                or meta.get("workspace_mb") != 512
+                or meta.get("workspace_mb") != 1024
+                or meta.get("builder_opt_level") != 2
             ):
                 return False
             if meta.get("engine_sha256") != sha256_file(eng_path):
@@ -313,7 +302,7 @@ actions:
                         [
                             "curl", "-fsSL", "--globoff", "--proto", "=http,https",
                             "--proto-redir", "=http,https", "--connect-timeout", "15",
-                            "--max-time", "180", "--retry", "1", "-o", part, "--", f"{base_url}/{onnx}",
+                            "--max-time", "240", "--retry", "1", "-o", part, "--", f"{base_url}/{onnx}",
                         ]
                     )
                     if dl.returncode != 0:
@@ -335,7 +324,7 @@ actions:
             try:
                 print(f"Building {eng} from {onnx} (FP16)...")
                 build = subprocess.run(
-                    [TRTEXEC, f"--onnx={onnx_path}", f"--saveEngine={eng_tmp}", "--fp16", "--memPoolSize=workspace:512MiB"]
+                    [TRTEXEC, f"--onnx={onnx_path}", f"--saveEngine={eng_tmp}", "--fp16", "--builderOptimizationLevel=2", "--memPoolSize=workspace:1024MiB"]
                 )
                 if build.returncode != 0:
                     sys.stderr.write(f"trtexec failed while building {eng}.\n"); sys.exit(build.returncode)
@@ -353,7 +342,8 @@ actions:
                     "trt_version": trt_version,
                     "tegra_release": tegra_release,
                     "precision": "fp16",
-                    "workspace_mb": 512,
+                    "workspace_mb": 1024,
+                    "builder_opt_level": 2,
                 }
                 write_atomic(meta_path, (json.dumps(meta_doc, indent=2) + "\n").encode("utf-8"), 0o644)
                 print(f"{eng}: built and verified (sha256={eng_sha[:12]})")
@@ -373,7 +363,6 @@ actions:
         INPUT_STREAM_ID: "{{stream_id}}"
         INPUT_RTSP_URL: "{{rtsp_url}}"
         INPUT_FPS: "{{source_fps}}"
-        INPUT_LANGUAGE: "{{language}}"
         INPUT_ENHANCE: "{{enhance}}"
         INPUT_OCR_IMAGE: "{{ocr_image}}"
       run: |
@@ -386,7 +375,7 @@ actions:
         from urllib.parse import urlsplit
 
         workdir = sys.argv[1]
-        RESERVED_ENV = ("OCR_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+        RESERVED_ENV = ("OCR_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
         for var in RESERVED_ENV:
             if var in os.environ:
                 sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -423,7 +412,6 @@ actions:
         stream_id = os.environ["INPUT_STREAM_ID"].strip()
         rtsp_url = os.environ["INPUT_RTSP_URL"].strip()
         fps = int(os.environ["INPUT_FPS"])
-        lang = os.environ["INPUT_LANGUAGE"].strip()
         enhance = os.environ["INPUT_ENHANCE"].strip()
         ocr_img = os.environ["INPUT_OCR_IMAGE"].strip()
 
@@ -444,8 +432,6 @@ actions:
             sys.stderr.write("rtsp_url must be a valid rtsp:// or rtsps:// URL.\n"); sys.exit(1)
         if not (1 <= fps <= 15):
             sys.stderr.write(f"source_fps must be between 1 and 15 (got {fps}).\n"); sys.exit(1)
-        if lang not in ("chinese", "english"):
-            sys.stderr.write(f"Unsupported language: {lang!r}\n"); sys.exit(1)
         if enhance not in ("none", "adaptive", "clahe", "gray"):
             sys.stderr.write(f"Unsupported enhance mode: {enhance!r}\n"); sys.exit(1)
 
@@ -453,7 +439,7 @@ actions:
             if ocr_img.startswith("localhost/"):
                 sys.stderr.write(
                     f"Local TensorRT OCR image {ocr_img} is not loaded in Docker. "
-                    "Load it with `docker load -i edge-ocr-trt-0.1.0-arm64.tar.gz` or set ocr_image.\n"
+                    "Load it with `docker load -i edge-ocr-trt-0.2.0-arm64.tar.gz` or set ocr_image.\n"
                 )
                 sys.exit(1)
             if subprocess.run(["docker", "pull", ocr_img], stdout=subprocess.DEVNULL).returncode != 0:
@@ -467,15 +453,15 @@ actions:
         new_auto_topic = f"{device_name}/ocr/{stream_id}/results"
         cfg["device_name"] = device_name
         cfg["source"] = {"stream_id": stream_id, "uri": rtsp_url, "fps": fps}
-        rec_file = "ppocr_rec_ch.engine" if lang == "chinese" else "ppocr_rec_en.engine"
-        dict_file = "/app/dicts/ppocr_keys_v1.txt" if lang == "chinese" else "/app/dicts/en_dict.txt"
         cfg["model"].update({
             "accelerator": "tensorrt",
-            "language": lang,
+            "language": "multilingual",
             "enhance": enhance,
-            "det_path": "/models/ppocr_det.engine",
-            "rec_path": f"/models/{rec_file}",
-            "dict_path": dict_file,
+            "det_path": "/models/ppocrv5_server_det_960.engine",
+            "rec_path": "/models/ppocrv5_server_rec_640.engine",
+            "dict_path": "/app/dicts/ppocrv5_dict.txt",
+            "det_input_size": [960, 960],
+            "rec_input_size": [640, 48],
         })
         prev_mqtt = dict(cfg.get("mqtt") or {})
         cur_topic = str(prev_mqtt.get("topic") or "").strip()
@@ -491,11 +477,12 @@ actions:
         write_secure_bytes(cfg_path, cfg_bytes)
 
         env_lines = [
+            "COMPOSE_PROJECT_NAME=recamera_ocr_reader_jetson",
             f"OCR_TRT_IMAGE={dotenv_quote(ocr_img)}",
             f"CONFIG_REV={cfg_rev}",
         ]
         write_secure_bytes(env_path, ("\n".join(env_lines) + "\n").encode("utf-8"))
-        print(f"Jetson OCR config written (lang={lang}, enhance={enhance}, rev={cfg_rev})")
+        print(f"Jetson OCR config written (lang=multilingual, enhance={enhance}, rev={cfg_rev})")
         PY
 
   after:
@@ -505,21 +492,32 @@ actions:
       timeout: 120
       run: |
         set -e
-        BODY=""
-        for i in $(seq 1 30); do
-          if BODY=$(curl -fsS http://127.0.0.1:8080/healthz 2>/dev/null); then
-            break
-          fi
-          sleep 3
-        done
-        [ -n "$BODY" ] || { echo "OCR /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
-        python3 - "$BODY" <<'PY'
+        OK=0
+        LAST_ERR="no response from 127.0.0.1:8080/healthz"
+        for i in $(seq 1 15); do
+          if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
+            if python3 - "$BODY" <<'PY'
         import json, sys
-        doc = json.loads(sys.argv[1])
-        if doc.get("status") != "ok" or doc.get("backend") != "tensorrt":
-            sys.stderr.write(f"Unexpected /healthz payload: {doc}\n"); sys.exit(1)
+        try:
+            doc = json.loads(sys.argv[1])
+        except Exception:
+            sys.exit(1)
+        if not isinstance(doc, dict) or doc.get("status") != "ok" or doc.get("backend") != "tensorrt":
+            sys.exit(1)
         print("OCR /healthz OK:", doc)
         PY
+            then
+              OK=1
+              break
+            fi
+            LAST_ERR="unexpected /healthz payload: $BODY"
+          fi
+          sleep 2
+        done
+        if [ "$OK" != "1" ]; then
+          echo "OCR /healthz check failed ($LAST_ERR)" >&2
+          exit 1
+        fi
 
 user_inputs:
   - id: device_name
@@ -556,22 +554,6 @@ user_inputs:
       pattern: "^([1-9]|1[0-5])$"
     name_i18n:
       zh: 采样帧率（1–15）
-  - id: language
-    name: Recognition Language
-    type: select
-    default: "chinese"
-    required: true
-    options:
-      - value: chinese
-        label: Chinese + English (ppocr_keys_v1.txt)
-        label_i18n:
-          zh: 中英文混合（ppocr_keys_v1.txt）
-      - value: english
-        label: English (en_dict.txt)
-        label_i18n:
-          zh: 英文（en_dict.txt）
-    name_i18n:
-      zh: 识别语言
   - id: enhance
     name: Image Enhancement
     type: select
@@ -601,17 +583,17 @@ user_inputs:
     type: text
     required: false
     default: ""
-    placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
-    description: Optional HTTP(S) mirror base URL hosting verified PP-OCRv3 ONNX files. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
+    placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models/v2"
+    description: Optional HTTP(S) mirror base URL hosting verified PP-OCRv5-server ONNX files. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
     name_i18n:
       zh: ONNX 模型镜像基础地址（可选）
     description_i18n:
-      zh: 可选：存放已校验 PP-OCRv3 ONNX 文件的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
+      zh: 可选：存放已校验 PP-OCRv5-server ONNX 文件的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
   - id: ocr_image
     name: OCR Runtime Image (TensorRT)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.2.0@sha256:719faa62728f601f5710047ade6781be34c981828eb21a3108820f31cf17849f"
     name_i18n:
       zh: OCR 运行时镜像（TensorRT）
 
@@ -629,7 +611,7 @@ remote_overrides:
           zh: 校验 Jetson TensorRT 运行环境
         run: |
           set -e
-          for reserved_var in OCR_TRT_IMAGE TRT_PYTHON_DIR CUDA_TARGET_LIB CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+          for reserved_var in OCR_TRT_IMAGE TRT_PYTHON_DIR CUDA_TARGET_LIB CONFIG_REV COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
             if printenv "$reserved_var" >/dev/null 2>&1; then
               echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
               exit 1
@@ -706,13 +688,12 @@ remote_overrides:
           PY
 
     after_upload:
-      - name: Verify PP-OCRv3 ONNX models and build TensorRT FP16 engines
+      - name: Verify PP-OCRv5 ONNX models and build TensorRT FP16 engines
         name_i18n:
-          zh: 校验 PP-OCRv3 ONNX 模型并构建 TensorRT FP16 引擎
-        timeout: 1800
+          zh: 校验 PP-OCRv5 ONNX 模型并构建 TensorRT FP16 引擎
+        timeout: 2400
         env:
           INPUT_USERNAME: "{{username}}"
-          INPUT_LANGUAGE: "{{language}}"
           INPUT_MODEL_BASE_URL: "{{model_base_url}}"
         run: |
           set -e
@@ -728,8 +709,7 @@ remote_overrides:
           workdir = sys.argv[1]
           models_dir = os.path.join(workdir, "models")
           os.makedirs(models_dir, exist_ok=True)
-          lang = os.environ["INPUT_LANGUAGE"].strip()
-          DEFAULT_BASE_URL = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
+          DEFAULT_BASE_URL = "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models/v2"
           raw_base_url = os.environ.get("INPUT_MODEL_BASE_URL", "")
           if not raw_base_url:
               base_url = DEFAULT_BASE_URL.rstrip("/")
@@ -741,20 +721,13 @@ remote_overrides:
                   base_port = parsed_base.port
               except ValueError:
                   sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-              if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or (base_port is not None and not (1 <= base_port <= 65535)):
-                  sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+              if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or "?" in raw_base_url or "#" in raw_base_url or parsed_base.query or parsed_base.fragment or (base_port is not None and not (1 <= base_port <= 65535)):
+                  sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
               base_url = raw_base_url.rstrip("/")
 
-          if lang == "chinese":
-              rec_pair = ("ppocr_rec_sim.onnx", "ppocr_rec_ch.engine", "bca6787b5a6bdb21516436e51575c2d693177251c96385a76a258874dcc95f0f")
-          elif lang == "english":
-              rec_pair = ("ppocr_rec_en_sim.onnx", "ppocr_rec_en.engine", "4a53afba057a034d9598bcf29f8fcb908bc5578e71462432bd65ff565e2c0e36")
-          else:
-              sys.stderr.write(f"Unsupported language: {lang}\n"); sys.exit(1)
-
           pairs = [
-              ("ppocr_det_sim.onnx", "ppocr_det.engine", "74d619d49535f5b84b5131cad38f89f35abf181e9fe5d4a73555db892de9a6cf"),
-              rec_pair,
+              ("ppocrv5_server_det_960.onnx", "ppocrv5_server_det_960.engine", "851a2bd24fa36c9f7c3efa6eb5869c17c4cae16b33974c4f043eb4c0a3434cca"),
+              ("ppocrv5_server_rec_640.onnx", "ppocrv5_server_rec_640.engine", "42e626ed91046f37057c913cc44669d12641f787ae800a347bcd7c08770e3fa6"),
           ]
 
           HOST_TRT_BINDING_DIR = "/usr/lib/python3.10/dist-packages/tensorrt"
@@ -843,7 +816,8 @@ remote_overrides:
                   or meta.get("trt_version") != trt_version
                   or meta.get("tegra_release") != tegra_release
                   or meta.get("precision") != "fp16"
-                  or meta.get("workspace_mb") != 512
+                  or meta.get("workspace_mb") != 1024
+                  or meta.get("builder_opt_level") != 2
               ):
                   return False
               if meta.get("engine_sha256") != sha256_file(eng_path):
@@ -877,7 +851,7 @@ remote_overrides:
                           [
                               "curl", "-fsSL", "--globoff", "--proto", "=http,https",
                               "--proto-redir", "=http,https", "--connect-timeout", "15",
-                              "--max-time", "180", "--retry", "1", "-o", part, "--", f"{base_url}/{onnx}",
+                              "--max-time", "240", "--retry", "1", "-o", part, "--", f"{base_url}/{onnx}",
                           ]
                       )
                       if dl.returncode != 0:
@@ -899,7 +873,7 @@ remote_overrides:
               try:
                   print(f"Building {eng} from {onnx} (FP16)...")
                   build = subprocess.run(
-                      [TRTEXEC, f"--onnx={onnx_path}", f"--saveEngine={eng_tmp}", "--fp16", "--memPoolSize=workspace:512MiB"]
+                      [TRTEXEC, f"--onnx={onnx_path}", f"--saveEngine={eng_tmp}", "--fp16", "--builderOptimizationLevel=2", "--memPoolSize=workspace:1024MiB"]
                   )
                   if build.returncode != 0:
                       sys.stderr.write(f"trtexec failed while building {eng}.\n"); sys.exit(build.returncode)
@@ -917,7 +891,8 @@ remote_overrides:
                       "trt_version": trt_version,
                       "tegra_release": tegra_release,
                       "precision": "fp16",
-                      "workspace_mb": 512,
+                      "workspace_mb": 1024,
+                      "builder_opt_level": 2,
                   }
                   write_atomic(meta_path, (json.dumps(meta_doc, indent=2) + "\n").encode("utf-8"), 0o644)
                   print(f"{eng}: built and verified (sha256={eng_sha[:12]})")
@@ -938,7 +913,6 @@ remote_overrides:
           INPUT_STREAM_ID: "{{stream_id}}"
           INPUT_RTSP_URL: "{{rtsp_url}}"
           INPUT_FPS: "{{source_fps}}"
-          INPUT_LANGUAGE: "{{language}}"
           INPUT_ENHANCE: "{{enhance}}"
           INPUT_OCR_IMAGE: "{{ocr_image}}"
         run: |
@@ -955,7 +929,7 @@ remote_overrides:
           from urllib.parse import urlsplit
 
           workdir = sys.argv[1]
-          RESERVED_ENV = ("OCR_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+          RESERVED_ENV = ("OCR_TRT_IMAGE", "TRT_PYTHON_DIR", "CUDA_TARGET_LIB", "CONFIG_REV", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
           for var in RESERVED_ENV:
               if var in os.environ:
                   sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -992,7 +966,6 @@ remote_overrides:
           stream_id = os.environ["INPUT_STREAM_ID"].strip()
           rtsp_url = os.environ["INPUT_RTSP_URL"].strip()
           fps = int(os.environ["INPUT_FPS"])
-          lang = os.environ["INPUT_LANGUAGE"].strip()
           enhance = os.environ["INPUT_ENHANCE"].strip()
           ocr_img = os.environ["INPUT_OCR_IMAGE"].strip()
 
@@ -1013,8 +986,6 @@ remote_overrides:
               sys.stderr.write("rtsp_url must be a valid rtsp:// or rtsps:// URL.\n"); sys.exit(1)
           if not (1 <= fps <= 15):
               sys.stderr.write(f"source_fps must be between 1 and 15 (got {fps}).\n"); sys.exit(1)
-          if lang not in ("chinese", "english"):
-              sys.stderr.write(f"Unsupported language: {lang!r}\n"); sys.exit(1)
           if enhance not in ("none", "adaptive", "clahe", "gray"):
               sys.stderr.write(f"Unsupported enhance mode: {enhance!r}\n"); sys.exit(1)
 
@@ -1022,7 +993,7 @@ remote_overrides:
               if ocr_img.startswith("localhost/"):
                   sys.stderr.write(
                       f"Local TensorRT OCR image {ocr_img} is not loaded in Docker. "
-                      "Load it with `docker load -i edge-ocr-trt-0.1.0-arm64.tar.gz` or set ocr_image.\n"
+                      "Load it with `docker load -i edge-ocr-trt-0.2.0-arm64.tar.gz` or set ocr_image.\n"
                   )
                   sys.exit(1)
               if subprocess.run(["docker", "pull", ocr_img], stdout=subprocess.DEVNULL).returncode != 0:
@@ -1036,15 +1007,15 @@ remote_overrides:
           new_auto_topic = f"{device_name}/ocr/{stream_id}/results"
           cfg["device_name"] = device_name
           cfg["source"] = {"stream_id": stream_id, "uri": rtsp_url, "fps": fps}
-          rec_file = "ppocr_rec_ch.engine" if lang == "chinese" else "ppocr_rec_en.engine"
-          dict_file = "/app/dicts/ppocr_keys_v1.txt" if lang == "chinese" else "/app/dicts/en_dict.txt"
           cfg["model"].update({
               "accelerator": "tensorrt",
-              "language": lang,
+              "language": "multilingual",
               "enhance": enhance,
-              "det_path": "/models/ppocr_det.engine",
-              "rec_path": f"/models/{rec_file}",
-              "dict_path": dict_file,
+              "det_path": "/models/ppocrv5_server_det_960.engine",
+              "rec_path": "/models/ppocrv5_server_rec_640.engine",
+              "dict_path": "/app/dicts/ppocrv5_dict.txt",
+              "det_input_size": [960, 960],
+              "rec_input_size": [640, 48],
           })
           prev_mqtt = dict(cfg.get("mqtt") or {})
           cur_topic = str(prev_mqtt.get("topic") or "").strip()
@@ -1060,11 +1031,12 @@ remote_overrides:
           write_secure_bytes(cfg_path, cfg_bytes)
 
           env_lines = [
+              "COMPOSE_PROJECT_NAME=recamera_ocr_reader_jetson",
               f"OCR_TRT_IMAGE={dotenv_quote(ocr_img)}",
               f"CONFIG_REV={cfg_rev}",
           ]
           write_secure_bytes(env_path, ("\n".join(env_lines) + "\n").encode("utf-8"))
-          print(f"Jetson OCR config written (lang={lang}, enhance={enhance}, rev={cfg_rev})")
+          print(f"Jetson OCR config written (lang=multilingual, enhance={enhance}, rev={cfg_rev})")
           PY
 
     after:
@@ -1074,21 +1046,32 @@ remote_overrides:
         timeout: 120
         run: |
           set -e
-          BODY=""
-          for i in $(seq 1 30); do
-            if BODY=$(curl -fsS http://127.0.0.1:8080/healthz 2>/dev/null); then
-              break
-            fi
-            sleep 3
-          done
-          [ -n "$BODY" ] || { echo "OCR /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
-          python3 - "$BODY" <<'PY'
+          OK=0
+          LAST_ERR="no response from 127.0.0.1:8080/healthz"
+          for i in $(seq 1 15); do
+            if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
+              if python3 - "$BODY" <<'PY'
           import json, sys
-          doc = json.loads(sys.argv[1])
-          if doc.get("status") != "ok" or doc.get("backend") != "tensorrt":
-              sys.stderr.write(f"Unexpected /healthz payload: {doc}\n"); sys.exit(1)
+          try:
+              doc = json.loads(sys.argv[1])
+          except Exception:
+              sys.exit(1)
+          if not isinstance(doc, dict) or doc.get("status") != "ok" or doc.get("backend") != "tensorrt":
+              sys.exit(1)
           print("OCR /healthz OK:", doc)
           PY
+              then
+                OK=1
+                break
+              fi
+              LAST_ERR="unexpected /healthz payload: $BODY"
+            fi
+            sleep 2
+          done
+          if [ "$OK" != "1" ]; then
+            echo "OCR /healthz check failed ($LAST_ERR)" >&2
+            exit 1
+          fi
 
   user_inputs:
     - id: host
@@ -1147,22 +1130,6 @@ remote_overrides:
         pattern: "^([1-9]|1[0-5])$"
       name_i18n:
         zh: 采样帧率（1–15）
-    - id: language
-      name: Recognition Language
-      type: select
-      default: "chinese"
-      required: true
-      options:
-        - value: chinese
-          label: Chinese + English (ppocr_keys_v1.txt)
-          label_i18n:
-            zh: 中英文混合（ppocr_keys_v1.txt）
-        - value: english
-          label: English (en_dict.txt)
-          label_i18n:
-            zh: 英文（en_dict.txt）
-      name_i18n:
-        zh: 识别语言
     - id: enhance
       name: Image Enhancement
       type: select
@@ -1192,16 +1159,16 @@ remote_overrides:
       type: text
       required: false
       default: ""
-      placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
-      description: Optional HTTP(S) mirror base URL hosting verified PP-OCRv3 ONNX files. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
+      placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models/v2"
+      description: Optional HTTP(S) mirror base URL hosting verified PP-OCRv5-server ONNX files. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
       name_i18n:
         zh: ONNX 模型镜像基础地址（可选）
       description_i18n:
-        zh: 可选：存放已校验 PP-OCRv3 ONNX 文件的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
+        zh: 可选：存放已校验 PP-OCRv5-server ONNX 文件的内网 HTTP(S) 目录地址；留空将自动从 Seeed CDN 下载（若 models/ 已预置则直接复用）。
     - id: ocr_image
       name: OCR Runtime Image (TensorRT)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.1.0@sha256:4ec6109e19cedbe281059a58c006131848243a1b46247630b1bebaea53835c03"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.2.0@sha256:719faa62728f601f5710047ade6781be34c981828eb21a3108820f31cf17849f"
       name_i18n:
         zh: OCR 运行时镜像（TensorRT）

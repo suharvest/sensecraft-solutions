@@ -1654,8 +1654,8 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
     # 1. Verify the 3 new A-class standalone RDs + exact artifact provenance against devices/apps/*.yaml
     a_class_expected = {
         "recamera_ocr_reader": ["ai_camera", "ip_camera_box"],
-        "recamera_drowsiness_detection": ["recamera_2002"],
-        "recamera_face_analysis": ["recamera_2002"],
+        "recamera_drowsiness_detection": ["ai_camera", "ip_camera_box"],
+        "recamera_face_analysis": ["ai_camera", "ip_camera_box"],
     }
     standalone_to_source = {
         "solutions/recamera_ocr_reader/devices/recamera_ppocr.yaml": "solutions/recamera_ecosystem/devices/apps/recamera_ppocr.yaml",
@@ -1696,9 +1696,15 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
             assert [p["id"] for p in presets] == exp_presets, sol_id
             expected_verified_opts = {
                 ("recamera_ocr_reader", "ip_camera_box"): {
+                    "recomputer_rk3588",
+                },
+                ("recamera_face_analysis", "ip_camera_box"): {
                     "recomputer_j30",
                     "recomputer_rk3588",
-                    "recomputer_rk3576",
+                },
+                ("recamera_drowsiness_detection", "ip_camera_box"): {
+                    "recomputer_j30",
+                    "recomputer_rk3588",
                 },
             }
             for pr in presets:
@@ -1899,7 +1905,7 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
             usa_txt = (REPO_ROOT / "solutions/unmanned_store_access" / lang_file).read_text(encoding="utf-8")
             assert "sha256:" not in usa_txt
 
-        # Verify unified ai_camera ### Mode parity on recamera_ocr_reader & recamera_heatmap_grafana
+        # Verify unified ai_camera ### Mode parity on recamera_ocr_reader, recamera_face_analysis, recamera_drowsiness_detection & recamera_heatmap_grafana
         for sol_id, step_id, exp_modes in (
             (
                 "recamera_ocr_reader",
@@ -1907,6 +1913,22 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
                 [
                     ("recamera_pro", "recamera_pro", "devices/recamera_pro_ocr.yaml", True),
                     ("recamera_2002", "recamera_2002", "devices/recamera_ppocr.yaml", False),
+                ],
+            ),
+            (
+                "recamera_face_analysis",
+                "deploy_face_analysis",
+                [
+                    ("recamera_pro", "recamera_pro", "devices/recamera_pro_face_analysis.yaml", True),
+                    ("recamera_2002", "recamera_2002", "devices/recamera_face_analysis.yaml", False),
+                ],
+            ),
+            (
+                "recamera_drowsiness_detection",
+                "deploy_drowsiness",
+                [
+                    ("recamera_pro", "recamera_pro", "devices/recamera_pro_drowsiness.yaml", True),
+                    ("recamera_2002", "recamera_2002", "devices/recamera_drowsiness.yaml", False),
                 ],
             ),
             (

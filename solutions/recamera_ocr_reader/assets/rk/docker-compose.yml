@@ -1,12 +1,12 @@
-# PP-OCRv3 Edge AI Box stack on Rockchip RK3588 / RK3576 (RKNN NPU).
+# PP-OCRv4-mobile Edge AI Box stack on Rockchip RK3588 / RK3576 (RKNN NPU).
 #
-# Uses the Phase 0.5 shared PP-OCRv3 runtime (`edge-ocr-rknn`): shared DBNet
+# Uses the Phase 0.5 shared OCR runtime (`edge-ocr-rknn:0.2.0`): shared DBNet
 # postprocess, perspective crop, image enhancement, CTC decode, and v1.0.0
 # MQTT contract validation; Rockchip RKNNLite backend plugin only.
 # Host supplies librknnrt.so and staged rknnlite (never baked into image).
 services:
   ocr:
-    image: ${OCR_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71}
+    image: ${OCR_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.2.0@sha256:e5cea1570a8a6581725b7155607091e9203b4ab0f980957f4b4b3c9e56cf7cbf}
     container_name: edge-ocr-app
     command: ["--config", "/app/config/config.json"]
     restart: unless-stopped
