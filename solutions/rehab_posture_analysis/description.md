@@ -1,3 +1,5 @@
+> **Availability:** The reCamera Pro application for this solution has not been released, so it cannot be deployed yet.
+
 ## What This Reference Design Is
 
 **Rehabilitation posture tracking running entirely on edge cameras.**

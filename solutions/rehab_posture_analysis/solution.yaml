@@ -86,6 +86,9 @@ intro:
         zh: 内置 3 TOPS NPU 的智能边缘相机，运行 33 点 INT8 RKNN 姿态模型与 Result Hub v2 矢量叠加。
   presets:
   - id: ai_camera
+    # The rehab-posture-analysis package for reCamera Pro is not published yet.
+    # Remove this flag, and the notes in the descriptions and guides, once it is.
+    disabled: true
     name: Smart AI Camera
     name_i18n:
       zh: 边缘 AI 摄像头

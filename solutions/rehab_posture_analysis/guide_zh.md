@@ -1,5 +1,7 @@
 ## 套餐：边缘 AI 摄像头 {#ai_camera}
 
+> reCamera Pro 应用尚未发布，本套餐暂时无法部署。
+
 在 **reCamera Pro** 上直接部署实时 33 关键点康复姿态分析，并通过内置交互式 Web 看板查看训练反馈。
 
 - **硬件要求：** reCamera Pro 已通电并通过 USB-C 或网线接入本地网络。
