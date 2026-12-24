@@ -7,15 +7,26 @@
 # device ID; an AI host has one of its own. An ID another device already uses is
 # refused unless SHARE_DOOR=yes is set.
 #
+#   add-door.sh <config dir> --remove <device ID>
+#
+# Deletes the account of a device that was renamed, replaced or taken away.
+#
 # Passwords come from CONSOLE_MQTT_PASSWORD and DOOR_MQTT_PASSWORD. The console's is only needed the first time. Files are
 # rewritten in place because they are bind-mounted into the broker container.
 set -eu
 
-DIR=$1 DEVICE=$2 DOOR=${3:-$2}
+DIR=$1 REMOVE=
+if [ "$2" = --remove ]; then REMOVE=1; shift; fi
+DEVICE=${2:-} DOOR=${3:-${2:-}}
 IMAGE=${MOSQUITTO_IMAGE:-eclipse-mosquitto:2.0}
 CONTAINER=${MOSQUITTO_CONTAINER:-usa-mosquitto}
 
 fail() { echo "$1" >&2; exit 1; }
+reload() {
+    if docker inspect "$CONTAINER" >/dev/null 2>&1; then
+        docker kill -s HUP "$CONTAINER" >/dev/null 2>&1 || true
+    fi
+}
 case "$DEVICE" in
     "" | [!A-Za-z0-9]* | *[!A-Za-z0-9_.-]*) fail "invalid ID: '$DEVICE' (letters, digits, _ . - only)" ;;
 esac
@@ -23,6 +34,17 @@ esac
 case "$DOOR" in
     [!A-Za-z0-9]* | *[!A-Za-z0-9_.:-]*) fail "invalid door ID: '$DOOR' (letters, digits, _ . : - only)" ;;
 esac
+
+if [ -n "$REMOVE" ]; then
+    grep -qxF "user door-$DEVICE" "$DIR/acl" || fail "no such device: '$DEVICE'"
+    PASSWD=$(awk -F: -v user="door-$DEVICE" '$1 != user' "$DIR/passwd")
+    ACL=$(awk -v user="user door-$DEVICE" '/^user / { skip = ($0 == user) } !skip' "$DIR/acl")
+    printf '%s\n' "$PASSWD" > "$DIR/passwd"
+    printf '%s\n' "$ACL" > "$DIR/acl"
+    reload
+    echo "account removed: door-$DEVICE"
+    exit 0
+fi
 
 mkdir -p "$DIR"
 touch "$DIR/passwd" "$DIR/acl"
@@ -33,8 +55,16 @@ OWNER=$(awk -v topic="topic read access/v1/commands/$DOOR" -v me="door-$DEVICE" 
     $0 == topic && user != me { other = substr(user, 6) }
     END { if (!mine) print other }' "$DIR/acl")
 if [ -n "$OWNER" ] && [ "${SHARE_DOOR:-}" != yes ]; then
-    fail "door ID '$DOOR' is already used by '$OWNER'; a remote unlock would open both. Choose another door ID, or run this command again with SHARE_DOOR=yes in front if '$DEVICE' replaces '$OWNER'.
-门编号「$DOOR」已被「$OWNER」占用，远程开门会同时打开两边。请换一个门编号；如果「$DEVICE」是用来替换「$OWNER」的，在命令前加 SHARE_DOOR=yes 再执行一次。"
+    HERE=$(cd "$(dirname "$0")" && pwd)
+    fail "Door ID '$DOOR' is already used by device '$OWNER'; a remote unlock would open both doors.
+- If '$DEVICE' is a second door, choose another door ID.
+- If you renamed '$OWNER' or replaced it with '$DEVICE', remove the old account on this server, then deploy again:
+门编号「$DOOR」已被设备「$OWNER」占用，远程开门会同时打开两道门。
+- 「$DEVICE」是另一道门：请换一个门编号。
+- 是给「$OWNER」改名，或用「$DEVICE」替换它：在这台服务器上执行下面的命令删除旧账号，然后重新部署：
+
+    sh '$HERE/$(basename "$0")' '$(cd "$DIR" && pwd)' --remove '$OWNER'
+"
 fi
 NEW=$(mktemp -d)
 trap 'rm -rf "$NEW"' EXIT
@@ -83,7 +113,5 @@ chmod 700 "$DIR"
 cat "$NEW/passwd" > "$DIR/passwd"
 cat "$NEW/acl" > "$DIR/acl"
 chmod 644 "$DIR/passwd" "$DIR/acl"
-if docker inspect "$CONTAINER" >/dev/null 2>&1; then
-    docker kill -s HUP "$CONTAINER" >/dev/null 2>&1 || true
-fi
+reload
 echo "account ready: door-$DEVICE"
