@@ -413,11 +413,6 @@ user_inputs:
     type: password
     required: true
     generate: hex32
-    description: Access token for logging into the web console. Generated during deployment.
-    name_i18n:
-      zh: 管理界面 Admin Token
-    description_i18n:
-      zh: 用于登录管理界面的访问令牌（Token）。部署时自动生成，请妥善保管。
     description: Used to sign in to the management console.
     name_i18n:
       zh: 管理界面 admin token
