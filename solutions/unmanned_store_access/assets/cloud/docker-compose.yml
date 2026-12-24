@@ -111,6 +111,9 @@ services:
       USA_MQTT_HOST: ${MQTT_HOST:?set MQTT_HOST}
       USA_MQTT_PORT: ${MQTT_PORT:-8883}
       USA_MQTT_TLS: ${MQTT_TLS:-1}
+      # Empty = anonymous. The password is a file for the same reason as above.
+      USA_MQTT_USERNAME: ${MQTT_USER:-}
+      USA_MQTT_PASSWORD_FILE: /run/secrets/mqtt.pass
     volumes:
       - web:/var/lib/unmanned-store-access/web
       # Not read-only: enrolment and deletion create new versions under facedb.
@@ -120,6 +123,7 @@ services:
       # environment variable is readable from `docker inspect` and lands in
       # process listings. The deployment step writes it with mode 600.
       - ./secret/facedb.key:/run/secrets/facedb.key:ro
+      - ./secret/mqtt.pass:/run/secrets/mqtt.pass:ro
       # license_block has no environment variable of its own.
       - ./config/web-config.json:/app/config/web-config.json:ro
       - ./ui/dist:/app/web/ui/dist:ro
@@ -161,11 +165,13 @@ services:
     <<: *bounded_logs
     ports: ["${MQTT_PORT_PUBLISHED:-1883}:1883"]
     volumes:
-      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./broker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./broker/passwd:/mosquitto/config/passwd:ro
+      - ./broker/acl:/mosquitto/config/acl:ro
       - mosquitto_data:/mosquitto/data
-    # The bundled config is anonymous plaintext on 1883. That is a bench
-    # configuration and the file says so at the top: an access-control system
-    # whose unlock topic accepts anonymous publishes has no access control.
+    # The deployment step writes ./broker. Preset C gets accounts and topic
+    # rules (config/mosquitto-accounts.conf); the other presets get
+    # config/mosquitto.conf, which is anonymous and for bench use only.
 
 volumes:
   facedb:

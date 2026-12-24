@@ -461,7 +461,7 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 
 - **服务器：** 一台装 Docker 的 Linux 服务器（不需要 GPU），运行人脸库、管理界面和 MQTT broker。
 - **摄像头：** reCamera 2002 或 2002w。
-- **继电器节点：** 一台接同一 MQTT broker 的 R1000 或 XIAO ESP32-S3，外接继电器模块，干接点接门禁控制器的开门输入。broker 不可用时门打不开。
+- **继电器节点：** XIAO ESP32-S3 加 Grove Relay，接入同一网络的 2.4 GHz Wi-Fi，干接点接门禁控制器的开门输入。**服务器或它的 MQTT broker 停机时门打不开**，请保留出门按钮和机械钥匙。
 
 ## 步骤 1: 部署人脸库与管理界面 {#p5_cloud_facedb type=docker_deploy required=true config=devices/cloud_facedb.yaml}
 
@@ -527,8 +527,9 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 - 还没准备好人脸服务、想先看管理界面时，「人脸服务地址」填 `demo`，**演示模式下注册的人不能开门**。准备好后重新部署，再在管理界面点「重建人脸库」。
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
-- 「门口设备」按本套餐选：标准版 reCamera。
-- 签名密钥和 admin token 自动生成，部署后在本步骤底部「自动生成的密钥」里查看。打开管理界面后，在登录页输入 admin token。
+- 「门口设备」选标准版 reCamera，「开门方式」选 MQTT 继电器节点，「设备控制端点」保持 `[]`。
+- 给继电器和摄像头各定一个 ID。本步骤会为管理界面、摄像头、继电器节点各建一个 MQTT 账号。
+- 签名密钥、admin token 和三个 MQTT 密码自动生成，部署后在本步骤底部「自动生成的密钥」里查看。打开管理界面后，在登录页输入 admin token。
 
 ### 故障排查
 
@@ -579,7 +580,42 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 | 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
 | 设备提示 `model_tag` 不匹配 | 步骤 1 的「门口设备」选错了，或还在演示模式。改正后重新部署步骤 1，再点「重建人脸库」。 |
 
-## 步骤 3: 在摄像头上安装 F1 门禁 {#p5_install type=recamera_cpp required=true config=devices/p5_recamera_std.yaml}
+## 步骤 3: 烧录并设置继电器节点 {#p5_relay type=esp32_usb required=true config=devices/p5_relay_node.yaml}
+
+把继电器固件写入 XIAO ESP32-S3，再让它连上 Wi-Fi 和 MQTT broker。
+
+### 前置条件
+
+- 装好天线的 XIAO ESP32-S3、Grove Relay、USB-C 数据线。
+- 门口 2.4 GHz Wi-Fi 的名称和密码。
+- 步骤 1 的继电器 ID 和继电器节点 MQTT 密码。
+
+### 接线
+
+![XIAO ESP32-S3 继电器接线](gallery/wiring-xiao-relay.svg)
+
+1. 先不接门禁控制器。XIAO D0（GPIO1）→ 继电器 SIG，3V3 → VCC，GND → GND。
+2. 用 USB-C 把 XIAO 接到这台电脑，然后部署。
+
+### 部署完成
+
+1. XIAO 上的灯闪烁。用手机连接 Wi-Fi `relay-setup-XXXX`，密码 `relay-setup`，打开 `http://192.168.4.1`。
+2. 填写 Wi-Fi 名称和密码、服务器 IP、MQTT 端口 `1883`、继电器 ID、MQTT 账号 `relay-<继电器 ID>` 和继电器节点 MQTT 密码，保存。
+3. 节点自动重启。**灯常亮表示已连上 broker。**
+4. 步骤 6 确认每次开门只响一次后，再把继电器 COM、NO 接到门禁控制器的开门输入。断电开门的锁要接 COM、NC，Grove Relay 没有 NC 端子，请换 Grove - SPDT Relay 30A。
+
+以后要改设置，长按 BOOT 键 5 秒。设置模式下继电器不动作。
+
+### 故障排查
+
+| 现象 | 处理 |
+|---|---|
+| 找不到主板 | 按住 BOOT，按一下 RESET，松开 BOOT，再部署。 |
+| 没有 `relay-setup-XXXX` 这个 Wi-Fi | 节点已有设置，长按 BOOT 键 5 秒。 |
+| 保存后灯不常亮 | 检查 Wi-Fi 名称和密码、服务器 IP，MQTT 账号应为 `relay-<继电器 ID>`。在服务器上执行 `docker logs usa-mosquitto` 能看到被拒的登录。 |
+| 打不开 `192.168.4.1` | 关掉手机移动数据，保持连接 `relay-setup` 这个 Wi-Fi。 |
+
+## 步骤 4: 在摄像头上安装 F1 门禁 {#p5_install type=recamera_cpp required=true config=devices/p5_recamera_std.yaml}
 
 在 reCamera 上安装门禁应用并写入人脸库设置。
 
@@ -591,18 +627,8 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 - 摄像头通过 USB-C 连接（IP `192.168.42.1`）或在同一网络，并知道 `recamera` 用户的 SSH 密码。
 - 摄像头能访问 `http://<服务器 IP>:8080`。
 - `/userdata` 至少 20 MB 空闲。
-- 一台连到同一 MQTT broker 的 R1000 或 XIAO ESP32-S3 继电器节点，并已设置好它的 Relay ID。
-
-### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
-
-
-![XIAO ESP32-S3 继电器接线](gallery/wiring-xiao-relay.svg)
-
-1. 摄像头没有可用排针，继电器接到继电器节点上：XIAO ESP32-S3 按继电器固件的 GPIO → 继电器 SIG，3V3 → VCC，GND → GND；R1000 则接到其 Modbus 点位号对应的输出。
-2. 继电器 COM、NO 接门禁控制器的开门输入（断电开门的电磁锁接 COM、NC）。
-3. 在表单中填写设备 ID，执行器 ID 填继电器节点上配置的 Relay ID。人脸库地址、匹配阈值、签名密钥已从步骤 1 带入；只有摄像头访问服务器的地址不同才需要改地址。然后部署。
+- 步骤 3 的继电器节点已连上。
+- 继电器 ID、设备 ID、摄像头 MQTT 密码、人脸库地址、匹配阈值、签名密钥已从步骤 1 带入。只有摄像头访问服务器的地址不同才需要改地址。
 
 ### 故障排查
 
@@ -611,10 +637,10 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 | 摄像头上仍是原厂 face-recognition 应用 | 在摄像头上移除 `face-recognition` 后重新部署。 |
 | `agent.log` 结尾是 `thresholds are not single-sourced` | 重新部署这一步，不要手动修改 `/userdata/f1-access/face-recognition.conf`。 |
 | 一个库版本都没激活 | 确认摄像头能访问人脸库地址；匹配阈值若被改成与步骤 1 不同的值，改回后重新部署。 |
-| 提示 `mqtt.host` 不匹配 | 在 `/userdata/f1-access/face-recognition.conf` 中设置 `[mqtt] host = localhost`。 |
-| 已下发开门但继电器不响 | 确认继电器节点已连上 broker，且它的 Relay ID 与执行器 ID 一致。 |
+| `agent.log` 出现 `CONNACK refused` | 摄像头的 MQTT 账号不存在或密码不同。重新部署步骤 1，再部署本步骤。 |
+| `agent.log` 出现 `gpio.enabled = true` | 这台摄像头以前按直连继电器配置过。重新部署本步骤。 |
 
-## 步骤 4: 核对人脸库已到设备 {#p5_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
+## 步骤 5: 核对人脸库已到设备 {#p5_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
 
 在管理界面「设备」页确认门口设备用上了刚发布的库版本。
 
@@ -625,7 +651,6 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 
 - 摄像头已上电并联网。
 - 至少注册了一个人。
-- 步骤 1 的设备控制端点里已填入这台摄像头。
 
 ### 故障排查
 
@@ -636,9 +661,9 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 | `signature.verified` 为 `null` | 正常，验签失败会显示在 `last_error`。 |
 | `clock.valid` 为 `false` | 没有 NTP 的设备上属正常。 |
 | 有人出现在 `only_on_device` | 有人直接在设备上注册过，下一个版本会覆盖。 |
-| 页面为空 | 在步骤 1 填写设备控制端点并重新部署。 |
+| 页面为空 | 确认摄像头能访问服务器 1883 端口，并查看摄像头上的 `/userdata/f1-access/agent.log`。 |
 
-## 步骤 5: 验证这道门 {#p5_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
+## 步骤 6: 验证这道门 {#p5_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
 
 测试这道门：注册的人能开，照片不能开，远程开门可用。
 
@@ -647,7 +672,7 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
 
 
-- 门禁控制器已接好，至少注册了一个人。
+- 继电器节点的灯常亮，至少注册了一个人。
 - 此人的一张打印照片。
 - 步骤 1 的 admin token，在管理界面登录页输入。
 
@@ -658,15 +683,25 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 3. 举起打印照片：管理界面出现 `liveness_failed`，继电器不响。
 4. 在管理界面「设备」页点开门：继电器响一次，回执为 `executed`。
 5. 删除一个人：30 s 内门不再为他打开，回滚到仍包含此人的版本会被拒绝。
-6. 正式使用前：MQTT broker 改用 TLS 和按设备分配的账号，管理界面放到 HTTPS 后面。
+6. 拔掉继电器节点电源：20 s 内管理界面显示继电器离线，开门结果为 `failed`。重新上电：继电器不会自己响。
+7. 正式使用前：broker 要求账号但不加密。服务器、摄像头和继电器节点放在访客进不来的网络里，管理界面放到 HTTPS 后面。
+
+**增加更多门。** 每台摄像头和继电器节点都要有自己的账号。在服务器上进入部署目录的 `assets/cloud`，换成你自己的密码（至少 12 个字符）执行下面的命令，再用这些值重复步骤 3 和 4：
+
+```bash
+DOOR_MQTT_PASSWORD='<摄像头密码>' RELAY_MQTT_PASSWORD='<继电器密码>' \
+  sh broker/add-door.sh broker <设备 ID> <继电器 ID>
+```
 
 ### 故障排查
 
 | 现象 | 处理 |
 |---|---|
 | 照片能开门 | 停用这道门，检查识别服务 `/health` 中活体为 `loaded`。 |
-| 回执为 `executed` 但继电器不响 | 检查继电器接线和继电器节点上配置的引脚。 |
-| 一次靠近继电器响两次 | 调大设备上的去抖时间后重测。 |
+| 回执为 `executed` 但继电器不响 | 确认 SIG 接在 D0（GPIO1），继电器有供电。`executed` 表示节点已切换输出，它不检测触点，也不检测门。 |
+| 回执为 `failed`，未确认开门 | 看详情。`relay node is offline`：检查节点供电和 Wi-Fi。`no answer`：门可能已经开过，先看一眼再点。系统不会自动重发。 |
+| 远程开门被拒，代码 `ISSUED_AT_FUTURE` 或 `TTL_EXPIRED` | 摄像头还没从服务器取到时间，或服务器时钟不准。确认摄像头能访问人脸库地址。 |
+| 一次靠近继电器响两次 | 调大 `/userdata/f1-access/face-recognition.conf` 中的 `debounce_s` 后重测。 |
 | 审计校验失败 | 保留日志文件，检查是否有两个进程在写它。 |
 | 管理界面没有事件 | 检查摄像头能访问服务器 1883 端口。 |
 

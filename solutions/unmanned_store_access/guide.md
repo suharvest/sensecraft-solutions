@@ -461,7 +461,7 @@ A reCamera 2002 or 2002w recognises faces and decides whether to unlock. The cam
 
 - **Server:** A Linux server with Docker (no GPU needed) for the face library, management console and MQTT broker.
 - **Camera:** reCamera 2002 or 2002w.
-- **Relay node:** An R1000 or XIAO ESP32-S3 on the same MQTT broker, with a relay module whose dry contact goes into the door controller's unlock input. The door does not open while the broker is down.
+- **Relay node:** A XIAO ESP32-S3 with a Grove Relay, on 2.4 GHz Wi-Fi in the same network. The relay's dry contact goes into the door controller's unlock input. **The door does not open while the server or its MQTT broker is down.** Keep the exit button and mechanical key usable.
 
 ## Step 1: Deploy the Face Library and Console {#p5_cloud_facedb type=docker_deploy required=true config=devices/cloud_facedb.yaml}
 
@@ -527,8 +527,9 @@ Starts the face library, MQTT broker and management console on one server.
 - To look at the console before setting one up, enter `demo` as Face Service URL. **People enrolled in demo mode cannot open a door.** Later, redeploy with a face service and click **Rebuild library** in the console.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
-- Set **Door Device** to standard reCamera for this preset.
-- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
+- Set **Door Device** to standard reCamera and **How the Door Is Opened** to MQTT relay node. Leave Device Control Endpoints at `[]`.
+- Choose a Relay ID and a device ID for the camera. The step creates one MQTT account each for the console, the camera and the relay node.
+- The signing key, admin token and three MQTT passwords are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
 
 ### Troubleshooting
 
@@ -579,7 +580,42 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
 | `model_tag` mismatch on the device | Door Device in Step 1 is wrong, or the console is still in demo mode. Correct it, redeploy Step 1 and click **Rebuild library**. |
 
-## Step 3: Install F1 Access on the Camera {#p5_install type=recamera_cpp required=true config=devices/p5_recamera_std.yaml}
+## Step 3: Flash and Set Up the Relay Node {#p5_relay type=esp32_usb required=true config=devices/p5_relay_node.yaml}
+
+Writes the relay firmware to a XIAO ESP32-S3, then connects it to your Wi-Fi and the MQTT broker.
+
+### Prerequisites
+
+- XIAO ESP32-S3 with its antenna attached, a Grove Relay, and a USB-C data cable.
+- 2.4 GHz Wi-Fi name and password at the door.
+- From Step 1: Relay ID and the relay node MQTT password.
+
+### Wiring
+
+![XIAO ESP32-S3 relay wiring](gallery/wiring-xiao-relay.svg)
+
+1. Leave the door controller disconnected for now. Wire XIAO D0 (GPIO1) → relay SIG, 3V3 → VCC, GND → GND.
+2. Connect the XIAO to this computer over USB-C and deploy.
+
+### Deployment Complete
+
+1. The LED on the XIAO blinks. On a phone, join the Wi-Fi `relay-setup-XXXX`, password `relay-setup`, and open `http://192.168.4.1`.
+2. Fill in Wi-Fi name and password, server IP, MQTT port `1883`, Relay ID, MQTT user `relay-<Relay ID>` and the relay node MQTT password. Save.
+3. The node restarts. **The LED stays on once it is connected to the broker.**
+4. After Step 6 has shown one click per unlock, connect relay COM and NO to the door controller's unlock input. A lock that opens on power loss needs COM and NC, which the Grove Relay does not have; use a Grove - SPDT Relay 30A.
+
+To change the settings later, hold the BOOT button for 5 seconds. The relay does not act in setup mode.
+
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| The board is not found | Hold BOOT, press RESET, release BOOT, then deploy again. |
+| No `relay-setup-XXXX` Wi-Fi | The node already has settings. Hold BOOT for 5 seconds. |
+| LED does not stay on after saving | Check Wi-Fi name and password, server IP, and that the MQTT user is `relay-<Relay ID>`. On the server, `docker logs usa-mosquitto` shows refused logins. |
+| `192.168.4.1` does not open | Turn off mobile data on the phone and stay on the `relay-setup` Wi-Fi. |
+
+## Step 4: Install F1 Access on the Camera {#p5_install type=recamera_cpp required=true config=devices/p5_recamera_std.yaml}
 
 Installs the door access app on the reCamera and writes its face library settings.
 
@@ -591,18 +627,8 @@ Installs the door access app on the reCamera and writes its face library setting
 - The camera on USB-C (IP `192.168.42.1`) or on your network, and the `recamera` SSH password.
 - The camera can reach `http://<server IP>:8080`.
 - About 20 MB free on `/userdata`.
-- An R1000 or XIAO ESP32-S3 relay node connected to the same MQTT broker, and the Relay ID set on it.
-
-### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
-
-
-![XIAO ESP32-S3 relay wiring](gallery/wiring-xiao-relay.svg)
-
-1. The camera has no usable header. Wire the relay to the relay node: XIAO ESP32-S3 relay firmware GPIO → relay SIG, 3V3 → VCC, GND → GND; on an R1000, wire the relay to the output behind its Modbus Point ID.
-2. Connect relay COM and NO to the door controller's unlock input (use COM and NC for a lock that opens on power loss).
-3. In the form, fill Device ID and set Actuator ID to the Relay ID configured on the relay node. Face Library URL, Match Threshold and the signing key are carried over from Step 1; change the URL only if the camera reaches the server at a different address. Then deploy.
+- The relay node from Step 3 is connected.
+- Relay ID, device ID, camera MQTT password, Face Library URL, Match Threshold and the signing key are carried over from Step 1. Change the URL only if the camera reaches the server at a different address.
 
 ### Troubleshooting
 
@@ -611,10 +637,10 @@ Installs the door access app on the reCamera and writes its face library setting
 | The stock face-recognition app is still on the camera | Remove `face-recognition` on the camera, then deploy again. |
 | `agent.log` ends with `thresholds are not single-sourced` | Deploy this step again; do not hand-edit `/userdata/f1-access/face-recognition.conf`. |
 | No library version ever activates | Check the camera reaches Face Library URL; if Match Threshold was changed away from the Step 1 value, set it back and deploy again. |
-| `mqtt.host` mismatch | Set `[mqtt] host = localhost` in `/userdata/f1-access/face-recognition.conf`. |
-| Unlock sent but the relay does not click | Check the relay node is connected to the broker and its Relay ID matches Actuator ID. |
+| `agent.log` shows `CONNACK refused` | The camera's MQTT account is missing or has another password. Redeploy Step 1, then this step. |
+| `agent.log` shows `gpio.enabled = true` | The camera was set up for a directly wired relay before. Deploy this step again. |
 
-## Step 4: Check the Library Reached the Device {#p5_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
+## Step 5: Check the Library Reached the Device {#p5_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
 
 Check on the console's Devices page that the door device uses the version you just published.
 
@@ -625,7 +651,6 @@ Check on the console's Devices page that the door device uses the version you ju
 
 - The camera is powered on and online.
 - At least one person enrolled.
-- The camera listed in Device Control Endpoints in Step 1.
 
 ### Troubleshooting
 
@@ -636,9 +661,9 @@ Check on the console's Devices page that the door device uses the version you ju
 | `signature.verified` is `null` | Normal. Signature failures appear in `last_error`. |
 | `clock.valid` is `false` | Normal on devices without NTP. |
 | A person listed under `only_on_device` | Someone enrolled on the device directly; the next version overwrites it. |
-| The page is empty | Fill Device Control Endpoints in Step 1 and redeploy it. |
+| The page is empty | Check the camera can reach the server on port 1883, and read `/userdata/f1-access/agent.log` on it. |
 
-## Step 5: Verify the Door {#p5_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
+## Step 6: Verify the Door {#p5_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
 
 Test the door: an enrolled person opens it, a photo does not, remote unlock works.
 
@@ -647,7 +672,7 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
 
 
-- The door controller connected and at least one person enrolled.
+- The relay node's LED is on and at least one person is enrolled.
 - A printed photo of that person.
 - The admin token from Step 1, to enter on the console's login page.
 
@@ -658,15 +683,25 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 3. Hold up the printed photo: the console shows `liveness_failed` and the relay does not click.
 4. On the console's Devices page, click unlock: the relay clicks once and the receipt shows `executed`.
 5. Delete a person: within 30 s the door no longer opens for them, and rolling back to a version that still contains them is refused.
-6. Before real use: switch the MQTT broker to TLS with per-device accounts, and put the console behind HTTPS.
+6. Unplug the relay node: the console shows the relay as offline within 20 s, and unlock ends in `failed`. Plug it back in: the relay does not click by itself.
+7. Before real use: the broker asks for accounts but does not encrypt. Keep the server, cameras and relay nodes on a network guests cannot join, and put the console behind HTTPS.
+
+**More doors.** Each camera and relay node needs its own accounts. On the server, in the deployment's `assets/cloud` folder, run this with your own passwords (12 characters or more), then repeat Steps 3 and 4 with them:
+
+```bash
+DOOR_MQTT_PASSWORD='<camera password>' RELAY_MQTT_PASSWORD='<relay password>' \
+  sh broker/add-door.sh broker <device ID> <Relay ID>
+```
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
 | A photo opens the door | Take the door out of service and check the recognition service `/health` reports liveness `loaded`. |
-| Receipt says `executed` but the relay does not click | Check the relay wiring and the pin set on the relay node. |
-| Relay clicks twice per approach | Increase the debounce window on the device, then test again. |
+| Receipt says `executed` but the relay does not click | Check SIG is on D0 (GPIO1) and the relay has power. `executed` means the node switched its output; it does not sense the contact or the door. |
+| Receipt says `failed`, opening not confirmed | Read the detail. `relay node is offline`: check its power and Wi-Fi. `no answer`: the door may have opened; look before you click again. Nothing is sent again automatically. |
+| Remote unlock is refused with `ISSUED_AT_FUTURE` or `TTL_EXPIRED` | The camera has not taken the time from the server yet, or the server clock is wrong. Check the camera reaches Face Library URL. |
+| Relay clicks twice per approach | Increase `debounce_s` in `/userdata/f1-access/face-recognition.conf`, then test again. |
 | Audit verification fails | Keep the log file and check whether two processes write to it. |
 | No events in the console | Check the camera can reach the server on port 1883. |
 

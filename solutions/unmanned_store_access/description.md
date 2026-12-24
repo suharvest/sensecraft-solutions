@@ -51,7 +51,7 @@ over the tested range.
 |---|---|---|---|---|
 | Device | reCamera Pro | reCamera 2002 HQ PoE | reCamera 2002 / 2002w | reComputer J30 / J40 / RK3588 / RK3576 |
 | Camera | Built into the device | Built into the device | Built into the device | RTSP cameras already at the door |
-| Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On an R1000 or XIAO ESP32-S3 relay node | On the host's own output |
+| Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On a XIAO ESP32-S3 relay node | On the host's own output |
 | Does the unlock path go over the network | No | No | Yes, over MQTT | Not when the relay is wired to the host |
 
 **Choose A, B or C**: there is no camera at the door yet; pick by the camera model you have. Enrolling people also needs a face service, which can run on your own server.

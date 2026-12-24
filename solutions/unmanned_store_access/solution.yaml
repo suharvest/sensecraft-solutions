@@ -582,7 +582,6 @@ intro:
           required: true
           options:
             - device_ref: xiao_esp32s3
-            - device_ref: recomputer_r10
           default: xiao_esp32s3
 
     - id: b_ai_host

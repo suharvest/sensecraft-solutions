@@ -6,7 +6,7 @@ name_i18n:
 type: recamera_cpp
 device_class: recamera
 
-# f1-access 0.1.0 is a published .deb for the standard reCamera (SG2002,
+# f1-access 0.2.0 is a published .deb for the standard reCamera (SG2002,
 # riscv64) -- self-contained: its own recogniser binary and its own five
 # cvimodels, so it replaces the stock face-recognition app rather than
 # extending it (DEBIAN/control: Conflicts/Replaces face-recognition). Its
@@ -42,49 +42,37 @@ binary:
   # best and wedges the driver at worst -- so the app stays parked at K and
   # the console's appMgr starts exactly one.
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/packages/f1-access_0.1.0_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/packages/f1-access_0.2.0_riscv64.deb
     name: f1-access
     includes_init_script: true
     checksum:
-      sha256: eb81a7061f3733590c0d3ee331493bb057b41d3915d9c7782a007d6fd37d6a0d
+      sha256: ea83a8d31d0e95b5595e65554da297102eb217d3ec674cd57d1c2641f8cafb79
 
-  # The five cvimodels the bundled recogniser loads: detection, embedding, two
-  # liveness heads and the landmark model for blink fusion. They are already
-  # inside the .deb (packaging/recamera-deb keeps this package self-contained,
-  # unlike a stock gallery app), and are declared here too so the deployer's
-  # own integrity check runs against the same files by the same shas.
-  models:
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/scrfd_500m_int8_qi.cvimodel
-      target_path: /userdata/local/models
-      filename: scrfd_500m_int8_qi.cvimodel
-      checksum:
-        sha256: 0d0f3cee677c9d053ea377d557f27fa18eba280dce13aa80c55fb85e58cd2723
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/arcface_mbf_bf16.cvimodel
-      target_path: /userdata/local/models
-      filename: arcface_mbf_bf16.cvimodel
-      checksum:
-        sha256: 762c2509309cec8acb63339eea2be0a25d32359f3c57a0a8b9c21314750938ed
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/liveness_minifasnet_bf16.cvimodel
-      target_path: /userdata/local/models
-      filename: liveness_minifasnet_bf16.cvimodel
-      checksum:
-        sha256: 1a135d994f7de04c4b5f404e0277049618f0506a543d8409c21ab407b7d3b6f6
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/liveness_minifasnet_v1se_bf16.cvimodel
-      target_path: /userdata/local/models
-      filename: liveness_minifasnet_v1se_bf16.cvimodel
-      checksum:
-        sha256: 26a31b1ecbe71712c65abe336a25f3875a3c725327fb2593a8afcda0bc0d1695
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/face_landmark_cv181x_bf16.cvimodel
-      target_path: /userdata/local/models
-      filename: face_landmark_cv181x_bf16.cvimodel
-      checksum:
-        sha256: 1dc567ccb53cac071cd529a673c12a04135a67d69b3604731dfcece8024a638c
+  # The five cvimodels are inside the .deb and live in its own directory,
+  # /userdata/local/f1-access/models. Nothing goes to /userdata/local/models:
+  # other applications load files with the same names from there.
+  models: []
 
   service_name: f1-access
   service_priority: 92
   auto_start: true
 
 actions:
+  before:
+    # The camera has one owner at a time: f1-access does not start while another
+    # application holds it. opkg also runs the *installed* package's prerm on an
+    # upgrade, and the one in 0.1.0 refuses for the same reason.
+    - name: Stop the application that uses the camera
+      run: |
+        for app in /etc/init.d/K92*; do
+          [ -x "$app" ] || continue
+          "$app" status >/dev/null 2>&1 || continue
+          echo "stopping ${app##*/K92}"
+          "$app" stop || true
+        done
+      sudo: true
+      name_i18n:
+        zh: 停止正在使用摄像头的应用
   after:
     # postinst seeds /userdata/f1-access/face-recognition.conf from the
     # package's shipped default only when that file does not already exist,
@@ -154,6 +142,8 @@ actions:
           ' "$CONF" > "$tmp" || { rm -f "$tmp"; echo "config section not found: [$section]" >&2; exit 1; }
           mv "$tmp" "$CONF"
         }
+        # Left by preset C on the same camera; one door has one output.
+        rm -f /userdata/f1-access/relay.conf
         set_conf device device_id '{{device_id}}'
         set_conf device actuator_id '{{actuator_id}}'
         set_conf facedb url "$INPUT_FACEDB_URL"
