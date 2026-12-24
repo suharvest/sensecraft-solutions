@@ -1,0 +1,71 @@
+# run.sh reads this file with awk: one "key: value" per line, lists as [a, b],
+# "source" and "package" as nested blocks.
+id: <solution-id>
+version: 0.1.0
+license: Apache-2.0
+source:
+  repo: https://github.com/<org>/<repo>
+
+# detect_rules: use the base as is; delete core/ and backends/
+# multi_model:  detect, crop from the original frame, run a second model
+pipeline: multi_model
+
+# Optional. The first mode is the default; each has its own config and models.
+# modes: [attributes, drowsiness]
+
+base:
+  repo: https://github.com/Seeed-Solution/retail-vision
+  ref: <tag-or-commit>
+
+contracts:
+  schema: contracts/output.schema.json
+  samples: contracts/samples
+
+# One entry per file. "devices" and "modes" are optional: absent means all.
+models:
+  - id: detector
+    devices: [recomputer_rk3588]
+    url: <download-url>
+    sha256: <sha256>
+    licenses:
+      code: {terms: <license>, evidence: <url>}
+      weights: {terms: <license>, evidence: <url>}
+      training_data: {terms: <terms>, evidence: <url>}
+  - id: recognizer
+    devices: [recomputer_rk3588]
+    url: <download-url>
+    sha256: <sha256>
+    licenses:
+      code: {terms: <license>, evidence: <url>}
+      weights: {terms: <license>, evidence: <url>}
+      training_data: {terms: <terms>, evidence: <url>}
+
+# verified: hardware = full pipeline checked on this device
+#           partial  = see note
+#           none     = not run on this device
+# match:    text in /proc/device-tree/compatible that identifies the board
+devices:
+  - id: recomputer_rk3588
+    runtime: box
+    match: [rk3588]
+    backend: rknn
+    image: <registry>/<image>:<version>
+    verified: none
+  - id: recamera_pro
+    runtime: recamera-pro
+    source:
+      repo: <platform-repo-url>
+      path: apps/<app>
+      commit: <40-hex-commit>
+    package:
+      name: <package>
+      version: <version>
+  - id: recamera_2002
+    runtime: recamera-2002
+    source:
+      repo: <platform-repo-url>
+      path: solutions/<app>
+      commit: <40-hex-commit>
+    package:
+      name: <package>
+      version: <version>

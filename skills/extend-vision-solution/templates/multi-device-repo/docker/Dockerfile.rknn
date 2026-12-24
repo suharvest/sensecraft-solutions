@@ -1,0 +1,13 @@
+# The base's runtime image for this chip, pinned by digest.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG SOURCE_REPO
+ARG SOURCE_COMMIT
+RUN test -n "$SOURCE_REPO" && test -n "$SOURCE_COMMIT"
+LABEL org.opencontainers.image.source=$SOURCE_REPO \
+      org.opencontainers.image.revision=$SOURCE_COMMIT
+WORKDIR /app
+COPY core/ core/
+COPY backends/ backends/
+COPY contracts/ contracts/
+# Set ENTRYPOINT to your solution's start command.
