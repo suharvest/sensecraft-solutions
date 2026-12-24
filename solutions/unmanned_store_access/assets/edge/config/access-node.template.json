@@ -35,12 +35,12 @@
   },
 
   "policy": {
-    "threshold": 0.62,
+    "threshold": 0.40,
     "require_liveness": true,
     "debounce_s": 5.0,
     "schedule": null,
     "blocklist": [],
-    "_threshold_note": "0.62 is a starting point, not a calibrated value. The design spec forbids treating the upstream default as a result: sweep positive and negative pairs on the installed camera and set it from that. No FAR/FRR figure exists for this project."
+    "_threshold_note": "0.40 is a starting point, not a calibrated value. Test with real people and real recaptured photos on the installed camera before use."
   },
 
   "actuator": {

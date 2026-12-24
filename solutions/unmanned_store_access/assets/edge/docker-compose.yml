@@ -6,23 +6,22 @@
 #
 # BOTH IMAGES ARE PUBLISHED.
 #
-#   face-rec-api  The upstream recognition service, published 2026-09-08 as
-#                 solution/face-rec-api:0.1.1-usa-jetson (linux/arm64, built
-#                 from face_rec_api Dockerfile.jetson-usa). The default below is
-#                 a DIGEST, not a tag, and that is deliberate: two doors running
-#                 the same tag but different digests would hold embeddings that
-#                 are not comparable, and the failure shows up as people not
-#                 being recognised rather than as a version mismatch.
-#                 FACE_REC_API_IMAGE still overrides it, for a site that pins a
+#   face-rec-api  The recognition service, built from face_rec_api
+#                 Dockerfile.jetson-usa (linux/arm64). It runs SCRFD-500M +
+#                 MobileFaceNet, the same models as the Rockchip hosts, under
+#                 the tag insightface:scrfd500m+mbf512@onnx-fp32.
+#                 The default is pinned by DIGEST on purpose: two doors on the
+#                 same tag but different builds could hold embeddings that are
+#                 not comparable, and that shows up as people not being
+#                 recognised rather than as a version mismatch.
+#                 FACE_REC_API_IMAGE overrides it, for a site that pins a
 #                 different build.
 #                 The image carries no weights. TensorRT engines are JetPack +
 #                 SM specific and the InsightFace-derived weights are under a
 #                 non-commercial licence, so both stay on the host and are bind
-#                 mounted at /models. 0.1.1 builds the engines from the mounted
-#                 ONNX on first start (scripts/build_engine.py, run by the
-#                 entrypoint); 0.1.0 could not — it had neither the weights nor
-#                 a builder, and the container died on `detector engine not
-#                 found`.
+#                 mounted at /models. The entrypoint builds the engines from
+#                 the mounted ONNX on first start, and refuses weights that do
+#                 not match the tag.
 #                 CUDA / TensorRT libs and the TensorRT Python bindings come
 #                 from the host JetPack install, so the container needs
 #                 `runtime: nvidia` and the four host mounts below. Each one was
@@ -30,7 +29,7 @@
 #                 libnvinfer.so.10, then libcudla.so.1
 #                 (unmanned-store-access evaluation/runs/2026-09-08-orin-nx-acceptance-2).
 #   access-node   This project's own device-side process, published as
-#                 solution/unmanned-store-access-node:0.1.1 for linux/amd64 and
+#                 solution/unmanned-store-access-node for linux/amd64 and
 #                 linux/arm64. It reads the access-node.json in ../edge/config,
 #                 pulls RTSP, asks face-rec-api for an embedding and a liveness
 #                 score, decides locally, and pulses a dry-contact relay. The
@@ -57,7 +56,7 @@ x-logging: &bounded_logs
 
 services:
   face-rec-api:
-    image: ${FACE_REC_API_IMAGE:-sensecraft-missionpack.seeed.cn/solution/face-rec-api@sha256:0b0f37e2b170194f3e5b0577b6cd18ef6565143b7e637bd5d0ffb383aec0d5a1}
+    image: ${FACE_REC_API_IMAGE:-sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson@sha256:94ee6f4cfbc4a6937153bac8c2779d9a3a3d04b86dbd31c20d80cd3b13e5acaa}
     container_name: usa-face-rec-api
     restart: unless-stopped
     <<: *bounded_logs
@@ -65,7 +64,7 @@ services:
     ports: ["18080:8080"]
     volumes:
       # The weights and the engines built from them. MODELS_DIR must hold an
-      # onnx/ subdirectory with scrfd_10g.onnx and arcface_mobilefacenet.onnx;
+      # onnx/ subdirectory with scrfd_500m.onnx and arcface_mobilefacenet.onnx;
       # the deploy step downloads them there.
       - ${MODELS_DIR:-/opt/usa/models}:/models
       # The TensorRT Python bindings. They are part of JetPack and cannot be
@@ -85,7 +84,18 @@ services:
       # silently degrades to "keep recognising, skip liveness" when the model
       # file is missing; for a door that degradation is an open door, so the
       # adapter refuses to start instead.
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      # The tag is checked too: an older image serves other models under another
+      # tag, and its vectors do not belong next to this face library.
+      test:
+        - "CMD"
+        - "python3"
+        - "-c"
+        - >-
+          import json, urllib.request, sys;
+          d = json.loads(urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=3).read());
+          ok = (d.get("status") == "healthy" and d.get("liveness") == "loaded"
+          and d.get("model_tag") == "insightface:scrfd500m+mbf512@onnx-fp32");
+          sys.exit(0 if ok else 1)
       interval: 30s
       timeout: 5s
       retries: 3
@@ -99,7 +109,7 @@ services:
       start_period: ${FACE_REC_START_PERIOD:-900s}
 
   access-node:
-    image: ${ACCESS_NODE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1}
+    image: ${ACCESS_NODE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77}
     container_name: usa-access-node
     restart: unless-stopped
     <<: *bounded_logs
@@ -128,7 +138,10 @@ services:
     devices:
       - ${GPIO_CHARDEV:-/dev/null}:${GPIO_CHARDEV:-/dev/null}
     volumes:
-      - ${GPIO_SYSFS_DIR:-/sys/class/gpio}:/sys/class/gpio
+      # Where the host has no /sys/class/gpio, the container's read-only sysfs has
+      # none either and the mount point cannot be created: the libgpiod deploy
+      # moves the target out of /sys.
+      - ${GPIO_SYSFS_DIR:-/sys/class/gpio}:${GPIO_SYSFS_TARGET:-/sys/class/gpio}
       - facedb:/var/lib/unmanned-store-access/facedb
       - audit:/var/lib/unmanned-store-access/audit
       - ./config/access-node.json:/etc/unmanned-store-access/access-node.json:ro
@@ -151,6 +164,9 @@ services:
       # layer is newer than the template.
       USA_RTSP_URL: ${RTSP_URL:?set RTSP_URL}
       USA_FACEDB_URL: ${FACEDB_URL:?set FACEDB_URL}
+      # Changes with access-node.json, so a redeploy with new answers recreates
+      # the container instead of leaving it on the old configuration.
+      CONFIG_REV: ${CONFIG_REV:-0}
     healthcheck:
       # /readyz, not /healthz. Liveness ("is the process up") is almost always
       # 200 and restarting on a degraded upstream only loses the events the

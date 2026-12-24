@@ -51,7 +51,7 @@ over the tested range.
 |---|---|---|---|---|
 | Device | reCamera Pro | reCamera 2002 HQ PoE | reCamera 2002 / 2002w | reComputer J30 / J40 / RK3588 / RK3576 |
 | Camera | Built into the device | Built into the device | Built into the device | RTSP cameras already at the door |
-| Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On an R1000 or XIAO ESP32-S3 relay node | On the host's own output, or on an MQTT relay node |
+| Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On an R1000 or XIAO ESP32-S3 relay node | On the host's own output |
 | Does the unlock path go over the network | No | No | Yes, over MQTT | Not when the relay is wired to the host |
 
 **Choose A, B or C**: there is no camera at the door yet; pick by the camera model you have.
@@ -62,7 +62,8 @@ over the tested range.
 - **This solution only outputs a relay dry contact** to the door controller's input. The lock and its power supply belong to the door-control installer; do not drive a lock from a device pin.
 - **Wiring order: first an LED to confirm the signal, then the relay, then the lock.**
 - Active level, pulse width, NO/NC contact and power-loss state have no defaults and must be configured on site.
-- Tune the recognition threshold after testing on site.
+- **Preset D: everyone enrolled can enter by default.** Step 3 of the deployment guide shows how to disable a person or limit the hours.
+- The match threshold is the lowest similarity accepted as the same person, 0.40 by default. Before going live, test on site with real people and real recaptures (printed photo, phone screen), then adjust it.
 - The bundled MQTT broker is anonymous and plaintext, for testing only; enable TLS and access control for production.
 - On reComputer RK3588 / RK3576 hosts, keep **Door Device = AI host** in Step 1 so the cloud face library signs `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`, matching the on-box SCRFD-500M + ArcFace MBF512 + MiniFASNet FP16 RKNN models.
 - Cloud face enrolment for reCamera Pro does not yet produce a usable face library.
