@@ -23,7 +23,7 @@
 
 ### 硬件与机位
 
-- **支持硬件：** reCamera 2002（原生 C++ `ppocr-reader` 0.6.0，PP-OCRv3）、reCamera Pro（应用中心 `ppocr-reader` 应用），或「IP 摄像头 + 边缘 AI 主机」（`reComputer J40 / J30` PP-OCRv5-server TensorRT FP16、`reComputer RK3588 / RK3576` PP-OCRv4-mobile RKNN FP16）。
+- **支持硬件：** reCamera 2002（原生 C++ `ppocr-reader` 0.6.1，PP-OCRv3）、reCamera Pro（应用中心 `ppocr-reader` 应用），或「IP 摄像头 + 边缘 AI 主机」（`reComputer J40 / J30` PP-OCRv5-server TensorRT FP16、`reComputer RK3588 / RK3576` PP-OCRv4-mobile RKNN FP16）。
 - **构图与照明：** 固定机位正对文本平面，确保文字在画面中清晰可辨，尽量避免覆膜标签或液晶屏表面的强镜面反光。
 - **图像增强：** 建议先从 `none` 起步；遇到褪色热敏标签或低对比度屏幕时切换为 `clahe`，存在色彩干扰时尝试 `gray`。（reCamera Pro 使用应用中心 `ppocr-reader` 应用自带的预处理流程。）
 

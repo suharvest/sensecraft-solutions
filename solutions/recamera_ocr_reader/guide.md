@@ -36,7 +36,7 @@ Configure and activate the `ppocr-reader` application from the **reCamera Pro** 
 
 ### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_ppocr.yaml}
 
-Install `ppocr-reader_0.6.0_riscv64.deb` and the selected Chinese or English `.cvimodel` + dictionary files on **reCamera 2002** over SSH. Choose recognition `language` (`chinese` or `english`), optional `enhance` (`none`, `adaptive`, `clahe`, or `gray`), and MQTT broker address; non-default overrides are written to `/etc/ppocr-reader.conf`.
+Install `ppocr-reader_0.6.1_riscv64.deb` and the selected Chinese or English `.cvimodel` + dictionary files on **reCamera 2002** over SSH. Choose recognition `language` (`chinese` or `english`), optional `enhance` (`none`, `adaptive`, `clahe`, or `gray`), and MQTT broker address; non-default overrides are written to `/etc/ppocr-reader.conf`.
 
 ### Prerequisites
 

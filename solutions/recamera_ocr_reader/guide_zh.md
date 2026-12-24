@@ -36,7 +36,7 @@
 
 ### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_ppocr.yaml}
 
-通过 SSH 在 **reCamera 2002** 上安装 `ppocr-reader_0.6.0_riscv64.deb` 及所选的中英文 `.cvimodel` 模型与字典。按需选择识别语言 `language`（`chinese` 或 `english`）、图像增强 `enhance`（`none` / `adaptive` / `clahe` / `gray`）与 MQTT 服务器地址；非默认选项会自动写入 `/etc/ppocr-reader.conf`。
+通过 SSH 在 **reCamera 2002** 上安装 `ppocr-reader_0.6.1_riscv64.deb` 及所选的中英文 `.cvimodel` 模型与字典。按需选择识别语言 `language`（`chinese` 或 `english`）、图像增强 `enhance`（`none` / `adaptive` / `clahe` / `gray`）与 MQTT 服务器地址；非默认选项会自动写入 `/etc/ppocr-reader.conf`。
 
 ### 前置条件
 
