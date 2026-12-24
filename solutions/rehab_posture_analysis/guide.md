@@ -1,5 +1,7 @@
 ## Preset: Smart AI Camera {#ai_camera}
 
+> The reCamera Pro application has not been released, so this preset cannot be deployed yet.
+
 Deploy real-time 33-keypoint rehabilitation posture analysis directly on **reCamera Pro** with a built-in interactive web dashboard.
 
 - **Hardware:** reCamera Pro powered on and connected to the local network or computer via USB-C/Ethernet.
