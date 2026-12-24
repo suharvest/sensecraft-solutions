@@ -355,7 +355,8 @@ remote_overrides:
           if ls /opt/usa/models/*.engine >/dev/null 2>&1; then echo "models already built"; exit 0; fi
           cd "/home/{{username}}/unmanned-store-access/p2_j20"
           docker compose pull -q
-          docker run --rm --privileged --entrypoint sh "{{access_node_image}}" -c 'sync; echo 3 > /proc/sys/vm/drop_caches' \
+          IMAGE="{{access_node_image}}"
+          docker run --rm --privileged --entrypoint sh "$IMAGE" -c 'sync; echo 3 > /proc/sys/vm/drop_caches' \
             || echo "could not clear the file cache; the first model build may run short of memory" >&2
           grep MemFree /proc/meminfo
         name_i18n:
