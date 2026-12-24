@@ -354,6 +354,26 @@ intro:
           options:
             - device_ref: external_cloud_host
           default: external_cloud_host
+        - id: face_service
+          name: Face Service Host (for enrolment)
+          name_i18n:
+            zh: 人脸服务主机（注册用）
+          description: >-
+            Runs the face service the console uses when people are enrolled.
+            One host serves all doors and only has to be on while enrolling;
+            skip it if the site already has one of these hosts.
+          description_i18n:
+            zh: >-
+              运行管理界面注册人员时调用的人脸服务。全部门共用一台，只在注册时
+              需要开机。现场已有这类主机时不用另买。
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_rk3576
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_j30
+            - device_ref: recomputer_j40
+          default: recomputer_rk3576
         - id: door
           name: Door Camera
           name_i18n:
@@ -409,6 +429,26 @@ intro:
           options:
             - device_ref: external_cloud_host
           default: external_cloud_host
+        - id: face_service
+          name: Face Service Host (for enrolment)
+          name_i18n:
+            zh: 人脸服务主机（注册用）
+          description: >-
+            Runs the face service the console uses when people are enrolled.
+            One host serves all doors and only has to be on while enrolling;
+            skip it if the site already has one of these hosts.
+          description_i18n:
+            zh: >-
+              运行管理界面注册人员时调用的人脸服务。全部门共用一台，只在注册时
+              需要开机。现场已有这类主机时不用另买。
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_rk3576
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_j30
+            - device_ref: recomputer_j40
+          default: recomputer_rk3576
         - id: door
           name: Door Camera
           name_i18n:
@@ -467,6 +507,26 @@ intro:
           options:
             - device_ref: external_cloud_host
           default: external_cloud_host
+        - id: face_service
+          name: Face Service Host (for enrolment)
+          name_i18n:
+            zh: 人脸服务主机（注册用）
+          description: >-
+            Runs the face service the console uses when people are enrolled.
+            One host serves all doors and only has to be on while enrolling;
+            skip it if the site already has one of these hosts.
+          description_i18n:
+            zh: >-
+              运行管理界面注册人员时调用的人脸服务。全部门共用一台，只在注册时
+              需要开机。现场已有这类主机时不用另买。
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_rk3576
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_j30
+            - device_ref: recomputer_j40
+          default: recomputer_rk3576
         - id: door
           name: Door Camera
           name_i18n:

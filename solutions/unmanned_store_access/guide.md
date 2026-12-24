@@ -17,6 +17,45 @@ Starts the face library, MQTT broker and management console on one server.
 
 
 - A Linux server with Docker and the compose plugin, reachable from the door devices. No GPU needed.
+- **A host running the face service**, needed when you enrol people. Use a reComputer RK3588, RK3576, J30 or J40; one is enough for all doors. If you do not have it running yet, log in to the host and start it:
+
+  Rockchip host (with Docker, Rockchip `rknpu2` 2.3.x and `rknn_toolkit_lite2` installed):
+
+  ```bash
+  SOC=rk3588   # use rk3576 on an RK3576 host
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson host (JetPack 6; the first start takes a few minutes):
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`. In the form, set Face Service URL to `http://<host IP>:18080`.
+- Without this host you can enter `demo` as Face Service URL to look at the console. **People enrolled in demo mode cannot open a door.** Later, redeploy with the real address and click **Rebuild library** in the console.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to reCamera Pro for this preset.
@@ -29,6 +68,7 @@ Starts the face library, MQTT broker and management console on one server.
 
 | Issue | Solution |
 |---|---|
+| Face service does not answer, runs another model or has no liveness model | Check the service as the message says, and run `curl http://<host IP>:18080/health` on the server. |
 | `docker compose` not found | Install `docker-compose-plugin` on the server. |
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
@@ -55,8 +95,13 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
+- The face service entered in Step 1 is online.
 - Known limitation: people enrolled here are not yet recognised by the reCamera Pro's on-device model. On this preset the step tests enrolment and delivery only.
+
+### Deployment Complete
+
+- **The face service only has to be online while you enrol people, add or replace photos, or rebuild the library.** You can switch it off afterwards; deleting people does not need it either.
+- While the console is down the door keeps its current library; people added or deleted take effect once it is back.
 
 ### Troubleshooting
 
@@ -65,7 +110,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
 | Newly enrolled person is not recognised at the door | Expected on Preset A — cloud-enrolled people are not yet recognised by reCamera Pro's on-device model. Continue to Step 5/6 to verify library sync and remote unlock, or use Presets B/C/D for live face recognition. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
-| `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
+| `model_tag` mismatch on the device | Door Device in Step 1 is wrong, or the console is still in demo mode. Correct it, redeploy Step 1 and click **Rebuild library**. |
 
 ## Step 3: Wire the Relay {#p1_wire type=manual required=true config=devices/p1_recamera_pro_wiring.yaml}
 
@@ -185,6 +230,45 @@ Starts the face library, MQTT broker and management console on one server.
 
 
 - A Linux server with Docker and the compose plugin, reachable from the door devices. No GPU needed.
+- **A host running the face service**, needed when you enrol people. Use a reComputer RK3588, RK3576, J30 or J40; one is enough for all doors. If you do not have it running yet, log in to the host and start it:
+
+  Rockchip host (with Docker, Rockchip `rknpu2` 2.3.x and `rknn_toolkit_lite2` installed):
+
+  ```bash
+  SOC=rk3588   # use rk3576 on an RK3576 host
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson host (JetPack 6; the first start takes a few minutes):
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`. In the form, set Face Service URL to `http://<host IP>:18080`.
+- Without this host you can enter `demo` as Face Service URL to look at the console. **People enrolled in demo mode cannot open a door.** Later, redeploy with the real address and click **Rebuild library** in the console.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to standard reCamera for this preset.
@@ -194,6 +278,7 @@ Starts the face library, MQTT broker and management console on one server.
 
 | Issue | Solution |
 |---|---|
+| Face service does not answer, runs another model or has no liveness model | Check the service as the message says, and run `curl http://<host IP>:18080/health` on the server. |
 | `docker compose` not found | Install `docker-compose-plugin` on the server. |
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
@@ -220,7 +305,13 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
+- The face service entered in Step 1 is online.
+
+### Deployment Complete
+
+- **The face service only has to be online while you enrol people, add or replace photos, or rebuild the library.** You can switch it off afterwards; deleting people does not need it either.
+- The reCamera at the door computes features from the photos it receives and recognises people on its own, even with the face service and console stopped.
+- While the console is down the door keeps its current library; people added or deleted take effect once it is back.
 
 ### Troubleshooting
 
@@ -229,7 +320,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
 | Door still refuses a newly enrolled person | Wait 30 s for the device to fetch the new version, then try again. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
-| `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
+| `model_tag` mismatch on the device | Door Device in Step 1 is wrong, or the console is still in demo mode. Correct it, redeploy Step 1 and click **Rebuild library**. |
 
 ## Step 3: Install F1 Access on the Camera {#p6_install type=recamera_cpp required=true config=devices/p6_recamera_poe.yaml}
 
@@ -354,6 +445,45 @@ Starts the face library, MQTT broker and management console on one server.
 
 
 - A Linux server with Docker and the compose plugin, reachable from the door devices. No GPU needed.
+- **A host running the face service**, needed when you enrol people. Use a reComputer RK3588, RK3576, J30 or J40; one is enough for all doors. If you do not have it running yet, log in to the host and start it:
+
+  Rockchip host (with Docker, Rockchip `rknpu2` 2.3.x and `rknn_toolkit_lite2` installed):
+
+  ```bash
+  SOC=rk3588   # use rk3576 on an RK3576 host
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson host (JetPack 6; the first start takes a few minutes):
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`. In the form, set Face Service URL to `http://<host IP>:18080`.
+- Without this host you can enter `demo` as Face Service URL to look at the console. **People enrolled in demo mode cannot open a door.** Later, redeploy with the real address and click **Rebuild library** in the console.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to standard reCamera for this preset.
@@ -363,6 +493,7 @@ Starts the face library, MQTT broker and management console on one server.
 
 | Issue | Solution |
 |---|---|
+| Face service does not answer, runs another model or has no liveness model | Check the service as the message says, and run `curl http://<host IP>:18080/health` on the server. |
 | `docker compose` not found | Install `docker-compose-plugin` on the server. |
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
@@ -389,7 +520,13 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
+- The face service entered in Step 1 is online.
+
+### Deployment Complete
+
+- **The face service only has to be online while you enrol people, add or replace photos, or rebuild the library.** You can switch it off afterwards; deleting people does not need it either.
+- The reCamera at the door computes features from the photos it receives and recognises people on its own, even with the face service and console stopped. In this preset the unlock signal goes through the MQTT broker on the server, so the door cannot open while the server is off.
+- While the console is down the door keeps its current library; people added or deleted take effect once it is back.
 
 ### Troubleshooting
 
@@ -398,7 +535,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
 | Door still refuses a newly enrolled person | Wait 30 s for the device to fetch the new version, then try again. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
-| `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
+| `model_tag` mismatch on the device | Door Device in Step 1 is wrong, or the console is still in demo mode. Correct it, redeploy Step 1 and click **Rebuild library**. |
 
 ## Step 3: Install F1 Access on the Camera {#p5_install type=recamera_cpp required=true config=devices/p5_recamera_std.yaml}
 
@@ -512,6 +649,7 @@ Starts the face library, MQTT broker and management console on one server.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to AI host for this preset.
+- Set **Face Service URL** to the door host: `http://<door host IP>:18080`. The host can be deployed later, in Step 3.
 - The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
 
 ### Troubleshooting
@@ -544,7 +682,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
+- The face service is online. Step 3 installs it on the door host, so **on first use complete Step 3 first, then come back to enrol**.
 
 ### Troubleshooting
 
@@ -553,7 +691,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
 | Door still refuses a newly enrolled person | Wait 30 seconds and try again. A newly installed door can take up to 5 minutes to fetch its first library; run `docker restart usa-access-node` to fetch it at once. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
-| `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
+| `model_tag` mismatch on the device | Door Device in Step 1 is wrong, or the console is still in demo mode. Correct it, redeploy Step 1 and click **Rebuild library**. |
 
 ## Step 3: Deploy the Access Node (Direct Relay Wiring) {#p2_deploy type=docker_deploy required=false config=devices/p2_j20.yaml}
 

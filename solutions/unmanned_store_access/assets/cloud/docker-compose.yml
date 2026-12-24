@@ -102,12 +102,10 @@ services:
       # {device_id, host, port, cmd_topic, ack_topic, timeout_s}. Empty means
       # the device control and status pages have nothing to show.
       USA_DEVICE_ENDPOINTS: ${USA_DEVICE_ENDPOINTS:-[]}
-      # Enrolment takes its embedding from a recognition service. Leave this
-      # unset only on a bench: without it, and with USA_ALLOW_FAKE unset, the
-      # app now hard-fails startup (embedder=auto -> FakeEmbedder is refused
-      # unless explicitly allowed) rather than silently degrading. Set
-      # USA_ALLOW_FAKE=1 to let it start anyway; a library built that way
-      # cannot recognise anyone.
+      # Enrolment takes its embedding from this face service, which must run the
+      # same model as the door devices. Empty only in demo mode, where the
+      # deployment sets USA_ALLOW_FAKE=1: the console then says that people
+      # enrolled there cannot open a door, and devices refuse the library.
       USA_FACE_REC_API: ${USA_FACE_REC_API:-}
       USA_ALLOW_FAKE: ${USA_ALLOW_FAKE:-0}
       USA_MQTT_HOST: ${MQTT_HOST:?set MQTT_HOST}

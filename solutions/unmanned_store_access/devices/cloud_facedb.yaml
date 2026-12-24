@@ -78,6 +78,44 @@ actions:
         INPUT_WEB_PORT: "{{web_port}}"
       run: |
         set -e
+        # Enrolment needs a face service that runs the same model as the door
+        # devices. Check it now: a wrong one only shows up when somebody enrols.
+        FACE_URL=${INPUT_FACE_REC_API_URL%/}
+        fail() { printf '%s\n' "$@" >&2; exit 1; }
+        if [ "$FACE_URL" = "demo" ]; then
+          FACE_URL=
+          echo "=================================================================="
+          echo "DEMO MODE: people enrolled here CANNOT open a door."
+          echo "演示模式：这里注册的人不能开门。"
+          echo "=================================================================="
+        else
+          case "$FACE_URL" in
+            "") fail "Fill in Face Service URL. Step 1 of the guide shows how to start one; enter demo to try the console only." \
+                     "请填写「人脸服务地址」。启动方法见部署说明步骤 1；只想看管理界面请填 demo。" ;;
+            *//localhost*|*//127.*) fail "Use the face service host's LAN address, not $FACE_URL: the console runs in a container." \
+                     "请填写人脸服务所在主机的局域网 IP，不能用 $FACE_URL：管理界面运行在容器里。" ;;
+          esac
+          HEALTH=$(curl -fsS --max-time 10 "$FACE_URL/health" 2>/dev/null | tr -d ' \r\n') || HEALTH=
+          if [ -z "$HEALTH" ] && [ "$INPUT_DOOR_DEVICE" = "ai_host" ]; then
+            # Preset D starts this service in a later step, on the door host itself.
+            echo "Face service $FACE_URL does not answer yet. Deploy the access node step before enrolling anyone."
+            echo "人脸服务 $FACE_URL 还没有响应。请先完成门禁节点的部署，再注册人员。"
+          else
+            [ -n "$HEALTH" ] || fail "Face service $FACE_URL does not answer. Check that it is running and that this server can reach it: curl $FACE_URL/health" \
+                     "人脸服务 $FACE_URL 没有响应。请确认它已启动，且本服务器能访问：curl $FACE_URL/health"
+            case "$HEALTH" in
+              *'"model_tag":"insightface:scrfd500m+mbf512@'*|*'"model_tag":"rv1126b:scrfd500m+mbf512@'*|*'"model_tag":"cvi:scrfd500m+mbf512@'*) ;;
+              *'"model_tag":"'*) fail "Face service $FACE_URL runs another model than the door devices. Use the image given in Step 1 of the guide." \
+                     "人脸服务 $FACE_URL 的模型与门口设备不同。请使用部署说明步骤 1 给出的镜像。" ;;
+              *) fail "$FACE_URL is not a face service of this solution." "$FACE_URL 不是本方案的人脸服务。" ;;
+            esac
+            case "$HEALTH" in *'"liveness":"loaded"'*) ;; *) fail "Face service $FACE_URL has no liveness model loaded. Check that all three model files are in place, then restart it." \
+                     "人脸服务 $FACE_URL 没有加载活体模型。请确认三个模型文件都在，然后重启它。" ;; esac
+            case "$HEALTH" in *'"status":"healthy"'*) ;; *) fail "Face service $FACE_URL is not healthy yet. Wait a minute and deploy again." \
+                     "人脸服务 $FACE_URL 还没有就绪。请等一分钟后重新部署。" ;; esac
+            echo "Face service OK: $FACE_URL"
+          fi
+        fi
         if [ -d "assets/cloud" ]; then WORKDIR="assets/cloud"; else WORKDIR="."; fi
         find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
         find "$WORKDIR" -name '.DS_Store' -delete 2>/dev/null || true
@@ -111,7 +149,7 @@ actions:
         USA_MATCH_THRESHOLD="$(dotenv_quote "$INPUT_MATCH_THRESHOLD")"
         USA_WEB_TOKENS="$(dotenv_quote "$INPUT_WEB_ADMIN_TOKEN:admin")"
         USA_DEVICE_ENDPOINTS="$(dotenv_quote "$INPUT_DEVICE_ENDPOINTS")"
-        USA_FACE_REC_API="$(dotenv_quote "$INPUT_FACE_REC_API_URL")"
+        USA_FACE_REC_API="$(dotenv_quote "$FACE_URL")"
         USA_MODEL_TAG=$MODEL_TAG
         USA_MODEL_SHA=$MODEL_SHA
         # The console runs in the compose network; 127.0.0.1 there is itself.
@@ -120,7 +158,7 @@ actions:
         MQTT_TLS=0
         FACEDB_PORT="$(dotenv_quote "$INPUT_FACEDB_PORT")"
         WEB_PORT="$(dotenv_quote "$INPUT_WEB_PORT")"
-        USA_ALLOW_FAKE=$( [ -n "$INPUT_FACE_REC_API_URL" ] && echo 0 || echo 1 )
+        USA_ALLOW_FAKE=$( [ -n "$FACE_URL" ] && echo 0 || echo 1 )
         EOF
         echo ".env written with mode $(stat -c '%a' "$WORKDIR/.env" 2>/dev/null || stat -f '%Lp' "$WORKDIR/.env")"
       name_i18n:
@@ -200,15 +238,17 @@ user_inputs:
     description_i18n:
       zh: 各门口设备须填同一个值。
   - id: face_rec_api_url
-    name: Recognition Service URL (for enrolment)
+    name: Face Service URL (for enrolment)
     type: text
-    required: false
+    required: true
     placeholder: "http://192.168.1.60:18080"
-    description: Where the console computes face features when you enrol someone. If left empty, enrolled people will not be recognised.
+    description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on a Rockchip or Jetson host. For preset D, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
+    validation:
+      pattern: "^(https?://[^/ ]+/?|demo)$"
     name_i18n:
-      zh: 识别服务地址（注册用）
+      zh: 人脸服务地址（注册用）
     description_i18n:
-      zh: 注册人员时管理界面调用的识别服务。留空时注册的人不会被识别。
+      zh: 注册人员时管理界面调用的服务。在 Rockchip 或 Jetson 主机上启动的方法见部署说明步骤 1。套餐 D 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
   - id: device_endpoints
     name: Device Control Endpoints (JSON)
     type: text
@@ -310,6 +350,44 @@ remote_overrides:
           INPUT_WEB_PORT: "{{web_port}}"
         run: |
           set -e
+          # Enrolment needs a face service that runs the same model as the door
+          # devices. Check it now: a wrong one only shows up when somebody enrols.
+          FACE_URL=${INPUT_FACE_REC_API_URL%/}
+          fail() { printf '%s\n' "$@" >&2; exit 1; }
+          if [ "$FACE_URL" = "demo" ]; then
+            FACE_URL=
+            echo "=================================================================="
+            echo "DEMO MODE: people enrolled here CANNOT open a door."
+            echo "演示模式：这里注册的人不能开门。"
+            echo "=================================================================="
+          else
+            case "$FACE_URL" in
+              "") fail "Fill in Face Service URL. Step 1 of the guide shows how to start one; enter demo to try the console only." \
+                       "请填写「人脸服务地址」。启动方法见部署说明步骤 1；只想看管理界面请填 demo。" ;;
+              *//localhost*|*//127.*) fail "Use the face service host's LAN address, not $FACE_URL: the console runs in a container." \
+                       "请填写人脸服务所在主机的局域网 IP，不能用 $FACE_URL：管理界面运行在容器里。" ;;
+            esac
+            HEALTH=$(curl -fsS --max-time 10 "$FACE_URL/health" 2>/dev/null | tr -d ' \r\n') || HEALTH=
+            if [ -z "$HEALTH" ] && [ "$INPUT_DOOR_DEVICE" = "ai_host" ]; then
+              # Preset D starts this service in a later step, on the door host itself.
+              echo "Face service $FACE_URL does not answer yet. Deploy the access node step before enrolling anyone."
+              echo "人脸服务 $FACE_URL 还没有响应。请先完成门禁节点的部署，再注册人员。"
+            else
+              [ -n "$HEALTH" ] || fail "Face service $FACE_URL does not answer. Check that it is running and that this server can reach it: curl $FACE_URL/health" \
+                       "人脸服务 $FACE_URL 没有响应。请确认它已启动，且本服务器能访问：curl $FACE_URL/health"
+              case "$HEALTH" in
+                *'"model_tag":"insightface:scrfd500m+mbf512@'*|*'"model_tag":"rv1126b:scrfd500m+mbf512@'*|*'"model_tag":"cvi:scrfd500m+mbf512@'*) ;;
+                *'"model_tag":"'*) fail "Face service $FACE_URL runs another model than the door devices. Use the image given in Step 1 of the guide." \
+                       "人脸服务 $FACE_URL 的模型与门口设备不同。请使用部署说明步骤 1 给出的镜像。" ;;
+                *) fail "$FACE_URL is not a face service of this solution." "$FACE_URL 不是本方案的人脸服务。" ;;
+              esac
+              case "$HEALTH" in *'"liveness":"loaded"'*) ;; *) fail "Face service $FACE_URL has no liveness model loaded. Check that all three model files are in place, then restart it." \
+                       "人脸服务 $FACE_URL 没有加载活体模型。请确认三个模型文件都在，然后重启它。" ;; esac
+              case "$HEALTH" in *'"status":"healthy"'*) ;; *) fail "Face service $FACE_URL is not healthy yet. Wait a minute and deploy again." \
+                       "人脸服务 $FACE_URL 还没有就绪。请等一分钟后重新部署。" ;; esac
+              echo "Face service OK: $FACE_URL"
+            fi
+          fi
           WORKDIR="/home/{{username}}/unmanned-store-access/cloud_facedb"
           find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
           find "$WORKDIR" -name '.DS_Store' -delete 2>/dev/null || true
@@ -352,7 +430,7 @@ remote_overrides:
           USA_MATCH_THRESHOLD="$(dotenv_quote "$INPUT_MATCH_THRESHOLD")"
           USA_WEB_TOKENS="$(dotenv_quote "$INPUT_WEB_ADMIN_TOKEN:admin")"
           USA_DEVICE_ENDPOINTS="$(dotenv_quote "$INPUT_DEVICE_ENDPOINTS")"
-          USA_FACE_REC_API="$(dotenv_quote "$INPUT_FACE_REC_API_URL")"
+          USA_FACE_REC_API="$(dotenv_quote "$FACE_URL")"
           USA_MODEL_TAG=$MODEL_TAG
           USA_MODEL_SHA=$MODEL_SHA
           # The console runs in the compose network; 127.0.0.1 there is itself.
@@ -361,7 +439,7 @@ remote_overrides:
           MQTT_TLS=0
           FACEDB_PORT="$(dotenv_quote "$INPUT_FACEDB_PORT")"
           WEB_PORT="$(dotenv_quote "$INPUT_WEB_PORT")"
-          USA_ALLOW_FAKE=$( [ -n "$INPUT_FACE_REC_API_URL" ] && echo 0 || echo 1 )
+          USA_ALLOW_FAKE=$( [ -n "$FACE_URL" ] && echo 0 || echo 1 )
           EOF
           if [ -d "$WORKDIR/assets/cloud" ]; then
             cp "$WORKDIR/.env" "$WORKDIR/assets/cloud/.env" 2>/dev/null || true
@@ -453,15 +531,17 @@ remote_overrides:
       description_i18n:
         zh: 各门口设备须填同一个值。
     - id: face_rec_api_url
-      name: Recognition Service URL (for enrolment)
+      name: Face Service URL (for enrolment)
       type: text
-      required: false
+      required: true
       placeholder: "http://192.168.1.60:18080"
-      description: Where the console computes face features when you enrol someone. If left empty, enrolled people will not be recognised.
+      description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on a Rockchip or Jetson host. For preset D, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
+      validation:
+        pattern: "^(https?://[^/ ]+/?|demo)$"
       name_i18n:
-        zh: 识别服务地址（注册用）
+        zh: 人脸服务地址（注册用）
       description_i18n:
-        zh: 注册人员时管理界面调用的识别服务。留空时注册的人不会被识别。
+        zh: 注册人员时管理界面调用的服务。在 Rockchip 或 Jetson 主机上启动的方法见部署说明步骤 1。套餐 D 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
     - id: device_endpoints
       name: Device Control Endpoints (JSON)
       type: text

@@ -17,6 +17,45 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 
 
 - 一台装有 Docker 和 compose 插件的 Linux 服务器，门口设备能访问到它，不需要 GPU。
+- **一台运行人脸服务的主机**：注册人员时需要。用 reComputer RK3588、RK3576、J30 或 J40，全部门共用一台。还没有的话，先登录主机启动它：
+
+  Rockchip 主机（已装 Docker、Rockchip `rknpu2` 2.3.x 和 `rknn_toolkit_lite2`）：
+
+  ```bash
+  SOC=rk3588   # RK3576 主机改成 rk3576
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson 主机（JetPack 6，首次启动要几分钟）：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。表单的「人脸服务地址」填 `http://<主机 IP>:18080`。
+- 暂时没有这台主机时，「人脸服务地址」填 `demo` 可以先看管理界面，**演示模式下注册的人不能开门**。之后填真实地址重新部署，再在管理界面点「重建人脸库」。
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：reCamera Pro。
@@ -29,6 +68,7 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 
 | 现象 | 处理 |
 |---|---|
+| 提示人脸服务没有响应、模型不同或没有加载活体 | 按提示检查人脸服务，在服务器上执行 `curl http://<主机 IP>:18080/health` 确认能访问。 |
 | 找不到 `docker compose` | 在服务器上安装 `docker-compose-plugin`。 |
 | 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
 | 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
@@ -55,8 +95,13 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 已填写识别服务地址，否则注册的人不会被识别。
+- 步骤 1 填写的人脸服务在线。
 - 已知限制：这里注册的人目前还不能被 reCamera Pro 端侧模型识别，本套餐中这一步只验证注册与下发。
+
+### 部署完成
+
+- **人脸服务只在注册、补拍、换照片和重建人脸库时需要在线。** 注册完可以关掉它，删除人员也不需要它。
+- 门口的人脸库不再更新时，新增和删除的人要等管理界面恢复后才生效。
 
 ### 故障排查
 
@@ -65,7 +110,7 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 | 注册被拒，提示少于三张图 | 至少上传 3 张照片。 |
 | 新注册的人门口无法识别 | 套餐 A 当前预期表现——云端注册人员暂不能被 reCamera Pro 端侧模型识别。请继续步骤 5/6 验证人脸库下发与远程开门；端到端刷脸识别请选套餐 B/C/D。 |
 | 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
-| 设备提示 `model_tag` 不匹配 | 把识别服务地址指向门口设备上的识别服务，重新部署步骤 1 后重新注册。 |
+| 设备提示 `model_tag` 不匹配 | 步骤 1 的「门口设备」选错了，或还在演示模式。改正后重新部署步骤 1，再点「重建人脸库」。 |
 
 ## 步骤 3: 接继电器 {#p1_wire type=manual required=true config=devices/p1_recamera_pro_wiring.yaml}
 
@@ -185,6 +230,45 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 
 
 - 一台装有 Docker 和 compose 插件的 Linux 服务器，门口设备能访问到它，不需要 GPU。
+- **一台运行人脸服务的主机**：注册人员时需要。用 reComputer RK3588、RK3576、J30 或 J40，全部门共用一台。还没有的话，先登录主机启动它：
+
+  Rockchip 主机（已装 Docker、Rockchip `rknpu2` 2.3.x 和 `rknn_toolkit_lite2`）：
+
+  ```bash
+  SOC=rk3588   # RK3576 主机改成 rk3576
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson 主机（JetPack 6，首次启动要几分钟）：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。表单的「人脸服务地址」填 `http://<主机 IP>:18080`。
+- 暂时没有这台主机时，「人脸服务地址」填 `demo` 可以先看管理界面，**演示模式下注册的人不能开门**。之后填真实地址重新部署，再在管理界面点「重建人脸库」。
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：标准版 reCamera。
@@ -194,6 +278,7 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 
 | 现象 | 处理 |
 |---|---|
+| 提示人脸服务没有响应、模型不同或没有加载活体 | 按提示检查人脸服务，在服务器上执行 `curl http://<主机 IP>:18080/health` 确认能访问。 |
 | 找不到 `docker compose` | 在服务器上安装 `docker-compose-plugin`。 |
 | 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
 | 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
@@ -220,7 +305,13 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 已填写识别服务地址，否则注册的人不会被识别。
+- 步骤 1 填写的人脸服务在线。
+
+### 部署完成
+
+- **人脸服务只在注册、补拍、换照片和重建人脸库时需要在线。** 注册完可以关掉它，删除人员也不需要它。
+- 门口的 reCamera 用下发的照片自己计算特征并识别，人脸服务和管理界面都停掉也能继续识别。
+- 门口的人脸库不再更新时，新增和删除的人要等管理界面恢复后才生效。
 
 ### 故障排查
 
@@ -229,7 +320,7 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 | 注册被拒，提示少于三张图 | 至少上传 3 张照片。 |
 | 新注册的人门仍不开 | 等 30 s 让设备拉取新版本后再试。 |
 | 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
-| 设备提示 `model_tag` 不匹配 | 把识别服务地址指向门口设备上的识别服务，重新部署步骤 1 后重新注册。 |
+| 设备提示 `model_tag` 不匹配 | 步骤 1 的「门口设备」选错了，或还在演示模式。改正后重新部署步骤 1，再点「重建人脸库」。 |
 
 ## 步骤 3: 在摄像头上安装 F1 门禁 {#p6_install type=recamera_cpp required=true config=devices/p6_recamera_poe.yaml}
 
@@ -354,6 +445,45 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 
 
 - 一台装有 Docker 和 compose 插件的 Linux 服务器，门口设备能访问到它，不需要 GPU。
+- **一台运行人脸服务的主机**：注册人员时需要。用 reComputer RK3588、RK3576、J30 或 J40，全部门共用一台。还没有的话，先登录主机启动它：
+
+  Rockchip 主机（已装 Docker、Rockchip `rknpu2` 2.3.x 和 `rknn_toolkit_lite2`）：
+
+  ```bash
+  SOC=rk3588   # RK3576 主机改成 rk3576
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson 主机（JetPack 6，首次启动要几分钟）：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。表单的「人脸服务地址」填 `http://<主机 IP>:18080`。
+- 暂时没有这台主机时，「人脸服务地址」填 `demo` 可以先看管理界面，**演示模式下注册的人不能开门**。之后填真实地址重新部署，再在管理界面点「重建人脸库」。
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：标准版 reCamera。
@@ -363,6 +493,7 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 
 | 现象 | 处理 |
 |---|---|
+| 提示人脸服务没有响应、模型不同或没有加载活体 | 按提示检查人脸服务，在服务器上执行 `curl http://<主机 IP>:18080/health` 确认能访问。 |
 | 找不到 `docker compose` | 在服务器上安装 `docker-compose-plugin`。 |
 | 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
 | 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
@@ -389,7 +520,13 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 已填写识别服务地址，否则注册的人不会被识别。
+- 步骤 1 填写的人脸服务在线。
+
+### 部署完成
+
+- **人脸服务只在注册、补拍、换照片和重建人脸库时需要在线。** 注册完可以关掉它，删除人员也不需要它。
+- 门口的 reCamera 用下发的照片自己计算特征并识别，人脸服务和管理界面都停掉也能继续识别。但本套餐的开门信号要经过服务器上的 MQTT broker，服务器关机时不能开门。
+- 门口的人脸库不再更新时，新增和删除的人要等管理界面恢复后才生效。
 
 ### 故障排查
 
@@ -398,7 +535,7 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 | 注册被拒，提示少于三张图 | 至少上传 3 张照片。 |
 | 新注册的人门仍不开 | 等 30 s 让设备拉取新版本后再试。 |
 | 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
-| 设备提示 `model_tag` 不匹配 | 把识别服务地址指向门口设备上的识别服务，重新部署步骤 1 后重新注册。 |
+| 设备提示 `model_tag` 不匹配 | 步骤 1 的「门口设备」选错了，或还在演示模式。改正后重新部署步骤 1，再点「重建人脸库」。 |
 
 ## 步骤 3: 在摄像头上安装 F1 门禁 {#p5_install type=recamera_cpp required=true config=devices/p5_recamera_std.yaml}
 
@@ -512,6 +649,7 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：AI 主机。
+- 「人脸服务地址」填门禁主机的地址：`http://<门禁主机 IP>:18080`。主机可以稍后在步骤 3 部署。
 - 签名密钥和 admin token 自动生成，部署后在本步骤底部「自动生成的密钥」里查看。打开管理界面后，在登录页输入 admin token。
 
 ### 故障排查
@@ -544,7 +682,7 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 已填写识别服务地址，否则注册的人不会被识别。
+- 人脸服务在线。它随步骤 3 部署在门禁主机上，**第一次使用请先完成步骤 3，再回来注册**。
 
 ### 故障排查
 
@@ -553,7 +691,7 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 | 注册被拒，提示少于三张图 | 至少上传 3 张照片。 |
 | 新注册的人门仍不开 | 等 30 秒后再试。新装的门第一次拿到人脸库最长要 5 分钟，执行 `docker restart usa-access-node` 可立即拉取。 |
 | 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
-| 设备提示 `model_tag` 不匹配 | 把识别服务地址指向门口设备上的识别服务，重新部署步骤 1 后重新注册。 |
+| 设备提示 `model_tag` 不匹配 | 步骤 1 的「门口设备」选错了，或还在演示模式。改正后重新部署步骤 1，再点「重建人脸库」。 |
 
 ## 步骤 3: 部署门禁节点（直连继电器） {#p2_deploy type=docker_deploy required=false config=devices/p2_j20.yaml}
 

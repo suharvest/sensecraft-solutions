@@ -54,7 +54,7 @@ over the tested range.
 | Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On an R1000 or XIAO ESP32-S3 relay node | On the host's own output |
 | Does the unlock path go over the network | No | No | Yes, over MQTT | Not when the relay is wired to the host |
 
-**Choose A, B or C**: there is no camera at the door yet; pick by the camera model you have.
+**Choose A, B or C**: there is no camera at the door yet; pick by the camera model you have. Enrolling people also needs an AI host.
 **Choose D**: the door already has a camera, or one host needs to manage several doors.
 
 ## Usage Notes
@@ -66,7 +66,8 @@ over the tested range.
 - The match threshold is the lowest similarity accepted as the same person, 0.40 by default. Before going live, test on site with real people and real recaptures (printed photo, phone screen), then adjust it.
 - The bundled MQTT broker is anonymous and plaintext, for testing only; enable TLS and access control for production.
 - On reComputer RK3588 / RK3576 hosts, keep **Door Device = AI host** in Step 1 so the cloud face library signs `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`, matching the on-box SCRFD-500M + ArcFace MBF512 + MiniFASNet FP16 RKNN models.
-- Cloud face enrolment for reCamera Pro does not yet produce a usable face library.
+- **Presets A, B and C need an AI host running the face service when you enrol people** (reComputer RK3588, RK3576, J30 or J40; one for all doors). It can be switched off afterwards; the doors keep recognising people.
+- Preset A: people enrolled in the console are not yet recognised on the reCamera Pro.
 
 ## Licensing note
 
