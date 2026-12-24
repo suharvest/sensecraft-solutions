@@ -25,12 +25,12 @@ name_i18n:
 
 intro:
   summary: >-
-    Unlock the door with a face, reject photos and screen replays, and keep
+    Unlock the door with a face, with a liveness check, and keep
     opening when offline. The face library is managed in the cloud, and every
     unlock is recorded.
   summary_i18n:
     zh: >-
-      刷脸开门，防照片和屏幕翻拍，断网照常开门。人脸库云端统一管理，每次开门都有记录。
+      刷脸开门，带活体检测，断网照常开门。人脸库云端统一管理，每次开门都有记录。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
