@@ -436,8 +436,8 @@ remote_overrides:
       name: Access Node Image
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77"
-      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77"
+      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.0@sha256:520e9ce131d29160bab1b3399542cd455d12f6fc2c676cb55a3b34128dbff00d"
+      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.0@sha256:520e9ce131d29160bab1b3399542cd455d12f6fc2c676cb55a3b34128dbff00d"
       description: Keep the default unless you run your own build.
       name_i18n:
         zh: 门禁节点镜像

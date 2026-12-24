@@ -24,7 +24,7 @@
 name: unmanned-store-access-cloud
 
 x-image: &cloud_image
-  image: ${CLOUD_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud:0.2.0@sha256:f814745c7adaddafd40d4c8215846028346ed695c7a183a25d0c8b0aaf9cc78a}
+  image: ${CLOUD_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud:0.3.0@sha256:5423eaaad6b8f8fc1ed6f3867f917f313edeb0a28408d8af05409e07803e88f4}
 
 x-logging: &bounded_logs
   # Bounded logs. An access-control box runs for months; unbounded json-file
@@ -136,7 +136,7 @@ services:
   # calls it. The deployment downloads the weights into ./models/onnx.
   face-service:
     <<: *bounded_logs
-    image: ${FACE_SERVICE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0}
+    image: ${FACE_SERVICE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0@sha256:e3c5f8abcb053daae3a497f3e5f15700fe0ab9cfe6ddf834f0ceeab5dc443548}
     container_name: usa-face-service
     profiles: ["face-service"]
     restart: unless-stopped
