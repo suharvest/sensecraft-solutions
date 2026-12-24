@@ -291,6 +291,7 @@ intro:
     estimated_time: 20min
 
   links:
+    github: https://github.com/suharvest/edge-security-kit
     wiki: https://wiki.seeedstudio.com/solutions/edge-security/
     wiki_i18n:
       zh: https://wiki.seeedstudio.com/cn/solutions/edge-security/

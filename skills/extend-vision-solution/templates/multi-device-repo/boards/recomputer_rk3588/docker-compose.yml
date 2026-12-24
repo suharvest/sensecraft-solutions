@@ -1,0 +1,19 @@
+# Started by run.sh, which sets IMAGE and CONFIG_REV and fills models/ and rknnsite/.
+services:
+  app:
+    image: ${IMAGE:?run ./run.sh from the repository root}
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      PYTHONPATH: /rknnsite:/app
+      CONFIG_REV: ${CONFIG_REV:-0}
+    security_opt:
+      - systempaths=unconfined
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      # With modes: ./config/config.${APP_MODE}.json
+      - ./config/config.json:/app/config/config.json:ro
+      - ./models:/models:ro
+      - ./rknnsite:/rknnsite:ro
+      - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro

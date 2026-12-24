@@ -223,4 +223,4 @@ Congratulations! Your local voice service is running.
 
 - Connect your LLM to complete the voice assistant pipeline: ASR → LLM → TTS
 - Adjust voice profile from the Devices page after deployment
-- [OpenVoiceStream GitHub](https://github.com/suharvest/openvoicestream)
+- [OpenVoiceStream GitHub](https://github.com/Seeed-Solution/openvoicestream)

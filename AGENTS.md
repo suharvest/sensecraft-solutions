@@ -30,7 +30,7 @@ All repo skills live under `skills/<name>/SKILL.md`. Both `.claude/skills` and `
 | `preview-solution-content` / `solution-app-preview` | Local preview in the installed desktop app (≥ 0.6.1) or local dev app checkout. |
 | `deploy-solution` | Compatibility path via an already-running desktop app's HTTP API. |
 | `prepare-*` / `integrate-jetson-solution` | Preparing deploy artifacts (`docker-images`, `deb-package`, `esp32-firmware`, `himax-firmware`, `recamera-nodered`, Jetson `docker_remote`). |
-| `extend-vision-solution` | Extending existing vision solutions across edge platforms. |
+| `extend-vision-solution` | Extending vision solutions across edge platforms; multi-device source repository layout, template, and check script. |
 
 > **Using `solution-cli` without cloning:** install via desktop app (**Settings → Advanced → AI agent skill**), `npm install -g @seeed-studio/solution-cli && solution-cli install --agent <doubao|claude|codex|all>`, or copy `skills/solution-cli/` into your agent's skills directory.
 

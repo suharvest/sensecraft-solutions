@@ -32,5 +32,5 @@ Tested on reCamera (SG2002), 655-frame sample.
 ## Source
 
 The app and the model conversion scripts are open:
-<https://github.com/Seeed-Studio/sscma-example-sg200x> under
+<https://github.com/suharvest/sscma-example-sg200x> under
 `solutions/depth-estimation/` and `tools/model_conversion/fastdepth/`.

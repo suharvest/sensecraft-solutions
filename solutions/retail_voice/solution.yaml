@@ -299,13 +299,13 @@ intro:
     difficulty: intermediate
     estimated_time: 60min
 
-  # `github` is absent: the upstream OpenVoiceStream repository is not public.
-  # The old hosted console (test-voice-web.seeed.cn) is also absent — neither
+  # The old hosted console (test-voice-web.seeed.cn) is absent — neither
   # preset here uses it; the cloud_stack preset ships its own admin console.
   # The wiki and purchase links are carried over from the retired
   # smart_retail_voice_ai package: both describe the reRouter CM4 + reSpeaker
   # XVF3800 capture kit that the local_transcribe preset deploys.
   links:
+    github: https://github.com/Seeed-Solution/openvoicestream
     wiki: https://wiki.seeedstudio.com/solutions/retail-voice/
     wiki_i18n:
       zh: https://wiki.seeedstudio.com/cn/solutions/retail-voice/

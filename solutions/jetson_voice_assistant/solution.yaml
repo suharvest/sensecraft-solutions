@@ -97,7 +97,7 @@ intro:
       description_i18n:
         zh: 通过 SSH 将流式语音识别 + 语音合成服务部署到边缘设备
   links:
-    github: https://github.com/suharvest/openvoicestream
+    github: https://github.com/Seeed-Solution/openvoicestream
 
   stats:
     difficulty: beginner

@@ -146,7 +146,7 @@ intro:
     wiki: https://wiki.seeedstudio.com/solutions/conversational-voice-ai/
     wiki_i18n:
       zh: https://wiki.seeedstudio.com/cn/solutions/conversational-voice-ai/
-    github: https://github.com/suharvest/openvoicestream
+    github: https://github.com/Seeed-Solution/openvoicestream
 
 deployment:
   guide_file: guide.md

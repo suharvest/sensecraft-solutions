@@ -192,7 +192,7 @@ intro:
     difficulty: beginner
     estimated_time: 10min
   links:
-    github: https://github.com/suharvest/sscma-example-sg200x
+    github: https://github.com/Seeed-Solution/edge-ocr-runtime
 
 deployment:
   guide_file: guide.md

@@ -152,3 +152,7 @@ RK3588 是 44.3 ms——但如果你往一台机器上接太多路摄像头，�
 出现的就是这个现象。怀疑规则之前，先看设备页上的检测速率。
 
 > 📖 **工程与技术参考：** 完整架构、实测基准与退化边界，详见 [工程 Wiki · 边缘安全巡检告警](https://wiki.seeedstudio.com/cn/solutions/edge-security/)。
+
+## 源码
+
+边缘 AI 盒子：[edge-security-kit](https://github.com/suharvest/edge-security-kit) · reCamera Pro：[vision-generic](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/vision-generic) · reCamera 2002：[vision-edge](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/vision-edge)

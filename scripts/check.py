@@ -120,6 +120,10 @@ def check_target_mode_test() -> tuple[int, str]:
     return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_target_mode_exclusivity.py", "-q"])
 
 
+def check_vision_repo_test() -> tuple[int, str]:
+    return run_command(["uv", "run", "--with", "pytest", "pytest", "skills/extend-vision-solution/tests", "-q"])
+
+
 def check_validate_product_families() -> tuple[int, str]:
     return run_command([sys.executable, "scripts/ci/validate_product_families.py"])
 
@@ -217,6 +221,7 @@ CHECKS = [
     ("spec-checks-test", "Unit tests for sensecraft-solution-spec static checks", check_spec_checks_test, False, True, False, True),
     ("solutionctl-validate-test", "Unit tests for solutionctl offline validate rules", check_solutionctl_validate_test, False, True, False, True),
     ("target-mode-test", "Unit tests for target deployment mode exclusivity", check_target_mode_test, False, True, False, True),
+    ("vision-repo-test", "Unit tests for the multi-device repository template and check script", check_vision_repo_test, False, True, False, True),
     ("solutionctl-offline", "Schema validation for all solution directories (offline)", lambda: check_solutionctl_offline(), False, True, False, True),
     ("public-guard", "Enforce public/closed boundaries and secrets isolation", check_public_repo_guard, False, False, False, True),
     ("mirror-backend", "Sync check for retail vision mirrored backend config", check_mirror_backend, False, False, True, True),

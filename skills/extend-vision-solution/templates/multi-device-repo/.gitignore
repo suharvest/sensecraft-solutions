@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+*.rknn
+!Dockerfile.rknn
+*.onnx
+*.engine
+
+# Created by run.sh
+boards/*/models/
+boards/*/rknnsite*/
+boards/*/config/config*.json
+!boards/*/config/config*.example.json
