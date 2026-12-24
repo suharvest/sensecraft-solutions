@@ -31,4 +31,4 @@
 
 ## 源码
 
-应用与模型转换脚本开源：<https://github.com/Seeed-Studio/sscma-example-sg200x>，见 `solutions/depth-estimation/` 与 `tools/model_conversion/fastdepth/`。
+应用与模型转换脚本开源：<https://github.com/suharvest/sscma-example-sg200x>，见 `solutions/depth-estimation/` 与 `tools/model_conversion/fastdepth/`。

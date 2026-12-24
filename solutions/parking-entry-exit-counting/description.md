@@ -61,3 +61,7 @@ Your parking management system, free-space sign or Home Assistant subscribes to 
 Measured on Jetson Orin Nano: on a 30 fps test video, all 41 line crossings were counted with the correct direction. RK3588 processes about 3 frames per second, so a vehicle needs to be in view for about 1 second or longer as it crosses the line to be counted reliably. Measured on RK3576: on a 30 fps test video, every frame was processed and vehicles were counted in both directions.
 
 For standalone single-lane installations without an external compute host, the **Smart AI Camera (`ai_camera`)** preset runs the same `parking.crossing/1` and `parking.occupancy/1` MQTT contract directly on **reCamera Pro** (`vision-generic` 0.1.1) or **reCamera 2002** (`vision-edge` 0.2.0) using normalized line coordinates (`line_cross`). Hardware end-to-end verification on reCamera Pro and reCamera 2002 is pending.
+
+## Source Code
+
+Edge AI box: [edge-parking-vision](https://github.com/suharvest/edge-parking-vision) · reCamera Pro: [vision-generic](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/vision-generic) · reCamera 2002: [vision-edge](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/vision-edge)

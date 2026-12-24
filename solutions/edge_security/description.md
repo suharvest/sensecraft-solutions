@@ -185,3 +185,7 @@ first if you point too many cameras at one box, or run something else heavy
 beside it. Check the detection rate on the Devices page before blaming a rule.
 
 > 📖 **Engineering Reference:** Full architecture internals, measured benchmarks, and failure modes are documented in the [Engineering Wiki · Edge Security Alerting](https://wiki.seeedstudio.com/solutions/edge-security/).
+
+## Source Code
+
+Edge AI box: [edge-security-kit](https://github.com/suharvest/edge-security-kit) · reCamera Pro: [vision-generic](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/vision-generic) · reCamera 2002: [vision-edge](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/vision-edge)

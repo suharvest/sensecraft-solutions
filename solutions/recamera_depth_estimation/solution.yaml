@@ -79,7 +79,7 @@ intro:
     estimated_time: 10min
 
   links:
-    source: https://github.com/Seeed-Studio/sscma-example-sg200x
+    github: https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/depth-estimation
     wiki: https://wiki.seeedstudio.com/recamera_deploy_monocular_depth/
 
   summary_i18n:

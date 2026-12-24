@@ -60,3 +60,7 @@
 - 摄像头从高处斜向下拍，每个车位在画面里能被看清，不被相邻车辆完全挡住。
 - 一个框只框一个车位。车停进去后，车身要占到框面积的三分之一左右才会判为占用；框住好几个车位或很远处小车的大框不会判为占用。
 - 用摄像头的子码流即可，H.264 编码。
+
+## 源码
+
+边缘 AI 盒子：[edge-parking-vision](https://github.com/suharvest/edge-parking-vision) · reCamera Pro：[vision-generic](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/vision-generic) · reCamera 2002：[vision-edge](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/vision-edge)
