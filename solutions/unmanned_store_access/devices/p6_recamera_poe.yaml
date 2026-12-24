@@ -46,7 +46,7 @@ binary:
     name: f1-access
     includes_init_script: true
     checksum:
-      sha256: 84872b1957b9fa4c080f87d12f380366ac9fef584c885cb41dd4efe087e1afe8
+      sha256: 49e2e9e2738d84c835afeba7da9aecdfba74d38b35f0d23f6267894e49bd21fd
 
   # The five cvimodels are inside the .deb and live in its own directory,
   # /userdata/local/f1-access/models. Nothing goes to /userdata/local/models:
