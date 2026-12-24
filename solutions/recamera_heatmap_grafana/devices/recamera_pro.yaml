@@ -61,6 +61,8 @@ recamera_pro_app:
           # The metrics event only appears once the rolling window has data,
           # so the zone block falls back to zeroes rather than failing to
           # render — a template error drops the whole message for that frame.
+          # The running totals are left out instead: the dashboard reads a drop
+          # to zero as a restart and would add the whole total again.
           #
           # Not published, because this app does not measure them: per-person
           # dwell_duration and zone.avg_dwell_time. The dashboard's Avg Dwell
@@ -76,9 +78,11 @@ recamera_pro_app:
                 "browsing_count": {{ m.browsing if m else 0 }},
                 "engaged_count": {{ m.engaged if m else 0 }},
                 "assist_count": {{ m.assistance if m else 0 }},
-                "peak_customer": {{ m.peak if m else 0 }},
-                "entry_count": {{ m.entry_count if m else 0 }},
-                "exit_count": {{ m.exit_count if m else 0 }}
+                {% if m %}
+                "entry_count": {{ m.entry_count }},
+                "exit_count": {{ m.exit_count }},
+                {% endif %}
+                "peak_customer": {{ m.peak if m else 0 }}
               },
               "persons": [
                 {% for t in events.track | default([]) %}{% if not loop.first %},{% endif %}{

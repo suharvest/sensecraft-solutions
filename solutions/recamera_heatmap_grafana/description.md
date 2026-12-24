@@ -34,6 +34,26 @@ Two hardware paths are available: a single reCamera, or IP cameras plus an AI bo
 - Camera distance to target: 3-5 meters
 - Target object size in frame: ideally >30×30 pixels
 
+### How entries are counted
+
+| Setup | What counts | Measured |
+|-------|-------------|----------|
+| With an entry line | A person who walks across; the direction decides entry or exit | 24 minutes of shopping-centre corridor video with 112 real crossings: 108 counted, 4 missed, 23 extra |
+| Without a line | Every new track in the picture | A 65-second store aisle with 6 people hiding each other: 8 to 11 counted |
+
+- **Draw an entry line if the number of entries matters.** Without one, people who hide each other are counted more than once.
+- On reCamera and reCamera Pro, draw the line on the app's settings page.
+- On an AI host, set it in the detector's configuration: `entry_line` in `config.json` on Rockchip and Jetson, the `ENTRY_LINE` environment variable on Hailo. Deploying again overwrites it.
+- `Entries Today` on the dashboard starts at midnight in the site's time zone. While a detector is offline: if it kept running, the missing entries are added when it is back; if it restarted, entries it had not reported before the restart are lost. If it is offline from more than an hour before midnight, counting starts when it is back.
+- `speed_m_s` is estimated from movement in the picture and reads far too low for people walking toward or away from the camera. The dashboard does not use it.
+
+### Updating from an earlier version
+
+- Standing near the entry line no longer counts again and again, so entries go down. `Entries Today` no longer includes earlier days.
+- Speed and dwell states are calculated differently. **Do not compare data from before and after the update**; past data is not recalculated. Note the update date and compare the two periods separately.
+- The update restarts the detector, so its running total starts from zero. `Entries Today` is not affected.
+- If you added an `entry_line` by hand on Rockchip or Jetson, entries and exits were swapped before. Invert `ab_in` after the update.
+
 ## Deployment Comparison
 
 | Option | Core Device | Camera Channels | Best For |

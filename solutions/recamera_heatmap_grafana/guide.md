@@ -30,6 +30,7 @@ Make sure Docker Desktop is running.
 | Port conflict error | Free ports 8086, 3000, 8080 and 1883 |
 | Docker not available | Start Docker Desktop |
 | Not enough disk | Keep at least 2 GB free |
+| Entries Today starts at the wrong hour | Fill in **Site Time Zone** (for example `Europe/Berlin`) in the form and deploy this step again |
 
 ### Target {#backend_remote type=remote config=devices/backend_deploy.yaml}
 
@@ -163,6 +164,7 @@ Start the MQTT broker, database, Grafana dashboard and video gateway. Skip if al
 | Port conflict error | Free ports 8086, 3000, 8080 and 1883 |
 | Docker not available | Local target: start Docker Desktop. Remote target: make sure the Docker service is running on the device |
 | Not enough disk | Keep at least 2 GB free |
+| Entries Today starts at the wrong hour | Fill in **Site Time Zone** (for example `Europe/Berlin`) in the form and deploy this step again |
 
 ## Step 2: Deploy the Detector {#rk_detector type=docker_deploy required=true config=devices/rk_deploy.yaml}
 
@@ -233,6 +235,7 @@ Start the MQTT broker, database, Grafana dashboard and video gateway. Skip if al
 | Port conflict error | Free ports 8086, 3000, 8080 and 1883 |
 | Docker not available | Local target: start Docker Desktop. Remote target: make sure the Docker service is running on the device |
 | Not enough disk | Keep at least 2 GB free |
+| Entries Today starts at the wrong hour | Fill in **Site Time Zone** (for example `Europe/Berlin`) in the form and deploy this step again |
 
 ## Step 2: Deploy the Detector {#hailo_detector type=docker_deploy required=true config=devices/hailo_deploy.yaml}
 
@@ -302,6 +305,7 @@ Start the MQTT broker, database, Grafana dashboard and video gateway. Skip if al
 | Port conflict error | Free ports 8086, 3000, 8080 and 1883 |
 | Docker not available | Local target: start Docker Desktop. Remote target: make sure the Docker service is running on the device |
 | Not enough disk | Keep at least 2 GB free |
+| Entries Today starts at the wrong hour | Fill in **Site Time Zone** (for example `Europe/Berlin`) in the form and deploy this step again |
 
 ## Step 2: Deploy the Detector {#jetson_deploy type=docker_deploy required=true config=devices/jetson_deploy.yaml}
 
