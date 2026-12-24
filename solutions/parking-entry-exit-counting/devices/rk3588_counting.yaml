@@ -5,11 +5,12 @@ name_i18n:
   zh: reComputer RK3588 停车场计数
 type: docker_deploy
 
-# Runtime image: compose default (nrd-parking-rk:20261223-i18n, pinned by digest).
+# Runtime image: compose default (nrd-parking-rk:20261224-count, pinned by digest).
 # Model: count_vehicle416_rk3588 bundle (files: + after_upload fallback).
 # Host libraries (RKNN runtime, RGA, MPP, GStreamer) are detected on the board
 # by the first after_upload action and written to the compose project's .env;
-# config/counting-rk3588.json is rendered from the deploy inputs.
+# config/counting-rk3588-20261224.json is rendered from the deploy inputs (why the
+# name carries the image date: see jetson_counting.yaml).
 # Device run 2026-10-08 (Radxa Rock 5T, RK3588, receipt
 # acceptance-20261008/radxa/edge_parking_counting): 5 fps 1280x720 H.264 input,
 # 3.0 fps processed, RKNN p50 17.8 / p95 20.0 ms, MPP decode, 107 MQTT events.
@@ -139,7 +140,7 @@ actions:
         set -e
         # Local deploy: actions run from the solution directory; the preset is
         # rendered in place next to the compose file in assets/.
-        CONFIG="assets/config/counting-rk3588.json"
+        CONFIG="assets/config/counting-rk3588-20261224.json"
         if [ ! -f "$CONFIG" ]; then
           echo "$CONFIG not found in $PWD" >&2
           exit 1
@@ -513,10 +514,10 @@ remote_overrides:
           set -e
           CONFIG=""
           for r in "/home/{{username}}/edge-parking-counting-rk3588/rk3588_counting" "assets"; do
-            if [ -f "$r/config/counting-rk3588.json" ]; then CONFIG="$r/config/counting-rk3588.json"; break; fi
+            if [ -f "$r/config/counting-rk3588-20261224.json" ]; then CONFIG="$r/config/counting-rk3588-20261224.json"; break; fi
           done
           if [ -z "$CONFIG" ]; then
-            echo "config/counting-rk3588.json not found (tried /home/{{username}}/edge-parking-counting-rk3588/rk3588_counting and assets)" >&2
+            echo "config/counting-rk3588-20261224.json not found (tried /home/{{username}}/edge-parking-counting-rk3588/rk3588_counting and assets)" >&2
             exit 1
           fi
           python3 - "$CONFIG" <<'PY'
