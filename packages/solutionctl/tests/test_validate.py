@@ -1898,7 +1898,7 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
             assert "0.4.0" in dr_txt and "1883" in dr_txt and "mosquitto_sub" in dr_txt and "mosquitto.conf" in dr_txt
             assert "zero video leaving the device" not in dr_txt.lower() and "原始视频不出设备" not in dr_txt
             ocr_txt = (REPO_ROOT / "solutions/recamera_ocr_reader" / lang_file).read_text(encoding="utf-8")
-            assert "ppocr-reader_0.6.0_riscv64.deb" in ocr_txt and "ocr" in ocr_txt
+            assert "ppocr-reader_0.6.1_riscv64.deb" in ocr_txt and "ocr" in ocr_txt
             assert "1883" in ocr_txt and "mosquitto_sub" in ocr_txt and "mosquitto.conf" in ocr_txt
             assert "sscma-node" in ocr_txt and "mqtt_username" in ocr_txt and "mqtt_password" in ocr_txt
             assert "sha256:" not in ocr_txt
