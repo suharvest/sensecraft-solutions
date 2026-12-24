@@ -239,7 +239,6 @@ actions:
       env:
         INPUT_FACEDB_PORT: "{{facedb_port}}"
         INPUT_WEB_PORT: "{{web_port}}"
-        INPUT_WEB_ADMIN_TOKEN: "{{web_admin_token}}"
       run: |
         set -e
         FACEDB_PORT="${INPUT_FACEDB_PORT:-8080}"
@@ -251,6 +250,7 @@ actions:
             *)   sleep 5 ;;
           esac
         done
+        [ "$CODE" = 401 ] || { echo "the face library server did not come up" >&2; docker logs --tail 40 usa-facedb 2>&1 || true; exit 1; }
         URL="http://127.0.0.1:$WEB_PORT"
         for i in $(seq 1 30); do
           curl -fsS "$URL/api/health" >/dev/null 2>&1 && break
@@ -265,10 +265,10 @@ actions:
         echo "=================================================================="
         echo "  管理界面已就绪 (Management Console Ready)"
         echo "  地址 (URL): http://localhost:${WEB_PORT}/"
-        echo "  Admin Token : ${INPUT_WEB_ADMIN_TOKEN}"
+        echo "  Admin Token : Console Admin Token, at the bottom of the Step 1 form"
+        echo "                步骤 1 表单底部的「管理界面 admin token」"
         echo "=================================================================="
         echo
-      ignore_error: true
       name_i18n:
         zh: 确认人脸库、broker 与管理界面已响应
 
@@ -650,6 +650,7 @@ remote_overrides:
               *)   sleep 5 ;;
             esac
           done
+          [ "$CODE" = 401 ] || { echo "the face library server did not come up" >&2; docker logs --tail 40 usa-facedb 2>&1 || true; exit 1; }
           URL="http://127.0.0.1:{{web_port}}"
           for i in $(seq 1 30); do
             curl -fsS "$URL/api/health" >/dev/null 2>&1 && break
@@ -660,7 +661,6 @@ remote_overrides:
           ANON=$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/events")
           echo "anonymous GET /api/events -> HTTP $ANON (401 or 403 expected)"
           docker ps --filter name=usa- --no-trunc
-        ignore_error: true
         name_i18n:
           zh: 确认人脸库、broker 与管理界面已响应
 

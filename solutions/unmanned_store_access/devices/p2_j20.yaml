@@ -285,7 +285,10 @@ remote_overrides:
           cfg.setdefault("camera", {})["rtsp_url"] = os.environ["INPUT_RTSP_URL"]
           cfg["door_id"] = "{{door_id}}"
           tmp = path + ".tmp"
-          with open(tmp, "w") as fh:
+          # Holds the camera and broker passwords and the signing key.
+          # An earlier release left it readable by every user of the host.
+          with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as fh:
+              os.fchmod(fh.fileno(), 0o600)
               json.dump(cfg, fh, indent=2); fh.write("\n")
           os.replace(tmp, path)
           print(f"actuator = {act['kind']} gpio={act['gpio']} active_high={act['active_high']} "
@@ -318,6 +321,9 @@ remote_overrides:
           # Double-quoted with \ " $ escaped: compose reads these values
           # literally instead of expanding ${...} inside a password.
           dotenv_quote() { printf '%s' "$1" | sed -e 's/[\\"$]/\\&/g'; }
+          umask 077
+          touch "$WORKDIR/.env"
+          chmod 600 "$WORKDIR/.env"          # an existing file keeps its old mode
           cat > "$WORKDIR/.env" <<EOF
           FACE_REC_API_IMAGE={{face_rec_api_image}}
           ACCESS_NODE_IMAGE={{access_node_image}}
@@ -336,6 +342,24 @@ remote_overrides:
           EOF
         name_i18n:
           zh: 写入门禁配置
+
+      - name: Download the images and free memory for the first model build
+        # On an 8 GB Jetson the file cache left by the image download keeps the
+        # GPU from getting memory: TensorRT then finds "no implementation" and
+        # the recognition container restarts for ever. Measured on an Orin Nano
+        # 8 GB (L4T R36.4.3). Clearing the cache needs root on the host, which
+        # an SSH login may not have, so a container does it.
+        timeout: 1800
+        run: |
+          set -e
+          if ls /opt/usa/models/*.engine >/dev/null 2>&1; then echo "models already built"; exit 0; fi
+          cd "/home/{{username}}/unmanned-store-access/p2_j20"
+          docker compose pull -q
+          docker run --rm --privileged --entrypoint sh "{{access_node_image}}" -c 'sync; echo 3 > /proc/sys/vm/drop_caches' \
+            || echo "could not clear the file cache; the first model build may run short of memory" >&2
+          grep MemFree /proc/meminfo
+        name_i18n:
+          zh: 下载镜像并为首次构建模型腾出内存
 
     after:
       - name: Confirm liveness is loaded and the node is publishing
@@ -436,8 +460,8 @@ remote_overrides:
       name: Access Node Image
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.0@sha256:520e9ce131d29160bab1b3399542cd455d12f6fc2c676cb55a3b34128dbff00d"
-      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.0@sha256:520e9ce131d29160bab1b3399542cd455d12f6fc2c676cb55a3b34128dbff00d"
+      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.1@sha256:ef31d6dbd5ce5641713d4cb85ce71c08bf5d01b1502257574f8f767b8376865d"
+      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.1@sha256:ef31d6dbd5ce5641713d4cb85ce71c08bf5d01b1502257574f8f767b8376865d"
       description: Keep the default unless you run your own build.
       name_i18n:
         zh: 门禁节点镜像
