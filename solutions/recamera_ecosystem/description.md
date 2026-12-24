@@ -1,20 +1,20 @@
 ## What This Solution Does
 
-Plug in a **reCamera 2002** to upgrade its browser console and switch across all **12 SG2002 apps** in the cloud catalog — starting with 4 built-in starter vision apps (`yolo-detector`, `qrcode-reader`, `fitness-trainer`, `weather-classifier`) — or connect a **reCamera Pro** to activate `yolo-detector` from its built-in App Center. All AI runs locally on the camera with no cloud video upload, and results publish over MQTT with automatic Home Assistant discovery.
+Plug in a **reCamera 2002** to upgrade its browser console and switch across all **13 SG2002 apps** in the cloud catalog — starting with 4 built-in starter vision apps (`yolo-detector`, `qrcode-reader`, `fitness-trainer`, `weather-classifier`) — or connect a **reCamera Pro** to activate `yolo-detector` from its built-in App Center. All AI runs locally on the camera with no cloud video upload, and results publish over MQTT with automatic Home Assistant discovery.
 
 ## Key Benefits
 
 | Benefit | Details |
 |---------|---------|
-| 12-app console gallery on reCamera 2002 | Install and switch apps from the browser (`catalog.json` generated from `devices/apps/*.yaml`). Your computer downloads packages on the camera's behalf, so the camera itself needs no internet |
+| 13-app console gallery on reCamera 2002 | Install and switch apps from the browser (`catalog.json` generated from `devices/apps/*.yaml`). Your computer downloads packages on the camera's behalf, so the camera itself needs no internet |
 | Starter vision "Hello World" | Evaluate COCO 80-class YOLO detection (`yolo-detector`), CPU QR decoding (`qrcode-reader`), pose rep counting (`fitness-trainer`), and 5-class weather demo (`weather-classifier`) in minutes |
 | Home Assistant without glue code | The camera publishes MQTT discovery configs; entities appear automatically and update when you switch apps |
 | Privacy by default | AI runs on the camera; video and detections stay on your local network |
 | Works with existing NVR / VMS tools | RTSP for any player, plus ONVIF discovery on reCamera 2002 |
 
-## Suitable Scenarios & The 12-App Catalog
+## Suitable Scenarios & The 13-App Catalog
 
-The reCamera cloud catalog (`devices/apps/*.yaml`) carries **12 installable SG2002 apps** in total: **4 starter & utility apps** whose primary home is this gallery, plus **8 vertical commercial apps** that have dedicated end-to-end solutions (with full dashboards, multi-device options, and domain verification).
+The reCamera cloud catalog (`devices/apps/*.yaml`) carries **13 installable SG2002 apps** in total: **4 starter & utility apps** whose primary home is this gallery, plus **9 vertical commercial apps** that have dedicated end-to-end solutions (with full dashboards, multi-device options, and domain verification).
 
 ### Starter & Utility Apps (Primary Home Here)
 
@@ -25,7 +25,7 @@ The reCamera cloud catalog (`devices/apps/*.yaml`) carries **12 installable SG20
 | `fitness-trainer` | Fitness Trainer | Squat, push-up, and bicep-curl rep counting with basic form feedback | reCamera 2002 |
 | `weather-classifier` | Weather Classification | 5-class scene demo (clear / cloudy / foggy / rainy / snowy) | reCamera 2002 only |
 
-### Dedicated Vertical Solutions (Also in the 12-App Cloud Catalog)
+### Dedicated Vertical Solutions (Also in the 13-App Cloud Catalog)
 
 For production workflows, multi-platform options, or dashboards, deploy the dedicated solution directly:
 
@@ -38,9 +38,10 @@ For production workflows, multi-platform options, or dashboards, deploy the dedi
 | `retail-vision` | Retail People Counting | `recamera_heatmap_grafana` | reCamera 2002, reCamera Pro (`retail-vision`), & edge AI boxes |
 | `crayfish-behavior` | Crayfish Behavior Recognition | `crayfish_behavior_recognition` | reCamera 2002 & reCamera Pro |
 | `rehab-posture-analysis` | Rehab Posture Analysis | `rehab_posture_analysis` | reCamera 2002 & reCamera Pro |
+| `depth-estimation` | Monocular Depth Estimation | `recamera_depth_estimation` | reCamera 2002 |
 | `rebot-teleop` | reBot Teleoperation & Vision | `rebot_agent_arm` | reCamera 2002 + B4 CAN board |
 
-> **reCamera Pro App Center note:** The 12-app browser gallery (`catalog.json`) is for **reCamera 2002 (SG2002)**. On **reCamera Pro (RV1126B)**, apps run through the device's own App Center: among these 12 catalog apps, 6 have reCamera Pro deployment configs — `yolo-detector` (activated in this gallery), `ppocr-reader` (`recamera_ocr_reader`), `fall-detection` (`fall_detection`), `retail-vision` (`recamera_heatmap_grafana`), `crayfish-fight` (Pro counterpart of SG2002 `crayfish-behavior` in `crayfish_behavior_recognition`), and `rehab-posture-analysis` (`rehab_posture_analysis`).
+> **reCamera Pro App Center note:** The 13-app browser gallery (`catalog.json`) is for **reCamera 2002 (SG2002)**. On **reCamera Pro (RV1126B)**, apps run through the device's own App Center: among these 13 catalog apps, 6 have reCamera Pro deployment configs — `yolo-detector` (activated in this gallery), `ppocr-reader` (`recamera_ocr_reader`), `fall-detection` (`fall_detection`), `retail-vision` (`recamera_heatmap_grafana`), `crayfish-fight` (Pro counterpart of SG2002 `crayfish-behavior` in `crayfish_behavior_recognition`), and `rehab-posture-analysis` (`rehab_posture_analysis`).
 
 ## Requirements
 

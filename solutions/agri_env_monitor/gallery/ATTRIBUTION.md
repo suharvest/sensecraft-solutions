@@ -157,3 +157,14 @@ Assistant.
 `ha-history-graph-local-20260907.jpg` is left at 1600 × 779. Its cards are laid
 out in a single narrow column about 320 px wide, so cropping to the charts would
 leave an image too narrow to use; it stays a gallery image and not the cover.
+
+## Custom Ops Dashboard application
+
+The Custom Ops Dashboard preset runs Agri-Env Ops Dashboard 0.2.0.
+
+- Author: biancayoung and contributors. Copyright (c) 2026 The Agri-Env Ops
+  Dashboard contributors, MIT licence
+- Source: https://github.com/biancayoung/agri-env-ops-dashboard, commit
+  `7175cbee0479e12448237c568149fcaf6fbbd7d8`
+- Fonts inside the image: Barlow, Barlow Condensed, IBM Plex Mono and Noto
+  Sans SC, SIL Open Font License 1.1

@@ -1,6 +1,6 @@
 ## Preset: App Gallery & Starter Vision {#object_detection}
 
-Upgrade the reCamera console and try built-in starter vision apps (`yolo-detector`, `qrcode-reader`, `fitness-trainer`, `weather-classifier`) or install any app from the 12-app cloud catalog, then optionally forward MQTT detections to Home Assistant.
+Upgrade the reCamera console and try built-in starter vision apps (`yolo-detector`, `qrcode-reader`, `fitness-trainer`, `weather-classifier`) or install any app from the 13-app cloud catalog, then optionally forward MQTT detections to Home Assistant.
 
 - **Hardware:** reCamera 2002 (SG2002) or reCamera Pro (RV1126B); optional Home Assistant integration requires a PC or reComputer R1100.
 - **Built-in Starter Apps (C-class):** `yolo-detector` (80 COCO classes, SG2002 & Pro), `qrcode-reader` (multi-QR decode), `fitness-trainer` (rep counting), `weather-classifier` (5-class weather demo, SG2002 only).
@@ -33,7 +33,7 @@ Install console version 0.5.11 (`supervisor_0.5.11_riscv64.deb`). Existing 0.5.1
 
 ## Step 2: Install Object Detection App {#obj_install_app type=recamera_console_app required=false config=devices/recamera_console_app.yaml}
 
-Choose your camera mode below: **reCamera 2002 (SG2002)** selects from the 12-app cloud catalog dropdown, while **reCamera Pro (RV1126B)** configures and activates `yolo-detector` from its built-in App Center.
+Choose your camera mode below: **reCamera 2002 (SG2002)** selects from the 13-app cloud catalog dropdown, while **reCamera Pro (RV1126B)** configures and activates `yolo-detector` from its built-in App Center.
 
 ### Troubleshooting
 
@@ -45,7 +45,7 @@ Choose your camera mode below: **reCamera 2002 (SG2002)** selects from the 12-ap
 
 ### Mode: reCamera (SG2002) {#recamera_sg2002 config=devices/recamera_console_app.yaml default=true}
 
-Select **Object Detection (`yolo-detector`)**, **QR Code Reader (`qrcode-reader`)**, **Fitness Trainer (`fitness-trainer`)**, **Weather Classification (`weather-classifier`)**, or any other app from the 12-app cloud catalog dropdown and click **Deploy**.
+Select **Object Detection (`yolo-detector`)**, **QR Code Reader (`qrcode-reader`)**, **Fitness Trainer (`fitness-trainer`)**, **Weather Classification (`weather-classifier`)**, or any other app from the 13-app cloud catalog dropdown and click **Deploy**.
 
 ### Prerequisites
 

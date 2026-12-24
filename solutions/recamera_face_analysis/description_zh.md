@@ -23,7 +23,7 @@
 
 ### 硬件与安装
 
-- **支持设备：** reCamera Pro（应用中心 `face-analysis` 0.3.0，YuNet-640 + FairFace-R34 FP16）、reCamera 2002（原生 C++ `face-analysis` 0.5.3），或「IP 摄像头 + 边缘 AI 主机」（`reComputer J40 / J30` TensorRT FP16、`reComputer RK3588 / RK3576` RKNN FP16）。
+- **支持设备：** reCamera Pro（应用中心 `face-analysis` 0.3.0，YuNet-640 + FairFace-R34 FP16）、reCamera 2002（原生 C++ `face-analysis` 0.6.2），或「IP 摄像头 + 边缘 AI 主机」（`reComputer J40 / J30` TensorRT FP16、`reComputer RK3588 / RK3576` RKNN FP16）。
 - **安装位置：** 建议平视安装于屏幕侧边或通道口 1–3 米处，保证正面光线均匀。
 
 ### 隐私合规与能力边界
