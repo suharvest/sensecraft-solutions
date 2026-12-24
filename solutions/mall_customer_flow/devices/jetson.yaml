@@ -56,22 +56,22 @@ files:
     remote_path: /home/{{username}}/mall_customer_flow/models/reid/person_reid_retail_0287.onnx
     checksum:
       sha256: 80a1489c2e04ca90d935511a380b2383aa7cb49d2ead2264f7cba826259a72de
-  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/demo-videos/demo_entrance_foodcourt.mp4
-    remote_path: /home/{{username}}/mall_customer_flow/data/demo/demo_entrance_foodcourt.mp4
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/demo_overlap_west.mp4
+    remote_path: /home/{{username}}/mall_customer_flow/data/demo/demo_overlap_west.mp4
     checksum:
-      sha256: b29b781a66e37bc57cea7b9501ee827196ad5832e84e1364597c251496cb4b5a
-  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/demo-videos/demo_corridor_market.mp4
-    remote_path: /home/{{username}}/mall_customer_flow/data/demo/demo_corridor_market.mp4
+      sha256: f0c06352fb1312ba2b6852c94869ef00ac35df5c455208e3dbf46f86ce2d1a33
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/demo_overlap_center.mp4
+    remote_path: /home/{{username}}/mall_customer_flow/data/demo/demo_overlap_center.mp4
     checksum:
-      sha256: 0c923fc4f795d7ed8cfe60bc0de32fefe460d40ae5c9023021198bdc658ca340
-  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/demo-videos/demo_promenade_street.mp4
-    remote_path: /home/{{username}}/mall_customer_flow/data/demo/demo_promenade_street.mp4
+      sha256: 122993defd0943eed64440178bfaa1ba9c2ccbe33894fdc74eaac7acd7f8b598
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/demo_overlap_east.mp4
+    remote_path: /home/{{username}}/mall_customer_flow/data/demo/demo_overlap_east.mp4
     checksum:
-      sha256: 64fbb81239db427429e45f1081c08cab0922cd59390e9d5fc5aee5c3f387f7c1
-  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/demo-videos/SOURCES.csv
+      sha256: 8b9abb14d1eb05d65a430d3d83c6697b4e776567a59d82befe24adf54b3d56f2
+  - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/SOURCES.csv
     remote_path: /home/{{username}}/mall_customer_flow/data/demo/SOURCES.csv
     checksum:
-      sha256: c7625f64e9accb0aa3377668a98549201869047505352f830b8e1d40eb196c8a
+      sha256: 39fd5cb73d1e4b9ee167fd8b7aed5d4f7ccff1c31d06f915e82680f461d8b3b8
 
 remote_overrides:
   remote_path: /home/{{username}}/mall_customer_flow
