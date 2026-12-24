@@ -64,6 +64,7 @@ actions:
     # upgrade, and the one in 0.1.0 refuses for the same reason.
     - name: Stop the application that uses the camera
       run: |
+        set -e
         for app in /etc/init.d/K92*; do
           [ -x "$app" ] || continue
           "$app" status >/dev/null 2>&1 || continue
