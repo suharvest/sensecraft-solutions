@@ -28,7 +28,14 @@
         16,
         32
       ],
-      "grid_center_activation": "none"
+      "grid_center_activation": "none",
+      "class_groups": [
+        [
+          2,
+          5,
+          7
+        ]
+      ]
     },
     "core_masks": [
       1,
