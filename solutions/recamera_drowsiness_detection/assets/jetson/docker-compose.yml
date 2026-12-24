@@ -1,11 +1,11 @@
 # Edge Drowsiness Detection stack on NVIDIA Jetson Orin (reComputer J40 / J30).
 #
-# Uses the shared Edge Face & DMS runtime (`edge-face-trt:0.1.0`) in
+# Uses the shared Edge Face & DMS runtime (`edge-face-trt:0.2.0`) in
 # `--mode drowsiness` (YuNet-640 + MediaPipe FaceMesh-468 + 6DRepNet head pose)
 # with direct host TensorRT + ctypes libcudart backend (zero torch / pycuda).
 services:
   drowsiness:
-    image: ${DMS_TRT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.1.0@sha256:715899a73f6591a378a7179dfb565865ce254972cb65a87a60ff510ecc473d5c}
+    image: ${DMS_TRT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0}
     container_name: edge-drowsiness-app
     runtime: nvidia
     command: ["--mode", "drowsiness", "--config", "/app/config/config.json"]

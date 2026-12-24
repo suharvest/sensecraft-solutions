@@ -1,12 +1,12 @@
 # PP-OCRv4-mobile Edge AI Box stack on Rockchip RK3588 / RK3576 (RKNN NPU).
 #
-# Uses the Phase 0.5 shared OCR runtime (`edge-ocr-rknn:0.2.0`): shared DBNet
+# Uses the Phase 0.5 shared OCR runtime (`edge-ocr-rknn:0.3.0`): shared DBNet
 # postprocess, perspective crop, image enhancement, CTC decode, and v1.0.0
 # MQTT contract validation; Rockchip RKNNLite backend plugin only.
 # Host supplies librknnrt.so and staged rknnlite (never baked into image).
 services:
   ocr:
-    image: ${OCR_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.2.0@sha256:e5cea1570a8a6581725b7155607091e9203b4ab0f980957f4b4b3c9e56cf7cbf}
+    image: ${OCR_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0}
     container_name: edge-ocr-app
     command: ["--config", "/app/config/config.json"]
     restart: unless-stopped
@@ -22,11 +22,17 @@ services:
       - systempaths=unconfined
     devices:
       - /dev/dri:/dev/dri
+      # Hardware video decode. The deployment sets these when the board has them;
+      # a missing device would keep the container from starting.
+      - ${MPP_SERVICE:-/dev/null}
+      - ${DMA_HEAP:-/dev/null}
     volumes:
       - ./config/config.json:/app/config/config.json:ro
       - ./models:/models:ro
       - ${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro
       - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
+      # The SoC name. AppArmor blocks its usual path, /proc/device-tree.
+      - /sys/firmware/devicetree/base/compatible:/run/soc-compatible:ro
     healthcheck:
       test: ["CMD-SHELL", "python3 -c \"import json,urllib.request,sys; d=json.loads(urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=3).read()); sys.exit(0 if d.get('status')=='ok' and d.get('backend')=='rknn' else 1)\""]
       interval: 30s

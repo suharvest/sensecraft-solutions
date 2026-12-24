@@ -8,7 +8,7 @@ device_class: jetson
 
 # Shared Edge Drowsiness Detection TensorRT runtime on NVIDIA Jetson Orin (reComputer J40 / J30).
 #
-# Uses the shared Edge Face & DMS runtime (`edge-face-trt:0.1.0`) in
+# Uses the shared Edge Face & DMS runtime (`edge-face-trt:0.2.0`) in
 # `--mode drowsiness` with direct host TensorRT + ctypes libcudart backend
 # (zero torch/pycuda). Builds FP16 TensorRT engines on-device from SHA-256
 # verified ONNX models:
@@ -608,7 +608,7 @@ user_inputs:
     name: DMS Runtime Image (TensorRT)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.1.0@sha256:715899a73f6591a378a7179dfb565865ce254972cb65a87a60ff510ecc473d5c"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0"
     name_i18n:
       zh: 困倦检测运行时镜像（TensorRT）
 
@@ -1198,6 +1198,6 @@ remote_overrides:
       name: DMS Runtime Image (TensorRT)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.1.0@sha256:715899a73f6591a378a7179dfb565865ce254972cb65a87a60ff510ecc473d5c"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0"
       name_i18n:
         zh: 困倦检测运行时镜像（TensorRT）

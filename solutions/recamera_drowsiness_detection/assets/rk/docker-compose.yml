@@ -1,11 +1,11 @@
 # Edge Drowsiness Detection stack on Rockchip RK3588 / RK3576 (RKNN NPU).
 #
-# Uses the shared Edge Face & DMS runtime (`edge-face-rknn:0.1.0`) in
+# Uses the shared Edge Face & DMS runtime (`edge-face-rknn:0.2.0`) in
 # `--mode drowsiness` (YuNet-640 + MediaPipe FaceMesh-468 + 6DRepNet head pose).
 # Host supplies librknnrt.so and staged rknnlite (never baked into image).
 services:
   drowsiness:
-    image: ${DMS_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.1.0@sha256:2967868c02503c26b5713e2517d94440d482918a48164b413723a4891266df00}
+    image: ${DMS_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0}
     container_name: edge-drowsiness-app
     command: ["--mode", "drowsiness", "--config", "/app/config/config.json"]
     restart: unless-stopped
@@ -21,11 +21,17 @@ services:
       - systempaths=unconfined
     devices:
       - /dev/dri:/dev/dri
+      # Hardware video decode. The deployment sets these when the board has them;
+      # a missing device would keep the container from starting.
+      - ${MPP_SERVICE:-/dev/null}
+      - ${DMA_HEAP:-/dev/null}
     volumes:
       - ./config/config.json:/app/config/config.json:ro
       - ./models:/models:ro
       - ${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro
       - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
+      # The SoC name. AppArmor blocks its usual path, /proc/device-tree.
+      - /sys/firmware/devicetree/base/compatible:/run/soc-compatible:ro
     healthcheck:
       test: ["CMD-SHELL", "python3 -c \"import json,urllib.request,sys; d=json.loads(urllib.request.urlopen('http://127.0.0.1:8080/healthz',timeout=3).read()); sys.exit(0 if d.get('status')=='ok' and d.get('backend')=='rknn' and d.get('mode')=='drowsiness' else 1)\""]
       interval: 30s
