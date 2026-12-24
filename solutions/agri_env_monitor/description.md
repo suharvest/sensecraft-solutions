@@ -60,3 +60,5 @@ The **Custom Ops Dashboard** preset adds a focused, receive-only console on top 
 ## Licensing note
 
 The `measurementId` table in `assets/config/measurements.yaml` was read from `Seeed-Solution/SenseCAP-Decoder` (commit `d0a2342`), which has no LICENSE file, so its licence is unconfirmed. This package does not redistribute the decoder; it uses only the id-to-quantity correspondence and the guide links the upstream repository. Confirm the licensing position with Seeed before distributing the decoder itself.
+
+The Custom Ops Dashboard preset runs Agri-Env Ops Dashboard 0.2.0 by The Agri-Env Ops Dashboard contributors (MIT). Its image includes the Barlow, IBM Plex Mono and Noto Sans SC fonts (SIL OFL 1.1).

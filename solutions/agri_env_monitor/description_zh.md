@@ -60,3 +60,5 @@ SenseCAP LoRaWAN 节点测量空气温湿度、土壤温度、水分、电导率
 ## 许可说明
 
 `assets/config/measurements.yaml` 的 `measurementId` 对照表读自 `Seeed-Solution/SenseCAP-Decoder`（commit `d0a2342`），该仓库没有 LICENSE 文件，许可状态未确认。本方案不转发 decoder，只使用 id 到物理量的对应关系，部署指南链接上游仓库；要随部署分发 decoder 本身，请先与 Seeed 确认许可。
+
+「自定义运维看板」套餐运行 Agri-Env Ops Dashboard 0.2.0，作者为 The Agri-Env Ops Dashboard contributors（MIT）。镜像内含 Barlow、IBM Plex Mono 和 Noto Sans SC 字体（SIL OFL 1.1）。
