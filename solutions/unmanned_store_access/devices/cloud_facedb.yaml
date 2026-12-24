@@ -78,6 +78,7 @@ actions:
         INPUT_FACEDB_PORT: "{{facedb_port}}"
         INPUT_WEB_PORT: "{{web_port}}"
         INPUT_CAMERA_DEVICE_ID: "{{camera_device_id}}"
+        INPUT_DOOR_ID: "{{door_id}}"
         INPUT_CONSOLE_MQTT_PASSWORD: "{{console_mqtt_password}}"
         INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
       run: |
@@ -160,21 +161,17 @@ actions:
         mkdir -p "$WORKDIR/secret"
         printf '%s' "$INPUT_FACEDB_SIGNING_KEY" > "$WORKDIR/secret/facedb.key"
         chmod 600 "$WORKDIR/secret/facedb.key"
-        # Presets A and B: every client of the broker has an account of its
-        # own. Preset C still uses the bench configuration.
+        # Every client of the broker has an account of its own.
         mkdir -p "$WORKDIR/broker"
         chmod 700 "$WORKDIR/broker"
         touch "$WORKDIR/broker/passwd" "$WORKDIR/broker/acl"
-        MQTT_USER=
-        if [ "$INPUT_DOOR_DEVICE" != "ai_host" ]; then
-          MQTT_USER=console
-          cat "$WORKDIR/config/mosquitto-accounts.conf" > "$WORKDIR/broker/mosquitto.conf"
-          CONSOLE_MQTT_PASSWORD="$INPUT_CONSOLE_MQTT_PASSWORD" \
-          DOOR_MQTT_PASSWORD="$INPUT_DOOR_MQTT_PASSWORD" \
-            sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_CAMERA_DEVICE_ID"
-        else
-          cat "$WORKDIR/config/mosquitto.conf" > "$WORKDIR/broker/mosquitto.conf"
-        fi
+        MQTT_USER=console
+        cat "$WORKDIR/config/mosquitto-accounts.conf" > "$WORKDIR/broker/mosquitto.conf"
+        DOOR_ID=$INPUT_CAMERA_DEVICE_ID
+        [ "$INPUT_DOOR_DEVICE" != "ai_host" ] || DOOR_ID=$INPUT_DOOR_ID
+        CONSOLE_MQTT_PASSWORD="$INPUT_CONSOLE_MQTT_PASSWORD" \
+        DOOR_MQTT_PASSWORD="$INPUT_DOOR_MQTT_PASSWORD" \
+          sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_CAMERA_DEVICE_ID" "$DOOR_ID"
         chmod 644 "$WORKDIR/broker/mosquitto.conf"
         printf '%s' "$INPUT_CONSOLE_MQTT_PASSWORD" > "$WORKDIR/secret/mqtt.pass"
         chmod 600 "$WORKDIR/secret/mqtt.pass"
@@ -250,12 +247,10 @@ actions:
         for i in $(seq 1 30); do
           CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$FACEDB_PORT/v1/facedb/current" || echo 000)
           case "$CODE" in
-            200) echo "facedb server up, a version is already published"; break ;;
-            404) echo "facedb server up, no version published yet (expected before the first enrolment)"; break ;;
+            401) echo "facedb server up, and it refuses downloads without the device credential"; break ;;
             *)   sleep 5 ;;
           esac
         done
-        docker exec usa-mosquitto sh -c "mosquitto_sub -h 127.0.0.1 -t 'access/v1/#' -C 0 -W 2" >/dev/null 2>&1 || true
         URL="http://127.0.0.1:$WEB_PORT"
         for i in $(seq 1 30); do
           curl -fsS "$URL/api/health" >/dev/null 2>&1 && break
@@ -369,38 +364,48 @@ user_inputs:
     description_i18n:
       zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B 选 reCamera 2002 HQ PoE；套餐 C 选 AI 主机。
   - id: camera_device_id
-    name: Door Camera Device ID
+    name: Door Device ID
     type: text
     required: true
     default: recamera-01
-    description: A name for the camera at the door. The camera step uses the same ID.
-    show_when: {field: door_device, not_value: ai_host}
+    description: A name for the device at the door, a camera or an AI host. The step that installs it uses the same ID.
     validation:
       pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
     name_i18n:
-      zh: 门口摄像头的设备 ID
+      zh: 门口设备 ID
     description_i18n:
-      zh: 给门口摄像头起的名字。安装摄像头的步骤使用同一个 ID。
+      zh: 给门口设备（摄像头或 AI 主机）起的名字。安装该设备的步骤使用同一个 ID。
+  - id: door_id
+    name: Door ID
+    type: text
+    required: true
+    default: front
+    show_when: {field: door_device, value: ai_host}
+    description: The door that remote unlock addresses. The access node step uses the same ID.
+    validation:
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+    name_i18n:
+      zh: 门编号
+    description_i18n:
+      zh: 远程开门用它指明是哪道门。安装门禁节点的步骤使用同一个编号。
   - id: console_mqtt_password
     name: Console MQTT Password
     type: password
     required: true
     generate: hex32
-    show_when: {field: door_device, not_value: ai_host}
     validation:
       pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
     name_i18n:
       zh: 管理界面 MQTT 密码
   - id: door_mqtt_password
-    name: Camera MQTT Password
+    name: Door Device MQTT Password
     type: password
     required: true
     generate: hex32
-    show_when: {field: door_device, not_value: ai_host}
     validation:
       pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
     name_i18n:
-      zh: 摄像头 MQTT 密码
+      zh: 门口设备 MQTT 密码
   - id: facedb_signing_key
     name: Library Signing Key
     type: password
@@ -462,6 +467,7 @@ remote_overrides:
           INPUT_FACEDB_PORT: "{{facedb_port}}"
           INPUT_WEB_PORT: "{{web_port}}"
           INPUT_CAMERA_DEVICE_ID: "{{camera_device_id}}"
+          INPUT_DOOR_ID: "{{door_id}}"
           INPUT_CONSOLE_MQTT_PASSWORD: "{{console_mqtt_password}}"
           INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
         run: |
@@ -549,21 +555,17 @@ remote_overrides:
           mkdir -p "$WORKDIR/secret"
           printf '%s' "$INPUT_FACEDB_SIGNING_KEY" > "$WORKDIR/secret/facedb.key"
           chmod 600 "$WORKDIR/secret/facedb.key"
-          # Presets A and B: every client of the broker has an account of its
-          # own. Preset C still uses the bench configuration.
+          # Every client of the broker has an account of its own.
           mkdir -p "$WORKDIR/broker"
           chmod 700 "$WORKDIR/broker"
           touch "$WORKDIR/broker/passwd" "$WORKDIR/broker/acl"
-          MQTT_USER=
-          if [ "$INPUT_DOOR_DEVICE" != "ai_host" ]; then
-            MQTT_USER=console
-            cat "$WORKDIR/config/mosquitto-accounts.conf" > "$WORKDIR/broker/mosquitto.conf"
-            CONSOLE_MQTT_PASSWORD="$INPUT_CONSOLE_MQTT_PASSWORD" \
-            DOOR_MQTT_PASSWORD="$INPUT_DOOR_MQTT_PASSWORD" \
-                sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_CAMERA_DEVICE_ID"
-          else
-            cat "$WORKDIR/config/mosquitto.conf" > "$WORKDIR/broker/mosquitto.conf"
-          fi
+          MQTT_USER=console
+          cat "$WORKDIR/config/mosquitto-accounts.conf" > "$WORKDIR/broker/mosquitto.conf"
+          DOOR_ID=$INPUT_CAMERA_DEVICE_ID
+          [ "$INPUT_DOOR_DEVICE" != "ai_host" ] || DOOR_ID=$INPUT_DOOR_ID
+          CONSOLE_MQTT_PASSWORD="$INPUT_CONSOLE_MQTT_PASSWORD" \
+          DOOR_MQTT_PASSWORD="$INPUT_DOOR_MQTT_PASSWORD" \
+            sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_CAMERA_DEVICE_ID" "$DOOR_ID"
           chmod 644 "$WORKDIR/broker/mosquitto.conf"
           printf '%s' "$INPUT_CONSOLE_MQTT_PASSWORD" > "$WORKDIR/secret/mqtt.pass"
           chmod 600 "$WORKDIR/secret/mqtt.pass"
@@ -644,12 +646,10 @@ remote_overrides:
           for i in $(seq 1 30); do
             CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:{{facedb_port}}/v1/facedb/current" || echo 000)
             case "$CODE" in
-              200) echo "facedb server up, a version is already published"; break ;;
-              404) echo "facedb server up, no version published yet (expected before the first enrolment)"; break ;;
+              401) echo "facedb server up, and it refuses downloads without the device credential"; break ;;
               *)   sleep 5 ;;
             esac
           done
-          docker exec usa-mosquitto sh -c "mosquitto_sub -h 127.0.0.1 -t 'access/v1/#' -C 0 -W 2" >/dev/null 2>&1 || true
           URL="http://127.0.0.1:{{web_port}}"
           for i in $(seq 1 30); do
             curl -fsS "$URL/api/health" >/dev/null 2>&1 && break
@@ -778,38 +778,48 @@ remote_overrides:
       description_i18n:
         zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B 选 reCamera 2002 HQ PoE；套餐 C 选 AI 主机。
     - id: camera_device_id
-      name: Door Camera Device ID
+      name: Door Device ID
       type: text
       required: true
       default: recamera-01
-      description: A name for the camera at the door. The camera step uses the same ID.
-      show_when: {field: door_device, not_value: ai_host}
+      description: A name for the device at the door, a camera or an AI host. The step that installs it uses the same ID.
       validation:
         pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
       name_i18n:
-        zh: 门口摄像头的设备 ID
+        zh: 门口设备 ID
       description_i18n:
-        zh: 给门口摄像头起的名字。安装摄像头的步骤使用同一个 ID。
+        zh: 给门口设备（摄像头或 AI 主机）起的名字。安装该设备的步骤使用同一个 ID。
+    - id: door_id
+      name: Door ID
+      type: text
+      required: true
+      default: front
+      show_when: {field: door_device, value: ai_host}
+      description: The door that remote unlock addresses. The access node step uses the same ID.
+      validation:
+        pattern: "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+      name_i18n:
+        zh: 门编号
+      description_i18n:
+        zh: 远程开门用它指明是哪道门。安装门禁节点的步骤使用同一个编号。
     - id: console_mqtt_password
       name: Console MQTT Password
       type: password
       required: true
       generate: hex32
-      show_when: {field: door_device, not_value: ai_host}
       validation:
         pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
       name_i18n:
         zh: 管理界面 MQTT 密码
     - id: door_mqtt_password
-      name: Camera MQTT Password
+      name: Door Device MQTT Password
       type: password
       required: true
       generate: hex32
-      show_when: {field: door_device, not_value: ai_host}
       validation:
         pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
       name_i18n:
-        zh: 摄像头 MQTT 密码
+        zh: 门口设备 MQTT 密码
     - id: facedb_signing_key
       name: Library Signing Key
       type: password

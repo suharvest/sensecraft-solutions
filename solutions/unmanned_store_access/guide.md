@@ -1,6 +1,8 @@
 ## Preset: A. reCamera Pro at the Door {#a_ai_camera}
 
-The reCamera Pro recognises faces, decides and drives the relay from its own GPIO. The server only enrols people, delivers the face library and unlocks remotely; the door keeps opening for enrolled faces while the network or the server is down.
+The reCamera Pro drives the relay directly from its GPIO and syncs signed face-library versions from the server.
+
+> **Preview, not deployable yet:** the F1 Door Access version this preset needs is not in the App Center, so neither a face nor remote unlock opens the door. Choose preset B or C for a door you want to run now. If you already run a reCamera Pro, do not redeploy Step 1, or the camera stops receiving library updates.
 
 - **Server:** A Linux server with Docker (no GPU needed) for the face library, management console and MQTT broker.
 - **Peripherals:** A relay module with a dry contact into the door controller's unlock input.
@@ -85,7 +87,7 @@ Starts the face library, MQTT broker and management console on one server.
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
 | Port 8088 in use | Free port 8088; the console pages in later steps open on it. |
-| Face library answers 404 | Normal before the first enrolment. |
+| The face library address answers 401 in a browser | Normal: only door devices may download from it. |
 | Console does not come up | Run `docker logs usa-web` on the server. |
 
 ### Target {#p1_facedb_remote type=remote config=devices/cloud_facedb.yaml default=true}
@@ -108,18 +110,14 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
 - The face service from Step 1 is running.
-
-### Deployment Complete
-
-- **The face service only has to be online while you enrol people, add or replace photos, or rebuild the library.** You can switch it off afterwards; deleting people does not need it either.
-- While the server is off, the reCamera Pro at the door still recognises people and opens on its own; people added or deleted take effect once it is back.
+- Known limitation: people enrolled here are not yet recognised by the reCamera Pro's on-device model. On this preset the step tests enrolment and delivery only.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
-| Newly enrolled person is not recognised at the door | Check in Step 5 that the device runs the latest library version. If it does, add a few front-facing photos taken in the light at the door. |
+| Newly enrolled person is not recognised at the door | Expected on Preset A — cloud-enrolled people are not yet recognised by reCamera Pro's on-device model. Use preset B or C to open a door by face. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
 | `model_tag` mismatch on the device | Door Device in Step 1 is wrong, or the console is still in demo mode. Correct it, redeploy Step 1 and click **Rebuild library**. |
 
@@ -152,7 +150,7 @@ Starts F1 Door Access on the camera and writes the door settings; any other app 
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
 
 
-Install F1 Door Access (0.2.0 or later) on the camera first:
+This needs F1 Door Access 0.1.5 or later, which is **not in the App Center yet**. Once it is, install it like this:
 
 1. Log in to the camera's web console and open the **App Center**.
 2. Find **F1 Door Access**, choose **Install**, and wait for it to finish.
@@ -164,7 +162,7 @@ The server IP, port, match threshold and signing key are filled in from Step 1. 
 | Issue | Solution |
 |---|---|
 | The app is reported as not installed | Install F1 Door Access from the App Center as described above. |
-| `unknown parameter` | F1 Door Access is older than 0.2.0. Update it in the App Center and deploy again. |
+| `unknown parameter` | F1 Door Access is older than 0.1.5. Update it in the App Center and deploy again. |
 | Activation times out | The first activation right after install is slow; retry once. |
 | `npu.direct is busy` | Stop the other running app in the App Center, then deploy again. |
 | The door opens once at power-up | The relay contact is set the wrong way; correct it and deploy again. |
@@ -194,7 +192,7 @@ Check on the console's Devices page that the door device uses the version you ju
 
 ## Step 6: Verify the Door {#p1_verify type=manual required=true verify=true config=devices/p1_verify_preview.yaml}
 
-Verify opening by face, refusing photos, opening offline, remote unlock and deleting people.
+Verify relay actuation, remote unlock, and face-library deletion/rollback rules on this preset.
 
 ### Prerequisites
 
@@ -206,24 +204,22 @@ Verify opening by face, refusing photos, opening offline, remote unlock and dele
 
 ### Deployment Complete
 
-1. An enrolled person stands in front of the camera: the relay clicks once and the event says `allowed`. The face has to move a little or blink.
-2. Somebody who is not enrolled: the door stays closed and the event says `unknown_person`.
-3. Hold up a printed photo of the enrolled person, then play their photo on a phone: neither opens the door. **If either does even once, do not put the door into service.**
-4. Unplug the camera's network and try the face again: the door opens as usual. After plugging it back in, the openings made offline appear in the console and the relay does not click again.
-5. On the console's Devices page, click **Unlock**: the relay clicks once (or the test LED pulses once if using Step 3's LED wiring) and the receipt shows `executed`.
-6. Delete a person in the Person Library: after about 30 s the device activates the new library version without that person, and rolling back to a version that still contains them is refused.
-7. Before real use: keep the camera and server on a controlled network, and put the console behind HTTPS.
+> **Preset A cannot complete this step yet.** Verify it once the F1 Door Access version it needs is available. Choose preset B or C for a door you want to run now.
+
+1. On the console's Devices page, click **Unlock**: the relay clicks once (or the test LED pulses once if using Step 3's LED wiring) and the receipt shows `executed`.
+2. Delete a person in the Person Library: within 30 s the device activates the new library version without that person, and rolling back to a version that still contains them is refused.
+3. Before real use: the broker requires accounts but does not encrypt. Keep the server and cameras on a controlled network, and put the console behind HTTPS.
+4. *(Once an on-device recognition model matching the enrolled library is installed)* Stand in front of the camera as an enrolled person to confirm the relay clicks once (with `debounced` on immediate retry), and hold up a printed photo to confirm `liveness_failed` blocks the unlock.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
-| A photo opens the door | Take the door out of service and check that F1 Door Access is 0.2.0 or later. |
+| A photo opens the door | Take the door out of service and check the recognition service `/health` reports liveness `loaded`. |
 | Receipt says `executed` but the relay does not click | Check the relay wiring and the pin set on the device. |
 | Relay clicks twice per approach | Increase the debounce window on the device, then test again. |
 | Audit verification fails | Keep the log file and check whether two processes write to it. |
-| Events stop but the door still opens | The camera opens the door itself and does not need the server. Check that it reaches port 1883 on the server, and the door's MQTT password. |
-| An enrolled person standing still is not let in | The event says `liveness_unknown`. Ask them to move their head or blink. |
+| Events stop but the door still opens | The camera unlocks locally; check its connection to the MQTT broker on port 1883. |
 
 ## Preset: B. reCamera PoE {#a_recamera_poe}
 
@@ -310,7 +306,7 @@ Starts the face library, MQTT broker and management console on one server.
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
 | Port 8088 in use | Free port 8088; the console pages in later steps open on it. |
-| Face library answers 404 | Normal before the first enrolment. |
+| The face library address answers 401 in a browser | Normal: only door devices may download from it. |
 | Console does not come up | Run `docker logs usa-web` on the server. |
 
 ### Target {#p6_facedb_remote type=remote config=devices/cloud_facedb.yaml default=true}
@@ -439,7 +435,7 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 
 1. Stand in front of the camera as an enrolled person: the relay clicks once and the console shows an allowed event.
 2. Step back and forward right away: the console shows `debounced` and the relay does not click again.
-3. Hold up the printed photo: the console shows `liveness_failed` and the relay does not click.
+3. Hold up the printed photo: the console shows `liveness_failed` or `liveness_unknown` and the relay does not click. Liveness lowers the risk of somebody using a photo or video but does not remove it; for high-security doors add a PIN or a card.
 4. On the console's Devices page, click unlock: the relay clicks once and the receipt shows `executed`.
 5. Delete a person: within 30 s the door no longer opens for them, and rolling back to a version that still contains them is refused.
 6. Unplug the server and stand in front of the camera: the door still opens.
@@ -493,7 +489,7 @@ Starts the face library, MQTT broker and management console on one server.
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
 | Port 8088 in use | Free port 8088; the console pages in later steps open on it. |
-| Face library answers 404 | Normal before the first enrolment. |
+| The face library address answers 401 in a browser | Normal: only door devices may download from it. |
 | Console does not come up | Run `docker logs usa-web` on the server. |
 
 ### Target {#p2_facedb_remote type=remote config=devices/cloud_facedb.yaml default=true}
@@ -561,9 +557,14 @@ To disable a person or limit the hours, edit the `policy` section of `access-nod
 
 **Match Threshold** is 0.40 by default: the lowest similarity accepted as the same person. A higher value refuses enrolled people more often; a lower value makes a wrong match more likely.
 
-**Test on site before going live**: try enrolled people and people who are not enrolled, then a printed photo and a phone screen showing an enrolled person. If either opens the door, do not put it into service.
+**Test on site before going live**: try enrolled people and people who are not enrolled, then a printed photo and a phone screen showing an enrolled person. If either opens the door, do not put it into service. Liveness lowers the risk of somebody using a photo or video but does not remove it; for high-security doors add a PIN or a card.
 
-**Upgrading from an earlier version**: redeploy Step 1 and this step. The face library and the people in it are kept.
+**Upgrading from an earlier version**: redeploy this step first, and Step 1 once every door host is done. The face library and the people in it are kept.
+
+- The MQTT password, device ID and door ID must be the same in both steps.
+- After the upgrade a person has to move a little for the door to open; somebody standing perfectly still is not let in.
+- Remote unlock is unavailable until Step 1 is upgraded. Face recognition is not affected.
+- If Step 1 was upgraded first: hosts not upgraded yet still open for the people they know, but hear about no new or deleted people. Upgrade them soon.
 
 - A door that had access hours but no timezone still reads them as UTC, and the deployment log says so. Check that the hours are written in local time, then fill in Timezone and redeploy.
 - Jetson uses a new detection model. If the console says the face library was built with a different model, click **Rebuild library** to recompute it from the stored enrolment photos. People without photos have to be enrolled again.
@@ -778,17 +779,18 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 
 ### Deployment Complete
 
-1. Stand in front of the camera as an enrolled person: the relay clicks once and the console shows an allowed event.
+1. Stand in front of the camera as an enrolled person: the relay clicks once and the console shows an allowed event. **The person has to move, for example turn the head or speak; standing perfectly still does not open the door.**
 2. Step back and forward right away: the console shows `debounced` and the relay does not click again.
-3. Hold up the printed photo: the console shows `liveness_failed` and the relay does not click.
+3. Hold up the printed photo: the console shows `liveness_failed` or `liveness_unknown` and the relay does not click. Liveness lowers the risk of somebody using a photo or video but does not remove it; for high-security doors add a PIN or a card.
 4. On the console's Devices page, click unlock: the relay clicks once and the receipt shows `executed`.
 5. Delete a person: within 30 s the door no longer opens for them, and rolling back to a version that still contains them is refused.
-6. Before real use: switch the MQTT broker to TLS with per-device accounts, and put the console behind HTTPS.
+6. Before real use: the broker requires accounts but does not encrypt. Keep the server and door hosts on a controlled network, and put the console behind HTTPS.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
+| An enrolled person standing still is not let in | The event says `liveness_unknown`. Ask them to turn their head or speak. |
 | A photo opens the door | Take the door out of service and check the recognition service `/health` reports liveness `loaded`. |
 | Receipt says `executed` but the relay does not click | Check the relay wiring and the pin set on the device. |
 | Relay clicks twice per approach | Increase the debounce window on the device, then test again. |

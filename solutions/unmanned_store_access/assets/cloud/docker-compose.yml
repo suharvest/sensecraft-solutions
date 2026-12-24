@@ -40,27 +40,18 @@ services:
     <<: [*cloud_image, *bounded_logs]
     container_name: usa-facedb
     restart: unless-stopped
-    # `facedb.server` exposes FaceDbServer as a library and has no console
-    # entry point of its own (checked against the upstream module), so the
-    # command constructs it directly rather than naming a `-m` target that
-    # would fail at start with an unhelpful message.
-    #
-    # This service signs nothing. It serves whatever version directories are on
-    # the shared volume; the manifests were signed by the console when it minted
-    # them, which is why the signing key is configured on `web` and not here.
-    command:
-      - python
-      - -c
-      - |
-        from facedb.server import FaceDbServer
-        FaceDbServer("/var/lib/unmanned-store-access/facedb",
-                     host="0.0.0.0", port=8080, quiet=False).start()._thread.join()
+    # Downloads carry photos and names, so every request needs a credential
+    # derived from the signing key. Door devices already hold that key.
+    command: ["python", "-m", "facedb.server"]
+    environment:
+      USA_FACEDB_SECRET_FILE: /run/secrets/facedb.key
     ports: ["${FACEDB_PORT:-8080}:8080"]
     volumes:
       - facedb:/var/lib/unmanned-store-access/facedb
+      - ./secret/facedb.key:/run/secrets/facedb.key:ro
     healthcheck:
       test: ["CMD", "python", "-c",
-             "import http.client; conn = http.client.HTTPConnection('127.0.0.1', 8080); conn.request('GET', '/v1/facedb/current'); res = conn.getresponse(); raise SystemExit(0 if res.status in (200, 404) else 1)"]
+             "import http.client; conn = http.client.HTTPConnection('127.0.0.1', 8080); conn.request('GET', '/healthz'); raise SystemExit(0 if conn.getresponse().status == 200 else 1)"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -169,9 +160,8 @@ services:
       - ./broker/passwd:/mosquitto/config/passwd:ro
       - ./broker/acl:/mosquitto/config/acl:ro
       - mosquitto_data:/mosquitto/data
-    # The deployment step writes ./broker. Presets A and B get accounts
-    # and topic rules (config/mosquitto-accounts.conf); D gets
-    # config/mosquitto.conf, which is anonymous and for bench use only.
+    # The deployment step writes ./broker: accounts and topic rules, with
+    # config/mosquitto-accounts.conf as the configuration.
 
 volumes:
   facedb:

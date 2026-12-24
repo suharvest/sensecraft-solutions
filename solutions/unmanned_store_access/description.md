@@ -5,7 +5,7 @@ A camera at the door recognises a face. Only when the liveness check passes, the
 ## What you get
 
 - **Opens the door offline**: library updates, event reports and remote unlock use the network; opening the door does not.
-- **Rejects photos and screen replays**: passive MiniFASNet liveness is always on across Jetson and Rockchip RKNN hosts, and the service refuses to start if the liveness model is not loaded.
+- **Liveness check**: lowers the risk of somebody using a photo or video. It does not remove it; for high-security doors add a PIN or a card. The service refuses to start if the liveness model is not loaded.
 - **Face library managed in the cloud**: add or remove people once and it reaches every door device; a removed person cannot come back through a rollback.
 - **Remote unlock**: the console or MQTT sends unlock, hold-open and close commands; a repeated command does not open the door twice.
 - **Verifiable access records**: every allow and deny is recorded, and the verification endpoint reports any record that was tampered with.
@@ -26,10 +26,9 @@ Not for doors where admitting the wrong person causes a safety incident. This is
 | Face to door-open signal | **about 0.6 s**, nearly unchanged from 10 to 1 000 people in the library |
 | Registered person | **door opened in 24 of 24 runs** |
 | Stranger | **0 false opens in 40 runs** |
-| Phone screen replay, still screen image | **0 false opens in 60 runs** |
 | Adding a person (reCamera 2002 HQ PoE) | **median 331 ms**, tested up to 21 people in the library |
 
-Face-to-door-open, registered/stranger/replay rows tested on reCamera Pro; the open time
+Face-to-door-open and registered/stranger rows tested on reCamera Pro; the open time
 excludes the mechanical action of the relay and lock. The person-adding row was tested on
 reCamera 2002 HQ PoE (reCamera OS 0.2.4, 2026-09-16); timing did not grow with library size
 over the tested range.
@@ -54,8 +53,9 @@ over the tested range.
 | Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On the host's own output |
 | Does the unlock path go over the network | No | No | Not when the relay is wired to the host |
 
-**Choose A or B**: there is no camera at the door yet; pick by the camera model you have. Enrolling people also needs a face service, which can run on your own server.
+**Choose B**: there is no camera at the door yet. Enrolling people also needs a face service, which can run on your own server.
 **Choose C**: the door already has a camera, or one host needs to manage several doors.
+**Preset A is a preview and cannot be deployed yet.**
 
 ## Usage Notes
 
@@ -64,9 +64,11 @@ over the tested range.
 - Active level, pulse width, NO/NC contact and power-loss state have no defaults and must be configured on site.
 - **Preset C: everyone enrolled can enter by default.** Step 3 of the deployment guide shows how to disable a person or limit the hours.
 - The match threshold is the lowest similarity accepted as the same person, 0.40 by default. Before going live, test on site with real people and real recaptures (printed photo, phone screen), then adjust it.
-- The bundled MQTT broker is anonymous and plaintext, for testing only; enable TLS and access control for production.
+- The bundled MQTT broker gives every device an account of its own but does not encrypt. Keep the server and the door devices on a controlled network.
+- **Deleting a person also removes the earlier library versions that contain them** from the server; those versions can no longer be rolled back to. Host backups and volume snapshots are not touched.
 - On reComputer RK3588 / RK3576 hosts, keep **Door Device = AI host** in Step 1 so the cloud face library signs `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`, matching the on-box SCRFD-500M + ArcFace MBF512 + MiniFASNet FP16 RKNN models.
-- **Presets A and B need a face service when you enrol people.** It can run on your own server together with the console, or on a separate reComputer RK3588, RK3576, J30 or J40; one serves all doors. It can be switched off afterwards; the doors keep recognising people.
+- Cloud enrolment for the reCamera Pro does not produce a usable library yet.
+- **Preset B needs a face service when you enrol people.** It can run on your own server together with the console, or on a separate reComputer RK3588, RK3576, J30 or J40; one serves all doors. It can be switched off afterwards; the doors keep recognising people.
 
 ## Licensing note
 

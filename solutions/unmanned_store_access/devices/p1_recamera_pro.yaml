@@ -5,9 +5,13 @@ name_i18n:
   zh: 激活并配置 F1 门禁
 type: recamera_pro_app
 
-# f1-access >= 0.2.0 takes these settings as App Center config items. On start it
-# writes its own files from them (secrets 0600) and removes both secrets from
-# the App Center config. Older versions reject the keys (HTTP 400).
+# f1-access >= 0.1.5 (unmanned-store-access branch feat/f1-access-config-push)
+# accepts the access-side settings as appmgr config items and, on start, writes
+# appdata/f1-access/face-recognition.conf and facedb.key (0600) from them, then
+# clears facedb_secret from config.json so GET /api/appMgr/config no longer
+# returns it. Verified on a reCamera Pro 2026-09-15 (192.168.10.33): conf and
+# key written, secret cleared, gate armed on the pushed gpio, re-POST is a noop.
+# Older f1-access versions reject these keys as unknown parameters (HTTP 400).
 #
 # The deployer substitutes {{placeholders}} inside `config` and coerces
 # numeric-looking strings to numbers; appmgr type-checks the result.
@@ -28,10 +32,7 @@ recamera_pro_app:
     facedb_url: "http://{{facedb_host}}:{{facedb_port}}"
     facedb_key_id: facedb-key-1
     facedb_secret: "{{facedb_signing_key}}"
-    # Events and remote unlock only; the door opens without it. The account is
-    # door-<device_id>, which Step 1 created.
     mqtt_host: "{{facedb_host}}"
-    mqtt_password: "{{door_mqtt_password}}"
     match_threshold: "{{match_threshold}}"
     gpio: "{{gpio}}"
     active_high: true
@@ -53,16 +54,15 @@ user_inputs:
   - id: device_id
     name: Door Name
     type: text
-    default: "recamera-01"
-    default_template: "{{camera_device_id}}"
+    default: "door-1"
     required: true
     validation:
       pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
-    description: Must match Door Camera Device ID in Step 1. Letters, digits, - and _, starting with a letter.
+    description: Shown in the console's device list. Letters, digits, - and _, starting with a letter.
     name_i18n:
       zh: 门名称
     description_i18n:
-      zh: 与步骤 1 的「门口摄像头的设备 ID」一致。字母开头，可用字母、数字、- 和 _。
+      zh: 显示在管理界面的设备列表中。字母开头，可用字母、数字、- 和 _。
   - id: facedb_host
     name: Server IP
     type: text
@@ -98,13 +98,6 @@ user_inputs:
     generate: hex32
     name_i18n:
       zh: 人脸库签名密钥
-  - id: door_mqtt_password
-    name: Camera MQTT Password
-    type: password
-    required: true
-    default_template: "{{door_mqtt_password}}"
-    name_i18n:
-      zh: 摄像头 MQTT 密码
   - id: gpio
     name: GPIO Number
     type: text

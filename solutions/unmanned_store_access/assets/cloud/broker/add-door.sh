@@ -1,19 +1,26 @@
 #!/bin/sh
-# Create the broker account of one door camera, or change its password.
+# Create the broker account of one door device, or change its password.
 #
-#   add-door.sh <config dir> <device ID>
+#   add-door.sh <config dir> <device ID> [door ID]
+#
+# The door ID is the one unlock commands are addressed to. On a camera it is the
+# device ID; an AI host has one of its own.
 #
 # Passwords come from CONSOLE_MQTT_PASSWORD and DOOR_MQTT_PASSWORD. The console's is only needed the first time. Files are
 # rewritten in place because they are bind-mounted into the broker container.
 set -eu
 
-DIR=$1 DEVICE=$2
+DIR=$1 DEVICE=$2 DOOR=${3:-$2}
 IMAGE=${MOSQUITTO_IMAGE:-eclipse-mosquitto:2.0}
 CONTAINER=${MOSQUITTO_CONTAINER:-usa-mosquitto}
 
 fail() { echo "$1" >&2; exit 1; }
 case "$DEVICE" in
     "" | [!A-Za-z0-9]* | *[!A-Za-z0-9_.-]*) fail "invalid ID: '$DEVICE' (letters, digits, _ . - only)" ;;
+esac
+
+case "$DOOR" in
+    [!A-Za-z0-9]* | *[!A-Za-z0-9_.:-]*) fail "invalid door ID: '$DOOR' (letters, digits, _ . : - only)" ;;
 esac
 
 mkdir -p "$DIR"
@@ -56,7 +63,7 @@ topic write access/v1/events
 topic write access/v1/receipts/#
 topic write access/v1/status/$DEVICE
 topic write access/v1/facedb/status/$DEVICE
-topic read access/v1/commands/$DEVICE
+topic read access/v1/commands/$DOOR
 ACL
 
 # The broker reads both files as its own user, so they are world-readable; the
