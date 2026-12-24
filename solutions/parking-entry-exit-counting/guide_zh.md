@@ -22,9 +22,11 @@
 
 ### 前置条件
 
-1. 已在电脑上用 VLC 打开过摄像头的 RTSP 地址（支持 H.264 或 H.265），能看到出入口画面。
+1. 已在电脑上用 VLC 打开过摄像头的 RTSP 地址（支持 H.264 或 H.265，建议关键帧/GOP 间隔 ≤ 2 秒），能看到出入口画面。
    - 常见 RTSP 地址格式：**海康威视** `rtsp://user:pass@<ip>:554/Streaming/Channels/101`（子码流 `/102`）、**大华** `rtsp://user:pass@<ip>:554/cam/realmonitor?channel=1&subtype=0`（子码流 `subtype=1`）、**宇视（Uniview）** `rtsp://user:pass@<ip>:554/media/video1`（子码流 `/media/video2`；NVR `/unicast/c<ch>/s0/live` 或 `s1/live`）。
+   - **无实体摄像头时的快速自测（可选）：** 在局域网主机启动本地 RTSP 服务（如监听 `8554` 端口的 MediaMTX），再用 FFmpeg 循环推任意 MP4 录像：`ffmpeg -re -stream_loop -1 -i <video.mp4> -c:v libx264 -preset veryfast -g 15 -bf 0 -an -f rtsp -rtsp_transport tcp rtsp://<主机IP>:8554/gate`（用 `-g 15 -bf 0` 重编码可避免长 GOP 视频在 8 秒内等不到关键帧而超时）。
 2. 已知道 MQTT 服务器的 IP 地址和端口（通常是 1883），以及用户名和密码（允许匿名连接则不需要）。
+   - **现场暂无 MQTT 服务器（测试可选）：** 在局域网主机启动临时匿名 Mosquitto：`printf 'listener 1883 0.0.0.0\nallow_anonymous true\n' > /tmp/mosquitto.conf && docker run -d --rm --name mosquitto -p 1883:1883 -v /tmp/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro eclipse-mosquitto:2`。
 3. reComputer 已开机、接入局域网，并能访问互联网下载应用和模型。
 4. Jetson：reComputer J30 / J40（Jetson Orin Nano / Orin NX），系统为 JetPack 6.2。其他模组或系统版本会在部署第一步停止。
 5. RK3588 / RK3576：使用 reComputer 出厂系统；自装系统需先安装 Rockchip RKNN 运行库（`librknnrt.so`）、MPP/RGA、`gstreamer1.0-rockchip` 和 `gstreamer1.0-plugins-bad`。
@@ -45,7 +47,10 @@
 | 下载模型或应用失败 | 确认设备能访问互联网，然后重新部署；已下载的部分会复用 |
 | 磁盘空间不足 | 清理设备上不用的文件或镜像，保证至少 1 GB 可用空间 |
 | 计数服务没有启动，或等待就绪超时 | 在设备上运行 `docker logs edge-parking-counting-jetson`（RK3588 为 `edge-parking-counting-rk3588`，RK3576 为 `edge-parking-counting-rk3576`）查看报错 |
-| 日志里出现 Address already in use | 设备上已有其他程序占用端口：8080 被占用时改「计数服务端口」；8099 被占用时，Jetson 改「状态检查端口」，RK3588 / RK3576 需先停掉占用 8099 的程序。改好后重新部署 |
+| 就绪检查报 `HTTP 503` 或日志出现 `add timed out after 8.0s` | 容器 8 秒内未解出首帧：检查 RTSP 连通性与 H.264/H.265 编码设置，并将摄像头关键帧/GOP 间隔调至 ≤ 2 秒（自测 MP4 推流时请加 `-g 15 -bf 0`），改好后重新部署 |
+| RK3588 / RK3576 上 Docker 启动报 `iptables: Failed to initialize nft` | 具备 sudo 权限时部署前检查会自动切换 `iptables-legacy`；也可手动执行 `sudo update-alternatives --set iptables /usr/sbin/iptables-legacy && sudo update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy && sudo systemctl restart docker` |
+| 日志里出现 Address already in use | 设备上已有其他程序占用端口：8080 被占用时改「计数服务端口」；8099 被占用时改「状态检查端口」。改好后重新部署 |
+| 查看或清理设备上的 `data/` 目录提示 Permission denied | 容器以 `root` 运行并将 `data/`（`state_dir`）权限设为 `0700`；查看 `data/app-options.override.json` 或清理部署目录时请加 `sudo` |
 | 填写的编号被拒绝 | 停车场编号和出入口编号只能用字母、数字、- 和 _ |
 
 ### 部署完成
@@ -120,7 +125,8 @@
 
 | 问题 | 解决方法 |
 |------|----------|
-| 页面打不开 | 确认 IP 是计数设备的地址、端口与步骤 1 的「计数服务端口」一致，电脑和设备在同一网络 |
+| 页面打不开 | 确认 IP 是计数设备的地址、端口与步骤 1 的「计数服务端口」一致，电脑和设备在同一网络；请访问 `/counting/editor`（默认英文并带中/英切换，旧路径 `/preview` 为只读预览页） |
+| 浏览器控制台出现 `/preview.jpg` 返回 `HTTP 429` | 正常限流（单路每秒最多 1 张快照），快速刷新页面或多开标签页时可能触发，等待 1 秒后会自动恢复 |
 | 页面打开了但没有画面 | 设备连不上摄像头：在同一网络里用 VLC 重新打开 RTSP 地址，检查路径、用户名和密码；RK3588 / RK3576 还要确认「摄像头视频编码」与摄像头设置一致。改好后重新部署 |
 | 车辆越线了但计数不变 | 把线挪到整车清晰可见、车辆连续行驶通过的位置，点「保存」；线要横穿整条车道。使用 RK3588 时，确认车辆在画面中停留约 1 秒以上 |
 | 驶入和驶出记反了 | 点「交换进出」，再点「保存」 |
