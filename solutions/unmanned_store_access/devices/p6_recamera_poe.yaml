@@ -6,7 +6,7 @@ name_i18n:
 type: recamera_cpp
 device_class: recamera
 
-# f1-access 0.1.0 is a published .deb for the standard reCamera (SG2002,
+# f1-access 0.2.1 is a published .deb for the standard reCamera (SG2002,
 # riscv64) -- self-contained: its own recogniser binary and its own five
 # cvimodels, so it replaces the stock face-recognition app rather than
 # extending it (DEBIAN/control: Conflicts/Replaces face-recognition). Its
@@ -16,8 +16,8 @@ device_class: recamera
 #
 # This file is the 2002 HQ PoE variant only. Its baseboard carries a 6-pin
 # header with a GPIO line (D1 = sysfs 490) into a relay, so [gpio] enabled is
-# fixed to true here and the unlock never leaves the camera. The plain
-# 2002 / 2002w route is a separate preset (devices/p5_recamera_std.yaml).
+# fixed to true here and the unlock never leaves the camera. The
+# 2002 and 2002w have no usable header and are not supported by this solution.
 #
 # Source of every path and figure below: unmanned-store-access
 # packaging/recamera-deb/ (the package build), docs/SPEC.md §14.3 (lifecycle
@@ -42,49 +42,37 @@ binary:
   # best and wedges the driver at worst -- so the app stays parked at K and
   # the console's appMgr starts exactly one.
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/packages/f1-access_0.1.0_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/packages/f1-access_0.2.1_riscv64.deb
     name: f1-access
     includes_init_script: true
     checksum:
-      sha256: eb81a7061f3733590c0d3ee331493bb057b41d3915d9c7782a007d6fd37d6a0d
+      sha256: 4f6b81cf89175aa19cc161dc340a50adea5133990bc5be648f92850b9ef07905
 
-  # The five cvimodels the bundled recogniser loads: detection, embedding, two
-  # liveness heads and the landmark model for blink fusion. They are already
-  # inside the .deb (packaging/recamera-deb keeps this package self-contained,
-  # unlike a stock gallery app), and are declared here too so the deployer's
-  # own integrity check runs against the same files by the same shas.
-  models:
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/scrfd_500m_int8_qi.cvimodel
-      target_path: /userdata/local/models
-      filename: scrfd_500m_int8_qi.cvimodel
-      checksum:
-        sha256: 0d0f3cee677c9d053ea377d557f27fa18eba280dce13aa80c55fb85e58cd2723
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/arcface_mbf_bf16.cvimodel
-      target_path: /userdata/local/models
-      filename: arcface_mbf_bf16.cvimodel
-      checksum:
-        sha256: 762c2509309cec8acb63339eea2be0a25d32359f3c57a0a8b9c21314750938ed
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/liveness_minifasnet_bf16.cvimodel
-      target_path: /userdata/local/models
-      filename: liveness_minifasnet_bf16.cvimodel
-      checksum:
-        sha256: 1a135d994f7de04c4b5f404e0277049618f0506a543d8409c21ab407b7d3b6f6
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/liveness_minifasnet_v1se_bf16.cvimodel
-      target_path: /userdata/local/models
-      filename: liveness_minifasnet_v1se_bf16.cvimodel
-      checksum:
-        sha256: 26a31b1ecbe71712c65abe336a25f3875a3c725327fb2593a8afcda0bc0d1695
-    - path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/face_landmark_cv181x_bf16.cvimodel
-      target_path: /userdata/local/models
-      filename: face_landmark_cv181x_bf16.cvimodel
-      checksum:
-        sha256: 1dc567ccb53cac071cd529a673c12a04135a67d69b3604731dfcece8024a638c
+  # The five cvimodels are inside the .deb and live in its own directory,
+  # /userdata/local/f1-access/models. Nothing goes to /userdata/local/models:
+  # other applications load files with the same names from there.
+  models: []
 
   service_name: f1-access
   service_priority: 92
   auto_start: true
 
 actions:
+  before:
+    # The camera has one owner at a time: f1-access does not start while another
+    # application holds it. opkg also runs the *installed* package's prerm on an
+    # upgrade, and the one in 0.1.0 refuses for the same reason.
+    - name: Stop the application that uses the camera
+      run: |
+        for app in /etc/init.d/K92*; do
+          [ -x "$app" ] || continue
+          "$app" status >/dev/null 2>&1 || continue
+          echo "stopping ${app##*/K92}"
+          "$app" stop || true
+        done
+      sudo: true
+      name_i18n:
+        zh: 停止正在使用摄像头的应用
   after:
     # postinst seeds /userdata/f1-access/face-recognition.conf from the
     # package's shipped default only when that file does not already exist,
@@ -118,6 +106,7 @@ actions:
       # a quote, $ or & in the value cannot change what runs.
       env:
         INPUT_FACEDB_URL: "{{facedb_url}}"
+        INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
       run: |
         set -e
         CONF=/userdata/f1-access/face-recognition.conf
@@ -154,6 +143,8 @@ actions:
           ' "$CONF" > "$tmp" || { rm -f "$tmp"; echo "config section not found: [$section]" >&2; exit 1; }
           mv "$tmp" "$CONF"
         }
+        # Left by an earlier relay-node setup; one door has one output.
+        rm -f /userdata/f1-access/relay.conf
         set_conf device device_id '{{device_id}}'
         set_conf device actuator_id '{{actuator_id}}'
         set_conf facedb url "$INPUT_FACEDB_URL"
@@ -174,21 +165,26 @@ actions:
         # single overridden key here keeps both sides on the value entered
         # above. Without it, any threshold other than 0.40 installs fine and
         # then never starts.
-        # Events and device status go to the console's broker, and the same
-        # [mqtt] section is also the recogniser's command channel, which the
-        # gate byte-compares against its `-m`. So both sides are moved together:
-        # the broker host is the face library server (same host runs mosquitto),
-        # written into the conf and into the recogniser override below. Leaving
-        # it at the shipped `localhost` keeps every event on the camera and the
-        # console's device page stays empty.
-        BROKER=$(printf '%s' "$INPUT_FACEDB_URL" | sed -e 's#^[a-z]*://##' -e 's#[:/].*##')
-        set_conf mqtt host "$BROKER"
-        set_conf mqtt port '1883'
+        # Recogniser and agent talk on the camera itself: K92f1-access starts a
+        # broker on this loopback port. Recognition and unlocking do not need the
+        # server. The agent byte-compares the two values with the recogniser's
+        # argv, so both sides are written.
+        set_conf mqtt host 'localhost'
+        set_conf mqtt port '18830'
         {
           printf 'MATCH_THRESHOLD=%s\n' '{{match_threshold}}'
-          printf 'MQTT_HOST=%s\n' "$BROKER"
-          printf 'MQTT_PORT=%s\n' '1883'
+          printf 'MQTT_HOST=localhost\n'
+          printf 'MQTT_PORT=18830\n'
         } > /userdata/f1-access/recogniser.conf
+        # Events, status and the console's unlock command use the server's broker,
+        # which runs next to the face library, with this camera's own account.
+        BROKER=$(printf '%s' "$INPUT_FACEDB_URL" | sed -e 's#^[a-z]*://##' -e 's#[:/].*##')
+        ( umask 077
+          rm -f /userdata/f1-access/server.conf
+          {
+            printf '[broker]\nhost = %s\nport = 1883\n' "$BROKER"
+            printf 'username = door-%s\npassword = %s\n' '{{device_id}}' "$INPUT_DOOR_MQTT_PASSWORD"
+          } > /userdata/f1-access/server.conf )
         # 2002 HQ PoE drives its relay from the on-camera GPIO header
         # (D1 = sysfs 490), so [gpio] is enabled unconditionally in this
         # preset. Applied here, before the service's first start, not as a
@@ -230,8 +226,9 @@ user_inputs:
   - id: device_id
     name: Device ID
     type: text
-    default: "recamera-poe-01"
-    description: Letters, digits, underscore, dot and hyphen only
+    default: "recamera-01"
+    default_template: "{{camera_device_id}}"
+    description: Carried over from Step 1. The camera's MQTT account belongs to this ID.
     required: true
     row: 1
     validation:
@@ -239,7 +236,7 @@ user_inputs:
     name_i18n:
       zh: 设备 ID
     description_i18n:
-      zh: 仅限字母、数字、下划线、点和连字符
+      zh: 沿用步骤 1 的值。摄像头的 MQTT 账号对应这个 ID。
   - id: actuator_id
     name: Actuator ID
     type: text
@@ -281,6 +278,16 @@ user_inputs:
       pattern: "^[A-Za-z0-9_+/=.-]{16,128}$"
     name_i18n:
       zh: 人脸库签名密钥
+  - id: door_mqtt_password
+    name: Camera MQTT Password
+    type: password
+    default_template: "{{door_mqtt_password}}"
+    required: true
+    row: 3
+    validation:
+      pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
+    name_i18n:
+      zh: 摄像头 MQTT 密码
   - id: match_threshold
     name: Match Threshold
     type: text

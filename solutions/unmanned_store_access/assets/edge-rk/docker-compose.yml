@@ -1,4 +1,4 @@
-# Door-side stack for Rockchip RK3588 / RK3576 AI hosts (Preset D / b_ai_host).
+# Door-side stack for Rockchip RK3588 / RK3576 AI hosts (Preset C / b_ai_host).
 #
 # Runs the same two-container security boundary as assets/edge/docker-compose.yml:
 #   face-rec-api  RKNN NPU face detection (SCRFD-500M) + embedding (ArcFace MBF512)
@@ -69,7 +69,7 @@ services:
       start_period: 60s
 
   access-node:
-    image: ${ACCESS_NODE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77}
+    image: ${ACCESS_NODE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.1@sha256:ef31d6dbd5ce5641713d4cb85ce71c08bf5d01b1502257574f8f767b8376865d}
     container_name: usa-access-node
     restart: unless-stopped
     <<: *bounded_logs

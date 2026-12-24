@@ -190,7 +190,10 @@ remote_overrides:
           cfg.setdefault("camera", {})["rtsp_url"] = os.environ["INPUT_RTSP_URL"]
           cfg["door_id"] = "{{door_id}}"
           tmp = path + ".tmp"
-          with open(tmp, "w") as fh:
+          # Holds the camera and broker passwords and the signing key.
+          # An earlier release left it readable by every user of the host.
+          with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as fh:
+              os.fchmod(fh.fileno(), 0o600)
               json.dump(cfg, fh, indent=2); fh.write("\n")
           os.replace(tmp, path)
           print(f"actuator = {act['kind']} id={act['actuator_id']} pulse={act['pulse_ms']}ms "
@@ -203,6 +206,9 @@ remote_overrides:
           # Double-quoted with \ " $ escaped: compose reads these values
           # literally instead of expanding ${...} inside a password.
           dotenv_quote() { printf '%s' "$1" | sed -e 's/[\\"$]/\\&/g'; }
+          umask 077
+          touch "$WORKDIR/.env"
+          chmod 600 "$WORKDIR/.env"          # an existing file keeps its old mode
           cat > "$WORKDIR/.env" <<EOF
           FACE_REC_API_IMAGE={{face_rec_api_image}}
           ACCESS_NODE_IMAGE={{access_node_image}}
@@ -319,8 +325,8 @@ remote_overrides:
       name: Access Node Image
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77"
-      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77"
+      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.1@sha256:ef31d6dbd5ce5641713d4cb85ce71c08bf5d01b1502257574f8f767b8376865d"
+      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.1@sha256:ef31d6dbd5ce5641713d4cb85ce71c08bf5d01b1502257574f8f767b8376865d"
       description: Keep the default unless you run your own build.
       name_i18n:
         zh: 门禁节点镜像

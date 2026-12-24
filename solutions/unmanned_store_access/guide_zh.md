@@ -2,7 +2,7 @@
 
 reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电器。
 
-> **当前验证范围说明：** 本套餐下，在步骤 2 管理界面注册的人员目前还不能被 reCamera Pro 端侧模型识别。本套餐当前用于验证人脸库下发、GPIO 继电器接线与管理界面远程开门；如需验收端到端刷脸开门，请选用套餐 B、C 或 D。
+> **本套餐为预览，暂不能部署：** 需要的 F1 门禁新版本还没有在应用中心上架，刷脸开门和远程开门都用不了。现在就要用的门请选套餐 B 或 C。已经在用 reCamera Pro 的，请不要重新部署步骤 1，否则摄像头收不到人脸库更新。
 
 - **服务器：** 一台装 Docker 的 Linux 服务器（不需要 GPU），运行人脸库、管理界面和 MQTT broker。
 - **外设：** 继电器模块，干接点接门禁控制器的开门输入。
@@ -17,6 +17,58 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 
 
 - 一台装有 Docker 和 compose 插件的 Linux 服务器，门口设备能访问到它，不需要 GPU。
+- **一个人脸服务**：注册人员时需要，全部门共用一个，没有它就不能注册。任选一种：
+  - **跑在这台服务器上（最简单）：** 在表单里勾选「在本机启动人脸服务」。x86-64 和 ARM64 服务器都可以，约占 150 MB 内存。
+  - **跑在另一台机器上：** 你的其他服务器，或另购一台 reComputer RK3588、RK3576、J30 或 J40。登录那台机器，用下面对应的命令启动，再把「人脸服务地址」填成 `http://<主机 IP>:18080`。
+
+  其他 x86-64 或 ARM64 服务器：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
+
+  Rockchip 主机（已装 Docker、Rockchip `rknpu2` 2.3.x 和 `rknn_toolkit_lite2`）：
+
+  ```bash
+  SOC=rk3588   # RK3576 主机改成 rk3576
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson 主机（JetPack 6，首次启动要几分钟）：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。
+- 还没准备好人脸服务、想先看管理界面时，「人脸服务地址」填 `demo`，**演示模式下注册的人不能开门**。准备好后重新部署，再在管理界面点「重建人脸库」。
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：reCamera Pro。
@@ -29,11 +81,13 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 
 | 现象 | 处理 |
 |---|---|
+| 提示人脸服务没有响应、模型不同或没有加载活体 | 按提示检查人脸服务，在服务器上执行 `curl http://<主机 IP>:18080/health` 确认能访问。 |
+| 提示「人脸服务没有启动」 | 在服务器上执行 `docker logs usa-face-service`，日志里有原因。 |
 | 找不到 `docker compose` | 在服务器上安装 `docker-compose-plugin`。 |
 | 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
 | 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
 | 8088 端口被占用 | 释放 8088 端口，后续步骤的管理界面页面固定打开这个端口。 |
-| 人脸库接口返回 404 | 首次注册前属正常。 |
+| 用浏览器打开人脸库地址返回 401 | 属正常，只有门口设备能下载。 |
 | 管理界面打不开 | 在服务器上执行 `docker logs usa-web` 查看原因。 |
 
 ### 部署目标 {#p1_facedb_remote type=remote config=devices/cloud_facedb.yaml default=true}
@@ -55,7 +109,7 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 已填写识别服务地址，否则注册的人不会被识别。
+- 步骤 1 的人脸服务在运行。
 - 已知限制：这里注册的人目前还不能被 reCamera Pro 端侧模型识别，本套餐中这一步只验证注册与下发。
 
 ### 故障排查
@@ -63,9 +117,9 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 | 现象 | 处理 |
 |---|---|
 | 注册被拒，提示少于三张图 | 至少上传 3 张照片。 |
-| 新注册的人门口无法识别 | 套餐 A 当前预期表现——云端注册人员暂不能被 reCamera Pro 端侧模型识别。请继续步骤 5/6 验证人脸库下发与远程开门；端到端刷脸识别请选套餐 B/C/D。 |
+| 新注册的人门口无法识别 | 套餐 A 当前预期表现——云端注册人员暂不能被 reCamera Pro 端侧模型识别。刷脸开门请选套餐 B 或 C。 |
 | 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
-| 设备提示 `model_tag` 不匹配 | 把识别服务地址指向门口设备上的识别服务，重新部署步骤 1 后重新注册。 |
+| 设备提示 `model_tag` 不匹配 | 步骤 1 的「门口设备」选错了，或还在演示模式。改正后重新部署步骤 1，再点「重建人脸库」。 |
 
 ## 步骤 3: 接继电器 {#p1_wire type=manual required=true config=devices/p1_recamera_pro_wiring.yaml}
 
@@ -96,7 +150,7 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
 
 
-先在摄像头上装好 F1 门禁（0.1.5 或以上）：
+需要 F1 门禁 0.1.5 或以上，**应用中心目前还没有这个版本**。上架后按下面安装：
 
 1. 登录摄像头的网页控制台，打开**应用中心**。
 2. 找到 **F1 门禁**，点**安装**，等待安装完成。
@@ -150,11 +204,11 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 
 ### 部署完成
 
-> **套餐 A 验证范围提示：** 如步骤 2 所述，云端注册的人员目前还不能被 reCamera Pro 端侧模型识别。请先完成下方适用于套餐 A 的验证项；端到端刷脸放行与照片防伪验证需端侧具备匹配模型后进行（或改用套餐 B、C、D）。
+> **套餐 A 还不能完成这一步：** 需要的 F1 门禁新版本上架后再验证。现在就要用的门请选套餐 B 或 C。
 
 1. 在管理界面「设备」页点**开门**：继电器响一次（若按步骤 3 接测试 LED，则 LED 闪亮一次），回执为 `executed`。
 2. 在人员库删除一个人：30 s 内设备同步并激活不含此人的新版本，且回滚到仍包含此人的旧版本会被拒绝。
-3. 正式使用前：MQTT broker 改用 TLS 和按设备分配的账号，管理界面放到 HTTPS 后面。
+3. 正式使用前：broker 要求账号但不加密。服务器和摄像头放在受控网络里，管理界面放到 HTTPS 后面。
 4. *（待端侧具备与人脸库口径一致的识别模型后）* 已注册人员站到摄像头前应触发继电器响一次（紧接着重复靠近显示 `debounced` 不再响），举起打印照片应显示 `liveness_failed` 且不放行。
 
 ### 故障排查
@@ -185,20 +239,74 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 
 
 - 一台装有 Docker 和 compose 插件的 Linux 服务器，门口设备能访问到它，不需要 GPU。
+- **一个人脸服务**：注册人员时需要，全部门共用一个，没有它就不能注册。任选一种：
+  - **跑在这台服务器上（最简单）：** 在表单里勾选「在本机启动人脸服务」。x86-64 和 ARM64 服务器都可以，约占 150 MB 内存。
+  - **跑在另一台机器上：** 你的其他服务器，或另购一台 reComputer RK3588、RK3576、J30 或 J40。登录那台机器，用下面对应的命令启动，再把「人脸服务地址」填成 `http://<主机 IP>:18080`。
+
+  其他 x86-64 或 ARM64 服务器：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
+
+  Rockchip 主机（已装 Docker、Rockchip `rknpu2` 2.3.x 和 `rknn_toolkit_lite2`）：
+
+  ```bash
+  SOC=rk3588   # RK3576 主机改成 rk3576
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson 主机（JetPack 6，首次启动要几分钟）：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。
+- 还没准备好人脸服务、想先看管理界面时，「人脸服务地址」填 `demo`，**演示模式下注册的人不能开门**。准备好后重新部署，再在管理界面点「重建人脸库」。
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
-- 「门口设备」按本套餐选：标准版 reCamera。
-- 签名密钥和 admin token 自动生成，部署后在本步骤底部「自动生成的密钥」里查看。打开管理界面后，在登录页输入 admin token。
+- 「门口设备」选 reCamera 2002 HQ PoE，给摄像头定一个设备 ID，「设备控制端点」保持 `[]`。本步骤会为管理界面和摄像头各建一个 MQTT 账号。
+- 签名密钥、admin token 和 MQTT 密码自动生成，部署后在本步骤底部「自动生成的密钥」里查看。打开管理界面后，在登录页输入 admin token。
 
 ### 故障排查
 
 | 现象 | 处理 |
 |---|---|
+| 提示人脸服务没有响应、模型不同或没有加载活体 | 按提示检查人脸服务，在服务器上执行 `curl http://<主机 IP>:18080/health` 确认能访问。 |
+| 提示「人脸服务没有启动」 | 在服务器上执行 `docker logs usa-face-service`，日志里有原因。 |
 | 找不到 `docker compose` | 在服务器上安装 `docker-compose-plugin`。 |
 | 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
 | 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
 | 8088 端口被占用 | 释放 8088 端口，后续步骤的管理界面页面固定打开这个端口。 |
-| 人脸库接口返回 404 | 首次注册前属正常。 |
+| 用浏览器打开人脸库地址返回 401 | 属正常，只有门口设备能下载。 |
 | 管理界面打不开 | 在服务器上执行 `docker logs usa-web` 查看原因。 |
 
 ### 部署目标 {#p6_facedb_remote type=remote config=devices/cloud_facedb.yaml default=true}
@@ -220,7 +328,13 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 已填写识别服务地址，否则注册的人不会被识别。
+- 步骤 1 的人脸服务在运行。
+
+### 部署完成
+
+- **人脸服务只在注册、补拍、换照片和重建人脸库时需要在线。** 注册完可以关掉它，删除人员也不需要它。
+- 门口的 reCamera 用下发的照片自己计算特征并识别，人脸服务和管理界面都停掉也能继续识别。
+- 门口的人脸库不再更新时，新增和删除的人要等管理界面恢复后才生效。
 
 ### 故障排查
 
@@ -229,7 +343,7 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 | 注册被拒，提示少于三张图 | 至少上传 3 张照片。 |
 | 新注册的人门仍不开 | 等 30 s 让设备拉取新版本后再试。 |
 | 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
-| 设备提示 `model_tag` 不匹配 | 把识别服务地址指向门口设备上的识别服务，重新部署步骤 1 后重新注册。 |
+| 设备提示 `model_tag` 不匹配 | 步骤 1 的「门口设备」选错了，或还在演示模式。改正后重新部署步骤 1，再点「重建人脸库」。 |
 
 ## 步骤 3: 在摄像头上安装 F1 门禁 {#p6_install type=recamera_cpp required=true config=devices/p6_recamera_poe.yaml}
 
@@ -259,7 +373,7 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 5. **先用 LED 试。** LED 加限流电阻接在 GPIO490 与 GND 之间，部署后看它是否按配置的脉宽亮一次；确认引脚和极性都对，再换成继电器。
 6. **确认继电器每个脉冲响一次。** 不响就回到第 3 步核对电平。
 7. **接门禁控制器。** 继电器 **COM** 与 **NO** 接门控的开门输入，这两个端子上量不到我们的电压。断电开门的电磁锁需要常闭触点，Grove Relay 没有 NC 端子，换 Grove - SPDT Relay 30A（SKU 103020012），接 COM 与 NC。
-8. 在表单中填写设备 ID 和执行器 ID。人脸库地址、匹配阈值、签名密钥已从步骤 1 带入；只有摄像头访问服务器的地址不同才需要改地址。然后部署。
+8. 在表单中填写执行器 ID。设备 ID、摄像头 MQTT 密码、人脸库地址、匹配阈值、签名密钥已从步骤 1 带入；只有摄像头访问服务器的地址不同才需要改地址。然后部署。
 
 **继电器怎么取电。** 两种都行：
 
@@ -278,6 +392,8 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 | 一个库版本都没激活 | 确认摄像头能访问人脸库地址；匹配阈值若被改成与步骤 1 不同的值，改回后重新部署。 |
 | 启动时门开了一次 | 有效电平选错，接门禁控制器之前先改正。 |
 | 继电器一直不响 | 确认接的是排针 D1，且 `/userdata/f1-access/face-recognition.conf` 中 `[gpio] enabled = true`。 |
+| `agent.log` 出现 `CONNACK refused` | 摄像头的 MQTT 账号不存在或密码不同。重新部署步骤 1，再部署本步骤。 |
+| 应用启动不了，提示 Home Assistant | 在这台摄像头上关闭 Home Assistant 集成，再重新部署。 |
 
 ## 步骤 4: 核对人脸库已到设备 {#p6_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
 
@@ -290,18 +406,18 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 
 - 摄像头已上电并联网。
 - 至少注册了一个人。
-- 步骤 1 的设备控制端点里已填入这台摄像头。
 
 ### 故障排查
 
 | 现象 | 处理 |
 |---|---|
 | `desired_version` 落后于服务端 `current` | 等 30 s 后刷新页面。 |
+| 状态页列出没有注册成功的人 | 其他人不受影响。给这个人换一张清晰的正脸照片，摄像头会自动重新注册。 |
 | `active_version` 落后于 `desired_version` | 查看 `last_error`，多为匹配阈值与步骤 1 不一致，用相同的值重新部署设备步骤。 |
 | `signature.verified` 为 `null` | 正常，验签失败会显示在 `last_error`。 |
 | `clock.valid` 为 `false` | 没有 NTP 的设备上属正常。 |
 | 有人出现在 `only_on_device` | 有人直接在设备上注册过，下一个版本会覆盖。 |
-| 页面为空 | 在步骤 1 填写设备控制端点并重新部署。 |
+| 页面为空 | 确认摄像头能访问服务器 1883 端口，并查看摄像头上的 `/userdata/f1-access/agent.log`。 |
 
 ## 步骤 5: 验证这道门 {#p6_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
 
@@ -320,11 +436,17 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 
 1. 已注册的人站到摄像头前：继电器响一次，管理界面出现放行事件。
 2. 马上退开再上前：管理界面出现 `debounced`，继电器不再响。
-3. 举起打印照片：管理界面出现 `liveness_failed`，继电器不响。
+3. 举起打印照片：管理界面出现 `liveness_failed` 或 `liveness_unknown`，继电器不响。活体检测降低照片和视频冒用的风险，不能完全挡住，高安全场景请加密码或刷卡。
 4. 在管理界面「设备」页点开门：继电器响一次，回执为 `executed`。
 5. 删除一个人：30 s 内门不再为他打开，回滚到仍包含此人的版本会被拒绝。
-6. 断开服务器后站到摄像头前：门照常打开。
-7. 正式使用前：MQTT broker 改用 TLS 和按设备分配的账号，管理界面放到 HTTPS 后面。
+6. 断开服务器后站到摄像头前：门照常打开，服务器恢复后管理界面补上这条事件。远程开门需要服务器在线。
+7. 正式使用前：broker 要求账号但不加密。服务器和摄像头放在访客进不来的网络里，管理界面放到 HTTPS 后面。
+
+**增加更多门。** 每台摄像头要有自己的账号。在服务器上进入部署目录：步骤 1 通过 SSH 部署到服务器的，是 `~/unmanned-store-access/cloud_facedb`；部署在本机的，是方案目录里的 `assets/cloud`。换成你自己的密码（至少 12 个字符）和一个没用过的设备 ID 执行下面的命令，再用它们重复步骤 3：
+
+```bash
+DOOR_MQTT_PASSWORD='<摄像头密码>' sh broker/add-door.sh broker <设备 ID>
+```
 
 ### 故障排查
 
@@ -336,162 +458,7 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 | 审计校验失败 | 保留日志文件，检查是否有两个进程在写它。 |
 | 管理界面没有事件 | 检查摄像头能访问服务器 1883 端口。 |
 
-## 套餐: C. 标准版 reCamera（2002 / 2002w） {#a_recamera_std}
-
-reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可用排针，开门指令经 MQTT 发到继电器节点。
-
-- **服务器：** 一台装 Docker 的 Linux 服务器（不需要 GPU），运行人脸库、管理界面和 MQTT broker。
-- **摄像头：** reCamera 2002 或 2002w。
-- **继电器节点：** 一台接同一 MQTT broker 的 R1000 或 XIAO ESP32-S3，外接继电器模块，干接点接门禁控制器的开门输入。broker 不可用时门打不开。
-
-## 步骤 1: 部署人脸库与管理界面 {#p5_cloud_facedb type=docker_deploy required=true config=devices/cloud_facedb.yaml}
-
-在一台服务器上启动人脸库、MQTT broker 和管理界面。
-
-### 前置条件
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
-
-
-- 一台装有 Docker 和 compose 插件的 Linux 服务器，门口设备能访问到它，不需要 GPU。
-- 服务器时钟已开启 NTP 同步，门口设备以它为准。
-- 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
-- 「门口设备」按本套餐选：标准版 reCamera。
-- 签名密钥和 admin token 自动生成，部署后在本步骤底部「自动生成的密钥」里查看。打开管理界面后，在登录页输入 admin token。
-
-### 故障排查
-
-| 现象 | 处理 |
-|---|---|
-| 找不到 `docker compose` | 在服务器上安装 `docker-compose-plugin`。 |
-| 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
-| 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
-| 8088 端口被占用 | 释放 8088 端口，后续步骤的管理界面页面固定打开这个端口。 |
-| 人脸库接口返回 404 | 首次注册前属正常。 |
-| 管理界面打不开 | 在服务器上执行 `docker logs usa-web` 查看原因。 |
-
-### 部署目标 {#p5_facedb_remote type=remote config=devices/cloud_facedb.yaml default=true}
-
-部署到门口设备可以访问的一台 Linux 服务器。
-
-### 部署目标 {#p5_facedb_local type=local config=devices/cloud_facedb.yaml}
-
-部署到这台电脑。门口设备必须能访问这台电脑的 IP。
-
-## 步骤 2: 注册人员 {#p5_register type=web_dashboard required=true config=devices/register_person.yaml}
-
-在管理界面「人员库」为每个人上传 3 到 8 张照片完成注册。
-
-### 前置条件
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
-
-
-- 步骤 1 的 admin token，在管理界面登录页输入。
-- 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 已填写识别服务地址，否则注册的人不会被识别。
-
-### 故障排查
-
-| 现象 | 处理 |
-|---|---|
-| 注册被拒，提示少于三张图 | 至少上传 3 张照片。 |
-| 新注册的人门仍不开 | 等 30 s 让设备拉取新版本后再试。 |
-| 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
-| 设备提示 `model_tag` 不匹配 | 把识别服务地址指向门口设备上的识别服务，重新部署步骤 1 后重新注册。 |
-
-## 步骤 3: 在摄像头上安装 F1 门禁 {#p5_install type=recamera_cpp required=true config=devices/p5_recamera_std.yaml}
-
-在 reCamera 上安装门禁应用并写入人脸库设置。
-
-### 前置条件
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
-
-
-- 摄像头通过 USB-C 连接（IP `192.168.42.1`）或在同一网络，并知道 `recamera` 用户的 SSH 密码。
-- 摄像头能访问 `http://<服务器 IP>:8080`。
-- `/userdata` 至少 20 MB 空闲。
-- 一台连到同一 MQTT broker 的 R1000 或 XIAO ESP32-S3 继电器节点，并已设置好它的 Relay ID。
-
-### 接线
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
-
-
-![XIAO ESP32-S3 继电器接线](gallery/wiring-xiao-relay.svg)
-
-1. 摄像头没有可用排针，继电器接到继电器节点上：XIAO ESP32-S3 按继电器固件的 GPIO → 继电器 SIG，3V3 → VCC，GND → GND；R1000 则接到其 Modbus 点位号对应的输出。
-2. 继电器 COM、NO 接门禁控制器的开门输入（断电开门的电磁锁接 COM、NC）。
-3. 在表单中填写设备 ID，执行器 ID 填继电器节点上配置的 Relay ID。人脸库地址、匹配阈值、签名密钥已从步骤 1 带入；只有摄像头访问服务器的地址不同才需要改地址。然后部署。
-
-### 故障排查
-
-| 现象 | 处理 |
-|---|---|
-| 摄像头上仍是原厂 face-recognition 应用 | 在摄像头上移除 `face-recognition` 后重新部署。 |
-| `agent.log` 结尾是 `thresholds are not single-sourced` | 重新部署这一步，不要手动修改 `/userdata/f1-access/face-recognition.conf`。 |
-| 一个库版本都没激活 | 确认摄像头能访问人脸库地址；匹配阈值若被改成与步骤 1 不同的值，改回后重新部署。 |
-| 提示 `mqtt.host` 不匹配 | 在 `/userdata/f1-access/face-recognition.conf` 中设置 `[mqtt] host = localhost`。 |
-| 已下发开门但继电器不响 | 确认继电器节点已连上 broker，且它的 Relay ID 与执行器 ID 一致。 |
-
-## 步骤 4: 核对人脸库已到设备 {#p5_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
-
-在管理界面「设备」页确认门口设备用上了刚发布的库版本。
-
-### 前置条件
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
-
-
-- 摄像头已上电并联网。
-- 至少注册了一个人。
-- 步骤 1 的设备控制端点里已填入这台摄像头。
-
-### 故障排查
-
-| 现象 | 处理 |
-|---|---|
-| `desired_version` 落后于服务端 `current` | 等 30 s 后刷新页面。 |
-| `active_version` 落后于 `desired_version` | 查看 `last_error`，多为匹配阈值与步骤 1 不一致，用相同的值重新部署设备步骤。 |
-| `signature.verified` 为 `null` | 正常，验签失败会显示在 `last_error`。 |
-| `clock.valid` 为 `false` | 没有 NTP 的设备上属正常。 |
-| 有人出现在 `only_on_device` | 有人直接在设备上注册过，下一个版本会覆盖。 |
-| 页面为空 | 在步骤 1 填写设备控制端点并重新部署。 |
-
-## 步骤 5: 验证这道门 {#p5_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
-
-测试这道门：注册的人能开，照片不能开，远程开门可用。
-
-### 前置条件
-
-> 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/unmanned-store-face-access/#现场怎么部署)。
-
-
-- 门禁控制器已接好，至少注册了一个人。
-- 此人的一张打印照片。
-- 步骤 1 的 admin token，在管理界面登录页输入。
-
-### 部署完成
-
-1. 已注册的人站到摄像头前：继电器响一次，管理界面出现放行事件。
-2. 马上退开再上前：管理界面出现 `debounced`，继电器不再响。
-3. 举起打印照片：管理界面出现 `liveness_failed`，继电器不响。
-4. 在管理界面「设备」页点开门：继电器响一次，回执为 `executed`。
-5. 删除一个人：30 s 内门不再为他打开，回滚到仍包含此人的版本会被拒绝。
-6. 正式使用前：MQTT broker 改用 TLS 和按设备分配的账号，管理界面放到 HTTPS 后面。
-
-### 故障排查
-
-| 现象 | 处理 |
-|---|---|
-| 照片能开门 | 停用这道门，检查识别服务 `/health` 中活体为 `loaded`。 |
-| 回执为 `executed` 但继电器不响 | 检查继电器接线和继电器节点上配置的引脚。 |
-| 一次靠近继电器响两次 | 调大设备上的去抖时间后重测。 |
-| 审计校验失败 | 保留日志文件，检查是否有两个进程在写它。 |
-| 管理界面没有事件 | 检查摄像头能访问服务器 1883 端口。 |
-
-## 套餐: D. AI 主机 + 现有摄像头 {#b_ai_host}
+## 套餐: C. AI 主机 + 现有摄像头 {#b_ai_host}
 
 AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否开门。
 
@@ -512,6 +479,7 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：AI 主机。
+- 不勾选「在本机启动人脸服务」，「人脸服务地址」填门禁主机的地址：`http://<门禁主机 IP>:18080`。主机可以稍后在步骤 3 部署。
 - 签名密钥和 admin token 自动生成，部署后在本步骤底部「自动生成的密钥」里查看。打开管理界面后，在登录页输入 admin token。
 
 ### 故障排查
@@ -522,7 +490,7 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 | 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
 | 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
 | 8088 端口被占用 | 释放 8088 端口，后续步骤的管理界面页面固定打开这个端口。 |
-| 人脸库接口返回 404 | 首次注册前属正常。 |
+| 用浏览器打开人脸库地址返回 401 | 属正常，只有门口设备能下载。 |
 | 管理界面打不开 | 在服务器上执行 `docker logs usa-web` 查看原因。 |
 
 ### 部署目标 {#p2_facedb_remote type=remote config=devices/cloud_facedb.yaml default=true}
@@ -544,7 +512,7 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 已填写识别服务地址，否则注册的人不会被识别。
+- 人脸服务在线。它随步骤 3 部署在门禁主机上，**第一次使用请先完成步骤 3，再回来注册**。
 
 ### 故障排查
 
@@ -553,7 +521,7 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 | 注册被拒，提示少于三张图 | 至少上传 3 张照片。 |
 | 新注册的人门仍不开 | 等 30 秒后再试。新装的门第一次拿到人脸库最长要 5 分钟，执行 `docker restart usa-access-node` 可立即拉取。 |
 | 回滚被拒并提示某个人 | 此人已被删除。通过注册或编辑发布新版本，不要回滚。 |
-| 设备提示 `model_tag` 不匹配 | 把识别服务地址指向门口设备上的识别服务，重新部署步骤 1 后重新注册。 |
+| 设备提示 `model_tag` 不匹配 | 步骤 1 的「门口设备」选错了，或还在演示模式。改正后重新部署步骤 1，再点「重建人脸库」。 |
 
 ## 步骤 3: 部署门禁节点（直连继电器） {#p2_deploy type=docker_deploy required=false config=devices/p2_j20.yaml}
 
@@ -590,12 +558,18 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 
 **匹配阈值**默认 0.40，是判定为本人所需的最低相似度。调高会更常拒绝已注册的人，调低会增加认错人的可能。
 
-**上线前必须在现场测试**：让已注册的人和没注册的人分别刷脸，再用打印照片和手机屏幕翻拍已注册的人。翻拍能开门就不要启用。
+**上线前必须在现场测试**：让已注册的人和没注册的人分别刷脸，再用打印照片和手机屏幕翻拍已注册的人。翻拍能开门就不要启用。活体检测降低照片和视频冒用的风险，不能完全挡住，高安全场景请加密码或刷卡。
 
-**从旧版本升级**：重新部署步骤 1 和本步骤，人脸库和人员都会保留。
+**从旧版本升级**：先重新部署本步骤，每台门禁主机都升完后再重新部署步骤 1。人脸库和人员都会保留。
+
+- 两个步骤里的 MQTT 密码、设备 ID 和门编号要一致。
+- 升级后刷脸时人要动一下才开门，完全不动不会开。
+- 步骤 1 升级完成前远程开门不可用，刷脸不受影响。
+- 如果先升级了步骤 1：没升级的主机仍给已有的人开门，但收不到新增和删除。请尽快升级它们。
 
 - 原来配了准入时段、没有时区的门，升级后仍按 UTC 计算，部署日志会给出提示。先确认时段写的是当地时间，再填写「时区」重新部署。
 - Jetson 换了检测模型。管理界面提示人脸库由另一个模型生成时，点「重建人脸库」，用保存的注册照片重新计算；没有照片的人要重新注册。
+- 旧版本里改过人员编号的，升级后仍包含旧编号的历史版本会一并清除；这个人和当前人脸库不受影响。
 - **重建完成前不能注册、改名或删除人员。** 这期间要禁止某人进门，在每道门上把他加入 `blocklist`。
 
 ### 故障排查
@@ -629,6 +603,7 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 
 | 现象 | 处理 |
 |---|---|
+| 部署停在 `usa-face-rec-api is unhealthy` | 主机构建模型时内存不足。关掉其他占用 GPU 的程序后重新部署。 |
 | 提示 `/dev/gpiochip0 does not exist on this box` | 执行 `gpioinfo`，填写它列出的控制器名。 |
 | 提示 `gpio N is ALREADY EXPORTED` | 该输出被其他程序占用，换一路 DO 或停掉那个程序。 |
 
@@ -674,6 +649,7 @@ pin 1/17 是 3V3，2/4 是 5V，6/9/14/20/25/30/34/39 是 GND。
 
 | 现象 | 处理 |
 |---|---|
+| 部署停在 `usa-face-rec-api is unhealthy` | 主机构建模型时内存不足。关掉其他占用 GPU 的程序后重新部署。 |
 | 提示 `/dev/gpiochip0 does not exist on this box` | 执行 `gpioinfo`，填写它列出的控制器名。 |
 
 ### 部署目标 {#p2_rk3588 type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/p2_rk3588.yaml}
@@ -726,7 +702,7 @@ pin 1/17 是 3V3，2/4 是 5V，6/9/14/20/25/30/34/39 是 GND。
 
 ## 步骤 4: 部署门禁节点（MQTT 继电器模式） {#p3_mqtt_relay type=docker_deploy required=false config=devices/p3_mqtt_relay.yaml}
 
-主机不在门边、或一台主机管多道门时用本步骤替代步骤 3，通过 MQTT 向独立继电器节点（XIAO ESP32-S3 或 reComputer R1000）发送开门指令。
+主机不在门边时用本步骤替代步骤 3，通过 MQTT 向独立继电器节点（XIAO ESP32-S3 或 reComputer R1000）发送开门指令。
 
 > **当前版本不可用：** 门禁节点还不能向 MQTT 继电器发送开门指令，刷脸和远程开门都不会让继电器动作。请把继电器接在主机上，使用步骤 3。
 
@@ -807,17 +783,24 @@ pin 1/17 是 3V3，2/4 是 5V，6/9/14/20/25/30/34/39 是 GND。
 
 ### 部署完成
 
-1. 已注册的人站到摄像头前：继电器响一次，管理界面出现放行事件。
+1. 已注册的人站到摄像头前：继电器响一次，管理界面出现放行事件。**人要动一下，比如转头或说话，完全不动不会开门。**
 2. 马上退开再上前：管理界面出现 `debounced`，继电器不再响。
-3. 举起打印照片：管理界面出现 `liveness_failed`，继电器不响。
+3. 举起打印照片：管理界面出现 `liveness_failed` 或 `liveness_unknown`，继电器不响。活体检测降低照片和视频冒用的风险，不能完全挡住，高安全场景请加密码或刷卡。
 4. 在管理界面「设备」页点开门：继电器响一次，回执为 `executed`。
 5. 删除一个人：30 s 内门不再为他打开，回滚到仍包含此人的版本会被拒绝。
-6. 正式使用前：MQTT broker 改用 TLS 和按设备分配的账号，管理界面放到 HTTPS 后面。
+6. 正式使用前：broker 要求账号但不加密。服务器和门禁主机放在受控网络里，管理界面放到 HTTPS 后面。
+
+**增加更多门。** 一台 AI 主机接一路摄像头、管一道门，第二道门需要再加一台主机。每台主机要有自己的账号、设备 ID 和门编号。在服务器上进入部署目录：步骤 1 通过 SSH 部署到服务器的，是 `~/unmanned-store-access/cloud_facedb`；部署在本机的，是方案目录里的 `assets/cloud`。换成你自己的密码（至少 12 个字符）执行下面的命令，再用同样的密码、设备 ID 和门编号在新主机上重复步骤 3。不用重做步骤 1，也不用重新注册人员，新主机会下载同一个人脸库。
+
+```bash
+DOOR_MQTT_PASSWORD='<主机密码>' sh broker/add-door.sh broker <设备 ID> <门编号>
+```
 
 ### 故障排查
 
 | 现象 | 处理 |
 |---|---|
+| 注册过的人站着不动时不开门 | 事件为 `liveness_unknown`。让他转一下头或说句话。 |
 | 照片能开门 | 停用这道门，检查识别服务 `/health` 中活体为 `loaded`。 |
 | 回执为 `executed` 但继电器不响 | 检查继电器接线和设备上配置的引脚。 |
 | 一次靠近继电器响两次 | 调大设备上的去抖时间后重测。 |

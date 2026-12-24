@@ -6,7 +6,7 @@ name_i18n:
 type: docker_deploy
 device_class: rk3588
 
-# Rockchip RK3588 NPU face recognition + access-node stack (Preset D / b_ai_host).
+# Rockchip RK3588 NPU face recognition + access-node stack (Preset C / b_ai_host).
 #
 # Precompiled FP16 RKNN weights converted with rknn-toolkit2 2.3.2 from the same
 # canonical ONNX weights used by reCamera Pro / cloud insightface_mbf + Silent-Face:
@@ -183,6 +183,7 @@ remote_overrides:
           INPUT_RTSP_URL: "{{rtsp_url}}"
           INPUT_FACEDB_URL: "{{facedb_url}}"
           INPUT_FACEDB_SIGNING_KEY: "{{facedb_signing_key}}"
+          INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
           INPUT_FACEDB_POLL_S: "{{facedb_poll_s}}"
           INPUT_THRESHOLD: "{{threshold}}"
           INPUT_TIMEZONE: "{{timezone}}"
@@ -537,6 +538,11 @@ remote_overrides:
           mq["host"] = mqtt_host
           mq["port"] = mqtt_port
           mq["tls"] = mqtt_tls
+          # The broker lets only the console write to this door's command topic,
+          # so a command that arrives here was sent by the console.
+          mq["username"] = "door-" + device_id
+          mq["password"] = os.environ["INPUT_DOOR_MQTT_PASSWORD"]
+          mq["identities"] = {mq["username"]: "console"}
           cfg.setdefault("camera", {})["rtsp_url"] = rtsp_url
 
           cfg_bytes = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
@@ -645,16 +651,16 @@ remote_overrides:
     - id: device_id
       name: Door / Device Name
       type: text
-      default: "door-front"
+      default_template: "{{camera_device_id}}"
       required: true
       validation:
-        pattern: "^[A-Za-z0-9_-]+$"
+        pattern: "^[A-Za-z0-9]([A-Za-z0-9_-]{0,62}[A-Za-z0-9])?$"
       name_i18n:
         zh: 门 / 设备名称
     - id: door_id
       name: Door ID (command topic)
       type: text
-      default: "front"
+      default_template: "{{door_id}}"
       required: true
       validation:
         pattern: "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
@@ -693,7 +699,7 @@ remote_overrides:
       name: Access Node Image
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77"
+      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.1@sha256:ef31d6dbd5ce5641713d4cb85ce71c08bf5d01b1502257574f8f767b8376865d"
       name_i18n:
         zh: 门禁节点镜像
     - id: gpio_backend
@@ -855,6 +861,18 @@ remote_overrides:
         pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
       name_i18n:
         zh: MQTT 端口
+    - id: door_mqtt_password
+      name: MQTT Password of This Door Device
+      type: password
+      default_template: "{{door_mqtt_password}}"
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
+      description: The one shown in Step 1. The account name is door- followed by the device name.
+      name_i18n:
+        zh: 本门口设备的 MQTT 密码
+      description_i18n:
+        zh: 填步骤 1 里的密码。账号名是 door- 加设备名称。
     - id: mqtt_tls
       name: MQTT TLS
       type: select

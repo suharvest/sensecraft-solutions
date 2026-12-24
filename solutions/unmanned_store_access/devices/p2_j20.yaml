@@ -168,6 +168,7 @@ remote_overrides:
           INPUT_RTSP_URL: "{{rtsp_url}}"
           INPUT_FACEDB_URL: "{{facedb_url}}"
           INPUT_FACEDB_SIGNING_KEY: "{{facedb_signing_key}}"
+          INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
           INPUT_TIMEZONE: "{{timezone}}"
         run: |
           set -e
@@ -242,6 +243,11 @@ remote_overrides:
           mq["host"] = "{{mqtt_host}}"
           mq["port"] = int("{{mqtt_port}}")
           mq["tls"] = "{{mqtt_tls}}" == "true"
+          # The broker lets only the console write to this door's command topic,
+          # so a command that arrives here was sent by the console.
+          mq["username"] = "door-" + cfg["device_id"]
+          mq["password"] = os.environ["INPUT_DOOR_MQTT_PASSWORD"]
+          mq["identities"] = {mq["username"]: "console"}
           cfg["policy"]["threshold"] = float("{{threshold}}")
           # Who may enter, and when. Settings made by hand in access-node.json
           # (persons, blocklist, schedule, timezone) survive a redeploy.
@@ -279,7 +285,10 @@ remote_overrides:
           cfg.setdefault("camera", {})["rtsp_url"] = os.environ["INPUT_RTSP_URL"]
           cfg["door_id"] = "{{door_id}}"
           tmp = path + ".tmp"
-          with open(tmp, "w") as fh:
+          # Holds the camera and broker passwords and the signing key.
+          # An earlier release left it readable by every user of the host.
+          with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as fh:
+              os.fchmod(fh.fileno(), 0o600)
               json.dump(cfg, fh, indent=2); fh.write("\n")
           os.replace(tmp, path)
           print(f"actuator = {act['kind']} gpio={act['gpio']} active_high={act['active_high']} "
@@ -312,6 +321,9 @@ remote_overrides:
           # Double-quoted with \ " $ escaped: compose reads these values
           # literally instead of expanding ${...} inside a password.
           dotenv_quote() { printf '%s' "$1" | sed -e 's/[\\"$]/\\&/g'; }
+          umask 077
+          touch "$WORKDIR/.env"
+          chmod 600 "$WORKDIR/.env"          # an existing file keeps its old mode
           cat > "$WORKDIR/.env" <<EOF
           FACE_REC_API_IMAGE={{face_rec_api_image}}
           ACCESS_NODE_IMAGE={{access_node_image}}
@@ -330,6 +342,25 @@ remote_overrides:
           EOF
         name_i18n:
           zh: 写入门禁配置
+
+      - name: Download the images and free memory for the first model build
+        # On an 8 GB Jetson the file cache left by the image download keeps the
+        # GPU from getting memory: TensorRT then finds "no implementation" and
+        # the recognition container restarts for ever. Measured on an Orin Nano
+        # 8 GB (L4T R36.4.3). Clearing the cache needs root on the host, which
+        # an SSH login may not have, so a container does it.
+        timeout: 1800
+        run: |
+          set -e
+          if ls /opt/usa/models/*.engine >/dev/null 2>&1; then echo "models already built"; exit 0; fi
+          cd "/home/{{username}}/unmanned-store-access/p2_j20"
+          docker compose pull -q
+          IMAGE="{{access_node_image}}"
+          docker run --rm --privileged --entrypoint sh "$IMAGE" -c 'sync; echo 3 > /proc/sys/vm/drop_caches' \
+            || echo "could not clear the file cache; the first model build may run short of memory" >&2
+          grep MemFree /proc/meminfo
+        name_i18n:
+          zh: 下载镜像并为首次构建模型腾出内存
 
     after:
       - name: Confirm liveness is loaded and the node is publishing
@@ -383,11 +414,11 @@ remote_overrides:
     - id: device_id
       name: Door / Device Name
       type: text
-      default: "door-front"
+      default_template: "{{camera_device_id}}"
       required: true
       description: Goes into the MQTT topics and into every audit record. Name it after the door, so several doors on one broker stay separable.
       validation:
-        pattern: "^[A-Za-z0-9_-]+$"
+        pattern: "^[A-Za-z0-9]([A-Za-z0-9_-]{0,62}[A-Za-z0-9])?$"
       name_i18n:
         zh: 门 / 设备名称
       description_i18n:
@@ -395,7 +426,7 @@ remote_overrides:
     - id: door_id
       name: Door ID (command topic)
       type: text
-      default: "front"
+      default_template: "{{door_id}}"
       required: true
       description: Remote unlock commands address this ID.
       validation:
@@ -430,8 +461,8 @@ remote_overrides:
       name: Access Node Image
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77"
-      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77"
+      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.1@sha256:ef31d6dbd5ce5641713d4cb85ce71c08bf5d01b1502257574f8f767b8376865d"
+      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.1@sha256:ef31d6dbd5ce5641713d4cb85ce71c08bf5d01b1502257574f8f767b8376865d"
       description: Keep the default unless you run your own build.
       name_i18n:
         zh: 门禁节点镜像
@@ -627,6 +658,18 @@ remote_overrides:
         pattern: "^[0-9]{2,5}$"
       name_i18n:
         zh: MQTT 端口
+    - id: door_mqtt_password
+      name: MQTT Password of This Door Device
+      type: password
+      default_template: "{{door_mqtt_password}}"
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
+      description: The one shown in Step 1. The account name is door- followed by the device name.
+      name_i18n:
+        zh: 本门口设备的 MQTT 密码
+      description_i18n:
+        zh: 填步骤 1 里的密码。账号名是 door- 加设备名称。
     - id: mqtt_tls
       name: MQTT TLS
       type: select
