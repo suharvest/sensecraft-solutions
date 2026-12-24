@@ -165,3 +165,16 @@ It shows the SenseCraft Voice dialogue mode UI with speaker-separated transcript
 automatic `[[PHONE]]` PII redaction highlight, and live audio waveform bar in a
 clean 16:9 layout suitable for solution cards. `recordings-console.webp` remains
 in `intro.gallery[]` immediately after it.
+
+## MinIO server image
+
+The server stack stores audio in MinIO, licensed under the GNU AGPL v3.
+
+- Image: `sensecraft-missionpack.seeed.cn/solution/minio:RELEASE.2025-09-07T16-13-09Z`.
+  An unmodified copy of the official `minio/minio` image of that release for
+  linux/amd64 and linux/arm64. MinIO no longer offers it for download.
+- Platform digests, unchanged from the official image: amd64
+  `sha256:a1a8bd4ac40ad7881a245bab97323e18f971e4d4cba2c2007ec1bedd21cbaba2`, arm64
+  `sha256:9966a92a734f9411e32f4f41d7d9d826fcdc0f68c4e20b70295bd4e7c11f8a2f`
+- Source code of this release: https://github.com/minio/minio/tree/RELEASE.2025-09-07T16-13-09Z
+- The licence text is in the image at `/licenses/LICENSE`

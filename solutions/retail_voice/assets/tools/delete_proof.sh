@@ -81,11 +81,11 @@ MINIO_ROOT_PASSWORD=$(rand_hex 24)
 
 # 公共镜像一律按 digest 固定，和方案包里的 compose 同一条规矩：tag 会漂，digest 不会。
 # 取值方式：docker buildx imagetools inspect <repo>:<tag>（2026-09-06 取）
-#   minio/minio      RELEASE.2025-09-07T16-13-09Z -> sha256:14cea493…
-#   minio/mc         RELEASE.2025-08-13T08-35-41Z -> sha256:a7fe349e…
+#   minio            RELEASE.2025-09-07T16-13-09Z -> sha256:ebf46fdf…（与本方案 compose 同一枚，自带 mc）
 #   curlimages/curl  8.22.0                       -> sha256:58adaa4e…
 #   mysql            8.0                          -> sha256:7dcddc01…（与本方案 compose 同一枚）
 #   golang           1.24                         -> sha256:d2d2bc1c…
+MINIO_IMAGE=sensecraft-missionpack.seeed.cn/solution/minio:RELEASE.2025-09-07T16-13-09Z@sha256:ebf46fdf6d785e25f02c74d70da8b3a7fb593e74b7811ca03c1c67e622717b9f
 GO_IMAGE=${GO_IMAGE:-golang:1.24@sha256:d2d2bc1c84f7e60d7d2438a3836ae7d0c847f4888464e7ec9ba3a1339a1ee804}
 LOCAL_AUDIO_DIR=$(mktemp -d "${TMPDIR:-/tmp}/c4-proof-audio.XXXXXX")
 
@@ -118,7 +118,7 @@ docker run -d --name "$MYSQL_CONTAINER" --network "$NETWORK" \
 docker run -d --name "$MINIO_CONTAINER" --network "$NETWORK" \
   -e MINIO_ROOT_USER="$MINIO_ROOT_USER" -e MINIO_ROOT_PASSWORD="$MINIO_ROOT_PASSWORD" \
   -p "${BIND_ADDR}:${MINIO_PORT}:9000" \
-  minio/minio:RELEASE.2025-09-07T16-13-09Z@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e \
+  "$MINIO_IMAGE" \
   server /data >/dev/null
 
 echo "== 2/5 等依赖就绪 =="
@@ -141,7 +141,7 @@ done
 
 echo "== 3/5 建 bucket =="
 docker run --rm --network "$NETWORK" --entrypoint sh \
-  minio/mc:RELEASE.2025-08-13T08-35-41Z@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727 -c "
+  "$MINIO_IMAGE" -c "
   mc alias set proof http://${MINIO_CONTAINER}:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} >/dev/null &&
   mc mb --ignore-existing proof/${MINIO_BUCKET} >/dev/null && echo bucket ready"
 
