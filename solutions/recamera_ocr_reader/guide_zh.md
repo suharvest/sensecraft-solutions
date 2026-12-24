@@ -1,6 +1,6 @@
 ## 套餐: AI 摄像头 {#ai_camera}
 
-在一体化 AI 摄像头端侧直接运行两阶段 OCR 识别——可选 **reCamera Pro**（应用中心 `ocr` 应用，支持可选认证 MQTT 转发）或 **reCamera 2002**（原生 C++ PP-OCRv3，支持中英文模型与图像增强）。
+在一体化 AI 摄像头端侧直接运行两阶段 OCR 识别——可选 **reCamera Pro**（应用中心 `ppocr-reader` 应用，支持可选认证 MQTT 转发）或 **reCamera 2002**（原生 C++ PP-OCRv3，支持中英文模型与图像增强）。
 
 - **设备：** reCamera Pro（USB `192.168.42.1` 或局域网 HTTPS `443` 端口）或 reCamera 2002（USB `192.168.42.1` 或局域网 SSH）。
 - **摄像头独占（reCamera 2002）：** 部署运行时会停用内置的 Node-RED 与 SSCMA 服务，后续可随时在摄像头控制台的系统设置中恢复。
@@ -18,12 +18,12 @@
 
 ### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_ocr.yaml default=true}
 
-配置并激活 **reCamera Pro** 应用中心内置的 `ocr` 应用。填写 Web 控制台账号密码（默认用户 `admin`）与设备名称；仅需本地预览时留空 `mqtt_host`，如需转发至 MES 或 Home Assistant，填写 `mqtt_host`、`mqtt_port`（默认 `1883`）及可选的 `mqtt_username` / `mqtt_password`。
+配置并激活 **reCamera Pro** 应用中心里的 `ppocr-reader` 应用。填写 Web 控制台账号密码（默认用户 `admin`）与设备名称；仅需本地预览时留空 `mqtt_host`，如需转发至 MES 或 Home Assistant，填写 `mqtt_host`、`mqtt_port`（默认 `1883`）及可选的 `mqtt_username` / `mqtt_password`。
 
 ### 前置条件
 
 1. 通过 USB（`192.168.42.1`）或局域网（HTTPS `443` 端口）连接 reCamera Pro。
-2. 确认设备「应用中心」已安装 `ocr` 应用。
+2. 确认设备「应用中心」已安装 `ppocr-reader` 应用。
 3. 使用 Web 控制台账号（默认 `admin`），而非 SSH 账号。
 
 ### 故障排查
@@ -31,7 +31,7 @@
 | 现象 | 解决方法 |
 |---|---|
 | 登录被拒绝 | 请使用 Web 控制台密码（默认用户 `admin`），而非 SSH 密码 |
-| 应用中心未找到该应用 | 先在设备 Web 面板进入「应用中心」安装 `ocr`，再重新运行本步骤 |
+| 应用中心未找到该应用 | 先在设备 Web 面板进入「应用中心」安装 `ppocr-reader`，再重新运行本步骤 |
 | 连接超时 | 检查摄像头 IP 地址以及 HTTPS `443` 端口可达性 |
 
 ### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_ppocr.yaml}
@@ -66,12 +66,12 @@
 |---|---|
 | 页面无法打开 | 部署完成后等待 30–60 秒让服务初始化，再刷新页面 |
 | 浏览器提示证书不受信任（reCamera Pro） | 本地设备自签名证书属正常现象，选择继续访问即可 |
-| 画面无识别框 | reCamera Pro 确认「应用中心」中 `ocr` 处于运行状态；reCamera 2002 核对 `language` 并在柔和补光下复测 |
+| 画面无识别框 | reCamera Pro 确认「应用中心」中 `ppocr-reader` 处于运行状态；reCamera 2002 核对 `language` 并在柔和补光下复测 |
 | 收不到 MQTT 消息 | 确认 `mqtt_host`、`mqtt_port`（默认 `1883`）与 broker 认证凭据（reCamera Pro）均正确可达 |
 
 ### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/verify_ocr_camera_pro.yaml default=true}
 
-直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；本地自签名证书提示属正常现象，继续访问即可），登录后在「应用中心」确认 `ocr` 处于运行状态，再打开左侧「实时预览」（Live Preview / Live View），将测试标签或仪表屏置于镜头前，确认文本框与识读结果实时更新。
+直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；本地自签名证书提示属正常现象，继续访问即可），登录后在「应用中心」确认 `ppocr-reader` 处于运行状态，再打开左侧「实时预览」（Live Preview / Live View），将测试标签或仪表屏置于镜头前，确认文本框与识读结果实时更新。
 
 ### 部署完成
 

@@ -23,9 +23,9 @@ Point a **reCamera 2002**, **reCamera Pro**, or an existing IP camera paired wit
 
 ### Hardware & Framing
 
-- **Supported hardware:** reCamera 2002 (native C++ `ppocr-reader` 0.6.0, PP-OCRv3), reCamera Pro (App Center `ocr` app), or IP Camera + Edge AI Box (`reComputer J40 / J30` PP-OCRv5-server TensorRT FP16, `reComputer RK3588 / RK3576` PP-OCRv4-mobile RKNN FP16).
+- **Supported hardware:** reCamera 2002 (native C++ `ppocr-reader` 0.6.0, PP-OCRv3), reCamera Pro (App Center `ppocr-reader` app), or IP Camera + Edge AI Box (`reComputer J40 / J30` PP-OCRv5-server TensorRT FP16, `reComputer RK3588 / RK3576` PP-OCRv4-mobile RKNN FP16).
 - **Framing & illumination:** Mount the camera rigidly facing the text plane; keep character height clear in frame and avoid harsh specular glare on glossy screens or laminates.
-- **Image enhancement:** Start with `none`; switch to `clahe` for faded thermal prints or low-contrast LCD panels, or `gray` when color noise degrades recognition. (reCamera Pro uses the App Center `ocr` app's own built-in preprocessing.)
+- **Image enhancement:** Start with `none`; switch to `clahe` for faded thermal prints or low-contrast LCD panels, or `gray` when color noise degrades recognition. (reCamera Pro uses the App Center `ppocr-reader` app's own built-in preprocessing.)
 
 ### Network & Integration
 

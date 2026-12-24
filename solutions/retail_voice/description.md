@@ -97,4 +97,4 @@ English WER: J3011 **7.62%**, J4012 **7.62%**, RK3588 **7.50%**, RK3576 **8.51%*
 
 ## Licensing note
 
-The speech service ships third-party models (SenseVoice, Paraformer, CT-Transformer, CAM++, Silero VAD) under their upstream licences; confirm commercial use with those upstreams. The sensecraft stack services are Seeed's own; MySQL is GPLv2 with the FOSS exception and current MinIO releases are AGPLv3. Redaction word lists are the public-domain Hundred Family Surnames and the list of provincial-level divisions.
+The speech service ships third-party models (SenseVoice, Paraformer, CT-Transformer, CAM++, Silero VAD) under their upstream licences; confirm commercial use with those upstreams. The sensecraft stack services are Seeed's own; MySQL is GPLv2 with the FOSS exception and MinIO is AGPLv3. The MinIO image is an unmodified copy of the official `RELEASE.2025-09-07T16-13-09Z` image, which its publisher no longer offers for download; the source address is in gallery/ATTRIBUTION.md. Redaction word lists are the public-domain Hundred Family Surnames and the list of provincial-level divisions.
