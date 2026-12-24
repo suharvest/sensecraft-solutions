@@ -24,7 +24,7 @@
 name: unmanned-store-access-cloud
 
 x-image: &cloud_image
-  image: ${CLOUD_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud:0.3.1@sha256:e617bc053f8ebce63ba83a2658137e1ac1cf67c69cc0b4f21d4754741bb78ccf}
+  image: ${CLOUD_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud:0.3.2@sha256:7242db25e2e4fcb440f4f0730eb962d721dbcb63cc8cc8a3a6118be4dee2b65c}
 
 x-logging: &bounded_logs
   # Bounded logs. An access-control box runs for months; unbounded json-file

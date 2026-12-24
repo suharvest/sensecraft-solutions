@@ -4,7 +4,8 @@
 #   add-door.sh <config dir> <device ID> [door ID]
 #
 # The door ID is the one unlock commands are addressed to. On a camera it is the
-# device ID; an AI host has one of its own.
+# device ID; an AI host has one of its own. An ID another device already uses is
+# refused unless SHARE_DOOR=yes is set.
 #
 # Passwords come from CONSOLE_MQTT_PASSWORD and DOOR_MQTT_PASSWORD. The console's is only needed the first time. Files are
 # rewritten in place because they are bind-mounted into the broker container.
@@ -25,6 +26,16 @@ esac
 
 mkdir -p "$DIR"
 touch "$DIR/passwd" "$DIR/acl"
+# Two hosts under one door ID would both open on every remote unlock.
+OWNER=$(awk -v topic="topic read access/v1/commands/$DOOR" -v me="door-$DEVICE" '
+    /^user / { user = substr($0, 6) }
+    $0 == topic && user == me { mine = 1 }
+    $0 == topic && user != me { other = substr(user, 6) }
+    END { if (!mine) print other }' "$DIR/acl")
+if [ -n "$OWNER" ] && [ "${SHARE_DOOR:-}" != yes ]; then
+    fail "door ID '$DOOR' is already used by '$OWNER'; a remote unlock would open both. Choose another door ID, or run this command again with SHARE_DOOR=yes in front if '$DEVICE' replaces '$OWNER'.
+门编号「$DOOR」已被「$OWNER」占用，远程开门会同时打开两边。请换一个门编号；如果「$DEVICE」是用来替换「$OWNER」的，在命令前加 SHARE_DOOR=yes 再执行一次。"
+fi
 NEW=$(mktemp -d)
 trap 'rm -rf "$NEW"' EXIT
 umask 077

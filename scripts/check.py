@@ -120,6 +120,10 @@ def check_target_mode_test() -> tuple[int, str]:
     return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_target_mode_exclusivity.py", "-q"])
 
 
+def check_access_scripts_test() -> tuple[int, str]:
+    return run_command(["uv", "run", "--with", "pytest", "--with", "pyyaml", "pytest", "tests/test_access_add_door.py", "-q"])
+
+
 def check_vision_repo_test() -> tuple[int, str]:
     return run_command(["uv", "run", "--with", "pytest", "pytest", "skills/extend-vision-solution/tests", "-q"])
 
@@ -222,6 +226,7 @@ CHECKS = [
     ("solutionctl-validate-test", "Unit tests for solutionctl offline validate rules", check_solutionctl_validate_test, False, True, False, True),
     ("target-mode-test", "Unit tests for target deployment mode exclusivity", check_target_mode_test, False, True, False, True),
     ("vision-repo-test", "Unit tests for the multi-device repository template and check script", check_vision_repo_test, False, True, False, True),
+    ("access-scripts-test", "Unit tests for unmanned store access door accounts and offline installs", check_access_scripts_test, False, True, False, True),
     ("solutionctl-offline", "Schema validation for all solution directories (offline)", lambda: check_solutionctl_offline(), False, True, False, True),
     ("public-guard", "Enforce public/closed boundaries and secrets isolation", check_public_repo_guard, False, False, False, True),
     ("mirror-backend", "Sync check for retail vision mirrored backend config", check_mirror_backend, False, False, True, True),
