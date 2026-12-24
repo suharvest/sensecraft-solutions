@@ -377,6 +377,11 @@ remote_overrides:
                       info = bytearray(68)
                       fcntl.ioctl(gfh, 0x8044B401, info)
                   ngpio = struct.unpack("32s32sI", info)[2]
+              except PermissionError:
+                  # The SSH user is often not in the gpio group. The container
+                  # can open the chip and refuses a line that does not exist.
+                  print(f"No permission to read {chardev}; the access node checks the line number when it starts.")
+                  ngpio = gpio_line_int + 1
               except OSError as exc:
                   sys.stderr.write(f"Cannot read the line count of {chardev}: {exc}\n"); sys.exit(1)
               if gpio_line_int >= ngpio:
