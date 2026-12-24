@@ -103,7 +103,7 @@
 在 **reComputer J40 / J30**（`edge-ocr-trt`，**PP-OCRv5-server**）或 **reComputer RK3588 / RK3576**（`edge-ocr-rknn`，**PP-OCRv4-mobile**）上运行共享两阶段边缘 OCR 容器，拉取现有 RTSP 摄像头画面，在 `8080` 端口提供只读调试页并向 MQTT 发布通过契约校验的 JSON。
 
 - **摄像头：** 任意一台对准产线标签、铭牌或仪表屏的 RTSP / IP 摄像头；部署前先用 VLC 验证 RTSP 地址可播。
-- **共享后处理与契约：** 四款边缘主机共用同一套 DBNet 轮廓展开、透视裁剪、图像增强（`none` / `adaptive` / `clahe` / `gray`）、CTC 解码（Rockchip 可选 `chinese` / `english`；Jetson 采用统一多语种 `ppocrv5_dict.txt`）与批量 v1.0.0 MQTT 契约校验；仅推理后端插件（TensorRT / RKNN）按平台切换。
+- **共享后处理与契约：** 四款边缘主机共用同一套 DBNet 轮廓展开、透视裁剪、图像增强（`none` / `adaptive` / `clahe` / `gray`）、CTC 解码与批量 v1.0.0 MQTT 契约校验；推理后端、模型代际与字典按平台适配（Rockchip 运行 PP-OCRv4-mobile RKNN 并可选 `chinese` / `english`；Jetson 运行 PP-OCRv5-server TensorRT 并采用统一多语种 `ppocrv5_dict.txt`）。
 - **随包 MQTT 与 Compose 项目：** 仅监听 `127.0.0.1:1883` 供本机调试；`.env` 已持久化 `COMPOSE_PROJECT_NAME`，在部署目录执行 `docker compose` 命令即可直接作用于当前部署栈。接入远端 MES / SCADA 时，部署后修改 `config/config.json` 中的 `mqtt.host`、`mqtt.port` 与认证凭据，再执行 `docker compose up -d --force-recreate ocr` 重建容器以生效。
 
 ## 步骤 1: 部署边缘 OCR AI 主机 {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}

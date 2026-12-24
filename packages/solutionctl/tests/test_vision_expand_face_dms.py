@@ -796,6 +796,11 @@ def test_face_and_dms_jetson_engine_cache_provenance_and_rebuild(
     "yaml_rel,act_name,good_payload",
     [
         (
+            "solutions/recamera_face_analysis/devices/rk3576_face_analysis.yaml",
+            "Verify face analysis commissioning service is healthy",
+            {"status": "ok", "backend": "rknn", "mode": "attributes"},
+        ),
+        (
             "solutions/recamera_face_analysis/devices/rk3588_face_analysis.yaml",
             "Verify face analysis commissioning service is healthy",
             {"status": "ok", "backend": "rknn", "mode": "attributes"},
@@ -811,9 +816,19 @@ def test_face_and_dms_jetson_engine_cache_provenance_and_rebuild(
             {"status": "ok", "backend": "rknn", "mode": "drowsiness"},
         ),
         (
+            "solutions/recamera_drowsiness_detection/devices/rk3588_drowsiness.yaml",
+            "Verify drowsiness commissioning service is healthy",
+            {"status": "ok", "backend": "rknn", "mode": "drowsiness"},
+        ),
+        (
             "solutions/recamera_drowsiness_detection/devices/jetson_drowsiness.yaml",
             "Verify drowsiness commissioning service is healthy",
             {"status": "ok", "backend": "tensorrt", "mode": "drowsiness"},
+        ),
+        (
+            "solutions/recamera_ocr_reader/devices/rk3576_ocr.yaml",
+            "Verify OCR commissioning service is healthy",
+            {"status": "ok", "backend": "rknn"},
         ),
         (
             "solutions/recamera_ocr_reader/devices/rk3588_ocr.yaml",
