@@ -85,18 +85,18 @@ In outpatient clinics, senior rehabilitation centers, or home exercise corners, 
     </ul>
 </div>
 
-### Live Device Demonstration
+### App Output Demonstration
 
-Actual video output from the edge smart camera: all 33 keypoints and anatomical skeleton lines are superimposed over the patient, with live joint ROM angle displayed on the left and exercise phase, valid reps, and quality scores rendered on the right.
+Output of the app: all 33 keypoints and anatomical skeleton lines are superimposed over the patient, with the live joint angle labeled at the joint and exercise phase, valid reps, and quality score rendered in the panel on the right.
 
 <div align="center">
-  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-en-e95471f2.gif" alt="Live rehabilitation kinematics tracking on reCamera Pro: 33-keypoint skeleton overlay with clinical HUD metrics"/>
+  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif" alt="Rehabilitation kinematics tracking: 33-keypoint skeleton overlay with clinical HUD metrics"/>
 </div>
 
-When shoulder shrugging occurs, the upper shoulder contour flashes red and locks into alert mode (as shown below):
+When the trunk leans too far forward while standing up, the trunk line turns red and the panel shows an excessive trunk lean alert (as shown below):
 
 <div align="center">
-  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-en-d8bd5846.gif" alt="Pathological compensation detection: shoulder shrug identified, triggering flashing alert and pausing valid rep count"/>
+  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-c5b2a15d.gif" alt="Compensation detection: excessive trunk lean while standing up turns the trunk line red, raises an alert, and lowers the score"/>
 </div>
 
 ---
