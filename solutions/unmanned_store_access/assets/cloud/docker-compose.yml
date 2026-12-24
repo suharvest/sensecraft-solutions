@@ -169,8 +169,8 @@ services:
       - ./broker/passwd:/mosquitto/config/passwd:ro
       - ./broker/acl:/mosquitto/config/acl:ro
       - mosquitto_data:/mosquitto/data
-    # The deployment step writes ./broker. Preset C gets accounts and topic
-    # rules (config/mosquitto-accounts.conf); the other presets get
+    # The deployment step writes ./broker. Presets A, B and C get accounts
+    # and topic rules (config/mosquitto-accounts.conf); D gets
     # config/mosquitto.conf, which is anonymous and for bench use only.
 
 volumes:

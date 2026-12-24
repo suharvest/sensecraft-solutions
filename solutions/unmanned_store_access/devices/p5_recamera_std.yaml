@@ -46,7 +46,7 @@ binary:
     name: f1-access
     includes_init_script: true
     checksum:
-      sha256: ea83a8d31d0e95b5595e65554da297102eb217d3ec674cd57d1c2641f8cafb79
+      sha256: 84872b1957b9fa4c080f87d12f380366ac9fef584c885cb41dd4efe087e1afe8
 
   # The five cvimodels are inside the .deb and live in its own directory,
   # /userdata/local/f1-access/models. Nothing goes to /userdata/local/models:
@@ -107,6 +107,7 @@ actions:
       env:
         INPUT_FACEDB_URL: "{{facedb_url}}"
         INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
+        INPUT_RELAY_KEY: "{{relay_key}}"
       run: |
         set -e
         CONF=/userdata/f1-access/face-recognition.conf
@@ -163,11 +164,10 @@ actions:
         # single overridden key here keeps both sides on the value entered
         # above. Without it, any threshold other than 0.40 installs fine and
         # then never starts.
-        # A recognition result is what opens this door, so results stay on the
-        # camera: K92f1-access starts a private broker on this loopback port
-        # when relay.conf exists. The camera's own broker on 1883 accepts
-        # messages from anybody on the network. The agent byte-compares these
-        # two values with the recogniser's argv, so both sides are written.
+        # Recogniser and agent talk on the camera itself: K92f1-access starts a
+        # broker on this loopback port. Recognition and unlocking do not need the
+        # server. The agent byte-compares the two values with the recogniser's
+        # argv, so both sides are written.
         set_conf mqtt host 'localhost'
         set_conf mqtt port '18830'
         {
@@ -175,15 +175,19 @@ actions:
           printf 'MQTT_HOST=localhost\n'
           printf 'MQTT_PORT=18830\n'
         } > /userdata/f1-access/recogniser.conf
-        # Events, status, commands and the relay go to the server's broker,
+        # Events, status and the console's unlock command use the server's broker,
         # which runs next to the face library, with this camera's own account.
         BROKER=$(printf '%s' "$INPUT_FACEDB_URL" | sed -e 's#^[a-z]*://##' -e 's#[:/].*##')
         ( umask 077
-          rm -f /userdata/f1-access/relay.conf
+          rm -f /userdata/f1-access/server.conf
           {
             printf '[broker]\nhost = %s\nport = 1883\n' "$BROKER"
             printf 'username = door-%s\npassword = %s\n' '{{device_id}}' "$INPUT_DOOR_MQTT_PASSWORD"
-            printf '\n[relay]\nrelay_id = %s\n' '{{relay_id}}'
+          } > /userdata/f1-access/server.conf )
+        ( umask 077
+          rm -f /userdata/f1-access/relay.conf
+          {
+            printf '[relay]\nrelay_id = %s\nkey = %s\n' '{{relay_id}}' "$INPUT_RELAY_KEY"
             printf 'relay_contact = %s\nfail_mode = %s\n' '{{relay_contact}}' '{{fail_mode}}'
             printf 'ttl_s = 5\nack_timeout_s = 3\n'
           } > /userdata/f1-access/relay.conf )
@@ -201,8 +205,9 @@ actions:
 # Step 1 (p5_cloud_facedb) by default_template; only the camera address, its
 # password and the two per-door identifiers are per-device.
 #
-# relay_id and the MQTT password come from Step 1 as well: that is where the
-# broker accounts of this camera and its relay node are created.
+# Device ID and MQTT password come from Step 1 as well: that is where the
+# camera's broker account is created. The relay node pairs with the camera, not
+# with the server, so its ID and key are chosen here and entered on the node.
 user_inputs:
   - id: host
     name: Device IP Address
@@ -227,8 +232,8 @@ user_inputs:
   - id: device_id
     name: Device ID
     type: text
-    default: "recamera-2002-01"
-    default_template: "{{relay_door_device_id}}"
+    default: "recamera-01"
+    default_template: "{{camera_device_id}}"
     description: Carried over from Step 1. The camera's MQTT account belongs to this ID.
     required: true
     row: 1
@@ -241,8 +246,8 @@ user_inputs:
   - id: relay_id
     name: Relay ID
     type: text
-    default_template: "{{relay_id}}"
-    description: Carried over from Step 1. The same ID as on the relay node.
+    default: "door-front"
+    description: A name for this door's relay. Enter the same ID on the relay node in the next step.
     required: true
     row: 1
     validation:
@@ -250,7 +255,7 @@ user_inputs:
     name_i18n:
       zh: 继电器 ID
     description_i18n:
-      zh: 沿用步骤 1 的值，与继电器节点上填的一致。
+      zh: 给这道门的继电器起的名字，下一步在继电器节点上填同一个 ID。
   - id: door_mqtt_password
     name: Camera MQTT Password
     type: password
@@ -260,6 +265,18 @@ user_inputs:
       pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
     name_i18n:
       zh: 摄像头 MQTT 密码
+  - id: relay_key
+    name: Relay Pairing Key
+    type: password
+    required: true
+    generate: hex32
+    description: Enter the same key on the relay node in the next step.
+    validation:
+      pattern: "^([0-9A-Fa-f]{2}){16,64}$"
+    name_i18n:
+      zh: 继电器配对密钥
+    description_i18n:
+      zh: 下一步在继电器节点上填同一个密钥。
   - id: relay_contact
     name: Relay Contact
     type: select

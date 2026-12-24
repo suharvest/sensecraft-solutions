@@ -66,7 +66,6 @@
 - 随包的 MQTT broker 是匿名明文配置，仅供测试；正式部署需开启 TLS 与访问控制。
 - 在 reComputer RK3588 / RK3576 主机上部署时，步骤 1 的**门口设备**保持选择 **AI 主机**，使云端签发的 `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32` 与主机侧 FP16 RKNN（SCRFD-500M + ArcFace MBF512 + MiniFASNet）口径严格一致。
 - **套餐 A、B、C 注册人员时需要一个人脸服务。** 可以和管理界面跑在你自己的同一台服务器上，也可以另购一台 reComputer RK3588、RK3576、J30 或 J40，全部门共用一个。注册完可以关掉，门口照常识别。
-- 套餐 A：管理界面注册的人目前还不能被 reCamera Pro 端侧识别。
 
 ## 许可说明
 

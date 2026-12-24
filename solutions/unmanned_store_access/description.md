@@ -67,7 +67,6 @@ over the tested range.
 - The bundled MQTT broker is anonymous and plaintext, for testing only; enable TLS and access control for production.
 - On reComputer RK3588 / RK3576 hosts, keep **Door Device = AI host** in Step 1 so the cloud face library signs `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`, matching the on-box SCRFD-500M + ArcFace MBF512 + MiniFASNet FP16 RKNN models.
 - **Presets A, B and C need a face service when you enrol people.** It can run on your own server together with the console, or on a separate reComputer RK3588, RK3576, J30 or J40; one serves all doors. It can be switched off afterwards; the doors keep recognising people.
-- Preset A: people enrolled in the console are not yet recognised on the reCamera Pro.
 
 ## Licensing note
 

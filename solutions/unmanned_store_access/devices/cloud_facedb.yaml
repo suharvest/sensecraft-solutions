@@ -77,12 +77,9 @@ actions:
         INPUT_DEVICE_ENDPOINTS: "{{device_endpoints}}"
         INPUT_FACEDB_PORT: "{{facedb_port}}"
         INPUT_WEB_PORT: "{{web_port}}"
-        INPUT_DOOR_OUTPUT: "{{door_output}}"
-        INPUT_RELAY_ID: "{{relay_id}}"
-        INPUT_RELAY_DOOR_DEVICE_ID: "{{relay_door_device_id}}"
+        INPUT_CAMERA_DEVICE_ID: "{{camera_device_id}}"
         INPUT_CONSOLE_MQTT_PASSWORD: "{{console_mqtt_password}}"
         INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
-        INPUT_RELAY_MQTT_PASSWORD: "{{relay_mqtt_password}}"
       run: |
         set -e
         # Enrolment needs a face service that runs the same model as the door
@@ -163,19 +160,18 @@ actions:
         mkdir -p "$WORKDIR/secret"
         printf '%s' "$INPUT_FACEDB_SIGNING_KEY" > "$WORKDIR/secret/facedb.key"
         chmod 600 "$WORKDIR/secret/facedb.key"
-        # Preset C: a relay node opens the door on an MQTT message, so every
-        # client needs an account. Other presets keep the bench configuration.
+        # Presets A, B and C: every client of the broker has an account of its
+        # own. Preset D still uses the bench configuration.
         mkdir -p "$WORKDIR/broker"
         chmod 700 "$WORKDIR/broker"
         touch "$WORKDIR/broker/passwd" "$WORKDIR/broker/acl"
         MQTT_USER=
-        if [ "$INPUT_DOOR_OUTPUT" = "mqtt_relay" ]; then
+        if [ "$INPUT_DOOR_DEVICE" != "ai_host" ]; then
           MQTT_USER=console
           cat "$WORKDIR/config/mosquitto-accounts.conf" > "$WORKDIR/broker/mosquitto.conf"
           CONSOLE_MQTT_PASSWORD="$INPUT_CONSOLE_MQTT_PASSWORD" \
           DOOR_MQTT_PASSWORD="$INPUT_DOOR_MQTT_PASSWORD" \
-          RELAY_MQTT_PASSWORD="$INPUT_RELAY_MQTT_PASSWORD" \
-            sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_RELAY_DOOR_DEVICE_ID" "$INPUT_RELAY_ID"
+            sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_CAMERA_DEVICE_ID"
         else
           cat "$WORKDIR/config/mosquitto.conf" > "$WORKDIR/broker/mosquitto.conf"
         fi
@@ -372,57 +368,25 @@ user_inputs:
       zh: 门口设备
     description_i18n:
       zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B、C 选标准版 reCamera；套餐 D 选 AI 主机。
-  - id: door_output
-    name: How the Door Is Opened
-    type: select
-    required: true
-    default: local
-    description: Preset C -> MQTT relay node. Presets A, B and D -> relay wired to the door device.
-    options:
-      - value: local
-        label: Relay wired to the door device (presets A, B, D)
-        label_i18n:
-          zh: 继电器接在门口设备上（套餐 A、B、D）
-      - value: mqtt_relay
-        label: MQTT relay node (preset C)
-        label_i18n:
-          zh: MQTT 继电器节点（套餐 C）
-    name_i18n:
-      zh: 开门方式
-    description_i18n:
-      zh: 套餐 C 选「MQTT 继电器节点」，套餐 A、B、D 选「继电器接在门口设备上」。
-  - id: relay_id
-    name: Relay ID
-    type: text
-    required: true
-    default: door-front
-    description: A name for this door's relay node. Letters, digits, underscore, dot and hyphen only.
-    show_when: {field: door_output, value: mqtt_relay}
-    validation:
-      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
-    name_i18n:
-      zh: 继电器 ID
-    description_i18n:
-      zh: 给这道门的继电器节点起的名字。仅限字母、数字、下划线、点和连字符。
-  - id: relay_door_device_id
+  - id: camera_device_id
     name: Door Camera Device ID
     type: text
     required: true
-    default: recamera-2002-01
-    description: The camera that opens this relay. The camera step uses the same ID.
-    show_when: {field: door_output, value: mqtt_relay}
+    default: recamera-01
+    description: A name for the camera at the door. The camera step uses the same ID.
+    show_when: {field: door_device, not_value: ai_host}
     validation:
       pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
     name_i18n:
       zh: 门口摄像头的设备 ID
     description_i18n:
-      zh: 哪台摄像头开这个继电器。安装摄像头的步骤使用同一个 ID。
+      zh: 给门口摄像头起的名字。安装摄像头的步骤使用同一个 ID。
   - id: console_mqtt_password
     name: Console MQTT Password
     type: password
     required: true
     generate: hex32
-    show_when: {field: door_output, value: mqtt_relay}
+    show_when: {field: door_device, not_value: ai_host}
     validation:
       pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
     name_i18n:
@@ -432,21 +396,11 @@ user_inputs:
     type: password
     required: true
     generate: hex32
-    show_when: {field: door_output, value: mqtt_relay}
+    show_when: {field: door_device, not_value: ai_host}
     validation:
       pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
     name_i18n:
       zh: 摄像头 MQTT 密码
-  - id: relay_mqtt_password
-    name: Relay Node MQTT Password
-    type: password
-    required: true
-    generate: hex32
-    show_when: {field: door_output, value: mqtt_relay}
-    validation:
-      pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
-    name_i18n:
-      zh: 继电器节点 MQTT 密码
   - id: facedb_signing_key
     name: Library Signing Key
     type: password
@@ -512,12 +466,9 @@ remote_overrides:
           INPUT_DEVICE_ENDPOINTS: "{{device_endpoints}}"
           INPUT_FACEDB_PORT: "{{facedb_port}}"
           INPUT_WEB_PORT: "{{web_port}}"
-          INPUT_DOOR_OUTPUT: "{{door_output}}"
-          INPUT_RELAY_ID: "{{relay_id}}"
-          INPUT_RELAY_DOOR_DEVICE_ID: "{{relay_door_device_id}}"
+          INPUT_CAMERA_DEVICE_ID: "{{camera_device_id}}"
           INPUT_CONSOLE_MQTT_PASSWORD: "{{console_mqtt_password}}"
           INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
-          INPUT_RELAY_MQTT_PASSWORD: "{{relay_mqtt_password}}"
         run: |
           set -e
           # Enrolment needs a face service that runs the same model as the door
@@ -603,19 +554,18 @@ remote_overrides:
           mkdir -p "$WORKDIR/secret"
           printf '%s' "$INPUT_FACEDB_SIGNING_KEY" > "$WORKDIR/secret/facedb.key"
           chmod 600 "$WORKDIR/secret/facedb.key"
-          # Preset C: a relay node opens the door on an MQTT message, so every
-          # client needs an account. Other presets keep the bench configuration.
+          # Presets A, B and C: every client of the broker has an account of its
+          # own. Preset D still uses the bench configuration.
           mkdir -p "$WORKDIR/broker"
           chmod 700 "$WORKDIR/broker"
           touch "$WORKDIR/broker/passwd" "$WORKDIR/broker/acl"
           MQTT_USER=
-          if [ "$INPUT_DOOR_OUTPUT" = "mqtt_relay" ]; then
+          if [ "$INPUT_DOOR_DEVICE" != "ai_host" ]; then
             MQTT_USER=console
             cat "$WORKDIR/config/mosquitto-accounts.conf" > "$WORKDIR/broker/mosquitto.conf"
             CONSOLE_MQTT_PASSWORD="$INPUT_CONSOLE_MQTT_PASSWORD" \
             DOOR_MQTT_PASSWORD="$INPUT_DOOR_MQTT_PASSWORD" \
-            RELAY_MQTT_PASSWORD="$INPUT_RELAY_MQTT_PASSWORD" \
-              sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_RELAY_DOOR_DEVICE_ID" "$INPUT_RELAY_ID"
+                sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_CAMERA_DEVICE_ID"
           else
             cat "$WORKDIR/config/mosquitto.conf" > "$WORKDIR/broker/mosquitto.conf"
           fi
@@ -832,57 +782,25 @@ remote_overrides:
         zh: 门口设备
       description_i18n:
         zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B、C 选标准版 reCamera；套餐 D 选 AI 主机。
-    - id: door_output
-      name: How the Door Is Opened
-      type: select
-      required: true
-      default: local
-      description: Preset C -> MQTT relay node. Presets A, B and D -> relay wired to the door device.
-      options:
-        - value: local
-          label: Relay wired to the door device (presets A, B, D)
-          label_i18n:
-            zh: 继电器接在门口设备上（套餐 A、B、D）
-        - value: mqtt_relay
-          label: MQTT relay node (preset C)
-          label_i18n:
-            zh: MQTT 继电器节点（套餐 C）
-      name_i18n:
-        zh: 开门方式
-      description_i18n:
-        zh: 套餐 C 选「MQTT 继电器节点」，套餐 A、B、D 选「继电器接在门口设备上」。
-    - id: relay_id
-      name: Relay ID
-      type: text
-      required: true
-      default: door-front
-      description: A name for this door's relay node. Letters, digits, underscore, dot and hyphen only.
-      show_when: {field: door_output, value: mqtt_relay}
-      validation:
-        pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
-      name_i18n:
-        zh: 继电器 ID
-      description_i18n:
-        zh: 给这道门的继电器节点起的名字。仅限字母、数字、下划线、点和连字符。
-    - id: relay_door_device_id
+    - id: camera_device_id
       name: Door Camera Device ID
       type: text
       required: true
-      default: recamera-2002-01
-      description: The camera that opens this relay. The camera step uses the same ID.
-      show_when: {field: door_output, value: mqtt_relay}
+      default: recamera-01
+      description: A name for the camera at the door. The camera step uses the same ID.
+      show_when: {field: door_device, not_value: ai_host}
       validation:
         pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
       name_i18n:
         zh: 门口摄像头的设备 ID
       description_i18n:
-        zh: 哪台摄像头开这个继电器。安装摄像头的步骤使用同一个 ID。
+        zh: 给门口摄像头起的名字。安装摄像头的步骤使用同一个 ID。
     - id: console_mqtt_password
       name: Console MQTT Password
       type: password
       required: true
       generate: hex32
-      show_when: {field: door_output, value: mqtt_relay}
+      show_when: {field: door_device, not_value: ai_host}
       validation:
         pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
       name_i18n:
@@ -892,21 +810,11 @@ remote_overrides:
       type: password
       required: true
       generate: hex32
-      show_when: {field: door_output, value: mqtt_relay}
+      show_when: {field: door_device, not_value: ai_host}
       validation:
         pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
       name_i18n:
         zh: 摄像头 MQTT 密码
-    - id: relay_mqtt_password
-      name: Relay Node MQTT Password
-      type: password
-      required: true
-      generate: hex32
-      show_when: {field: door_output, value: mqtt_relay}
-      validation:
-        pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
-      name_i18n:
-        zh: 继电器节点 MQTT 密码
     - id: facedb_signing_key
       name: Library Signing Key
       type: password

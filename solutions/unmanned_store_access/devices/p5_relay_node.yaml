@@ -6,7 +6,7 @@ name_i18n:
 type: esp32_usb
 
 # Firmware source: unmanned-store-access firmware/xiao-relay. The image holds no
-# Wi-Fi or MQTT credentials; they are entered on the node's own setup page and
+# Wi-Fi password or pairing key; they are entered on the node's own setup page and
 # kept in its NVS partition at 0x9000, which this step does not write.
 
 detection:
