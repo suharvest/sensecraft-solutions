@@ -9,7 +9,7 @@
 # Jetson or on another machine.
 services:
   retail-vision:
-    image: sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.2.0
+    image: sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.3.0
     container_name: retail-vision-jetson
     runtime: nvidia
     restart: unless-stopped
@@ -23,8 +23,10 @@ services:
       # mounted rather than baked in — same reason librknnrt.so is mounted on
       # the Rockchip boards.
       - /usr/local/cuda:/usr/local/cuda:ro
-      - /usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu
-      - /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra
+      # Read-only: with a writable mount the NVIDIA runtime's ldconfig removes
+      # library links from the board itself.
+      - /usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu:ro
+      - /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra:ro
       - /usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt:ro
       - /usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean:ro
       - /usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch:ro

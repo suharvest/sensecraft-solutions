@@ -23,11 +23,11 @@ ssh:
 # only, and needed an npm module installed on the device to publish.
 binary:
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/retail-vision_1.5.1_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/retail-vision_1.5.2_riscv64.deb
     name: retail-vision
     includes_init_script: true
     checksum:
-      sha256: de070d1edaa6711346888b03efaa168147beb170e01d70f3b0959ce10f712df0
+      sha256: e06d6d5f7c03e4b345ea9214beea88e3c2d599829e0fc48334c688a8cffd9f6f
 
   models:
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolo11n_detection_cv181x_int8.cvimodel

@@ -11,7 +11,7 @@
 # board or on another machine — point MQTT_HOST at wherever it landed.
 services:
   retail-vision:
-    image: sensecraft-missionpack.seeed.cn/solution/retail-vision-rknn:0.1.0
+    image: sensecraft-missionpack.seeed.cn/solution/retail-vision-rknn:0.2.0
     container_name: retail-vision-rknn
     network_mode: host
     privileged: true

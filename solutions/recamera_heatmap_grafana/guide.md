@@ -309,7 +309,7 @@ Start the MQTT broker, database, Grafana dashboard and video gateway. Skip if al
 
 ## Step 2: Deploy the Detector {#jetson_deploy type=docker_deploy required=true config=devices/jetson_deploy.yaml}
 
-Deploy the detector to the Jetson. The first deployment builds a TensorRT engine, which takes 2-5 minutes; later deployments reuse it.
+Deploy the detector to the Jetson. The first deployment builds a TensorRT engine, which takes 2-10 minutes; later deployments reuse it.
 
 ### Target {#jetson_remote type=remote config=devices/jetson_deploy.yaml default=true}
 
@@ -322,7 +322,7 @@ The Jetson needs JetPack 6.x, Docker and the NVIDIA runtime.
 | Connection timeout | Check the network, verify the Jetson IP with `ping` |
 | NVIDIA runtime error | Run `nvidia-smi` on the Jetson to confirm the GPU is available |
 | No data | Verify the RTSP URL with `ffprobe rtsp://...`, and check the MQTT address |
-| Slow first start | TensorRT engine build, first time only, 2-5 minutes |
+| Slow first start | TensorRT engine build, first time only, 2-10 minutes |
 
 ### Target {#jetson_local type=local config=devices/jetson_deploy.yaml}
 
@@ -334,7 +334,7 @@ Deploy directly on the Jetson you are using. The Jetson needs JetPack 6.x, Docke
 |---------|-----|
 | NVIDIA runtime error | Run `nvidia-smi` on the Jetson to confirm the GPU is available |
 | No data | Verify the RTSP URL with `ffprobe rtsp://...`, and check the MQTT address |
-| Slow first start | TensorRT engine build, first time only, 2-5 minutes |
+| Slow first start | TensorRT engine build, first time only, 2-10 minutes |
 
 ## Step 3: Open the Dashboard {#dashboard_jetson type=web_dashboard required=true config=devices/dashboard.yaml}
 
