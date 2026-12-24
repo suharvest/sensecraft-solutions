@@ -33,7 +33,7 @@ Install the counting app on the reComputer and enter the camera and the MQTT ser
 ### Wiring
 
 1. Connect the reComputer and the camera to the same LAN with Ethernet cables (if the camera is powered by a PoE switch, plug the reComputer into the same switch).
-2. Mount the camera so it looks at the lane, with vehicles moving from one side of the picture to the other and each vehicle fully in view.
+2. Mount the camera so it looks at the lane, with vehicles moving from one side of the picture to the other and each vehicle fully in view. Mount it high enough that vehicles hide each other less. Light the lane at night so that the whole vehicle is visible.
 3. Enter the camera address, MQTT server, site ID, entrance ID and total spaces, then click Deploy.
 
 ### Troubleshooting
@@ -91,7 +91,7 @@ Open the counting line page, draw the line across the lane, check the in/out sid
 ### Wiring
 
 1. The device IP and counter service port are carried over from Step 1 (127.0.0.1 for a deployment on this device). Open the page; it shows the live camera picture.
-2. Press and drag on the picture to draw a line across the whole lane; drag the dot at either end to fine-tune it. Put the line where vehicles drive through steadily and are fully visible, away from where they queue for the barrier.
+2. Press and drag on the picture to draw a line across the whole lane; drag the dot at either end to fine-tune it. Put the line where vehicles drive through steadily and are fully visible, away from the picture edge, parked vehicles and the spot where they queue for the barrier.
 3. Check the "IN" (entry) and "OUT" (exit) labels shown on the editor page on either side of the line (the editor defaults to English with an EN/ZH toggle button): IN must be the side a vehicle is on after it has entered the car park. If they are reversed, click "Swap in/out".
 4. Click "Save". The line applies immediately and is kept across restarts and redeployments.
 5. Under "Vehicles inside now", enter the number of vehicles parked inside right now and click "Set".
@@ -102,7 +102,7 @@ The counting line is active. When a vehicle crosses it, a crossing record and th
 
 #### Initial Setup
 
-1. If the count of vehicles inside no longer matches the car park, enter the correct number under "Vehicles inside now" on this page at any time and click "Set".
+1. Missed and extra counts add up in the number of vehicles inside, more so at night and where many motorcycles pass. When it no longer matches the car park, enter the correct number under "Vehicles inside now" on this page at any time and click "Set".
 2. "Total spaces" is used to work out free spaces and is entered in Step 1. To change it, enter the new value in Step 1 and deploy again; the saved counting line is kept.
 
 #### Quick Verification
