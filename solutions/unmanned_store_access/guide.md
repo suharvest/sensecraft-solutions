@@ -1,8 +1,6 @@
 ## Preset: A. reCamera Pro at the Door {#a_ai_camera}
 
-The reCamera Pro drives the relay directly from its GPIO and syncs signed face-library versions from the server.
-
-> **Current preview scope:** On this preset, people enrolled in the console (Step 2) are not yet recognised by the reCamera Pro's on-device model. Use this preset to verify face-library delivery, GPIO relay wiring, and remote unlock from the console; for end-to-end live face-recognition door unlock, use Presets B, C, or D.
+The reCamera Pro recognises faces, decides and drives the relay from its own GPIO. The server only enrols people, delivers the face library and unlocks remotely; the door keeps opening for enrolled faces while the network or the server is down.
 
 - **Server:** A Linux server with Docker (no GPU needed) for the face library, management console and MQTT broker.
 - **Peripherals:** A relay module with a dry contact into the door controller's unlock input.
@@ -17,6 +15,58 @@ Starts the face library, MQTT broker and management console on one server.
 
 
 - A Linux server with Docker and the compose plugin, reachable from the door devices. No GPU needed.
+- **A face service**, needed when you enrol people; one is enough for all doors. Without it nobody can be enrolled. Choose one:
+  - **On this server, the simplest:** tick **Run the face service on this server** in the form. Works on x86-64 and ARM64 servers and uses about 150 MB of memory.
+  - **On another machine:** another server of yours, or a reComputer RK3588, RK3576, J30 or J40. Log in to it and start the service with the matching commands below, then set Face Service URL to `http://<host IP>:18080`.
+
+  Another x86-64 or ARM64 server:
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
+
+  Rockchip host (with Docker, Rockchip `rknpu2` 2.3.x and `rknn_toolkit_lite2` installed):
+
+  ```bash
+  SOC=rk3588   # use rk3576 on an RK3576 host
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson host (JetPack 6; the first start takes a few minutes):
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`.
+- To look at the console before setting one up, enter `demo` as Face Service URL. **People enrolled in demo mode cannot open a door.** Later, redeploy with a face service and click **Rebuild library** in the console.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to reCamera Pro for this preset.
@@ -29,6 +79,8 @@ Starts the face library, MQTT broker and management console on one server.
 
 | Issue | Solution |
 |---|---|
+| Face service does not answer, runs another model or has no liveness model | Check the service as the message says, and run `curl http://<host IP>:18080/health` on the server. |
+| `The face service did not start` | Run `docker logs usa-face-service` on the server; the log names the cause. |
 | `docker compose` not found | Install `docker-compose-plugin` on the server. |
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
@@ -55,17 +107,21 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
-- Known limitation: people enrolled here are not yet recognised by the reCamera Pro's on-device model. On this preset the step tests enrolment and delivery only.
+- The face service from Step 1 is running.
+
+### Deployment Complete
+
+- **The face service only has to be online while you enrol people, add or replace photos, or rebuild the library.** You can switch it off afterwards; deleting people does not need it either.
+- While the server is off, the reCamera Pro at the door still recognises people and opens on its own; people added or deleted take effect once it is back.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
-| Newly enrolled person is not recognised at the door | Expected on Preset A — cloud-enrolled people are not yet recognised by reCamera Pro's on-device model. Continue to Step 5/6 to verify library sync and remote unlock, or use Presets B/C/D for live face recognition. |
+| Newly enrolled person is not recognised at the door | Check in Step 5 that the device runs the latest library version. If it does, add a few front-facing photos taken in the light at the door. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
-| `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
+| `model_tag` mismatch on the device | Door Device in Step 1 is wrong, or the console is still in demo mode. Correct it, redeploy Step 1 and click **Rebuild library**. |
 
 ## Step 3: Wire the Relay {#p1_wire type=manual required=true config=devices/p1_recamera_pro_wiring.yaml}
 
@@ -96,7 +152,7 @@ Starts F1 Door Access on the camera and writes the door settings; any other app 
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
 
 
-Install F1 Door Access (0.1.5 or later) on the camera first:
+Install F1 Door Access (0.2.0 or later) on the camera first:
 
 1. Log in to the camera's web console and open the **App Center**.
 2. Find **F1 Door Access**, choose **Install**, and wait for it to finish.
@@ -108,7 +164,7 @@ The server IP, port, match threshold and signing key are filled in from Step 1. 
 | Issue | Solution |
 |---|---|
 | The app is reported as not installed | Install F1 Door Access from the App Center as described above. |
-| `unknown parameter` | F1 Door Access is older than 0.1.5. Update it in the App Center and deploy again. |
+| `unknown parameter` | F1 Door Access is older than 0.2.0. Update it in the App Center and deploy again. |
 | Activation times out | The first activation right after install is slow; retry once. |
 | `npu.direct is busy` | Stop the other running app in the App Center, then deploy again. |
 | The door opens once at power-up | The relay contact is set the wrong way; correct it and deploy again. |
@@ -138,7 +194,7 @@ Check on the console's Devices page that the door device uses the version you ju
 
 ## Step 6: Verify the Door {#p1_verify type=manual required=true verify=true config=devices/p1_verify_preview.yaml}
 
-Verify relay actuation, remote unlock, and face-library deletion/rollback rules on this preset.
+Verify opening by face, refusing photos, opening offline, remote unlock and deleting people.
 
 ### Prerequisites
 
@@ -150,22 +206,24 @@ Verify relay actuation, remote unlock, and face-library deletion/rollback rules 
 
 ### Deployment Complete
 
-> **Note on Preset A scope:** As noted in Step 2, cloud-enrolled people are not yet recognised by the reCamera Pro's on-device model. Complete the checks below that apply to Preset A; end-to-end live face-recognition and photo anti-spoofing door checks require a matching on-device recognition model (or Presets B, C, or D).
-
-1. On the console's Devices page, click **Unlock**: the relay clicks once (or the test LED pulses once if using Step 3's LED wiring) and the receipt shows `executed`.
-2. Delete a person in the Person Library: within 30 s the device activates the new library version without that person, and rolling back to a version that still contains them is refused.
-3. Before real use: switch the MQTT broker to TLS with per-device accounts, and put the console behind HTTPS.
-4. *(Once an on-device recognition model matching the enrolled library is installed)* Stand in front of the camera as an enrolled person to confirm the relay clicks once (with `debounced` on immediate retry), and hold up a printed photo to confirm `liveness_failed` blocks the unlock.
+1. An enrolled person stands in front of the camera: the relay clicks once and the event says `allowed`. The face has to move a little or blink.
+2. Somebody who is not enrolled: the door stays closed and the event says `unknown_person`.
+3. Hold up a printed photo of the enrolled person, then play their photo on a phone: neither opens the door. **If either does even once, do not put the door into service.**
+4. Unplug the camera's network and try the face again: the door opens as usual. After plugging it back in, the openings made offline appear in the console and the relay does not click again.
+5. On the console's Devices page, click **Unlock**: the relay clicks once (or the test LED pulses once if using Step 3's LED wiring) and the receipt shows `executed`.
+6. Delete a person in the Person Library: after about 30 s the device activates the new library version without that person, and rolling back to a version that still contains them is refused.
+7. Before real use: keep the camera and server on a controlled network, and put the console behind HTTPS.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
-| A photo opens the door | Take the door out of service and check the recognition service `/health` reports liveness `loaded`. |
+| A photo opens the door | Take the door out of service and check that F1 Door Access is 0.2.0 or later. |
 | Receipt says `executed` but the relay does not click | Check the relay wiring and the pin set on the device. |
 | Relay clicks twice per approach | Increase the debounce window on the device, then test again. |
 | Audit verification fails | Keep the log file and check whether two processes write to it. |
-| Events stop but the door still opens | The camera unlocks locally; check its connection to the MQTT broker on port 1883. |
+| Events stop but the door still opens | The camera opens the door itself and does not need the server. Check that it reaches port 1883 on the server, and the door's MQTT password. |
+| An enrolled person standing still is not let in | The event says `liveness_unknown`. Ask them to move their head or blink. |
 
 ## Preset: B. reCamera PoE {#a_recamera_poe}
 
@@ -185,15 +243,69 @@ Starts the face library, MQTT broker and management console on one server.
 
 
 - A Linux server with Docker and the compose plugin, reachable from the door devices. No GPU needed.
+- **A face service**, needed when you enrol people; one is enough for all doors. Without it nobody can be enrolled. Choose one:
+  - **On this server, the simplest:** tick **Run the face service on this server** in the form. Works on x86-64 and ARM64 servers and uses about 150 MB of memory.
+  - **On another machine:** another server of yours, or a reComputer RK3588, RK3576, J30 or J40. Log in to it and start the service with the matching commands below, then set Face Service URL to `http://<host IP>:18080`.
+
+  Another x86-64 or ARM64 server:
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
+
+  Rockchip host (with Docker, Rockchip `rknpu2` 2.3.x and `rknn_toolkit_lite2` installed):
+
+  ```bash
+  SOC=rk3588   # use rk3576 on an RK3576 host
+  mkdir -p ~/face-service/models && cd ~/face-service/models
+  for m in scrfd_500m arcface_mbf512 liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.$SOC.fp16.rknn
+  done
+  P=/usr/lib/python3/dist-packages
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    --device /dev/dri --security-opt systempaths=unconfined \
+    -v $PWD:/models:ro -v /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro \
+    -v $P/rknnlite:/rknnsite/rknnlite:ro -v $P/ruamel:/rknnsite/ruamel:ro -v $P/psutil:/rknnsite/psutil:ro \
+    -e FACE_DETECTION_MODEL=/models/scrfd_500m.$SOC.fp16.rknn \
+    -e FACE_RECOGNITION_MODEL=/models/arcface_mbf512.$SOC.fp16.rknn \
+    -e FACE_LIVENESS_MODEL=/models/liveness_minifasnet.$SOC.fp16.rknn \
+    sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0
+  ```
+
+  Jetson host (JetPack 6; the first start takes a few minutes):
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped --runtime nvidia -p 18080:8080 \
+    -v ~/face-service/models:/models \
+    -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt:ro \
+    -v /usr/lib/aarch64-linux-gnu:/opt/host-libs:ro \
+    -v /usr/local/cuda/targets/aarch64-linux/lib:/opt/host-cuda-libs:ro \
+    -e LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu:/lib/aarch64-linux-gnu:/opt/host-cuda-libs:/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu/tegra:/opt/host-libs \
+    sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
+  ```
+
+  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`.
+- To look at the console before setting one up, enter `demo` as Face Service URL. **People enrolled in demo mode cannot open a door.** Later, redeploy with a face service and click **Rebuild library** in the console.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
-- Set **Door Device** to standard reCamera for this preset.
-- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
+- Set **Door Device** to reCamera 2002 HQ PoE, give the camera a device ID, and leave Device Control Endpoints at `[]`. The step creates MQTT accounts for the console and the camera.
+- The signing key, admin token and MQTT passwords are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
+| Face service does not answer, runs another model or has no liveness model | Check the service as the message says, and run `curl http://<host IP>:18080/health` on the server. |
+| `The face service did not start` | Run `docker logs usa-face-service` on the server; the log names the cause. |
 | `docker compose` not found | Install `docker-compose-plugin` on the server. |
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
@@ -220,7 +332,13 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
+- The face service from Step 1 is running.
+
+### Deployment Complete
+
+- **The face service only has to be online while you enrol people, add or replace photos, or rebuild the library.** You can switch it off afterwards; deleting people does not need it either.
+- The reCamera at the door computes features from the photos it receives and recognises people on its own, even with the face service and console stopped.
+- While the console is down the door keeps its current library; people added or deleted take effect once it is back.
 
 ### Troubleshooting
 
@@ -229,7 +347,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
 | Door still refuses a newly enrolled person | Wait 30 s for the device to fetch the new version, then try again. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
-| `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
+| `model_tag` mismatch on the device | Door Device in Step 1 is wrong, or the console is still in demo mode. Correct it, redeploy Step 1 and click **Rebuild library**. |
 
 ## Step 3: Install F1 Access on the Camera {#p6_install type=recamera_cpp required=true config=devices/p6_recamera_poe.yaml}
 
@@ -259,7 +377,7 @@ Installs the door access app on the reCamera PoE and writes its face library set
 5. **Test with an LED first.** Put an LED with a series resistor between GPIO490 and GND, deploy, and check that it lights once for the configured pulse width. Then swap in the relay.
 6. **Confirm one click per pulse.** If the relay does not click, go back to step 3 and re-check the level.
 7. **Connect the door controller.** Relay **COM** and **NO** go to its unlock input; neither terminal carries any voltage of ours. A lock that opens on power loss needs a normally-closed contact, which the Grove Relay does not have — use the Grove SPDT Relay 30A (SKU 103020012) and wire COM and NC.
-8. In the form, fill Device ID and Actuator ID. Face Library URL, Match Threshold and the signing key are carried over from Step 1; change the URL only if the camera reaches the server at a different address. Then deploy.
+8. In the form, fill Actuator ID. Device ID, camera MQTT password, Face Library URL, Match Threshold and the signing key are carried over from Step 1; change the URL only if the camera reaches the server at a different address. Then deploy.
 
 **Powering the relay.** Either works:
 
@@ -278,6 +396,8 @@ Soldered to the board - the B3 PoE baseboard (v1.2) has 5 V and GND pads, marked
 | No library version ever activates | Check the camera reaches Face Library URL; if Match Threshold was changed away from the Step 1 value, set it back and deploy again. |
 | The door opens once at start-up | The active level is wrong. Fix it before connecting the door controller. |
 | The relay never clicks | Check D1 is on the header pin you wired, and that `[gpio] enabled = true` in `/userdata/f1-access/face-recognition.conf`. |
+| `agent.log` shows `CONNACK refused` | The camera's MQTT account is missing or has another password. Redeploy Step 1, then this step. |
+| The app does not start and mentions Home Assistant | Turn off the Home Assistant integration on this camera, then deploy again. |
 
 ## Step 4: Check the Library Reached the Device {#p6_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
 
@@ -290,7 +410,6 @@ Check on the console's Devices page that the door device uses the version you ju
 
 - The camera is powered on and online.
 - At least one person enrolled.
-- The camera listed in Device Control Endpoints in Step 1.
 
 ### Troubleshooting
 
@@ -301,7 +420,7 @@ Check on the console's Devices page that the door device uses the version you ju
 | `signature.verified` is `null` | Normal. Signature failures appear in `last_error`. |
 | `clock.valid` is `false` | Normal on devices without NTP. |
 | A person listed under `only_on_device` | Someone enrolled on the device directly; the next version overwrites it. |
-| The page is empty | Fill Device Control Endpoints in Step 1 and redeploy it. |
+| The page is empty | Check the camera can reach the server on port 1883, and read `/userdata/f1-access/agent.log` on it. |
 
 ## Step 5: Verify the Door {#p6_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
 
@@ -324,7 +443,13 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 4. On the console's Devices page, click unlock: the relay clicks once and the receipt shows `executed`.
 5. Delete a person: within 30 s the door no longer opens for them, and rolling back to a version that still contains them is refused.
 6. Unplug the server and stand in front of the camera: the door still opens.
-7. Before real use: switch the MQTT broker to TLS with per-device accounts, and put the console behind HTTPS.
+7. Before real use: the broker asks for accounts but does not encrypt. Keep the server and cameras on a network guests cannot join, and put the console behind HTTPS.
+
+**More doors.** Each camera needs its own account. On the server, in the deployment's `assets/cloud` folder, run this with your own password (12 characters or more), then repeat Step 3 with it:
+
+```bash
+DOOR_MQTT_PASSWORD='<camera password>' sh broker/add-door.sh broker <device ID>
+```
 
 ### Troubleshooting
 
@@ -336,162 +461,7 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 | Audit verification fails | Keep the log file and check whether two processes write to it. |
 | No events in the console | Check the camera can reach the server on port 1883. |
 
-## Preset: C. reCamera 2002 / 2002w {#a_recamera_std}
-
-A reCamera 2002 or 2002w recognises faces and decides whether to unlock. The camera has no usable header, so the unlock goes over MQTT to a relay node.
-
-- **Server:** A Linux server with Docker (no GPU needed) for the face library, management console and MQTT broker.
-- **Camera:** reCamera 2002 or 2002w.
-- **Relay node:** An R1000 or XIAO ESP32-S3 on the same MQTT broker, with a relay module whose dry contact goes into the door controller's unlock input. The door does not open while the broker is down.
-
-## Step 1: Deploy the Face Library and Console {#p5_cloud_facedb type=docker_deploy required=true config=devices/cloud_facedb.yaml}
-
-Starts the face library, MQTT broker and management console on one server.
-
-### Prerequisites
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
-
-
-- A Linux server with Docker and the compose plugin, reachable from the door devices. No GPU needed.
-- Server clock synchronised by NTP; door devices take their time from it.
-- Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
-- Set **Door Device** to standard reCamera for this preset.
-- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
-
-### Troubleshooting
-
-| Issue | Solution |
-|---|---|
-| `docker compose` not found | Install `docker-compose-plugin` on the server. |
-| `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
-| Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
-| Port 8088 in use | Free port 8088; the console pages in later steps open on it. |
-| Face library answers 404 | Normal before the first enrolment. |
-| Console does not come up | Run `docker logs usa-web` on the server. |
-
-### Target {#p5_facedb_remote type=remote config=devices/cloud_facedb.yaml default=true}
-
-Deploy to a Linux server the door devices can reach.
-
-### Target {#p5_facedb_local type=local config=devices/cloud_facedb.yaml}
-
-Deploy to this computer. The door devices must be able to reach its IP.
-
-## Step 2: Enrol People {#p5_register type=web_dashboard required=true config=devices/register_person.yaml}
-
-Enrol each person with 3 to 8 photos in the console's Person Library.
-
-### Prerequisites
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
-
-
-- The admin token from Step 1, to enter on the console's login page.
-- 3 to 8 clear, front-facing photos per person.
-- Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
-
-### Troubleshooting
-
-| Issue | Solution |
-|---|---|
-| Enrolment refused: fewer than three images | Upload at least 3 photos. |
-| Door still refuses a newly enrolled person | Wait 30 s for the device to fetch the new version, then try again. |
-| Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
-| `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
-
-## Step 3: Install F1 Access on the Camera {#p5_install type=recamera_cpp required=true config=devices/p5_recamera_std.yaml}
-
-Installs the door access app on the reCamera and writes its face library settings.
-
-### Prerequisites
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
-
-
-- The camera on USB-C (IP `192.168.42.1`) or on your network, and the `recamera` SSH password.
-- The camera can reach `http://<server IP>:8080`.
-- About 20 MB free on `/userdata`.
-- An R1000 or XIAO ESP32-S3 relay node connected to the same MQTT broker, and the Relay ID set on it.
-
-### Wiring
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
-
-
-![XIAO ESP32-S3 relay wiring](gallery/wiring-xiao-relay.svg)
-
-1. The camera has no usable header. Wire the relay to the relay node: XIAO ESP32-S3 relay firmware GPIO → relay SIG, 3V3 → VCC, GND → GND; on an R1000, wire the relay to the output behind its Modbus Point ID.
-2. Connect relay COM and NO to the door controller's unlock input (use COM and NC for a lock that opens on power loss).
-3. In the form, fill Device ID and set Actuator ID to the Relay ID configured on the relay node. Face Library URL, Match Threshold and the signing key are carried over from Step 1; change the URL only if the camera reaches the server at a different address. Then deploy.
-
-### Troubleshooting
-
-| Issue | Solution |
-|---|---|
-| The stock face-recognition app is still on the camera | Remove `face-recognition` on the camera, then deploy again. |
-| `agent.log` ends with `thresholds are not single-sourced` | Deploy this step again; do not hand-edit `/userdata/f1-access/face-recognition.conf`. |
-| No library version ever activates | Check the camera reaches Face Library URL; if Match Threshold was changed away from the Step 1 value, set it back and deploy again. |
-| `mqtt.host` mismatch | Set `[mqtt] host = localhost` in `/userdata/f1-access/face-recognition.conf`. |
-| Unlock sent but the relay does not click | Check the relay node is connected to the broker and its Relay ID matches Actuator ID. |
-
-## Step 4: Check the Library Reached the Device {#p5_facedb_status type=web_dashboard required=true verify=true config=devices/network_face_database.yaml}
-
-Check on the console's Devices page that the door device uses the version you just published.
-
-### Prerequisites
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
-
-
-- The camera is powered on and online.
-- At least one person enrolled.
-- The camera listed in Device Control Endpoints in Step 1.
-
-### Troubleshooting
-
-| Issue | Solution |
-|---|---|
-| `desired_version` behind the server's `current` | Wait 30 s and reload the page. |
-| `active_version` behind `desired_version` | Read `last_error`. Usually the match threshold differs from Step 1; redeploy the device step with the same value. |
-| `signature.verified` is `null` | Normal. Signature failures appear in `last_error`. |
-| `clock.valid` is `false` | Normal on devices without NTP. |
-| A person listed under `only_on_device` | Someone enrolled on the device directly; the next version overwrites it. |
-| The page is empty | Fill Device Control Endpoints in Step 1 and redeploy it. |
-
-## Step 5: Verify the Door {#p5_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
-
-Test the door: an enrolled person opens it, a photo does not, remote unlock works.
-
-### Prerequisites
-
-> 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
-
-
-- The door controller connected and at least one person enrolled.
-- A printed photo of that person.
-- The admin token from Step 1, to enter on the console's login page.
-
-### Deployment Complete
-
-1. Stand in front of the camera as an enrolled person: the relay clicks once and the console shows an allowed event.
-2. Step back and forward right away: the console shows `debounced` and the relay does not click again.
-3. Hold up the printed photo: the console shows `liveness_failed` and the relay does not click.
-4. On the console's Devices page, click unlock: the relay clicks once and the receipt shows `executed`.
-5. Delete a person: within 30 s the door no longer opens for them, and rolling back to a version that still contains them is refused.
-6. Before real use: switch the MQTT broker to TLS with per-device accounts, and put the console behind HTTPS.
-
-### Troubleshooting
-
-| Issue | Solution |
-|---|---|
-| A photo opens the door | Take the door out of service and check the recognition service `/health` reports liveness `loaded`. |
-| Receipt says `executed` but the relay does not click | Check the relay wiring and the pin set on the relay node. |
-| Relay clicks twice per approach | Increase the debounce window on the device, then test again. |
-| Audit verification fails | Keep the log file and check whether two processes write to it. |
-| No events in the console | Check the camera can reach the server on port 1883. |
-
-## Preset: D. AI Host + Existing Cameras {#b_ai_host}
+## Preset: C. AI Host + Existing Cameras {#b_ai_host}
 
 The AI host pulls the stream from the existing RTSP camera at the door, recognises faces and decides whether to unlock.
 
@@ -512,6 +482,7 @@ Starts the face library, MQTT broker and management console on one server.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to AI host for this preset.
+- Leave **Run the face service on this server** off and set **Face Service URL** to the door host: `http://<door host IP>:18080`. The host can be deployed later, in Step 3.
 - The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
 
 ### Troubleshooting
@@ -544,7 +515,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
+- The face service is online. Step 3 installs it on the door host, so **on first use complete Step 3 first, then come back to enrol**.
 
 ### Troubleshooting
 
@@ -553,7 +524,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
 | Door still refuses a newly enrolled person | Wait 30 seconds and try again. A newly installed door can take up to 5 minutes to fetch its first library; run `docker restart usa-access-node` to fetch it at once. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
-| `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
+| `model_tag` mismatch on the device | Door Device in Step 1 is wrong, or the console is still in demo mode. Correct it, redeploy Step 1 and click **Rebuild library**. |
 
 ## Step 3: Deploy the Access Node (Direct Relay Wiring) {#p2_deploy type=docker_deploy required=false config=devices/p2_j20.yaml}
 

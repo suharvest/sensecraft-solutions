@@ -45,28 +45,28 @@ over the tested range.
 | MQTT "access/v1/commands/{door_id}" | Remote unlock / hold-open / close commands |
 | HTTP "/api/…" | Console API: people, devices, events, record verification |
 
-## Four presets
+## Three presets
 
-| | A. reCamera Pro at the door | B. reCamera PoE | C. Standard reCamera (2002 / 2002w) | D. AI host + existing cameras |
-|---|---|---|---|---|
-| Device | reCamera Pro | reCamera 2002 HQ PoE | reCamera 2002 / 2002w | reComputer J30 / J40 / RK3588 / RK3576 |
-| Camera | Built into the device | Built into the device | Built into the device | RTSP cameras already at the door |
-| Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On an R1000 or XIAO ESP32-S3 relay node | On the host's own output |
-| Does the unlock path go over the network | No | No | Yes, over MQTT | Not when the relay is wired to the host |
+| | A. reCamera Pro at the door | B. reCamera PoE | C. AI host + existing cameras |
+|---|---|---|---|
+| Device | reCamera Pro | reCamera 2002 HQ PoE | reComputer J30 / J40 / RK3588 / RK3576 |
+| Camera | Built into the device | Built into the device | RTSP cameras already at the door |
+| Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On the host's own output |
+| Does the unlock path go over the network | No | No | Not when the relay is wired to the host |
 
-**Choose A, B or C**: there is no camera at the door yet; pick by the camera model you have.
-**Choose D**: the door already has a camera, or one host needs to manage several doors.
+**Choose A or B**: there is no camera at the door yet; pick by the camera model you have. Enrolling people also needs a face service, which can run on your own server.
+**Choose C**: the door already has a camera, or one host needs to manage several doors.
 
 ## Usage Notes
 
 - **This solution only outputs a relay dry contact** to the door controller's input. The lock and its power supply belong to the door-control installer; do not drive a lock from a device pin.
 - **Wiring order: first an LED to confirm the signal, then the relay, then the lock.**
 - Active level, pulse width, NO/NC contact and power-loss state have no defaults and must be configured on site.
-- **Preset D: everyone enrolled can enter by default.** Step 3 of the deployment guide shows how to disable a person or limit the hours.
+- **Preset C: everyone enrolled can enter by default.** Step 3 of the deployment guide shows how to disable a person or limit the hours.
 - The match threshold is the lowest similarity accepted as the same person, 0.40 by default. Before going live, test on site with real people and real recaptures (printed photo, phone screen), then adjust it.
 - The bundled MQTT broker is anonymous and plaintext, for testing only; enable TLS and access control for production.
 - On reComputer RK3588 / RK3576 hosts, keep **Door Device = AI host** in Step 1 so the cloud face library signs `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`, matching the on-box SCRFD-500M + ArcFace MBF512 + MiniFASNet FP16 RKNN models.
-- Cloud face enrolment for reCamera Pro does not yet produce a usable face library.
+- **Presets A and B need a face service when you enrol people.** It can run on your own server together with the console, or on a separate reComputer RK3588, RK3576, J30 or J40; one serves all doors. It can be switched off afterwards; the doors keep recognising people.
 
 ## Licensing note
 

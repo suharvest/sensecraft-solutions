@@ -71,16 +71,87 @@ actions:
         INPUT_FACEDB_SIGNING_KEY: "{{facedb_signing_key}}"
         INPUT_WEB_ADMIN_TOKEN: "{{web_admin_token}}"
         INPUT_FACE_REC_API_URL: "{{face_rec_api_url}}"
+        INPUT_FACE_SERVICE_HERE: "{{face_service_here}}"
         INPUT_DOOR_DEVICE: "{{door_device}}"
         INPUT_MATCH_THRESHOLD: "{{match_threshold}}"
         INPUT_DEVICE_ENDPOINTS: "{{device_endpoints}}"
         INPUT_FACEDB_PORT: "{{facedb_port}}"
         INPUT_WEB_PORT: "{{web_port}}"
+        INPUT_CAMERA_DEVICE_ID: "{{camera_device_id}}"
+        INPUT_CONSOLE_MQTT_PASSWORD: "{{console_mqtt_password}}"
+        INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
       run: |
         set -e
+        # Enrolment needs a face service that runs the same model as the door
+        # devices. Check it now: a wrong one only shows up when somebody enrols.
+        FACE_URL=${INPUT_FACE_REC_API_URL%/}
+        fail() { printf '%s\n' "$@" >&2; exit 1; }
+        PROFILES=
+        if [ "$INPUT_FACE_SERVICE_HERE" = "true" ]; then
+          # Started by the same compose file; the console reaches it by name.
+          FACE_URL=http://face-service:8080
+          PROFILES=face-service
+        elif [ "$FACE_URL" = "demo" ]; then
+          FACE_URL=
+          echo "=================================================================="
+          echo "DEMO MODE: people enrolled here CANNOT open a door."
+          echo "演示模式：这里注册的人不能开门。"
+          echo "=================================================================="
+        else
+          case "$FACE_URL" in
+            "") fail "Enrolment needs a face service. Tick Run the face service on this server, or fill in Face Service URL; enter demo to try the console only." \
+                     "注册人员需要人脸服务。请勾选「在本机启动人脸服务」，或填写「人脸服务地址」；只想看管理界面请填 demo。" ;;
+            *//localhost*|*//127.*) fail "Use the face service host's LAN address, not $FACE_URL: the console runs in a container." \
+                     "请填写人脸服务所在主机的局域网 IP，不能用 $FACE_URL：管理界面运行在容器里。" ;;
+          esac
+          HEALTH=$(curl -fsS --max-time 10 "$FACE_URL/health" 2>/dev/null | tr -d ' \r\n') || HEALTH=
+          if [ -z "$HEALTH" ] && [ "$INPUT_DOOR_DEVICE" = "ai_host" ]; then
+            # Preset C starts this service in a later step, on the door host itself.
+            echo "Face service $FACE_URL does not answer yet. Deploy the access node step before enrolling anyone."
+            echo "人脸服务 $FACE_URL 还没有响应。请先完成门禁节点的部署，再注册人员。"
+          else
+            [ -n "$HEALTH" ] || fail "Face service $FACE_URL does not answer. Check that it is running and that this server can reach it: curl $FACE_URL/health" \
+                     "人脸服务 $FACE_URL 没有响应。请确认它已启动，且本服务器能访问：curl $FACE_URL/health"
+            case "$HEALTH" in
+              *'"model_tag":"insightface:scrfd500m+mbf512@'*|*'"model_tag":"rv1126b:scrfd500m+mbf512@'*|*'"model_tag":"cvi:scrfd500m+mbf512@'*) ;;
+              *'"model_tag":"'*) fail "Face service $FACE_URL runs another model than the door devices. Use the image given in Step 1 of the guide." \
+                     "人脸服务 $FACE_URL 的模型与门口设备不同。请使用部署说明步骤 1 给出的镜像。" ;;
+              *) fail "$FACE_URL is not a face service of this solution." "$FACE_URL 不是本方案的人脸服务。" ;;
+            esac
+            case "$HEALTH" in *'"liveness":"loaded"'*) ;; *) fail "Face service $FACE_URL has no liveness model loaded. Check that all three model files are in place, then restart it." \
+                     "人脸服务 $FACE_URL 没有加载活体模型。请确认三个模型文件都在，然后重启它。" ;; esac
+            case "$HEALTH" in *'"status":"healthy"'*) ;; *) fail "Face service $FACE_URL is not healthy yet. Wait a minute and deploy again." \
+                     "人脸服务 $FACE_URL 还没有就绪。请等一分钟后重新部署。" ;; esac
+            echo "Face service OK: $FACE_URL"
+          fi
+        fi
         if [ -d "assets/cloud" ]; then WORKDIR="assets/cloud"; else WORKDIR="."; fi
         find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
         find "$WORKDIR" -name '.DS_Store' -delete 2>/dev/null || true
+        if [ -n "$PROFILES" ]; then
+          # The image carries no weights (InsightFace, non-commercial licence).
+          sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+          mkdir -p "$WORKDIR/models/onnx"
+          for entry in \
+            scrfd_500m.onnx=5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a \
+            arcface_mobilefacenet.onnx=9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f \
+            liveness_minifasnet.onnx=697572ef08e280d84ff43bf4b6fe441b27bbd831138d31351a7382d2d725e7e0; do
+            f=${entry%%=*}; want=${entry#*=}; out="$WORKDIR/models/onnx/$f"
+            if [ -f "$out" ] && [ "$(sha "$out")" = "$want" ]; then echo "$f: already present"; continue; fi
+            curl -fsSL --retry 3 -o "$out.part" "https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$f" || {
+              rm -f "$out.part"
+              fail "Cannot download $f. Check this server's internet access and deploy again." "无法下载 $f。请检查本服务器能否访问互联网，然后重新部署。"
+            }
+            [ "$(sha "$out.part")" = "$want" ] || {
+              rm -f "$out.part"
+              fail "$f was not downloaded correctly. Deploy again." "$f 下载不完整，请重新部署。"
+            }
+            mv "$out.part" "$out"; echo "$f: ok"
+          done
+        else
+          # Compose leaves the container running when its profile is switched off.
+          docker rm -f usa-face-service >/dev/null 2>&1 || true
+        fi
         umask 077
         # The compose file mounts this at /run/secrets/facedb.key.
         if [ -d "$WORKDIR/secret/facedb.key" ]; then
@@ -89,6 +160,24 @@ actions:
         mkdir -p "$WORKDIR/secret"
         printf '%s' "$INPUT_FACEDB_SIGNING_KEY" > "$WORKDIR/secret/facedb.key"
         chmod 600 "$WORKDIR/secret/facedb.key"
+        # Presets A and B: every client of the broker has an account of its
+        # own. Preset C still uses the bench configuration.
+        mkdir -p "$WORKDIR/broker"
+        chmod 700 "$WORKDIR/broker"
+        touch "$WORKDIR/broker/passwd" "$WORKDIR/broker/acl"
+        MQTT_USER=
+        if [ "$INPUT_DOOR_DEVICE" != "ai_host" ]; then
+          MQTT_USER=console
+          cat "$WORKDIR/config/mosquitto-accounts.conf" > "$WORKDIR/broker/mosquitto.conf"
+          CONSOLE_MQTT_PASSWORD="$INPUT_CONSOLE_MQTT_PASSWORD" \
+          DOOR_MQTT_PASSWORD="$INPUT_DOOR_MQTT_PASSWORD" \
+            sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_CAMERA_DEVICE_ID"
+        else
+          cat "$WORKDIR/config/mosquitto.conf" > "$WORKDIR/broker/mosquitto.conf"
+        fi
+        chmod 644 "$WORKDIR/broker/mosquitto.conf"
+        printf '%s' "$INPUT_CONSOLE_MQTT_PASSWORD" > "$WORKDIR/secret/mqtt.pass"
+        chmod 600 "$WORKDIR/secret/mqtt.pass"
         # The model tag and its sha are written into every library version and
         # compared byte for byte on the device: a mismatch shows up as "nobody
         # is recognised". The console refuses to start without them.
@@ -107,26 +196,47 @@ actions:
         # literally instead of expanding ${...} inside a password.
         dotenv_quote() { printf '%s' "$1" | sed -e 's/[\\"$]/\\&/g'; }
         cat > "$WORKDIR/.env" <<EOF
+        COMPOSE_PROFILES=$PROFILES
         USA_FACEDB_KEY_ID=facedb-key-1
         USA_MATCH_THRESHOLD="$(dotenv_quote "$INPUT_MATCH_THRESHOLD")"
         USA_WEB_TOKENS="$(dotenv_quote "$INPUT_WEB_ADMIN_TOKEN:admin")"
         USA_DEVICE_ENDPOINTS="$(dotenv_quote "$INPUT_DEVICE_ENDPOINTS")"
-        USA_FACE_REC_API="$(dotenv_quote "$INPUT_FACE_REC_API_URL")"
+        USA_FACE_REC_API="$(dotenv_quote "$FACE_URL")"
         USA_MODEL_TAG=$MODEL_TAG
         USA_MODEL_SHA=$MODEL_SHA
         # The console runs in the compose network; 127.0.0.1 there is itself.
         MQTT_HOST=mosquitto
         MQTT_PORT=1883
         MQTT_TLS=0
+        MQTT_USER=$MQTT_USER
         FACEDB_PORT="$(dotenv_quote "$INPUT_FACEDB_PORT")"
         WEB_PORT="$(dotenv_quote "$INPUT_WEB_PORT")"
-        USA_ALLOW_FAKE=$( [ -n "$INPUT_FACE_REC_API_URL" ] && echo 0 || echo 1 )
+        USA_ALLOW_FAKE=$( [ -n "$FACE_URL" ] && echo 0 || echo 1 )
         EOF
         echo ".env written with mode $(stat -c '%a' "$WORKDIR/.env" 2>/dev/null || stat -f '%Lp' "$WORKDIR/.env")"
       name_i18n:
         zh: 清理 macOS 附属文件并写入环境文件
 
   after:
+    - name: Confirm the face service on this server
+      timeout: 120
+      env:
+        INPUT_FACE_SERVICE_HERE: "{{face_service_here}}"
+      run: |
+        set -e
+        [ "$INPUT_FACE_SERVICE_HERE" = "true" ] || { echo "Face service runs elsewhere."; exit 0; }
+        for i in $(seq 1 30); do
+          # Asked from the console's container, the way enrolment does.
+          HEALTH=$(docker exec usa-web python -c "import urllib.request as u; print(u.urlopen('http://face-service:8080/health', timeout=3).read().decode())" 2>/dev/null | tr -d ' ') || HEALTH=
+          case "$HEALTH" in *'"status":"healthy"'*'"liveness":"loaded"'*) echo "Face service OK: http://face-service:8080"; exit 0 ;; esac
+          sleep 2
+        done
+        echo "The face service did not start. Its log:" >&2
+        echo "人脸服务没有启动。日志如下：" >&2
+        docker logs --tail 20 usa-face-service >&2 || true
+        exit 1
+      name_i18n:
+        zh: 确认本机人脸服务
     - name: Confirm the library, broker and console answer
       timeout: 180
       env:
@@ -199,16 +309,30 @@ user_inputs:
       zh: 匹配阈值
     description_i18n:
       zh: 各门口设备须填同一个值。
+  - id: face_service_here
+    name: Run the face service on this server
+    type: checkbox
+    default: "false"
+    description: Enrolling people needs a face service. Tick this to start one here, on the CPU; it uses about 150 MB of memory. Leave it off if you already have one, and enter its address below.
+    name_i18n:
+      zh: 在本机启动人脸服务
+    description_i18n:
+      zh: 注册人员需要一个人脸服务。勾选后在本服务器上启动，用 CPU 运行，约占 150 MB 内存。已经有人脸服务的不用勾选，在下面填它的地址。
   - id: face_rec_api_url
-    name: Recognition Service URL (for enrolment)
+    name: Face Service URL (for enrolment)
     type: text
+    # Not marked required: the engine would ask for it even when hidden. The
+    # pre-deploy check refuses an empty address.
     required: false
     placeholder: "http://192.168.1.60:18080"
-    description: Where the console computes face features when you enrol someone. If left empty, enrolled people will not be recognised.
+    show_when: {field: face_service_here, value: "false"}
+    description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on another host. For preset C, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
+    validation:
+      pattern: "^(https?://[^/ ]+/?|demo)$"
     name_i18n:
-      zh: 识别服务地址（注册用）
+      zh: 人脸服务地址（注册用）
     description_i18n:
-      zh: 注册人员时管理界面调用的识别服务。留空时注册的人不会被识别。
+      zh: 注册人员时管理界面调用的服务。在其他主机上启动的方法见部署说明步骤 1。套餐 C 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
   - id: device_endpoints
     name: Device Control Endpoints (JSON)
     type: text
@@ -226,16 +350,16 @@ user_inputs:
     required: true
     # No default on purpose: the same cloud step serves four presets, and a
     # wrong model tag is invisible until nobody is recognised at the door.
-    description: Sets the model tag written into every library version. It must match the device at the door, or nobody is recognised. Preset A -> reCamera Pro; presets B and C -> standard reCamera; preset D -> AI host.
+    description: Sets the model tag written into every library version. It must match the device at the door, or nobody is recognised. Preset A -> reCamera Pro; preset B -> reCamera 2002 HQ PoE; preset C -> AI host.
     options:
       - value: recamera_pro
         label: reCamera Pro
         label_i18n:
           zh: reCamera Pro
       - value: recamera_std
-        label: Standard reCamera (2002 / 2002w / 2002 HQ PoE)
+        label: reCamera 2002 HQ PoE
         label_i18n:
-          zh: 标准版 reCamera（2002 / 2002w / 2002 HQ PoE）
+          zh: reCamera 2002 HQ PoE
       - value: ai_host
         label: AI host with an existing camera (reComputer J30 / J40 / RK3588 / RK3576)
         label_i18n:
@@ -243,7 +367,40 @@ user_inputs:
     name_i18n:
       zh: 门口设备
     description_i18n:
-      zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B、C 选标准版 reCamera；套餐 D 选 AI 主机。
+      zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B 选 reCamera 2002 HQ PoE；套餐 C 选 AI 主机。
+  - id: camera_device_id
+    name: Door Camera Device ID
+    type: text
+    required: true
+    default: recamera-01
+    description: A name for the camera at the door. The camera step uses the same ID.
+    show_when: {field: door_device, not_value: ai_host}
+    validation:
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+    name_i18n:
+      zh: 门口摄像头的设备 ID
+    description_i18n:
+      zh: 给门口摄像头起的名字。安装摄像头的步骤使用同一个 ID。
+  - id: console_mqtt_password
+    name: Console MQTT Password
+    type: password
+    required: true
+    generate: hex32
+    show_when: {field: door_device, not_value: ai_host}
+    validation:
+      pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
+    name_i18n:
+      zh: 管理界面 MQTT 密码
+  - id: door_mqtt_password
+    name: Camera MQTT Password
+    type: password
+    required: true
+    generate: hex32
+    show_when: {field: door_device, not_value: ai_host}
+    validation:
+      pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
+    name_i18n:
+      zh: 摄像头 MQTT 密码
   - id: facedb_signing_key
     name: Library Signing Key
     type: password
@@ -256,11 +413,6 @@ user_inputs:
     type: password
     required: true
     generate: hex32
-    description: Access token for logging into the web console. Generated during deployment.
-    name_i18n:
-      zh: 管理界面 Admin Token
-    description_i18n:
-      zh: 用于登录管理界面的访问令牌（Token）。部署时自动生成，请妥善保管。
     description: Used to sign in to the management console.
     name_i18n:
       zh: 管理界面 admin token
@@ -303,16 +455,91 @@ remote_overrides:
           INPUT_FACEDB_SIGNING_KEY: "{{facedb_signing_key}}"
           INPUT_WEB_ADMIN_TOKEN: "{{web_admin_token}}"
           INPUT_FACE_REC_API_URL: "{{face_rec_api_url}}"
+          INPUT_FACE_SERVICE_HERE: "{{face_service_here}}"
           INPUT_DOOR_DEVICE: "{{door_device}}"
           INPUT_MATCH_THRESHOLD: "{{match_threshold}}"
           INPUT_DEVICE_ENDPOINTS: "{{device_endpoints}}"
           INPUT_FACEDB_PORT: "{{facedb_port}}"
           INPUT_WEB_PORT: "{{web_port}}"
+          INPUT_CAMERA_DEVICE_ID: "{{camera_device_id}}"
+          INPUT_CONSOLE_MQTT_PASSWORD: "{{console_mqtt_password}}"
+          INPUT_DOOR_MQTT_PASSWORD: "{{door_mqtt_password}}"
         run: |
           set -e
+          # Enrolment needs a face service that runs the same model as the door
+          # devices. Check it now: a wrong one only shows up when somebody enrols.
+          FACE_URL=${INPUT_FACE_REC_API_URL%/}
+          fail() { printf '%s\n' "$@" >&2; exit 1; }
+          PROFILES=
+          if [ "$INPUT_FACE_SERVICE_HERE" = "true" ]; then
+            # Started by the same compose file; the console reaches it by name.
+            FACE_URL=http://face-service:8080
+            PROFILES=face-service
+          elif [ "$FACE_URL" = "demo" ]; then
+            FACE_URL=
+            echo "=================================================================="
+            echo "DEMO MODE: people enrolled here CANNOT open a door."
+            echo "演示模式：这里注册的人不能开门。"
+            echo "=================================================================="
+          else
+            case "$FACE_URL" in
+              "") fail "Enrolment needs a face service. Tick Run the face service on this server, or fill in Face Service URL; enter demo to try the console only." \
+                       "注册人员需要人脸服务。请勾选「在本机启动人脸服务」，或填写「人脸服务地址」；只想看管理界面请填 demo。" ;;
+              *//localhost*|*//127.*) fail "Use the face service host's LAN address, not $FACE_URL: the console runs in a container." \
+                       "请填写人脸服务所在主机的局域网 IP，不能用 $FACE_URL：管理界面运行在容器里。" ;;
+            esac
+            HEALTH=$(curl -fsS --max-time 10 "$FACE_URL/health" 2>/dev/null | tr -d ' \r\n') || HEALTH=
+            if [ -z "$HEALTH" ] && [ "$INPUT_DOOR_DEVICE" = "ai_host" ]; then
+              # Preset C starts this service in a later step, on the door host itself.
+              echo "Face service $FACE_URL does not answer yet. Deploy the access node step before enrolling anyone."
+              echo "人脸服务 $FACE_URL 还没有响应。请先完成门禁节点的部署，再注册人员。"
+            else
+              [ -n "$HEALTH" ] || fail "Face service $FACE_URL does not answer. Check that it is running and that this server can reach it: curl $FACE_URL/health" \
+                       "人脸服务 $FACE_URL 没有响应。请确认它已启动，且本服务器能访问：curl $FACE_URL/health"
+              case "$HEALTH" in
+                *'"model_tag":"insightface:scrfd500m+mbf512@'*|*'"model_tag":"rv1126b:scrfd500m+mbf512@'*|*'"model_tag":"cvi:scrfd500m+mbf512@'*) ;;
+                *'"model_tag":"'*) fail "Face service $FACE_URL runs another model than the door devices. Use the image given in Step 1 of the guide." \
+                       "人脸服务 $FACE_URL 的模型与门口设备不同。请使用部署说明步骤 1 给出的镜像。" ;;
+                *) fail "$FACE_URL is not a face service of this solution." "$FACE_URL 不是本方案的人脸服务。" ;;
+              esac
+              case "$HEALTH" in *'"liveness":"loaded"'*) ;; *) fail "Face service $FACE_URL has no liveness model loaded. Check that all three model files are in place, then restart it." \
+                       "人脸服务 $FACE_URL 没有加载活体模型。请确认三个模型文件都在，然后重启它。" ;; esac
+              case "$HEALTH" in *'"status":"healthy"'*) ;; *) fail "Face service $FACE_URL is not healthy yet. Wait a minute and deploy again." \
+                       "人脸服务 $FACE_URL 还没有就绪。请等一分钟后重新部署。" ;; esac
+              echo "Face service OK: $FACE_URL"
+            fi
+          fi
           WORKDIR="/home/{{username}}/unmanned-store-access/cloud_facedb"
           find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
           find "$WORKDIR" -name '.DS_Store' -delete 2>/dev/null || true
+          if [ -n "$PROFILES" ]; then
+            # The image carries no weights (InsightFace, non-commercial licence).
+            sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+            mkdir -p "$WORKDIR/models/onnx"
+            for entry in \
+              scrfd_500m.onnx=5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a \
+              arcface_mobilefacenet.onnx=9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f \
+              liveness_minifasnet.onnx=697572ef08e280d84ff43bf4b6fe441b27bbd831138d31351a7382d2d725e7e0; do
+              f=${entry%%=*}; want=${entry#*=}; out="$WORKDIR/models/onnx/$f"
+              if [ -f "$out" ] && [ "$(sha "$out")" = "$want" ]; then echo "$f: already present"; continue; fi
+              curl -fsSL --retry 3 -o "$out.part" "https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$f" || {
+                rm -f "$out.part"
+                fail "Cannot download $f. Check this server's internet access and deploy again." "无法下载 $f。请检查本服务器能否访问互联网，然后重新部署。"
+              }
+              [ "$(sha "$out.part")" = "$want" ] || {
+                rm -f "$out.part"
+                fail "$f was not downloaded correctly. Deploy again." "$f 下载不完整，请重新部署。"
+              }
+              mv "$out.part" "$out"; echo "$f: ok"
+            done
+            if [ -d "$WORKDIR/assets/cloud" ]; then
+              mkdir -p "$WORKDIR/assets/cloud/models"
+              cp -R "$WORKDIR/models/onnx" "$WORKDIR/assets/cloud/models/"
+            fi
+          else
+            # Compose leaves the container running when its profile is switched off.
+            docker rm -f usa-face-service >/dev/null 2>&1 || true
+          fi
           umask 077
           # If docker previously created secret/facedb.key as a directory due to missing bind mount, clean it up
           if [ -d "$WORKDIR/secret/facedb.key" ]; then
@@ -322,6 +549,24 @@ remote_overrides:
           mkdir -p "$WORKDIR/secret"
           printf '%s' "$INPUT_FACEDB_SIGNING_KEY" > "$WORKDIR/secret/facedb.key"
           chmod 600 "$WORKDIR/secret/facedb.key"
+          # Presets A and B: every client of the broker has an account of its
+          # own. Preset C still uses the bench configuration.
+          mkdir -p "$WORKDIR/broker"
+          chmod 700 "$WORKDIR/broker"
+          touch "$WORKDIR/broker/passwd" "$WORKDIR/broker/acl"
+          MQTT_USER=
+          if [ "$INPUT_DOOR_DEVICE" != "ai_host" ]; then
+            MQTT_USER=console
+            cat "$WORKDIR/config/mosquitto-accounts.conf" > "$WORKDIR/broker/mosquitto.conf"
+            CONSOLE_MQTT_PASSWORD="$INPUT_CONSOLE_MQTT_PASSWORD" \
+            DOOR_MQTT_PASSWORD="$INPUT_DOOR_MQTT_PASSWORD" \
+                sh "$WORKDIR/broker/add-door.sh" "$WORKDIR/broker" "$INPUT_CAMERA_DEVICE_ID"
+          else
+            cat "$WORKDIR/config/mosquitto.conf" > "$WORKDIR/broker/mosquitto.conf"
+          fi
+          chmod 644 "$WORKDIR/broker/mosquitto.conf"
+          printf '%s' "$INPUT_CONSOLE_MQTT_PASSWORD" > "$WORKDIR/secret/mqtt.pass"
+          chmod 600 "$WORKDIR/secret/mqtt.pass"
           if [ -d "$WORKDIR/assets/cloud" ]; then
             if [ -d "$WORKDIR/assets/cloud/secret/facedb.key" ]; then
               rm -rf "$WORKDIR/assets/cloud/secret/facedb.key"
@@ -348,20 +593,22 @@ remote_overrides:
           # literally instead of expanding ${...} inside a password.
           dotenv_quote() { printf '%s' "$1" | sed -e 's/[\\"$]/\\&/g'; }
           cat > "$WORKDIR/.env" <<EOF
+          COMPOSE_PROFILES=$PROFILES
           USA_FACEDB_KEY_ID=facedb-key-1
           USA_MATCH_THRESHOLD="$(dotenv_quote "$INPUT_MATCH_THRESHOLD")"
           USA_WEB_TOKENS="$(dotenv_quote "$INPUT_WEB_ADMIN_TOKEN:admin")"
           USA_DEVICE_ENDPOINTS="$(dotenv_quote "$INPUT_DEVICE_ENDPOINTS")"
-          USA_FACE_REC_API="$(dotenv_quote "$INPUT_FACE_REC_API_URL")"
+          USA_FACE_REC_API="$(dotenv_quote "$FACE_URL")"
           USA_MODEL_TAG=$MODEL_TAG
           USA_MODEL_SHA=$MODEL_SHA
           # The console runs in the compose network; 127.0.0.1 there is itself.
           MQTT_HOST=mosquitto
           MQTT_PORT=1883
           MQTT_TLS=0
+          MQTT_USER=$MQTT_USER
           FACEDB_PORT="$(dotenv_quote "$INPUT_FACEDB_PORT")"
           WEB_PORT="$(dotenv_quote "$INPUT_WEB_PORT")"
-          USA_ALLOW_FAKE=$( [ -n "$INPUT_FACE_REC_API_URL" ] && echo 0 || echo 1 )
+          USA_ALLOW_FAKE=$( [ -n "$FACE_URL" ] && echo 0 || echo 1 )
           EOF
           if [ -d "$WORKDIR/assets/cloud" ]; then
             cp "$WORKDIR/.env" "$WORKDIR/assets/cloud/.env" 2>/dev/null || true
@@ -371,6 +618,25 @@ remote_overrides:
           zh: 清理 macOS 附属文件并写入环境文件
 
     after:
+      - name: Confirm the face service on this server
+        timeout: 120
+        env:
+          INPUT_FACE_SERVICE_HERE: "{{face_service_here}}"
+        run: |
+          set -e
+          [ "$INPUT_FACE_SERVICE_HERE" = "true" ] || { echo "Face service runs elsewhere."; exit 0; }
+          for i in $(seq 1 30); do
+            # Asked from the console's container, the way enrolment does.
+            HEALTH=$(docker exec usa-web python -c "import urllib.request as u; print(u.urlopen('http://face-service:8080/health', timeout=3).read().decode())" 2>/dev/null | tr -d ' ') || HEALTH=
+            case "$HEALTH" in *'"status":"healthy"'*'"liveness":"loaded"'*) echo "Face service OK: http://face-service:8080"; exit 0 ;; esac
+            sleep 2
+          done
+          echo "The face service did not start. Its log:" >&2
+          echo "人脸服务没有启动。日志如下：" >&2
+          docker logs --tail 20 usa-face-service >&2 || true
+          exit 1
+        name_i18n:
+          zh: 确认本机人脸服务
       - name: Confirm the library, broker and console answer
         timeout: 180
         run: |
@@ -452,16 +718,30 @@ remote_overrides:
         zh: 匹配阈值
       description_i18n:
         zh: 各门口设备须填同一个值。
+    - id: face_service_here
+      name: Run the face service on this server
+      type: checkbox
+      default: "false"
+      description: Enrolling people needs a face service. Tick this to start one here, on the CPU; it uses about 150 MB of memory. Leave it off if you already have one, and enter its address below.
+      name_i18n:
+        zh: 在本机启动人脸服务
+      description_i18n:
+        zh: 注册人员需要一个人脸服务。勾选后在本服务器上启动，用 CPU 运行，约占 150 MB 内存。已经有人脸服务的不用勾选，在下面填它的地址。
     - id: face_rec_api_url
-      name: Recognition Service URL (for enrolment)
+      name: Face Service URL (for enrolment)
       type: text
+      # Not marked required: the engine would ask for it even when hidden. The
+      # pre-deploy check refuses an empty address.
       required: false
       placeholder: "http://192.168.1.60:18080"
-      description: Where the console computes face features when you enrol someone. If left empty, enrolled people will not be recognised.
+      show_when: {field: face_service_here, value: "false"}
+      description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on another host. For preset C, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
+      validation:
+        pattern: "^(https?://[^/ ]+/?|demo)$"
       name_i18n:
-        zh: 识别服务地址（注册用）
+        zh: 人脸服务地址（注册用）
       description_i18n:
-        zh: 注册人员时管理界面调用的识别服务。留空时注册的人不会被识别。
+        zh: 注册人员时管理界面调用的服务。在其他主机上启动的方法见部署说明步骤 1。套餐 C 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
     - id: device_endpoints
       name: Device Control Endpoints (JSON)
       type: text
@@ -479,16 +759,16 @@ remote_overrides:
       required: true
       # No default on purpose: the same cloud step serves four presets, and a
       # wrong model tag is invisible until nobody is recognised at the door.
-      description: Sets the model tag written into every library version. It must match the device at the door, or nobody is recognised. Preset A -> reCamera Pro; presets B and C -> standard reCamera; preset D -> AI host.
+      description: Sets the model tag written into every library version. It must match the device at the door, or nobody is recognised. Preset A -> reCamera Pro; preset B -> reCamera 2002 HQ PoE; preset C -> AI host.
       options:
         - value: recamera_pro
           label: reCamera Pro
           label_i18n:
             zh: reCamera Pro
         - value: recamera_std
-          label: Standard reCamera (2002 / 2002w / 2002 HQ PoE)
+          label: reCamera 2002 HQ PoE
           label_i18n:
-            zh: 标准版 reCamera（2002 / 2002w / 2002 HQ PoE）
+            zh: reCamera 2002 HQ PoE
         - value: ai_host
           label: AI host with an existing camera (reComputer J30 / J40 / RK3588 / RK3576)
           label_i18n:
@@ -496,7 +776,40 @@ remote_overrides:
       name_i18n:
         zh: 门口设备
       description_i18n:
-        zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B、C 选标准版 reCamera；套餐 D 选 AI 主机。
+        zh: 决定人脸库版本里写入的模型标识。必须与门口实际设备一致，否则谁都认不出来。套餐 A 选 reCamera Pro；套餐 B 选 reCamera 2002 HQ PoE；套餐 C 选 AI 主机。
+    - id: camera_device_id
+      name: Door Camera Device ID
+      type: text
+      required: true
+      default: recamera-01
+      description: A name for the camera at the door. The camera step uses the same ID.
+      show_when: {field: door_device, not_value: ai_host}
+      validation:
+        pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+      name_i18n:
+        zh: 门口摄像头的设备 ID
+      description_i18n:
+        zh: 给门口摄像头起的名字。安装摄像头的步骤使用同一个 ID。
+    - id: console_mqtt_password
+      name: Console MQTT Password
+      type: password
+      required: true
+      generate: hex32
+      show_when: {field: door_device, not_value: ai_host}
+      validation:
+        pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
+      name_i18n:
+        zh: 管理界面 MQTT 密码
+    - id: door_mqtt_password
+      name: Camera MQTT Password
+      type: password
+      required: true
+      generate: hex32
+      show_when: {field: door_device, not_value: ai_host}
+      validation:
+        pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
+      name_i18n:
+        zh: 摄像头 MQTT 密码
     - id: facedb_signing_key
       name: Library Signing Key
       type: password

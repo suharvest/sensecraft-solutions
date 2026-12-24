@@ -6,7 +6,7 @@ name_i18n:
 type: docker_deploy
 device_class: rk3576
 
-# Rockchip RK3576 NPU face recognition + access-node stack (Preset D / b_ai_host).
+# Rockchip RK3576 NPU face recognition + access-node stack (Preset C / b_ai_host).
 #
 # Precompiled FP16 RKNN weights converted with rknn-toolkit2 2.3.2 from the same
 # canonical ONNX weights used by reCamera Pro / cloud insightface_mbf + Silent-Face:
