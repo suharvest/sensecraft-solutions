@@ -6,12 +6,14 @@ name_i18n:
   zh: 端侧隐私打码与人群属性分析
 intro:
   summary: >-
-    Analyze anonymous audience demographics (age group, gender, and expression)
-    directly on reCamera 2002 while blurring faces on the RTSP stream by
-    default — built for privacy-compliant digital signage and retail analytics.
+    Analyze anonymous audience demographics (age group, gender, and race/expression)
+    on reCamera Pro, reCamera 2002, or an IP camera paired with an Edge AI Box
+    (reComputer J40 / J30 / RK3588 / RK3576) while blurring faces on the live
+    video stream by default — built for privacy-compliant digital signage and
+    retail analytics.
   summary_i18n:
     zh: >-
-      在 reCamera 2002 端侧完成匿名客群属性分析（年龄段、性别与表情），同时默认在 RTSP 视频流上实时人脸打码，适用于数字标牌受众统计与隐私合规门店分析。
+      在 reCamera Pro、reCamera 2002 或「IP 摄像头 + 边缘 AI 主机（reComputer J40 / J30 / RK3588 / RK3576）」上实时完成匿名人群属性分析，并默认对实时视频流中的人脸进行隐私打码，适用于数字标牌受众统计与隐私合规门店分析。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -26,6 +28,7 @@ intro:
   solution_type: solution
   tags:
     - recamera
+    - recamera-pro
     - face-analysis
     - privacy-blur
     - audience-analytics
@@ -33,51 +36,100 @@ intro:
     - retail
     - mqtt
     - rtsp
+    - rknn
+    - tensorrt
+    - rk3588
+    - rk3576
+    - jetson
 
   output_interfaces:
     - type: mqtt
       port: 1883
       topic: recamera/face-analysis/results
-      description: Anonymous per-frame face count, age-bracket, gender, and expression attributes published as JSON without biometric identity embeddings.
+      description: Anonymous per-frame face count and demographic attributes published as JSON without biometric identity embeddings (reCamera Pro uses <device-name>/face-analysis/...; Edge AI Box uses <device-name>/attributes/<stream-id>/results).
       schema_type: json
-      payload_example: '{"face_count":1,"faces":[{"age":"20-29","gender":"female","emotion":"happy"}]}'
+      payload_example: '{"timestamp":1734912000.0,"device":"rk3588-face","stream_id":"cam1","mode":"attributes","privacy_blur":true,"faces_count":1,"faces":[{"box":[423.0,368.6,647.6,684.4],"score":0.921,"blur":true,"gated":false,"gender":"Male","gender_conf":0.996,"age":"20-29","age_conf":0.655}],"inference_time_ms":{"detection":32.5,"attributes":14.5,"total":47.0}}'
       description_i18n:
-        zh: 匿名人脸数量、年龄段、性别与表情属性 JSON（不提取也不外发身份生物特征向量）。
+        zh: 匿名人脸数量与人群属性 JSON（不提取也不外发身份生物特征向量；reCamera Pro 主题前缀为 <device-name>/face-analysis/...；边缘 AI 主机使用 <device-name>/attributes/<stream-id>/results）。
     - type: rtsp
       port: 8554
       endpoint: /live0
-      description: H.264 video stream with on-device face privacy blur enabled by default (`BLUR_ENABLED=1`).
+      description: H.264 video stream with on-device face privacy blur enabled by default (AI Camera preset).
       schema_type: binary
       description_i18n:
-        zh: H.264 实时视频流，默认在端侧对检测到的人脸自动打码（`BLUR_ENABLED=1`）。
+        zh: H.264 实时视频流，默认在端侧对检测到的人脸自动打码（AI 摄像头套餐）。
     - type: http
       port: 80
       endpoint: /
-      description: Camera web console showing live blurred stream and attribute overlays.
+      description: Camera web console showing live blurred stream and attribute overlays (AI Camera preset).
       schema_type: html
       description_i18n:
-        zh: 摄像头自带 Web 控制台，可查看实时打码画面与匿名属性叠加结果。
+        zh: 摄像头自带 Web 控制台，可查看实时打码画面与匿名属性叠加结果（AI 摄像头套餐）。
+    - type: http
+      port: 8080
+      endpoint: /healthz
+      description: Read-only commissioning console on the IP Camera + Edge AI Box preset bound strictly to `127.0.0.1:8080` by default (use SSH port forwarding remotely), exposing JSON health counters at /healthz and /events, plus live privacy-blurred HTML/MJPEG/JPEG preview pages at /, /preview.mjpg, and /snapshot.jpg.
+      schema_type: json
+      description_i18n:
+        zh: 「IP 摄像头 + 边缘 AI 主机」套餐提供的只读调试页面，默认仅绑定主机回环 `127.0.0.1:8080`（远程通过 SSH 端口转发访问），在 /healthz 与 /events 暴露 JSON 健康计数和最近属性事件，并在 /、/preview.mjpg 与 /snapshot.jpg 提供实时打码预览画面。
 
   input_requirements:
     - type: camera
-      description: Built-in reCamera 2002 optical sensor mounted beside a digital signage screen, kiosk, or store entrance at eye level.
+      description: Built-in reCamera optical sensor mounted beside a digital signage screen, kiosk, or store entrance at eye level (AI Camera preset).
       description_i18n:
-        zh: reCamera 2002 内置摄像头，平视安装于数字标牌、交互终端或门店入口附近。
+        zh: 摄像头内置图像传感器，平视安装于数字标牌、交互终端或门店入口附近（AI 摄像头套餐）。
+    - type: rtsp
+      description: Any fixed RTSP / IP camera mounted at eye level facing the signage viewing zone or store entrance (IP Camera + Edge AI Box preset).
+      description_i18n:
+        zh: 任意一台平视对准数字标牌观看区或门店入口的固定 RTSP / IP 摄像头（「IP 摄像头 + 边缘 AI 主机」套餐）。
 
   device_catalog:
     recamera_2002:
       description: All-in-one AI camera running native C++ face detection, FairFace demographics, HSEmotion expression analysis, and on-stream face privacy blur on the SG2002 TPU.
       description_i18n:
         zh: 一体化 AI 摄像头，在 SG2002 TPU 上原生运行人脸检测、FairFace 年龄性别分析、HSEmotion 表情识别及视频流实时隐私打码。
+    recamera_pro:
+      description: Higher-resolution all-in-one AI camera running the App Center face-analysis app (YuNet-640 + FairFace-R34 FP16 on RV1126B NPU) with optional privacy blur and MQTT forwarding.
+      description_i18n:
+        zh: 高清一体化 AI 摄像头，通过设备应用中心运行 face-analysis 应用（RV1126B NPU 运行 YuNet-640 + FairFace-R34 FP16），支持隐私打码与可选 MQTT 转发。
+    recomputer_j40:
+      description: NVIDIA Jetson Orin NX edge box running the shared YuNet-640 + FairFace-R34 container with direct host TensorRT FP16 acceleration.
+      description_i18n:
+        zh: NVIDIA Jetson Orin NX 边缘主机，运行共享 YuNet-640 + FairFace-R34 容器与宿主直连 TensorRT FP16 推理后端。
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
+    recomputer_j30:
+      description: NVIDIA Jetson Orin Nano 8GB edge box running the same shared YuNet-640 + FairFace-R34 TensorRT FP16 container.
+      description_i18n:
+        zh: NVIDIA Jetson Orin Nano 8GB 边缘主机，运行同款共享 YuNet-640 + FairFace-R34 TensorRT FP16 容器。
+      purchase:
+        require:
+          module: [orin_nano_8]
+    recomputer_rk3588:
+      description: Rockchip RK3588 edge box (6 TOPS NPU) running the shared YuNet-640 + FairFace-R34 container with FP16 RKNN backend.
+      description_i18n:
+        zh: Rockchip RK3588 边缘主机（6 TOPS NPU），运行共享 YuNet-640 + FairFace-R34 容器与 FP16 RKNN 推理后端。
+    recomputer_rk3576:
+      description: Rockchip RK3576 edge box (6 TOPS NPU) running the shared YuNet-640 + FairFace-R34 container with FP16 RKNN backend.
+      description_i18n:
+        zh: Rockchip RK3576 边缘主机（6 TOPS NPU），运行共享 YuNet-640 + FairFace-R34 容器与 FP16 RKNN 推理后端。
+    generic_ip_camera:
+      name: IP Camera
+      name_i18n:
+        zh: IP 摄像头
+      description: Any RTSP / IP camera pointed at the digital signage viewing zone or entrance.
+      description_i18n:
+        zh: 任意一台对准数字标牌观看区或门店入口的 RTSP / IP 摄像头。
 
   presets:
-    - id: recamera_2002
-      name: reCamera 2002
+    - id: ai_camera
+      name: AI Camera
       name_i18n:
-        zh: reCamera 2002
-      description: Install native C++ Face Analysis (`face-analysis`) directly on reCamera 2002 with privacy blur enabled by default and local MQTT telemetry.
+        zh: AI 摄像头
+      description: Run on-device face attribute analysis and privacy blur directly on a reCamera Pro (App Center face-analysis app with YuNet-640 + FairFace-R34) or reCamera 2002 (native C++ face-analysis with RTSP blur and local MQTT).
       description_i18n:
-        zh: 在 reCamera 2002 上直接部署原生 C++ 人脸分析服务（`face-analysis`），默认开启视频流隐私打码并通过本地 MQTT 输出匿名统计。
+        zh: 在一体化 AI 摄像头端侧直接运行人群属性分析与隐私打码——可选 reCamera Pro（应用中心 face-analysis 应用，YuNet-640 + FairFace-R34）或 reCamera 2002（原生 C++ face-analysis，支持 RTSP 打码与本地 MQTT）。
       device_groups:
         - id: camera
           name: AI Camera
@@ -87,8 +139,49 @@ intro:
           type: single
           required: true
           options:
+            - device_ref: recamera_pro
+              label: reCamera Pro (App Center Face Analysis)
+              label_i18n:
+                zh: reCamera Pro（应用中心人脸分析）
             - device_ref: recamera_2002
-          default: recamera_2002
+              label: reCamera 2002 (Native C++ Face Analysis)
+              label_i18n:
+                zh: reCamera 2002（原生 C++ 人脸分析）
+          default: recamera_pro
+
+    - id: ip_camera_box
+      name: IP Camera + Edge AI Box
+      name_i18n:
+        zh: IP 摄像头 + 边缘 AI 主机
+      description: Pull an existing RTSP camera stream onto a reComputer J40 / J30 (TensorRT FP16) or reComputer RK3588 / RK3576 (RKNN FP16) running the shared YuNet-640 + FairFace-R34 container with default privacy blur and MQTT output.
+      description_i18n:
+        zh: 由 reComputer J40 / J30（TensorRT FP16）或 reComputer RK3588 / RK3576（RKNN FP16）拉取现有 RTSP 摄像头画面，运行共享 YuNet-640 + FairFace-R34 容器，默认开启隐私打码并输出 MQTT。
+      device_groups:
+        - id: compute
+          name: Edge AI Host
+          name_i18n:
+            zh: 边缘 AI 主机
+          role: primary_host
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+            - device_ref: recomputer_j30
+              verified: [hardware]
+            - device_ref: recomputer_rk3588
+              verified: [hardware]
+            - device_ref: recomputer_rk3576
+          default: recomputer_j40
+        - id: camera
+          name: IP Camera
+          name_i18n:
+            zh: IP 摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: generic_ip_camera
+          default: generic_ip_camera
 
   stats:
     deployed_count: 0

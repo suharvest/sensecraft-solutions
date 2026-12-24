@@ -4,8 +4,7 @@
     "estimated-time-missing": [
       "solutions/edge_command_workbench/solution.yaml|estimated_time",
       "solutions/eldercare_safety/solution.yaml|estimated_time",
-      "solutions/industrial_modbus_esphome/solution.yaml|estimated_time",
-      "solutions/wio_weather_station/solution.yaml|estimated_time"
+      "solutions/industrial_modbus_esphome/solution.yaml|estimated_time"
     ],
     "duration-claim": [
       "solutions/respeaker_flex_soarm/guide.md|default|total:First deploy takes 5-10 minutes",
@@ -15,9 +14,7 @@
       "solutions/ai_lab/guide.md|llm_chat/llm_deploy/llm_rk3576_local|step:takes 10-20 minutes",
       "solutions/ai_lab/guide.md|vlm_chat/vlm_deploy/vlm_rk3576_local|step:takes 10-20 minutes",
       "solutions/ai_lab/guide_zh.md|llm_chat/llm_deploy/llm_rk3576_local|step:需要 10-20 分钟",
-      "solutions/ai_lab/guide_zh.md|vlm_chat/vlm_deploy/vlm_rk3576_local|step:需要 10-20 分钟",
-      "solutions/gpt_oss_20b/guide.md|jetson_got_oss/deploy_got_oss/jetson_local|step:take 15-30 minutes",
-      "solutions/gpt_oss_20b/guide_zh.md|jetson_got_oss/deploy_got_oss/jetson_local|step:需要 15-30 分钟"
+      "solutions/ai_lab/guide_zh.md|vlm_chat/vlm_deploy/vlm_rk3576_local|step:需要 10-20 分钟"
     ],
     "industrial-preset-form": [],
     "relative-link-target": [],

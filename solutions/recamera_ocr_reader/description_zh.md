@@ -1,13 +1,13 @@
 ## 这个方案能帮你做什么
 
-将 **reCamera 2002**、**reCamera Pro** 或搭配 **reComputer J40 / J30 / RK3588 / RK3576** 边缘主机的现有 IP 摄像头对准产线包装标签、设备铭牌或非联网数显仪表屏幕，即可在边缘侧实时提取中英文文字。方案运行两阶段 PP-OCRv3 流水线（先定位文本区域，再识别字符），通过 MQTT 直接输出通过契约校验的结构化 JSON，视频流无需上传云端。
+将 **reCamera 2002**、**reCamera Pro** 或搭配 **reComputer J40 / J30 / RK3588 / RK3576** 边缘主机的现有 IP 摄像头对准产线包装标签、设备铭牌或非联网数显仪表屏幕，即可在边缘侧实时提取中英文文字。方案运行两阶段 PaddleOCR 流水线（reCamera 2002 使用 PP-OCRv3，RK3588 / RK3576 使用 PP-OCRv4-mobile，Jetson Orin 使用 PP-OCRv5-server），先定位文本区域再识别字符，通过 MQTT 直接输出通过契约校验的结构化 JSON，视频流无需上传云端。
 
 ## 核心价值
 
 | 价值 | 说明 |
 |------|------|
 | 纯本地两阶段 OCR | 文本检测与字符识别全部在所选摄像头 TPU/NPU 或配套边缘 AI 主机 NPU/GPU 本地完成，无云端 OCR 调用费用，原始视频不出局域网 |
-| 中英文识别模型可选 | reCamera 2002 与边缘 AI 主机套餐均支持中文与数字字母混合模型（`ppocr_keys_v1.txt`）及纯英文专用模型（`en_dict.txt`）按需部署 |
+| 中英文与多语种模型可选 | reCamera 2002 与 Rockchip 边缘主机支持中文与数字字母混合模型（`ppocr_keys_v1.txt`）及纯英文专用模型（`en_dict.txt`）按需部署；Jetson Orin 采用多语种统一 PP-OCRv5-server 模型与词表（`ppocrv5_dict.txt`） |
 | 内置图像增强选项 | reCamera 2002 与边缘 AI 主机表单均提供 `adaptive`（自适应）、`clahe`（对比度增强）与 `gray`（灰度降噪）预处理，改善反光标签与低对比度液晶屏的识读效果 |
 | 直连 MES、SCADA 与 Home Assistant | 通过标准 MQTT 发布结构化识别结果，可直接接入工厂 MES、Node-RED 规则引擎或 Home Assistant 看板 |
 
@@ -23,7 +23,7 @@
 
 ### 硬件与机位
 
-- **支持硬件：** reCamera 2002（原生 C++ `ppocr-reader` 0.6.0）、reCamera Pro（应用中心 `ocr` 应用），或「IP 摄像头 + 边缘 AI 主机」（`reComputer J40 / J30` TensorRT FP16、`reComputer RK3588 / RK3576` RKNN FP16）。
+- **支持硬件：** reCamera 2002（原生 C++ `ppocr-reader` 0.6.0，PP-OCRv3）、reCamera Pro（应用中心 `ocr` 应用），或「IP 摄像头 + 边缘 AI 主机」（`reComputer J40 / J30` PP-OCRv5-server TensorRT FP16、`reComputer RK3588 / RK3576` PP-OCRv4-mobile RKNN FP16）。
 - **构图与照明：** 固定机位正对文本平面，确保文字在画面中清晰可辨，尽量避免覆膜标签或液晶屏表面的强镜面反光。
 - **图像增强：** 建议先从 `none` 起步；遇到褪色热敏标签或低对比度屏幕时切换为 `clahe`，存在色彩干扰时尝试 `gray`。（reCamera Pro 使用应用中心 `ocr` 应用自带的预处理流程。）
 

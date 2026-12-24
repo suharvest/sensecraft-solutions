@@ -341,9 +341,9 @@ intro:
       name: A. reCamera Pro at the Door
       name_i18n:
         zh: A. reCamera Pro 直控
-      description: A reCamera Pro recognises and drives the relay from its own GPIO — no network hop.
+      description: Preview preset — reCamera Pro syncs signed face libraries and drives the relay from its GPIO; on-device recognition for cloud-enrolled users is pending model alignment (use B/C/D for live face-recognition unlock).
       description_i18n:
-        zh: reCamera Pro 自行识别、验活体、判定，用自身 GPIO 驱动继电器，不经网络。
+        zh: 预览套餐——reCamera Pro 同步签名人脸库并用自身 GPIO 驱动继电器；云端注册人员的端侧识别待模型口径对齐（端到端刷脸开门请选套餐 B/C/D）。
       device_groups:
         - id: cloud
           name: Cloud Host

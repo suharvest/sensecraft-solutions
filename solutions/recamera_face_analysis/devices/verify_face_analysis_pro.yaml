@@ -1,0 +1,30 @@
+version: "1.0"
+id: verify_face_analysis_pro
+name: Open reCamera Pro Face Analysis Console
+name_i18n:
+  zh: 打开 reCamera Pro 人脸分析控制台
+type: web_dashboard
+
+inherit_host_from: deploy_face_analysis
+
+user_inputs:
+  - id: host
+    name: reCamera Pro IP Address
+    type: text
+    required: true
+    default: "192.168.42.1"
+    default_template: "{{host}}"
+    description: IP address of your reCamera Pro (USB default 192.168.42.1; HTTPS port 443)
+    name_i18n:
+      zh: reCamera Pro IP 地址
+    description_i18n:
+      zh: reCamera Pro 的 IP 地址（USB 默认 192.168.42.1；HTTPS 443 端口）
+
+web_dashboard:
+  url: "https://{{host}}/"
+  title: reCamera Pro Face Analysis Console
+  title_i18n:
+    zh: reCamera Pro 人脸分析控制台
+  description: Open the reCamera Pro HTTPS web console (accept the local self-signed certificate prompt), verify face-analysis is Active in App Center, and inspect Live Preview and MQTT events.
+  description_i18n:
+    zh: 打开 reCamera Pro HTTPS 控制台（本地自签名证书提示属正常现象，继续访问即可），在应用中心确认 face-analysis 运行中并检查实时预览与 MQTT 事件。

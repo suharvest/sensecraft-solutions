@@ -104,9 +104,25 @@ intro:
             - device_ref: recamera_2002
           default: recamera_2002
         - id: lora_node
-          name: LoRa Node
+          name: LoRa Transmitter Node (Gate)
           name_i18n:
-            zh: LoRa 节点
+            zh: LoRa 发射节点（围栏端）
+          description: Connects to reCamera via UART at the gate to broadcast crossing counts over LoRa
+          description_i18n:
+            zh: 在围栏端通过 UART 连接 reCamera，经 LoRa 广播穿越计数
+          role: accessory
+          type: single
+          required: true
+          options:
+            - device_ref: xiao_meshtastic_kit
+          default: xiao_meshtastic_kit
+        - id: lora_receiver
+          name: LoRa Receiver Node (Gateway)
+          name_i18n:
+            zh: LoRa 接收节点（网关端）
+          description: Second Meshtastic LoRa device connected to the gateway over USB serial to receive gate counts
+          description_i18n:
+            zh: 第二个 Meshtastic LoRa 设备，通过 USB 串口连接网关以接收围栏端计数
           role: accessory
           type: single
           required: true

@@ -1,0 +1,27 @@
+version: "1.0"
+id: verify_drowsiness_box
+name: Open Edge Drowsiness Commissioning Console
+name_i18n:
+  zh: 打开边缘困倦检测调试控制台
+type: web_dashboard
+
+user_inputs:
+  - id: host
+    name: Commissioning Console Host
+    type: text
+    required: true
+    default: "127.0.0.1"
+    description: Keep 127.0.0.1 (port 8080 binds strictly to host loopback by default; for remote hosts forward it with `ssh -L 8080:127.0.0.1:8080 <user>@<device-ip>`)
+    name_i18n:
+      zh: 调试控制台地址
+    description_i18n:
+      zh: 保持 127.0.0.1（8080 端口默认仅监听主机回环地址；远程主机请先执行 `ssh -L 8080:127.0.0.1:8080 <用户>@<主机IP>` 建立隧道）
+
+web_dashboard:
+  url: "http://{{host}}:8080/"
+  title: Edge Drowsiness Commissioning Page
+  title_i18n:
+    zh: 边缘困倦检测调试页面
+  description: Open the loopback-bound live MJPEG overlay with EAR/MAR/PERCLOS and 6DRepNet head pose, inspect /healthz counters (backend, mode == drowsiness, mqtt.rejected == 0), and check recent alerts at /events.
+  description_i18n:
+    zh: 打开回环绑定的实时 MJPEG 画面查看 EAR/MAR/PERCLOS 与 6DRepNet 头部姿态叠加结果，在 /healthz 核对后端、mode == drowsiness 与 mqtt.rejected == 0，并在 /events 查看最近疲劳预警事件。

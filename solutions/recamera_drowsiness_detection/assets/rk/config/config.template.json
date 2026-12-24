@@ -1,0 +1,32 @@
+{
+  "device_name": "rk-dms",
+  "source": {
+    "stream_id": "cam1",
+    "uri": "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101",
+    "fps": 5
+  },
+  "model": {
+    "accelerator": "rknn",
+    "yunet_path": "/models/yunet_face_640.rk3588.fp16.rknn",
+    "facemesh_path": "/models/facemesh_468_192.rk3588.fp16.rknn",
+    "headpose_path": "/models/sixdrepnet_224.rk3588.fp16.rknn",
+    "conf_thres": 0.5,
+    "iou_thres": 0.45,
+    "crop_pad": 0.25,
+    "headpose_pad": 0.15,
+    "presence_threshold": 0.5,
+    "drowsiness_thresholds": {
+      "ear_threshold": 0.21,
+      "mar_threshold": 0.65
+    }
+  },
+  "mqtt": {
+    "enabled": true,
+    "host": "mosquitto",
+    "port": 1883,
+    "topic": "rk-dms/drowsiness/cam1/results"
+  },
+  "http": {
+    "port": 8080
+  }
+}

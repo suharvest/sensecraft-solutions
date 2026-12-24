@@ -5,7 +5,7 @@
 | 设备 | 用途 |
 |------|------|
 | reCamera 2002 | 运行 YOLO 绵羊检测和穿越计数程序 |
-| XIAO ESP32-S3 + Wio-SX1262 | LoRa 发射节点（Meshtastic 固件） |
+| XIAO ESP32-S3 + Wio-SX1262（×2） | 成对的 Meshtastic LoRa 节点：1 个发射端在围栏侧接 reCamera，1 个接收端通过 USB 接网关 |
 | reComputer R1100 / 树莓派 | 网关——将 LoRa 消息桥接到 MQTT 和 Home Assistant |
 
 **部署后您将获得：**
@@ -14,7 +14,7 @@
 - 带当日总计和趋势历史的 Home Assistant 实时看板
 - 离网运行——只有网关电脑需要连接到局域网
 
-**前提条件：** reCamera 通过 USB 或以太网连接 · XIAO ESP32-S3 + Wio-SX1262 LoRa 板 · 在本地网络上运行 Home Assistant 的 reComputer 或树莓派
+**前提条件：** reCamera 通过 USB 或以太网连接 · 2 块 XIAO ESP32-S3 + Wio-SX1262 LoRa 板（围栏发射端 + 网关 USB 接收端） · 在本地网络上运行 Home Assistant 的 reComputer 或树莓派
 
 ---
 
@@ -25,10 +25,11 @@
 ### 接线
 
 1. 通过 USB-C 或以太网将 reCamera 连接到您的电脑
-2. 将 XIAO ESP32-S3 LoRa 节点连接到 reCamera 的 UART 端口（`/dev/ttyS3`）：
-   - XIAO TX → reCamera RX
-   - XIAO RX → reCamera TX
+2. 在步骤 2 中先关闭 Meshtastic GPS（以释放 `GPIO 43`/`44` 给串口模块）后，再将围栏端 XIAO ESP32-S3 LoRa 发射节点连接到 reCamera 的 UART 端口（`/dev/ttyS3`）：
+   - XIAO `D6`（`GPIO 43`，TX）→ reCamera RX
+   - XIAO `D7`（`GPIO 44`，RX）→ reCamera TX
    - 共用 GND
+   - *（可选，用于检测传感器告警）* 将 reCamera 排针 **D1**（SG2002 Linux sysfs `GPIO 490`，每次穿越输出约 0.5 秒 3.3 V 高电平脉冲）接到 XIAO ESP32-S3 上空闲的输入引脚——建议使用 **`D1`（`GPIO 2`）**、**`D2`（`GPIO 3`）** 或 **`D3`（`GPIO 4`）**（**切勿**使用 `D0`/`GPIO 1`，Meshtastic `seeed_xiao_s3` 固件将其预留为 `PIN_GPS_STANDBY`；并避开 I2C `D4`/`D5`、UART `D6`/`D7` 与 LoRa SPI `D8`–`D10`）
 3. 输入 reCamera 的 IP 地址（USB 默认为 `192.168.42.1`）和 SSH 密码
 
 ### 部署完成
@@ -53,35 +54,36 @@ tail -f /var/log/sheep_counter.log
 
 ---
 
-## 步骤 2: 配置 XIAO LoRa 发射节点 {#configure_xiao type=manual required=true}
+## 步骤 2: 配置 XIAO LoRa 发射与接收节点 {#configure_xiao type=manual required=true}
 
-为 XIAO ESP32-S3 刷写 Meshtastic 固件，并将其配置为串口 + 检测传感器节点。
+为两个 XIAO ESP32-S3 LoRa 节点（围栏发射端与网关接收端）刷写 Meshtastic 固件，并将发射端配置为串口 + 检测传感器节点。
 
 ### 接线
 
-1. 通过 USB-C 将 XIAO ESP32-S3 连接到电脑
+1. 通过 USB-C 将**围栏发射端** XIAO ESP32-S3 连接到电脑
 2. 在 Chrome/Edge 中打开 [Meshtastic 网页刷写工具](https://flasher.meshtastic.org/)
 3. 选择 **XIAO ESP32-S3** 作为目标设备，刷写最新稳定版 Meshtastic 固件
 4. 刷写完成后，打开 [Meshtastic 网页客户端](https://client.meshtastic.org/) 进行配置：
-   - **串口模块** → 启用 → 波特率：`115200` → 接收模式：透传
-   - **检测传感器模块** → 启用 → 监控 GPIO：`490` → 高电平检测 → 告警消息前缀：`SHEEP`
-   - 设置唯一的**节点名称**（如 `SheepGate1`）以便在网格中识别
-5. 将 XIAO 与 Meshtastic 兼容的 LoRa 接收器配对（手机 APP 或本地节点）
+   - **定位（Position）→ GPS 模式** → 先设为 **`NOT_PRESENT`**（或 **`DISABLED`**）并保存重启——否则 `seeed_xiao_s3` 的 Meshtastic 板级定义会将 `GPIO 43`/`44`（`D6`/`D7`）占用为 GPS 串口，并将 `GPIO 1`（`D0`）驱动为 `PIN_GPS_STANDBY`
+   - **串口模块** → 启用 → **模式：`TEXTMSG`**（必须选择 `TEXTMSG`，使 `EVT` / `HB` 串口行以文本消息广播供 `sheep-meshtastic-bridge` 解析；`SIMPLE` 模式发送原始字节会被桥接脚本忽略）→ 波特率：`115200` → TX 引脚：`43`（`D6`）、RX 引脚：`44`（`D7`）
+   - **检测传感器模块** *（可选，仅在已将 reCamera D1 接入 XIAO 输入脚时启用）* → 启用 → **监控 GPIO**：填写您实际接入的空闲 XIAO ESP32-S3 GPIO 编号（`D1` 填 `2`、`D2` 填 `3` 或 `D3` 填 `4`；**切勿**填 `1`/`D0`（预留给 `PIN_GPS_STANDBY`），也**切勿**填 `490`（reCamera SG2002 端输出引脚号））→ 高电平检测 → 告警消息前缀：`SHEEP`
+   - 设置 LoRa **频段区域（Region）**、一致的**频道预设**（确保两个节点的主频道配置一致），以及唯一的**节点名称**（如 `SheepGate1`）以便在网格中识别
+5. 对**第二个 XIAO ESP32-S3 + Wio-SX1262（网关接收端）**重复步骤 1–3，并配置完全相同的 LoRa **频段区域**、**频道预设**和主频道设置（设置不同节点名，如 `SheepGateway1`）；步骤 3 会将其通过 USB 插入网关电脑
 
 ### 部署完成
 
-配置完成后，短暂将 GPIO 490 拉高来触发一次测试穿越。您应该能看到：
-- 30 秒内 Meshtastic 手机 APP 收到 "SHEEP" 告警
-- 原始 `EVT,IN,...` 数据作为文本消息出现在您的 Meshtastic 频道中
+配置完成并接好 reCamera 后，在摄像头前触发一次实际穿越进行测试（连接着 reCamera D1 时**切勿**外部直接拉高 3.3 V，因为 `S99sheep-counter` 空闲时会主动将 GPIO 490 拉低，外部供电可能造成引脚电平冲突；如需单独测试 XIAO 检测传感器输入，请先断开 reCamera D1 连线）。您应该能看到：
+- 原始 `EVT,IN,...` 数据作为解码文本消息出现在您的 Meshtastic 频道中
+- 30 秒内 Meshtastic 手机 APP 收到 "SHEEP" 告警（启用并接好检测传感器引脚时）
 
 ### 故障排查
 
 | 问题 | 解决方案 |
 |------|---------|
 | 刷写工具无法检测到 XIAO | 插入 USB 时按住 BOOT 键；端口出现后松开 |
-| 网格中无消息 | 检查 RF 频率是否与所有网格节点一致；确认频道预设相同 |
+| 网格中无消息 | 检查两个 XIAO 节点（及手机 APP）的 RF 频段区域是否一致；确认频道预设相同 |
 | 串口数据乱码 | 确认 XIAO 串口模块和 reCamera UART 的波特率均为 115200 |
-| GPIO 告警未触发 | 验证 sheep_counter 二进制文件在每次穿越时是否向 GPIO 490 发送 ~0.5 秒脉冲 |
+| GPIO 告警未触发 | 确认 reCamera D1（SG2002 `GPIO 490`，`S99sheep-counter` 在每条 `EVT` 日志时输出约 0.5 秒脉冲）已正确接到 XIAO ESP32-S3 在**监控 GPIO** 中填写的引脚，且两板共地 |
 
 ---
 
@@ -121,9 +123,22 @@ docker ps --filter name=sheep- --format '{{.Names}}\t{{.Status}}'
 
 `sheep-meshtastic-bridge` 和 `sheep-ha-bridge` 均应显示 `Up`。首次启动需要安装 Python 包，比之后的重启多约一分钟。
 
-将 `ha_dashboard.yaml` 导入 Home Assistant：
-1. 将此方案包中的 `assets/gateway/ha_dashboard.yaml` 复制到 HA 配置目录（使用远程部署时，部署也会将该文件上传到网关的 `~/sheep-gateway/gateway/ha_dashboard.yaml`）
-2. 在 HA 中：设置 → 仪表盘 → 导入 → 选择该文件
+在 reCamera 前触发一次测试穿越，确认网关桥接容器收到了解码后的 `EVT` 文本：
+
+```
+docker logs --tail 20 sheep-meshtastic-bridge
+```
+
+日志中应出现类似 `[mesh] ch=0 text=EVT,IN,...` 的记录（若容器保持 `Up` 但始终没有 `[mesh]` 日志，请确认发射端串口模块模式已设为 `TEXTMSG` 而非 `SIMPLE`）。
+
+使用运行中 `sheep-ha-bridge` 容器内挂载的 `/app/ha_dashboard.yaml` 在 Home Assistant 中创建绵羊计数看板：
+1. 从网关读取并复制该 YAML 文件内容（远程 SSH 与本机部署均适用）：
+   ```
+   ssh recomputer@<网关-ip> "docker exec sheep-ha-bridge cat /app/ha_dashboard.yaml"
+   ```
+   *（若直接在网关本机部署，直接执行 `docker exec sheep-ha-bridge cat /app/ha_dashboard.yaml`，或直接读取本地方案目录中的 `assets/gateway/ha_dashboard.yaml`。）*
+2. 在 Home Assistant 中进入 **设置 → 仪表盘 → 添加仪表盘 → 从空白新建仪表盘**（例如命名为 `Sheep Counter`），并打开新建的仪表盘。
+3. 点击右上角**铅笔图标（编辑仪表盘）** → 点击右上角 **⋮（三点菜单）** → **原始配置编辑器**，粘贴刚才复制的 YAML 内容并点击**保存**。
 
 ### 故障排查
 
@@ -152,10 +167,10 @@ docker ps --filter name=sheep- --format '{{.Names}}\t{{.Status}}'
 
 ### 部署完成
 
-您的绵羊计数器已上线！看板将显示：
+您的绵羊计数器已上线！Home Assistant 打开后，请从左侧边栏进入步骤 3 新建的 **Sheep Counter** 看板，您将看到：
 
 - **进/出/在栏** — 自上次在看板重置后的实时计数
-- **最近事件时间** — 最近一次穿越事件的时间戳
+- **最近事件**（`sensor.sheep_last_event`）— 卡片主状态显示最近一次穿越方向（`IN` / `OUT`）；点击实体卡片可在属性中查看网关接收时间戳与计数详情
 - **当日历史** — 24 小时趋势图
 
 #### 快速验证
@@ -181,4 +196,4 @@ docker ps --filter name=sheep- --format '{{.Names}}\t{{.Status}}'
 |------|---------|
 | 看板页面无数据 | 确认 ha-bridge 正在运行、HA 已启用 MQTT 自动发现，且 `sensor.sheep_*` 实体已出现 |
 | 计数未更新 | 手动触发一次穿越；通过 `mosquitto_sub -t sheep/# -v` 检查 MQTT 流量 |
-| HA 实体显示"不可用" | 重新导入 `ha_dashboard.yaml` 并重启 ha-bridge 服务 |
+| HA 实体显示"不可用" | 确认 `sheep-ha-bridge` 正常运行，并在 Home Assistant 的**原始配置编辑器**中重新粘贴保存 `ha_dashboard.yaml` |

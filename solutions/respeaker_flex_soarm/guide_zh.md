@@ -1,11 +1,11 @@
 ## 套餐: 语音控制你的 SO-ARM {#default}
 
-一步部署语音控制机械臂：Jetson 上的一个 Docker 容器同时承载唤醒、语音识别、LLM 推理、TTS 回复和 SO-ARM 控制。
+一步部署语音控制机械臂：在 Jetson 上以一个 Docker Compose 栈同时启动三个容器（`seeed-voice` 负责语音识别与合成、`edge-llm` 负责 Qwen3-4B-AWQ 推理、`voice-arm` 负责唤醒词检测与 SO-ARM 控制）。
 
 | 设备 | 用途 |
 |------|------|
 | SO-ARM101 从动机械臂 | 六自由度机械臂，通过 USB 串口接收 `send_action` |
-| reComputer J40 系列 | Jetson Orin NX 16GB，跑语音 + 机械臂容器 |
+| reComputer J40 系列 | Jetson Orin NX 16GB，运行语音 + LLM + 机械臂三容器栈（`seeed-voice`、`edge-llm`、`voice-arm`） |
 | reSpeaker Flex XVF3800 | 4 麦阵列，远场语音采集 |
 | 音箱 | 输出助手的语音回复 |
 
@@ -43,9 +43,9 @@
 | 中位严重漂移、`Magnitude exceeds 2047` 之类的报错 | 跑 [Seeed_RoboController](https://github.com/Seeed-Projects/Seeed_RoboController) 的中位校准工具，再重做 Calibrate |
 | 校准是在别的机器上做的 | 把 `~/.cache/huggingface/lerobot/calibration` 挂进容器（`-v` 同路径），让容器运行时能读到 JSON |
 
-## 步骤 2: 部署语音机械臂容器 {#voice_arm type=docker_deploy required=true config=devices/voice_brain.yaml}
+## 步骤 2: 部署语音机械臂容器栈 {#voice_arm type=docker_deploy required=true config=devices/voice_brain.yaml}
 
-把语音 + 机械臂容器部署到 Jetson。容器首次启动时自动识别 SO-ARM 串口和麦克风，并在 8765 端口提供关节状态接口。
+将三容器 Docker Compose 栈（`seeed-voice`、`edge-llm`、`voice-arm`）部署到 Jetson。首次启动时 `voice-arm` 自动识别 SO-ARM 串口和麦克风，等待 `seeed-voice` 与 `edge-llm` 健康检查通过后，在 8765 端口提供关节状态接口。
 
 ### 故障排查
 
@@ -85,7 +85,7 @@
 ### 验证
 
 1. 机械臂静止时确认六个 `*.pos` 字段都是有限数字（不是 `NaN` 也不是 "—"）
-2. 说一句 **"Hey Jarvis, wave hello"** —— 值应该跟随机械臂动作变化
+2. 说一句 **"Hey Jarvis，挥个手"**（唤醒词固定为英文 `Hey Jarvis`，后续指令支持中文或英文，例如 `"Hey Jarvis, wave hello"`）—— 数值应该跟随机械臂动作变化
 3. （可选）试一下动作录制器：
    - 点 **关扭矩**，这样可以徒手摆动机械臂
    - 摆好姿势，起一个动作名（例如 `high_five`），在 **触发短语** 里写一句话说明这个动作**什么时候**该触发（例如：「当用户说 'high five'、'击个掌' 时触发」）。这句话会作为 LLM 工具描述使用 —— **留空的话语音模型永远不会调用这个新动作**

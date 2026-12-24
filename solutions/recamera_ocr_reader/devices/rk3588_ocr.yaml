@@ -6,22 +6,16 @@ name_i18n:
 type: docker_deploy
 device_class: rk3588
 
-# Shared PP-OCRv3 RKNN runtime on Rockchip RK3588 (6 TOPS NPU).
+# Shared PP-OCRv4-mobile RKNN runtime on Rockchip RK3588 (6 TOPS NPU).
 #
 # Precompiled FP16 RKNN weights converted with rknn-toolkit2 2.3.2 from the
-# canonical PP-OCRv3 ONNX exports:
-#   - ppocr_det.rk3588.fp16.rknn (from ppocr_det_sim.onnx sha256 74d619d49535f5b84b5131cad38f89f35abf181e9fe5d4a73555db892de9a6cf)
-#       2,484,027 B, sha256 6e909d1477ca9885a71e7aeda009a432a0ebe747cd5ccd8d0cd9e5c3a24db39f
-#       NPU smoke-tested on radxa (RK3588, librknnrt 2.3.2): p50 29.90 ms / p95 53.99 ms.
-#   - ppocr_rec_ch.rk3588.fp16.rknn (from ppocr_rec_sim.onnx sha256 bca6787b5a6bdb21516436e51575c2d693177251c96385a76a258874dcc95f0f)
-#       6,553,720 B, sha256 21c79faa55d06e10c7f0dd96e85e5c6b2f85e7689a9c770c60417bc52b5f7aea
-#       NPU smoke-tested on radxa (RK3588, librknnrt 2.3.2): p50 11.91 ms / p95 15.38 ms.
-#   - ppocr_rec_en.rk3588.fp16.rknn (from ppocr_rec_en_sim.onnx sha256 4a53afba057a034d9598bcf29f8fcb908bc5578e71462432bd65ff565e2c0e36)
-#       5,467,702 B, sha256 b36d2ecba35ec337f40454c2b7b40968b29f474db290c8c37c93e891df20790e
-#       NPU smoke-tested on radxa (RK3588, librknnrt 2.3.2): p50 15.62 ms / p95 17.80 ms.
-#
-# Full containerized RTSP->OCR->MQTT E2E on a reComputer RK3588 chassis is
-# pending, so option-level verified: [hardware] is intentionally withheld.
+# canonical PP-OCRv4-mobile ONNX exports (640x640 det, 320x48 rec):
+#   - ppocrv4_det_640.rk3588.fp16.rknn
+#       4,152,059 B, sha256 a59153424cf0633ebfb87461ee4fdc2324822bddb369e6d67ed50a4b937623ac
+#   - ppocrv4_rec_ch_320.rk3588.fp16.rknn
+#       7,062,517 B, sha256 6358a6107b5e20e26300bed6328a6ac911aebc36df1ded0e82179684cbc18221
+#   - ppocrv4_rec_en_320.rk3588.fp16.rknn
+#       5,142,643 B, sha256 1cedf6b15b4ce9ac56b51701a951ba51e1da6ad906ecd4f7b2c4ce96c0180b53
 
 detection:
   method: local
@@ -55,7 +49,7 @@ ssh:
 pre_checks:
   - type: disk_space
     min_gb: 3
-    description: Shared RKNN OCR runtime image, PP-OCRv3 FP16 RKNN weights (~10 MB), staged host RKNN runtime, and mosquitto.
+    description: Shared RKNN OCR runtime image, PP-OCRv4-mobile FP16 RKNN weights (~11 MB), staged host RKNN runtime, and mosquitto.
 
 deploy_timeout: 1800
 
@@ -69,7 +63,7 @@ actions:
         zh: 校验 RKNN 运行环境与 NPU 设备
       run: |
         set -e
-        for reserved_var in OCR_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+        for reserved_var in OCR_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
           if printenv "$reserved_var" >/dev/null 2>&1; then
             echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
             exit 1
@@ -151,9 +145,9 @@ actions:
         print("port check done")
         PY
 
-    - name: Verify RK3588 PP-OCRv3 RKNN models
+    - name: Verify RK3588 PP-OCRv4 RKNN models
       name_i18n:
-        zh: 校验 RK3588 PP-OCRv3 RKNN 模型
+        zh: 校验 RK3588 PP-OCRv4 RKNN 模型
       timeout: 900
       env:
         INPUT_LANGUAGE: "{{language}}"
@@ -163,7 +157,7 @@ actions:
         if [ -f "assets/rk/docker-compose.yml" ]; then WORKDIR="assets/rk"; elif [ -f "./docker-compose.yml" ]; then WORKDIR="."; else echo "docker-compose.yml not found" >&2; exit 1; fi
         MODELS_DIR="$WORKDIR/models"
         mkdir -p "$MODELS_DIR"
-        DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
+        DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models/v2"
         BASE_URL=$(python3 - "$DEFAULT_BASE_URL" <<'PY'
         import os, sys, unicodedata
         from urllib.parse import urlsplit
@@ -178,18 +172,18 @@ actions:
             port = p.port
         except ValueError:
             sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-        if p.scheme.lower() not in ("http", "https") or not p.hostname or (port is not None and not (1 <= port <= 65535)):
-            sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+        if p.scheme.lower() not in ("http", "https") or not p.hostname or "?" in raw or "#" in raw or p.query or p.fragment or (port is not None and not (1 <= port <= 65535)):
+            sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
         print(raw.rstrip("/"))
         PY
         )
         case "$INPUT_LANGUAGE" in
-          chinese) REC_ENTRY="ppocr_rec_ch.rk3588.fp16.rknn 21c79faa55d06e10c7f0dd96e85e5c6b2f85e7689a9c770c60417bc52b5f7aea" ;;
-          english) REC_ENTRY="ppocr_rec_en.rk3588.fp16.rknn b36d2ecba35ec337f40454c2b7b40968b29f474db290c8c37c93e891df20790e" ;;
+          chinese) REC_ENTRY="ppocrv4_rec_ch_320.rk3588.fp16.rknn 6358a6107b5e20e26300bed6328a6ac911aebc36df1ded0e82179684cbc18221" ;;
+          english) REC_ENTRY="ppocrv4_rec_en_320.rk3588.fp16.rknn 1cedf6b15b4ce9ac56b51701a951ba51e1da6ad906ecd4f7b2c4ce96c0180b53" ;;
           *) echo "Unsupported language: $INPUT_LANGUAGE" >&2; exit 1 ;;
         esac
         set -- \
-          "ppocr_det.rk3588.fp16.rknn 6e909d1477ca9885a71e7aeda009a432a0ebe747cd5ccd8d0cd9e5c3a24db39f" \
+          "ppocrv4_det_640.rk3588.fp16.rknn a59153424cf0633ebfb87461ee4fdc2324822bddb369e6d67ed50a4b937623ac" \
           "$REC_ENTRY"
         for entry in "$@"; do
           f=${entry%% *}; want=${entry##* }
@@ -239,7 +233,7 @@ actions:
         from urllib.parse import urlsplit
 
         workdir, soc = sys.argv[1:3]
-        RESERVED_ENV = ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+        RESERVED_ENV = ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
         for var in RESERVED_ENV:
             if var in os.environ:
                 sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -324,7 +318,7 @@ actions:
             if ocr_img.startswith("localhost/"):
                 sys.stderr.write(
                     f"Local RKNN OCR image {ocr_img} is not loaded in Docker. "
-                    "Load it with `docker load -i edge-ocr-rknn-0.1.0-arm64.tar.gz` or set ocr_image.\n"
+                    "Load it with `docker load -i edge-ocr-rknn-0.2.0-arm64.tar.gz` or set ocr_image.\n"
                 )
                 sys.exit(1)
             if subprocess.run(["docker", "pull", ocr_img], stdout=subprocess.DEVNULL).returncode != 0:
@@ -378,15 +372,17 @@ actions:
         new_auto_topic = f"{device_name}/ocr/{stream_id}/results"
         cfg["device_name"] = device_name
         cfg["source"] = {"stream_id": stream_id, "uri": rtsp_url, "fps": fps}
-        rec_file = f"ppocr_rec_ch.{soc}.fp16.rknn" if lang == "chinese" else f"ppocr_rec_en.{soc}.fp16.rknn"
+        rec_file = f"ppocrv4_rec_ch_320.{soc}.fp16.rknn" if lang == "chinese" else f"ppocrv4_rec_en_320.{soc}.fp16.rknn"
         dict_file = "/app/dicts/ppocr_keys_v1.txt" if lang == "chinese" else "/app/dicts/en_dict.txt"
         cfg["model"].update({
             "accelerator": "rknn",
             "language": lang,
             "enhance": enhance,
-            "det_path": f"/models/ppocr_det.{soc}.fp16.rknn",
+            "det_path": f"/models/ppocrv4_det_640.{soc}.fp16.rknn",
             "rec_path": f"/models/{rec_file}",
             "dict_path": dict_file,
+            "det_input_size": [640, 640],
+            "rec_input_size": [320, 48],
         })
         prev_mqtt = dict(cfg.get("mqtt") or {})
         cur_topic = str(prev_mqtt.get("topic") or "").strip()
@@ -402,6 +398,7 @@ actions:
         write_secure_bytes(cfg_path, cfg_bytes)
 
         env_lines = [
+            f"COMPOSE_PROJECT_NAME=recamera_ocr_reader_{soc}",
             f"OCR_RKNN_IMAGE={dotenv_quote(ocr_img)}",
             f"RKNNSITE_DIR={dotenv_quote(rknn_immutable)}",
             f"CONFIG_REV={cfg_rev}",
@@ -417,21 +414,32 @@ actions:
       timeout: 120
       run: |
         set -e
-        BODY=""
-        for i in $(seq 1 30); do
-          if BODY=$(curl -fsS http://127.0.0.1:8080/healthz 2>/dev/null); then
-            break
-          fi
-          sleep 3
-        done
-        [ -n "$BODY" ] || { echo "OCR /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
-        python3 - "$BODY" <<'PY'
+        OK=0
+        LAST_ERR="no response from 127.0.0.1:8080/healthz"
+        for i in $(seq 1 15); do
+          if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
+            if python3 - "$BODY" <<'PY'
         import json, sys
-        doc = json.loads(sys.argv[1])
-        if doc.get("status") != "ok" or doc.get("backend") != "rknn":
-            sys.stderr.write(f"Unexpected /healthz payload: {doc}\n"); sys.exit(1)
+        try:
+            doc = json.loads(sys.argv[1])
+        except Exception:
+            sys.exit(1)
+        if not isinstance(doc, dict) or doc.get("status") != "ok" or doc.get("backend") != "rknn":
+            sys.exit(1)
         print("OCR /healthz OK:", doc)
         PY
+            then
+              OK=1
+              break
+            fi
+            LAST_ERR="unexpected /healthz payload: $BODY"
+          fi
+          sleep 2
+        done
+        if [ "$OK" != "1" ]; then
+          echo "OCR /healthz check failed ($LAST_ERR)" >&2
+          exit 1
+        fi
 
 user_inputs:
   - id: device_name
@@ -513,7 +521,7 @@ user_inputs:
     type: text
     required: false
     default: ""
-    placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
+    placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models/v2"
     description: Optional HTTP(S) mirror base URL hosting verified .rknn weights. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
     name_i18n:
       zh: RKNN 模型镜像基础地址（可选）
@@ -523,7 +531,7 @@ user_inputs:
     name: OCR Runtime Image (RKNN)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.2.0@sha256:e5cea1570a8a6581725b7155607091e9203b4ab0f980957f4b4b3c9e56cf7cbf"
     name_i18n:
       zh: OCR 运行时镜像（RKNN）
 
@@ -541,7 +549,7 @@ remote_overrides:
           zh: 校验 RKNN 运行环境与 NPU 设备
         run: |
           set -e
-          for reserved_var in OCR_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
+          for reserved_var in OCR_RKNN_IMAGE RKNNSITE_DIR CONFIG_REV COMPOSE_PROJECT_NAME COMPOSE_DISABLE_ENV_FILE COMPOSE_ENV_FILES; do
             if printenv "$reserved_var" >/dev/null 2>&1; then
               echo "Conflicting deployment environment variable $reserved_var is set; unset it before deploying." >&2
               exit 1
@@ -624,9 +632,9 @@ remote_overrides:
           PY
 
     after_upload:
-      - name: Verify RK3588 PP-OCRv3 RKNN models
+      - name: Verify RK3588 PP-OCRv4 RKNN models
         name_i18n:
-          zh: 校验 RK3588 PP-OCRv3 RKNN 模型
+          zh: 校验 RK3588 PP-OCRv4 RKNN 模型
         timeout: 900
         env:
           INPUT_USERNAME: "{{username}}"
@@ -640,7 +648,7 @@ remote_overrides:
           WORKDIR="/home/$INPUT_USERNAME/recamera-ocr-rk3588/rk3588_ocr"
           MODELS_DIR="$WORKDIR/models"
           mkdir -p "$MODELS_DIR"
-          DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
+          DEFAULT_BASE_URL="https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models/v2"
           BASE_URL=$(python3 - "$DEFAULT_BASE_URL" <<'PY'
           import os, sys, unicodedata
           from urllib.parse import urlsplit
@@ -655,18 +663,18 @@ remote_overrides:
               port = p.port
           except ValueError:
               sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-          if p.scheme.lower() not in ("http", "https") or not p.hostname or (port is not None and not (1 <= port <= 65535)):
-              sys.stderr.write("model_base_url must be a valid http:// or https:// URL with hostname and valid port.\n"); sys.exit(1)
+          if p.scheme.lower() not in ("http", "https") or not p.hostname or "?" in raw or "#" in raw or p.query or p.fragment or (port is not None and not (1 <= port <= 65535)):
+              sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
           print(raw.rstrip("/"))
           PY
           )
           case "$INPUT_LANGUAGE" in
-            chinese) REC_ENTRY="ppocr_rec_ch.rk3588.fp16.rknn 21c79faa55d06e10c7f0dd96e85e5c6b2f85e7689a9c770c60417bc52b5f7aea" ;;
-            english) REC_ENTRY="ppocr_rec_en.rk3588.fp16.rknn b36d2ecba35ec337f40454c2b7b40968b29f474db290c8c37c93e891df20790e" ;;
+            chinese) REC_ENTRY="ppocrv4_rec_ch_320.rk3588.fp16.rknn 6358a6107b5e20e26300bed6328a6ac911aebc36df1ded0e82179684cbc18221" ;;
+            english) REC_ENTRY="ppocrv4_rec_en_320.rk3588.fp16.rknn 1cedf6b15b4ce9ac56b51701a951ba51e1da6ad906ecd4f7b2c4ce96c0180b53" ;;
             *) echo "Unsupported language: $INPUT_LANGUAGE" >&2; exit 1 ;;
           esac
           set -- \
-            "ppocr_det.rk3588.fp16.rknn 6e909d1477ca9885a71e7aeda009a432a0ebe747cd5ccd8d0cd9e5c3a24db39f" \
+            "ppocrv4_det_640.rk3588.fp16.rknn a59153424cf0633ebfb87461ee4fdc2324822bddb369e6d67ed50a4b937623ac" \
             "$REC_ENTRY"
           for entry in "$@"; do
             f=${entry%% *}; want=${entry##* }
@@ -721,7 +729,7 @@ remote_overrides:
           from urllib.parse import urlsplit
 
           workdir, soc = sys.argv[1:3]
-          RESERVED_ENV = ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
+          RESERVED_ENV = ("OCR_RKNN_IMAGE", "RKNNSITE_DIR", "CONFIG_REV", "COMPOSE_PROJECT_NAME", "COMPOSE_DISABLE_ENV_FILE", "COMPOSE_ENV_FILES")
           for var in RESERVED_ENV:
               if var in os.environ:
                   sys.stderr.write(f"Conflicting deployment environment variable {var} is set; unset it before deploying.\n")
@@ -806,7 +814,7 @@ remote_overrides:
               if ocr_img.startswith("localhost/"):
                   sys.stderr.write(
                       f"Local RKNN OCR image {ocr_img} is not loaded in Docker. "
-                      "Load it with `docker load -i edge-ocr-rknn-0.1.0-arm64.tar.gz` or set ocr_image.\n"
+                      "Load it with `docker load -i edge-ocr-rknn-0.2.0-arm64.tar.gz` or set ocr_image.\n"
                   )
                   sys.exit(1)
               if subprocess.run(["docker", "pull", ocr_img], stdout=subprocess.DEVNULL).returncode != 0:
@@ -860,15 +868,17 @@ remote_overrides:
           new_auto_topic = f"{device_name}/ocr/{stream_id}/results"
           cfg["device_name"] = device_name
           cfg["source"] = {"stream_id": stream_id, "uri": rtsp_url, "fps": fps}
-          rec_file = f"ppocr_rec_ch.{soc}.fp16.rknn" if lang == "chinese" else f"ppocr_rec_en.{soc}.fp16.rknn"
+          rec_file = f"ppocrv4_rec_ch_320.{soc}.fp16.rknn" if lang == "chinese" else f"ppocrv4_rec_en_320.{soc}.fp16.rknn"
           dict_file = "/app/dicts/ppocr_keys_v1.txt" if lang == "chinese" else "/app/dicts/en_dict.txt"
           cfg["model"].update({
               "accelerator": "rknn",
               "language": lang,
               "enhance": enhance,
-              "det_path": f"/models/ppocr_det.{soc}.fp16.rknn",
+              "det_path": f"/models/ppocrv4_det_640.{soc}.fp16.rknn",
               "rec_path": f"/models/{rec_file}",
               "dict_path": dict_file,
+              "det_input_size": [640, 640],
+              "rec_input_size": [320, 48],
           })
           prev_mqtt = dict(cfg.get("mqtt") or {})
           cur_topic = str(prev_mqtt.get("topic") or "").strip()
@@ -884,6 +894,7 @@ remote_overrides:
           write_secure_bytes(cfg_path, cfg_bytes)
 
           env_lines = [
+              f"COMPOSE_PROJECT_NAME=recamera_ocr_reader_{soc}",
               f"OCR_RKNN_IMAGE={dotenv_quote(ocr_img)}",
               f"RKNNSITE_DIR={dotenv_quote(rknn_immutable)}",
               f"CONFIG_REV={cfg_rev}",
@@ -899,21 +910,32 @@ remote_overrides:
         timeout: 120
         run: |
           set -e
-          BODY=""
-          for i in $(seq 1 30); do
-            if BODY=$(curl -fsS http://127.0.0.1:8080/healthz 2>/dev/null); then
-              break
-            fi
-            sleep 3
-          done
-          [ -n "$BODY" ] || { echo "OCR /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
-          python3 - "$BODY" <<'PY'
+          OK=0
+          LAST_ERR="no response from 127.0.0.1:8080/healthz"
+          for i in $(seq 1 15); do
+            if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
+              if python3 - "$BODY" <<'PY'
           import json, sys
-          doc = json.loads(sys.argv[1])
-          if doc.get("status") != "ok" or doc.get("backend") != "rknn":
-              sys.stderr.write(f"Unexpected /healthz payload: {doc}\n"); sys.exit(1)
+          try:
+              doc = json.loads(sys.argv[1])
+          except Exception:
+              sys.exit(1)
+          if not isinstance(doc, dict) or doc.get("status") != "ok" or doc.get("backend") != "rknn":
+              sys.exit(1)
           print("OCR /healthz OK:", doc)
           PY
+              then
+                OK=1
+                break
+              fi
+              LAST_ERR="unexpected /healthz payload: $BODY"
+            fi
+            sleep 2
+          done
+          if [ "$OK" != "1" ]; then
+            echo "OCR /healthz check failed ($LAST_ERR)" >&2
+            exit 1
+          fi
 
   user_inputs:
     - id: host
@@ -1017,7 +1039,7 @@ remote_overrides:
       type: text
       required: false
       default: ""
-      placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models"
+      placeholder: "https://sensecraft-statics.seeed.cc/solution-app/recamera_ocr_reader/models/v2"
       description: Optional HTTP(S) mirror base URL hosting verified .rknn weights. Leave empty to download automatically from the Seeed CDN (or reuse pre-staged files in models/).
       name_i18n:
         zh: RKNN 模型镜像基础地址（可选）
@@ -1027,6 +1049,6 @@ remote_overrides:
       name: OCR Runtime Image (RKNN)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.1.0@sha256:f9bcadafdd32080cc6d20063d2dfc284483f882286001a65eae110c1aa670b71"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.2.0@sha256:e5cea1570a8a6581725b7155607091e9203b4ab0f980957f4b4b3c9e56cf7cbf"
       name_i18n:
         zh: OCR 运行时镜像（RKNN）

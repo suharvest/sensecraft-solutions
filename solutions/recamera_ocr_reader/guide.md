@@ -56,36 +56,9 @@ Install `ppocr-reader_0.6.0_riscv64.deb` and the selected Chinese or English `.c
 
 ---
 
-## Step 2: Verify Live OCR & MQTT Output {#verify_ocr_camera type=web_dashboard required=true config=devices/verify_ocr_camera.yaml}
+## Step 2: Verify Live OCR & MQTT Output {#verify_ocr_camera type=web_dashboard required=true config=devices/verify_ocr_camera_pro.yaml}
 
-Open the camera web console to verify live text overlays and inspect MQTT output.
-
-### Deployment Complete
-
-#### Quick verification
-
-- **reCamera Pro:**
-  1. Open `http://<camera-ip>/` (accept the local self-signed HTTPS certificate prompt if redirected to port `443`).
-  2. Sign in, verify `ocr` is Active in **App Center**, then open **Live Preview** (or **Live View**) in the sidebar to confirm text boxes and decoded strings update on a label or meter screen.
-  3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify structured OCR events arrive.
-- **reCamera 2002:**
-  1. Open `http://<camera-ip>/`, sign in with your camera credentials, and open the active **OCR Text Reader** debug view (or play `rtsp://<camera-ip>:8554/live0`).
-  2. Hold a printed Chinese/English label or point the lens at a meter display — bounding boxes and decoded strings should update in real time.
-  3. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
-     - External LAN broker:
-       ```bash
-       mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
-       ```
-     - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
-       ```bash
-       ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
-       ```
-
-#### Next steps
-
-- Integrate the MQTT JSON feed into your MES, Node-RED flow, or Home Assistant MQTT sensors by pointing `mqtt_host` to your LAN MQTT broker.
-- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
-- If specular glare or faint thermal ink reduces recall on reCamera 2002, re-deploy Step 1 with `enhance=clahe` or `enhance=adaptive`.
+Open the camera web console matching your hardware (**reCamera Pro** over HTTPS port `443`, or **reCamera 2002** over HTTP port `80`) to verify live text overlays and inspect MQTT output.
 
 ### Troubleshooting
 
@@ -96,29 +69,56 @@ Open the camera web console to verify live text overlays and inspect MQTT output
 | No detections shown | On reCamera Pro verify `ocr` is Active in **App Center**; on reCamera 2002 confirm `language` matches your label and test under diffused lighting |
 | No MQTT messages | Verify `mqtt_host`, `mqtt_port` (default `1883`), and broker credentials (reCamera Pro) are reachable from the camera |
 
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/verify_ocr_camera_pro.yaml default=true}
+
+Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser), sign in, verify `ocr` is Active in **App Center**, then open **Live Preview** (or **Live View**) in the sidebar to confirm text boxes and decoded strings update on a label or meter screen.
+
+### Deployment Complete
+
+- If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify structured OCR events arrive.
+- Integrate the MQTT JSON feed into your MES, Node-RED flow, or Home Assistant MQTT sensors.
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/verify_ocr_camera.yaml}
+
+Open `http://<camera-ip>/`, sign in with your camera credentials, and open the active **OCR Text Reader** debug view (or play `rtsp://<camera-ip>:8554/live0`). Hold a printed Chinese/English label or point the lens at a meter display to confirm bounding boxes and decoded strings update in real time.
+
+### Deployment Complete
+
+- Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
+  - External LAN broker:
+    ```bash
+    mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
+    ```
+  - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
+    ```bash
+    ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
+    ```
+- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
+- If specular glare or faint thermal ink reduces recall on reCamera 2002, re-deploy Step 1 with `enhance=clahe` or `enhance=adaptive`.
+
 ---
 
 ## Preset: IP Camera + Edge AI Box {#ip_camera_box}
 
-Run the shared two-stage PP-OCRv3 container (`edge-ocr-trt` on **reComputer J40 / J30** or `edge-ocr-rknn` on **reComputer RK3588 / RK3576**) against any existing RTSP camera, exposing a read-only commissioning console on port `8080` and publishing contract-validated JSON to MQTT.
+Run the shared two-stage Edge OCR container (`edge-ocr-trt` with **PP-OCRv5-server** on **reComputer J40 / J30** or `edge-ocr-rknn` with **PP-OCRv4-mobile** on **reComputer RK3588 / RK3576**) against any existing RTSP camera, exposing a read-only commissioning console on port `8080` and publishing contract-validated JSON to MQTT.
 
 - **Camera:** Any RTSP / IP camera pointed at the label, nameplate, or meter screen. Test the RTSP URL in VLC before deploying.
-- **Shared post-processing & contract:** All four box targets share identical DBNet unclip decoding, perspective cropping, image enhancement (`none` / `adaptive` / `clahe` / `gray`), CTC decoding (`chinese` / `english`), and batched v1.0.0 MQTT payload validation; only the inference backend plugin (TensorRT vs. RKNN) changes per board.
-- **Bundled MQTT broker:** Listens on `127.0.0.1:1883` for local commissioning. To forward to an authenticated external MES / SCADA broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate ocr`) so the bind-mounted file inode refreshes cleanly.
+- **Shared post-processing & contract:** All four box targets share identical DBNet unclip decoding, perspective cropping, image enhancement (`none` / `adaptive` / `clahe` / `gray`), CTC decoding, and batched v1.0.0 MQTT payload validation, while the inference backend, model tier, and dictionary match each board (PP-OCRv4-mobile RKNN with selectable `chinese` / `english` on Rockchip; PP-OCRv5-server TensorRT with unified multilingual `ppocrv5_dict.txt` on Jetson).
+- **Bundled MQTT broker & Compose project:** Listens on `127.0.0.1:1883` for local commissioning; `.env` persists `COMPOSE_PROJECT_NAME` so `docker compose` commands run from the deployed directory target this stack. To forward to an authenticated external MES / SCADA broker post-deploy, update `mqtt.host`, `mqtt.port`, and credentials in `config/config.json`, then recreate the service (`docker compose up -d --force-recreate ocr`) so the bind-mounted file inode refreshes cleanly.
 
-## Step 1: Deploy PP-OCRv3 Edge AI Box {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
+## Step 1: Deploy Edge OCR AI Box {#deploy_ocr_box type=docker_deploy required=true config=devices/jetson_ocr.yaml}
 
-Select your target Edge AI Box, RTSP camera URL, recognition language (`chinese` or `english`), and optional image enhancement (`none`, `adaptive`, `clahe`, or `gray`). The step verifies model digests, stages board-native runtime bindings, writes `config/config.json`, and starts the OCR container and local Mosquitto broker.
+Select your target Edge AI Box, RTSP camera URL, optional image enhancement (`none`, `adaptive`, `clahe`, or `gray`), and on Rockchip boards your recognition language (`chinese` or `english`; Jetson uses unified multilingual PP-OCRv5-server). The step verifies model digests, stages board-native runtime bindings, writes `config/config.json`, and starts the OCR container and local Mosquitto broker.
 
 ### Prerequisites
 
 - **Jetson (reComputer J40 / J30):**
   - JetPack 6.x with Docker, NVIDIA container runtime, and TensorRT tools installed.
-  - Internet access to pull the OCR image and models (or pre-staged offline artifacts; see Troubleshooting).
-  - First boot compiles FP16 TensorRT engines on-device (about 5–8 minutes on Orin NX); later restarts reuse them.
+  - Internet access to pull the OCR image and PP-OCRv5-server ONNX models (or pre-staged offline artifacts; see Troubleshooting).
+  - First boot compiles FP16 TensorRT engines on-device (about 7–10 minutes on Orin NX); later restarts reuse them.
 - **Rockchip NPU (reComputer RK3588 / RK3576):**
   - Docker and Rockchip `rknpu2` (2.3.x) with `rknn_toolkit_lite2` installed under system Python 3.
-  - Internet access to pull the OCR image and `.rknn` models (or pre-staged offline artifacts; see Troubleshooting).
+  - Internet access to pull the OCR image and PP-OCRv4-mobile `.rknn` models (or pre-staged offline artifacts; see Troubleshooting).
 
 ### Troubleshooting
 
@@ -130,7 +130,7 @@ Select your target Edge AI Box, RTSP camera URL, recognition language (`chinese`
 | `trtexec not found` (Jetson) | Install JetPack 6 TensorRT development tools (`/usr/src/tensorrt/bin/trtexec`) before redeploying |
 | Port `8080` or `1883` already in use | Stop the conflicting service on the host and re-run this step |
 
-> **Offline / air-gapped deployment:** Pre-load the digest-pinned container image (or override it via `ocr_image` to a private registry) and pre-stage the verified ONNX (Jetson) or `.rknn` (Rockchip) model files in `models/` (or point `model_base_url` to an internal mirror). Exact pinned image digests and model checksums live in `devices/*.yaml` and `assets/*/docker-compose.yml`.
+> **Offline / air-gapped deployment:** Pre-load both `eclipse-mosquitto:2` and the digest-pinned OCR runtime image (or override it via `ocr_image` to a private registry), and pre-stage the verified ONNX (Jetson) or `.rknn` (Rockchip) model files in `models/` (or point `model_base_url` to an internal mirror). Exact pinned image digests and model checksums live in `devices/*.yaml` and `assets/*/docker-compose.yml`.
 
 ### Target {#jetson_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson_ocr.yaml default=true}
 
@@ -174,7 +174,7 @@ Open the Edge AI Box commissioning page on port `8080` to verify live OCR overla
 
 #### Quick verification
 
-1. Open `http://<device-ip>:8080/` and confirm the MJPEG preview shows green text polygons and decoded strings over your label or meter display.
+1. Open `http://<device-ip>:8080/` and confirm the MJPEG preview shows green text polygons and decoded strings over your label or meter display. On Jetson (`reComputer J40 / J30`), also inspect `http://<device-ip>:8080/events` against your actual printed labels or meter screens after the first TensorRT engine build to confirm text recall under site lighting.
 2. Open `http://<device-ip>:8080/healthz` and check `backend` (`tensorrt` or `rknn`), `frames_processed` advancing, and `mqtt.rejected == 0`.
 3. Subscribe on the host loopback broker to inspect batched v1.0.0 OCR messages:
    ```bash
@@ -187,4 +187,4 @@ Open the Edge AI Box commissioning page on port `8080` to verify live OCR overla
 |---|---|
 | Commissioning page does not load | Run `docker ps` on the box and check `docker logs edge-ocr-app` |
 | Preview is blank or frozen | Verify the camera RTSP URL is reachable from the Edge AI Box |
-| Garbled or missing characters | Confirm `language` matches your label and try `enhance=clahe` or `enhance=adaptive` |
+| Garbled or missing characters | Confirm `language` matches your label (Rockchip), verify lighting/focus, try `enhance=clahe` or `enhance=adaptive`, and on Jetson tune `det_threshold` / `box_threshold` in `config/config.json` before recreating the container |

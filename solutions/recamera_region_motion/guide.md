@@ -36,7 +36,7 @@ Deploy a canonical Home Assistant instance paired with an Eclipse Mosquitto MQTT
 
 If you already have an existing Home Assistant instance (such as HAOS on another machine) or an external MQTT broker, **skip or uncheck this optional step** and point reCamera to your existing broker address.
 
-### Target {#ha_local type=local config=devices/homeassistant_deploy.yaml default=true}
+### Target {#ha_local type=local config=devices/homeassistant_deploy.yaml}
 
 Deploy Home Assistant and Mosquitto broker on the local machine. Requires Docker Desktop running with ports 8123 and 1883 available.
 
@@ -61,7 +61,7 @@ Deploy Home Assistant and Mosquitto broker on the local machine. Requires Docker
 | Docker fails to start | Launch Docker Desktop |
 | Container crash loop | Ensure at least 2 GB of memory is available |
 
-### Target {#ha_remote type=remote config=devices/homeassistant_deploy.yaml}
+### Target {#ha_remote type=remote config=devices/homeassistant_deploy.yaml default=true}
 
 Deploy Home Assistant and Mosquitto broker to a remote Linux host (e.g., reComputer) on the local network.
 

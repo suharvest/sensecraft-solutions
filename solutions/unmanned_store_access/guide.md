@@ -1,6 +1,8 @@
 ## Preset: A. reCamera Pro at the Door {#a_ai_camera}
 
-The reCamera Pro recognises faces, decides whether to unlock, and drives the relay from its GPIO.
+The reCamera Pro drives the relay directly from its GPIO and syncs signed face-library versions from the server.
+
+> **Current preview scope:** On this preset, people enrolled in the console (Step 2) are not yet recognised by the reCamera Pro's on-device model. Use this preset to verify face-library delivery, GPIO relay wiring, and remote unlock from the console; for end-to-end live face-recognition door unlock, use Presets B, C, or D.
 
 - **Server:** A Linux server with Docker (no GPU needed) for the face library, management console and MQTT broker.
 - **Peripherals:** A relay module with a dry contact into the door controller's unlock input.
@@ -61,7 +63,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Issue | Solution |
 |---|---|
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
-| Door still refuses a newly enrolled person | Wait 30 s for the device to fetch the new version, then try again. |
+| Newly enrolled person is not recognised at the door | Expected on Preset A — cloud-enrolled people are not yet recognised by reCamera Pro's on-device model. Continue to Step 5/6 to verify library sync and remote unlock, or use Presets B/C/D for live face recognition. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
 | `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
 
@@ -134,28 +136,26 @@ Check on the console's Devices page that the door device uses the version you ju
 | A person listed under `only_on_device` | Someone enrolled on the device directly; the next version overwrites it. |
 | The page is empty | No device has reported yet. Check the door device is online. |
 
-## Step 6: Verify the Door {#p1_verify type=manual required=true verify=true config=devices/remote_unlock.yaml}
+## Step 6: Verify the Door {#p1_verify type=manual required=true verify=true config=devices/p1_verify_preview.yaml}
 
-Test the door: an enrolled person opens it, a photo does not, remote unlock works.
+Verify relay actuation, remote unlock, and face-library deletion/rollback rules on this preset.
 
 ### Prerequisites
 
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
 
 
-- The door controller connected and at least one person enrolled.
-- A printed photo of that person.
+- The relay connected to the door controller (or the GPIO test-LED circuit from Step 3) and at least one person enrolled in Step 2.
 - The admin token from Step 1 (clicking this step's link opens the console automatically with the token; if visiting manually, enter this token on the login page).
 
 ### Deployment Complete
 
+> **Note on Preset A scope:** As noted in Step 2, cloud-enrolled people are not yet recognised by the reCamera Pro's on-device model. Complete the checks below that apply to Preset A; end-to-end live face-recognition and photo anti-spoofing door checks require a matching on-device recognition model (or Presets B, C, or D).
 
-1. Stand in front of the camera as an enrolled person: the relay clicks once and the console shows an allowed event.
-2. Step back and forward right away: the console shows `debounced` and the relay does not click again.
-3. Hold up the printed photo: the console shows `liveness_failed` and the relay does not click.
-4. On the console's Devices page, click unlock: the relay clicks once and the receipt shows `executed`.
-5. Delete a person: within 30 s the door no longer opens for them, and rolling back to a version that still contains them is refused.
-6. Before real use: switch the MQTT broker to TLS with per-device accounts, and put the console behind HTTPS.
+1. On the console's Devices page, click **Unlock**: the relay clicks once (or the test LED pulses once if using Step 3's LED wiring) and the receipt shows `executed`.
+2. Delete a person in the Person Library: within 30 s the device activates the new library version without that person, and rolling back to a version that still contains them is refused.
+3. Before real use: switch the MQTT broker to TLS with per-device accounts, and put the console behind HTTPS.
+4. *(Once an on-device recognition model matching the enrolled library is installed)* Stand in front of the camera as an enrolled person to confirm the relay clicks once (with `debounced` on immediate retry), and hold up a printed photo to confirm `liveness_failed` blocks the unlock.
 
 ### Troubleshooting
 

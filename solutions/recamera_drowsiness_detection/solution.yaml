@@ -6,12 +6,13 @@ name_i18n:
   zh: 困倦与疲劳驾驶检测
 intro:
   summary: >-
-    Detect prolonged eye closure, PERCLOS fatigue, and yawning locally on
-    reCamera 2002 using 468-point FaceMesh landmarks, publishing real-time
-    alertness events over MQTT with no cloud video upload.
+    Detect prolonged eye closure, PERCLOS fatigue, yawning, and (on Edge AI Box
+    targets) 6DRepNet head-pose nodding locally on reCamera Pro, reCamera 2002,
+    or an IP camera paired with a reComputer J40 / J30 / RK3588 / RK3576,
+    publishing real-time alertness events over MQTT with no cloud video upload.
   summary_i18n:
     zh: >-
-      在 reCamera 2002 端侧基于 468 点 FaceMesh 关键点实时监测闭眼时长、PERCLOS 疲劳度与哈欠频率，通过 MQTT 本地输出疲劳预警，无需上传云端视频。
+      在 reCamera Pro、reCamera 2002 或「IP 摄像头 + 边缘 AI 主机（reComputer J40 / J30 / RK3588 / RK3576）」端侧基于 468 点 FaceMesh 关键点实时监测闭眼时长、PERCLOS 疲劳度、哈欠频率以及（边缘主机支持）6DRepNet 头部姿态点头检测，通过 MQTT 本地输出疲劳预警，无需上传云端视频。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -31,6 +32,7 @@ intro:
   solution_type: solution
   tags:
     - recamera
+    - recamera-pro
     - drowsiness
     - dms
     - facemesh
@@ -39,51 +41,100 @@ intro:
     - privacy
     - mqtt
     - rtsp
+    - rknn
+    - tensorrt
+    - rk3588
+    - rk3576
+    - jetson
 
   output_interfaces:
     - type: mqtt
       port: 1883
       topic: recamera/facemesh-reader/results
-      description: Real-time alertness state, EAR (eye aspect ratio), MAR (mouth aspect ratio), PERCLOS, and yawn counters published as JSON.
+      description: Real-time alertness state, EAR, MAR, PERCLOS, yawn counters, and (on Edge AI Box) 6DRepNet head pose published as JSON (reCamera Pro uses <device-name>/facemesh-reader/...; Edge AI Box uses <device-name>/drowsiness/<stream-id>/results).
       schema_type: json
-      payload_example: '{"state":"drowsy","ear":0.16,"mar":0.72,"perclos":0.38,"yawn_count":3}'
+      payload_example: '{"timestamp":1734912000.0,"device":"rk3588-dms","stream_id":"cam1","mode":"drowsiness","faces_count":1,"drowsiness":{"face_valid":true,"avg_ear":0.323,"mar":0.062,"perclos_pct":0.0,"head_pose":{"pitch":3.91,"yaw":-0.31,"roll":-4.55},"state":"alert","alert_active":false},"inference_time_ms":{"detection":31.1,"stage2":12.5,"total":43.5}}'
       description_i18n:
-        zh: 实时警觉状态、眼宽比（EAR）、嘴宽比（MAR）、PERCLOS 与哈欠计数 JSON 消息。
+        zh: 实时警觉状态、眼宽比（EAR）、嘴宽比（MAR）、PERCLOS、哈欠计数及（边缘主机支持）6DRepNet 头部姿态 JSON（reCamera Pro 主题前缀为 <device-name>/facemesh-reader/...；边缘 AI 主机使用 <device-name>/drowsiness/<stream-id>/results）。
     - type: rtsp
       port: 8554
       endpoint: /live0
-      description: Local H.264 video stream for bench framing and alignment verification.
+      description: Local H.264 video stream for bench framing and alignment verification (AI Camera preset).
       schema_type: binary
       description_i18n:
-        zh: 本地 H.264 视频流，用于机位对准与现场调试验证。
+        zh: 本地 H.264 视频流，用于机位对准与现场调试验证（AI 摄像头套餐）。
     - type: http
       port: 80
       endpoint: /
-      description: Camera web console showing live FaceMesh debug preview and device settings.
+      description: Camera web console showing live FaceMesh debug preview and device settings (AI Camera preset).
       schema_type: html
       description_i18n:
-        zh: 摄像头自带 Web 控制台，可查看实时 FaceMesh 调试预览与参数配置。
+        zh: 摄像头自带 Web 控制台，可查看实时 FaceMesh 调试预览与参数配置（AI 摄像头套餐）。
+    - type: http
+      port: 8080
+      endpoint: /healthz
+      description: Read-only commissioning console on the IP Camera + Edge AI Box preset bound strictly to `127.0.0.1:8080` by default (use SSH port forwarding remotely), exposing JSON health counters at /healthz and /events, plus live HTML/MJPEG/JPEG preview pages at /, /preview.mjpg, and /snapshot.jpg.
+      schema_type: json
+      description_i18n:
+        zh: 「IP 摄像头 + 边缘 AI 主机」套餐提供的只读调试页面，默认仅绑定主机回环 `127.0.0.1:8080`（远程通过 SSH 端口转发访问），在 /healthz 与 /events 暴露 JSON 健康计数和最近疲劳告警事件，并在 /、/preview.mjpg 与 /snapshot.jpg 提供实时预览画面。
 
   input_requirements:
     - type: camera
-      description: Built-in reCamera 2002 optical sensor mounted facing the driver or control-room operator at ~0.5–1.5 m.
+      description: Built-in reCamera optical sensor mounted facing the driver or control-room operator at ~0.5–1.5 m (AI Camera preset).
       description_i18n:
-        zh: reCamera 2002 内置摄像头，正向或微侧对准驾驶员或值守人员面部（建议距离 0.5–1.5 米）。
+        zh: 摄像头内置图像传感器，正向或微侧对准驾驶员或值守人员面部，建议距离 0.5–1.5 米（AI 摄像头套餐）。
+    - type: rtsp
+      description: Any fixed RTSP / IP camera aimed at the driver or operator station at ~0.5–1.5 m (IP Camera + Edge AI Box preset).
+      description_i18n:
+        zh: 任意一台对准驾驶员或值守工位（建议距离 0.5–1.5 米）的固定 RTSP / IP 摄像头（「IP 摄像头 + 边缘 AI 主机」套餐）。
 
   device_catalog:
     recamera_2002:
       description: All-in-one AI camera running native C++ face detection + 468-point FaceMesh landmark inference on the SG2002 TPU, with configurable EAR and MAR thresholds.
       description_i18n:
         zh: 一体化 AI 摄像头，在 SG2002 TPU 上原生运行人脸检测与 468 点 FaceMesh 地标推理，支持 EAR/MAR 阈值配置。
+    recamera_pro:
+      description: Higher-resolution all-in-one AI camera running the App Center facemesh-reader app (YuNet-640 + 468-point FaceMesh FP16 on RV1126B NPU) with configurable EAR/MAR thresholds and optional MQTT forwarding.
+      description_i18n:
+        zh: 高清一体化 AI 摄像头，通过设备应用中心运行 facemesh-reader 应用（RV1126B NPU 运行 YuNet-640 + 468 点 FaceMesh FP16），支持 EAR/MAR 阈值与可选 MQTT 转发。
+    recomputer_j40:
+      description: NVIDIA Jetson Orin NX edge box running the shared YuNet-640 + FaceMesh-468 + 6DRepNet head-pose container with direct host TensorRT FP16 acceleration.
+      description_i18n:
+        zh: NVIDIA Jetson Orin NX 边缘主机，运行共享 YuNet-640 + FaceMesh-468 + 6DRepNet 头部姿态容器与宿主直连 TensorRT FP16 推理后端。
+      purchase:
+        require:
+          module: [orin_nx_16, orin_nx_8]
+    recomputer_j30:
+      description: NVIDIA Jetson Orin Nano 8GB edge box running the same shared YuNet-640 + FaceMesh-468 + 6DRepNet TensorRT FP16 container.
+      description_i18n:
+        zh: NVIDIA Jetson Orin Nano 8GB 边缘主机，运行同款共享 YuNet-640 + FaceMesh-468 + 6DRepNet TensorRT FP16 容器。
+      purchase:
+        require:
+          module: [orin_nano_8]
+    recomputer_rk3588:
+      description: Rockchip RK3588 edge box (6 TOPS NPU) running the shared YuNet-640 + FaceMesh-468 + 6DRepNet container with FP16 RKNN backend.
+      description_i18n:
+        zh: Rockchip RK3588 边缘主机（6 TOPS NPU），运行共享 YuNet-640 + FaceMesh-468 + 6DRepNet 容器与 FP16 RKNN 推理后端。
+    recomputer_rk3576:
+      description: Rockchip RK3576 edge box (6 TOPS NPU) running the shared YuNet-640 + FaceMesh-468 + 6DRepNet container with FP16 RKNN backend.
+      description_i18n:
+        zh: Rockchip RK3576 边缘主机（6 TOPS NPU），运行共享 YuNet-640 + FaceMesh-468 + 6DRepNet 容器与 FP16 RKNN 推理后端。
+    generic_ip_camera:
+      name: IP Camera
+      name_i18n:
+        zh: IP 摄像头
+      description: Any RTSP / IP camera pointed at the driver or night-shift operator station.
+      description_i18n:
+        zh: 任意一台对准驾驶员或夜间值守工位的 RTSP / IP 摄像头。
 
   presets:
-    - id: recamera_2002
-      name: reCamera 2002
+    - id: ai_camera
+      name: AI Camera
       name_i18n:
-        zh: reCamera 2002
-      description: Install native C++ FaceMesh drowsiness detection (`facemesh-reader`) directly on reCamera 2002 with tunable EAR/MAR thresholds and local MQTT alerts.
+        zh: AI 摄像头
+      description: Run on-device 468-point FaceMesh drowsiness monitoring directly on a reCamera Pro (App Center facemesh-reader app with YuNet-640 + FaceMesh FP16) or reCamera 2002 (native C++ facemesh-reader with tunable EAR/MAR thresholds and local MQTT).
       description_i18n:
-        zh: 在 reCamera 2002 上直接部署原生 C++ FaceMesh 困倦检测服务（`facemesh-reader`），支持 EAR/MAR 灵敏度调节与本地 MQTT 告警。
+        zh: 在一体化 AI 摄像头端侧直接运行 468 点 FaceMesh 困倦监测——可选 reCamera Pro（应用中心 facemesh-reader 应用，YuNet-640 + FaceMesh FP16）或 reCamera 2002（原生 C++ facemesh-reader，支持 EAR/MAR 调节与本地 MQTT）。
       device_groups:
         - id: camera
           name: AI Camera
@@ -93,8 +144,49 @@ intro:
           type: single
           required: true
           options:
+            - device_ref: recamera_pro
+              label: reCamera Pro (App Center FaceMesh DMS)
+              label_i18n:
+                zh: reCamera Pro（应用中心 FaceMesh 困倦检测）
             - device_ref: recamera_2002
-          default: recamera_2002
+              label: reCamera 2002 (Native C++ FaceMesh DMS)
+              label_i18n:
+                zh: reCamera 2002（原生 C++ FaceMesh 困倦检测）
+          default: recamera_pro
+
+    - id: ip_camera_box
+      name: IP Camera + Edge AI Box
+      name_i18n:
+        zh: IP 摄像头 + 边缘 AI 主机
+      description: Pull an existing RTSP camera stream onto a reComputer J40 / J30 (TensorRT FP16) or reComputer RK3588 / RK3576 (RKNN FP16) running the shared YuNet-640 + FaceMesh-468 + 6DRepNet head-pose drowsiness container and MQTT publisher.
+      description_i18n:
+        zh: 由 reComputer J40 / J30（TensorRT FP16）或 reComputer RK3588 / RK3576（RKNN FP16）拉取现有 RTSP 摄像头画面，运行共享 YuNet-640 + FaceMesh-468 + 6DRepNet 头部姿态困倦检测容器并输出 MQTT。
+      device_groups:
+        - id: compute
+          name: Edge AI Host
+          name_i18n:
+            zh: 边缘 AI 主机
+          role: primary_host
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+            - device_ref: recomputer_j30
+              verified: [hardware]
+            - device_ref: recomputer_rk3588
+              verified: [hardware]
+            - device_ref: recomputer_rk3576
+          default: recomputer_j40
+        - id: camera
+          name: IP Camera
+          name_i18n:
+            zh: IP 摄像头
+          role: edge_camera
+          type: single
+          required: true
+          options:
+            - device_ref: generic_ip_camera
+          default: generic_ip_camera
 
   stats:
     deployed_count: 0
