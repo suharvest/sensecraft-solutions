@@ -593,7 +593,7 @@ user_inputs:
     name: OCR Runtime Image (TensorRT)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.3.0"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.3.0@sha256:cbc7676760fb57d3f4b8395cdf0a6ba43938847180a880131958a29d16a41d86"
     name_i18n:
       zh: OCR 运行时镜像（TensorRT）
 
@@ -1169,6 +1169,6 @@ remote_overrides:
       name: OCR Runtime Image (TensorRT)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.3.0"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.3.0@sha256:cbc7676760fb57d3f4b8395cdf0a6ba43938847180a880131958a29d16a41d86"
       name_i18n:
         zh: OCR 运行时镜像（TensorRT）

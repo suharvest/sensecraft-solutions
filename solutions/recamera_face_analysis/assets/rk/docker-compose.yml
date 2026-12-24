@@ -5,7 +5,7 @@
 # Host supplies librknnrt.so and staged rknnlite (never baked into image).
 services:
   face-analysis:
-    image: ${FACE_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0}
+    image: ${FACE_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a}
     container_name: edge-face-attributes-app
     command: ["--mode", "attributes", "--config", "/app/config/config.json"]
     restart: unless-stopped

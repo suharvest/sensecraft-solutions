@@ -490,7 +490,7 @@ user_inputs:
     name: Face Runtime Image (RKNN)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a"
     name_i18n:
       zh: 人脸分析运行时镜像（RKNN）
 
@@ -970,6 +970,6 @@ remote_overrides:
       name: Face Runtime Image (RKNN)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a"
       name_i18n:
         zh: 人脸分析运行时镜像（RKNN）

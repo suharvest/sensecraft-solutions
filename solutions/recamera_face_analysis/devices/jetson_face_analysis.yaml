@@ -573,7 +573,7 @@ user_inputs:
     name: Face Runtime Image (TensorRT)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0@sha256:75aa1815786c8a79d8ed56fe80c11d1d39470d202bfb12ecbbd79735a2a01449"
     name_i18n:
       zh: 人脸分析运行时镜像（TensorRT）
 
@@ -1130,6 +1130,6 @@ remote_overrides:
       name: Face Runtime Image (TensorRT)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0@sha256:75aa1815786c8a79d8ed56fe80c11d1d39470d202bfb12ecbbd79735a2a01449"
       name_i18n:
         zh: 人脸分析运行时镜像（TensorRT）

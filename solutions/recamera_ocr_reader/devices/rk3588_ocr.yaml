@@ -534,7 +534,7 @@ user_inputs:
     name: OCR Runtime Image (RKNN)
     type: text
     required: true
-    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0"
+    default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0@sha256:330e15702690dfa0105bc5c7d63b16c22cbb0c0e203a4aca49d6848155c2337a"
     name_i18n:
       zh: OCR 运行时镜像（RKNN）
 
@@ -1055,6 +1055,6 @@ remote_overrides:
       name: OCR Runtime Image (RKNN)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0"
+      default: "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0@sha256:330e15702690dfa0105bc5c7d63b16c22cbb0c0e203a4aca49d6848155c2337a"
       name_i18n:
         zh: OCR 运行时镜像（RKNN）

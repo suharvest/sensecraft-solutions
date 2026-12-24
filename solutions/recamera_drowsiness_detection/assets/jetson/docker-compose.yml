@@ -5,7 +5,7 @@
 # with direct host TensorRT + ctypes libcudart backend (zero torch / pycuda).
 services:
   drowsiness:
-    image: ${DMS_TRT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0}
+    image: ${DMS_TRT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0@sha256:75aa1815786c8a79d8ed56fe80c11d1d39470d202bfb12ecbbd79735a2a01449}
     container_name: edge-drowsiness-app
     runtime: nvidia
     command: ["--mode", "drowsiness", "--config", "/app/config/config.json"]
