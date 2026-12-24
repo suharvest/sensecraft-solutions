@@ -268,6 +268,7 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
             assert EXPECTED_OCR_CDN_BASE in verify_act["run"]
             for fname, sha in EXPECTED_OCR_RKNN_SHAS[soc].items():
                 assert f"{fname} {sha}" in verify_act["run"]
+        ocr_rk_health = 0
         for scope, phase, act in _iter_actions(dev_data):
             body = act.get("run") or ""
             assert "{{username}}" not in body, (soc, scope, phase, act.get("name"))
@@ -282,9 +283,13 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
             if act.get("name", "").startswith(("Verify OCR", "Check ports")):
                 assert not act.get("ignore_error")
             if "127.0.0.1:8080/healthz" in body:
-                assert "--connect-timeout 3 --max-time 5" in body
-                assert "$(seq 1 15)" in body
-                assert act.get("timeout", 0) >= 120
+                ocr_rk_health += 1
+                m_seq = re.search(r"\$\(seq 1 (\d+)\)", body)
+                m_max = re.search(r"--connect-timeout (\d+) --max-time (\d+)", body)
+                m_sleep = re.search(r"\bsleep (\d+)\b", body)
+                assert m_seq and m_max and m_sleep, (soc, scope)
+                assert int(m_seq.group(1)) * (int(m_max.group(2)) + int(m_sleep.group(1))) < act.get("timeout", 0)
+        assert ocr_rk_health == 2, (soc, ocr_rk_health)
 
     jetson_dev_path = ocr_dir / "devices/jetson_ocr.yaml"
     jetson_data = yaml.safe_load(jetson_dev_path.read_text(encoding="utf-8"))
@@ -303,13 +308,17 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
         assert EXPECTED_OCR_CDN_BASE in verify_act["run"]
         for fname, sha in EXPECTED_OCR_ONNX_SHAS.items():
             assert fname in verify_act["run"] and sha in verify_act["run"]
+    ocr_j_health = 0
     for scope, phase, act in _iter_actions(jetson_data):
         body = act.get("run") or ""
         assert "{{username}}" not in body, ("jetson", scope, phase, act.get("name"))
         if "127.0.0.1:8080/healthz" in body:
-            assert "--connect-timeout 3 --max-time 5" in body
-            assert "$(seq 1 15)" in body
-            assert act.get("timeout", 0) >= 120
+            ocr_j_health += 1
+            m_seq = re.search(r"\$\(seq 1 (\d+)\)", body)
+            m_max = re.search(r"--connect-timeout (\d+) --max-time (\d+)", body)
+            m_sleep = re.search(r"\bsleep (\d+)\b", body)
+            assert m_seq and m_max and m_sleep, ("jetson", scope)
+            assert int(m_seq.group(1)) * (int(m_max.group(2)) + int(m_sleep.group(1))) < act.get("timeout", 0)
         for found_url in url_re.findall(body):
             assert found_url.startswith("http://127.0.0.1:") or found_url in (
                 EXPECTED_OCR_CDN_BASE,
@@ -317,6 +326,7 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
                 "https://*",
                 "http://*|https://*",
             )
+    assert ocr_j_health == 2, ocr_j_health
 
 
 @pytest.mark.parametrize("soc", ["rk3576", "rk3588"])

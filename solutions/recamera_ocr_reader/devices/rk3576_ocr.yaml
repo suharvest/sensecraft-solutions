@@ -414,21 +414,32 @@ actions:
       timeout: 120
       run: |
         set -e
-        BODY=""
+        OK=0
+        LAST_ERR="no response from 127.0.0.1:8080/healthz"
         for i in $(seq 1 15); do
           if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
-            break
+            if python3 - "$BODY" <<'PY'
+        import json, sys
+        try:
+            doc = json.loads(sys.argv[1])
+        except Exception:
+            sys.exit(1)
+        if not isinstance(doc, dict) or doc.get("status") != "ok" or doc.get("backend") != "rknn":
+            sys.exit(1)
+        print("OCR /healthz OK:", doc)
+        PY
+            then
+              OK=1
+              break
+            fi
+            LAST_ERR="unexpected /healthz payload: $BODY"
           fi
           sleep 2
         done
-        [ -n "$BODY" ] || { echo "OCR /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
-        python3 - "$BODY" <<'PY'
-        import json, sys
-        doc = json.loads(sys.argv[1])
-        if doc.get("status") != "ok" or doc.get("backend") != "rknn":
-            sys.stderr.write(f"Unexpected /healthz payload: {doc}\n"); sys.exit(1)
-        print("OCR /healthz OK:", doc)
-        PY
+        if [ "$OK" != "1" ]; then
+          echo "OCR /healthz check failed ($LAST_ERR)" >&2
+          exit 1
+        fi
 
 user_inputs:
   - id: device_name
@@ -899,21 +910,32 @@ remote_overrides:
         timeout: 120
         run: |
           set -e
-          BODY=""
+          OK=0
+          LAST_ERR="no response from 127.0.0.1:8080/healthz"
           for i in $(seq 1 15); do
             if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
-              break
+              if python3 - "$BODY" <<'PY'
+          import json, sys
+          try:
+              doc = json.loads(sys.argv[1])
+          except Exception:
+              sys.exit(1)
+          if not isinstance(doc, dict) or doc.get("status") != "ok" or doc.get("backend") != "rknn":
+              sys.exit(1)
+          print("OCR /healthz OK:", doc)
+          PY
+              then
+                OK=1
+                break
+              fi
+              LAST_ERR="unexpected /healthz payload: $BODY"
             fi
             sleep 2
           done
-          [ -n "$BODY" ] || { echo "OCR /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
-          python3 - "$BODY" <<'PY'
-          import json, sys
-          doc = json.loads(sys.argv[1])
-          if doc.get("status") != "ok" or doc.get("backend") != "rknn":
-              sys.stderr.write(f"Unexpected /healthz payload: {doc}\n"); sys.exit(1)
-          print("OCR /healthz OK:", doc)
-          PY
+          if [ "$OK" != "1" ]; then
+            echo "OCR /healthz check failed ($LAST_ERR)" >&2
+            exit 1
+          fi
 
   user_inputs:
     - id: host

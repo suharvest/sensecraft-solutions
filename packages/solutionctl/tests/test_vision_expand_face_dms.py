@@ -249,6 +249,7 @@ def test_face_dms_contracts_badges_compose_and_pro_apps(
         assert dev_data["device_class"] == soc
         rem_inputs = {i["id"]: i for i in dev_data["remote_overrides"]["user_inputs"]}
         assert "default" not in rem_inputs["rtsp_url"] and "default_template" not in rem_inputs["rtsp_url"]
+        health_actions = 0
         for scope, phase, act in _iter_actions(dev_data):
             body = act.get("run") or ""
             assert "{{username}}" not in body
@@ -259,12 +260,20 @@ def test_face_dms_contracts_badges_compose_and_pro_apps(
                     fname = f"{stem}.{soc}.fp16.rknn"
                     assert f"{fname} {EXPECTED_RKNN_SHAS[soc][fname]}" in body
             if "127.0.0.1:8080/healthz" in body:
-                assert "--connect-timeout 3 --max-time 5" in body
-                assert "$(seq 1 15)" in body
-                assert act.get("timeout", 0) >= 120
+                health_actions += 1
+                m_seq = re.search(r"\$\(seq 1 (\d+)\)", body)
+                m_max = re.search(r"--connect-timeout (\d+) --max-time (\d+)", body)
+                m_sleep = re.search(r"\bsleep (\d+)\b", body)
+                assert m_seq and m_max and m_sleep, (sol_id, soc, scope)
+                attempts = int(m_seq.group(1))
+                max_time = int(m_max.group(2))
+                sleep_s = int(m_sleep.group(1))
+                assert attempts * (max_time + sleep_s) < act.get("timeout", 0), (sol_id, soc, scope)
+        assert health_actions == 2, (sol_id, soc, health_actions)
 
     jetson_data = yaml.safe_load((sol_dir / "devices" / jetson_dev).read_text(encoding="utf-8"))
     assert jetson_data["device_class"] == "jetson"
+    j_health_actions = 0
     for scope, phase, act in _iter_actions(jetson_data):
         body = act.get("run") or ""
         assert "{{username}}" not in body
@@ -272,9 +281,16 @@ def test_face_dms_contracts_badges_compose_and_pro_apps(
             for fname in onnx_models:
                 assert fname in body and EXPECTED_ONNX_SHAS[fname] in body
         if "127.0.0.1:8080/healthz" in body:
-            assert "--connect-timeout 3 --max-time 5" in body
-            assert "$(seq 1 15)" in body
-            assert act.get("timeout", 0) >= 120
+            j_health_actions += 1
+            m_seq = re.search(r"\$\(seq 1 (\d+)\)", body)
+            m_max = re.search(r"--connect-timeout (\d+) --max-time (\d+)", body)
+            m_sleep = re.search(r"\bsleep (\d+)\b", body)
+            assert m_seq and m_max and m_sleep, (sol_id, "jetson", scope)
+            attempts = int(m_seq.group(1))
+            max_time = int(m_max.group(2))
+            sleep_s = int(m_sleep.group(1))
+            assert attempts * (max_time + sleep_s) < act.get("timeout", 0), (sol_id, "jetson", scope)
+    assert j_health_actions == 2, (sol_id, "jetson", j_health_actions)
 
 
 @pytest.mark.parametrize("soc", ["rk3576", "rk3588"])
@@ -460,8 +476,10 @@ def test_face_and_dms_model_base_url_rejects_bad_urls_without_cdn_fallback(tmp_p
         "https://mirror.example/models#",
     )
     cases = [
+        ("solutions/recamera_face_analysis/devices/rk3576_face_analysis.yaml", "Verify RK3576 face analysis RKNN models", "solutions/recamera_face_analysis/assets/rk", "/home/$INPUT_USERNAME/recamera-face-rk3576/rk3576_face_analysis"),
         ("solutions/recamera_face_analysis/devices/rk3588_face_analysis.yaml", "Verify RK3588 face analysis RKNN models", "solutions/recamera_face_analysis/assets/rk", "/home/$INPUT_USERNAME/recamera-face-rk3588/rk3588_face_analysis"),
         ("solutions/recamera_face_analysis/devices/jetson_face_analysis.yaml", "Verify face analysis ONNX models and build TensorRT FP16 engines", "solutions/recamera_face_analysis/assets/jetson", "/home/$INPUT_USERNAME/recamera-face-jetson/jetson_face_analysis"),
+        ("solutions/recamera_drowsiness_detection/devices/rk3576_drowsiness.yaml", "Verify RK3576 drowsiness RKNN models", "solutions/recamera_drowsiness_detection/assets/rk", "/home/$INPUT_USERNAME/recamera-dms-rk3576/rk3576_drowsiness"),
         ("solutions/recamera_drowsiness_detection/devices/rk3588_drowsiness.yaml", "Verify RK3588 drowsiness RKNN models", "solutions/recamera_drowsiness_detection/assets/rk", "/home/$INPUT_USERNAME/recamera-dms-rk3588/rk3588_drowsiness"),
         ("solutions/recamera_drowsiness_detection/devices/jetson_drowsiness.yaml", "Verify drowsiness ONNX models and build TensorRT FP16 engines", "solutions/recamera_drowsiness_detection/assets/jetson", "/home/$INPUT_USERNAME/recamera-dms-jetson/jetson_drowsiness"),
     ]
@@ -772,3 +790,90 @@ def test_face_and_dms_jetson_engine_cache_provenance_and_rebuild(
     )
     assert r5.returncode != 0
     assert not first_eng.exists()
+
+
+@pytest.mark.parametrize(
+    "yaml_rel,act_name,good_payload",
+    [
+        (
+            "solutions/recamera_face_analysis/devices/rk3588_face_analysis.yaml",
+            "Verify face analysis commissioning service is healthy",
+            {"status": "ok", "backend": "rknn", "mode": "attributes"},
+        ),
+        (
+            "solutions/recamera_face_analysis/devices/jetson_face_analysis.yaml",
+            "Verify face analysis commissioning service is healthy",
+            {"status": "ok", "backend": "tensorrt", "mode": "attributes"},
+        ),
+        (
+            "solutions/recamera_drowsiness_detection/devices/rk3576_drowsiness.yaml",
+            "Verify drowsiness commissioning service is healthy",
+            {"status": "ok", "backend": "rknn", "mode": "drowsiness"},
+        ),
+        (
+            "solutions/recamera_drowsiness_detection/devices/jetson_drowsiness.yaml",
+            "Verify drowsiness commissioning service is healthy",
+            {"status": "ok", "backend": "tensorrt", "mode": "drowsiness"},
+        ),
+        (
+            "solutions/recamera_ocr_reader/devices/rk3588_ocr.yaml",
+            "Verify OCR commissioning service is healthy",
+            {"status": "ok", "backend": "rknn"},
+        ),
+        (
+            "solutions/recamera_ocr_reader/devices/jetson_ocr.yaml",
+            "Verify OCR commissioning service is healthy",
+            {"status": "ok", "backend": "tensorrt"},
+        ),
+    ],
+)
+def test_box_healthz_polling_rejects_partial_curl_error_and_retries_until_ready(
+    tmp_path: Path,
+    yaml_rel: str,
+    act_name: str,
+    good_payload: dict,
+):
+    """Verify R3 Major fix: curl exit-28 with valid JSON stdout MUST fail, and non-ready JSON retries until ready."""
+    good_json = json.dumps(good_payload)
+    starting_json = json.dumps({**good_payload, "status": "starting"})
+    for remote_flag in (False, True):
+        act = _find_action(yaml_rel, act_name, remote=remote_flag)
+
+        # Case 1: curl writes valid JSON but exits 28 on every attempt -> MUST fail (no false success)
+        stub_fail = _make_stub_bin(
+            tmp_path / f"bin_fail_{Path(yaml_rel).stem}_{remote_flag}",
+            {
+                "curl": f"printf '%s' '{good_json}'; exit 28",
+                "sleep": "exit 0",
+            },
+        )
+        r_fail = subprocess.run(
+            ["/bin/sh", "-c", act["run"]],
+            env={**os.environ, "PATH": stub_fail},
+            capture_output=True,
+            text=True,
+        )
+        assert r_fail.returncode != 0, (yaml_rel, remote_flag, r_fail.stdout, r_fail.stderr)
+
+        # Case 2: attempt 1 returns starting JSON (exit 0), attempt 2 returns ready JSON (exit 0) -> MUST retry and succeed
+        counter = tmp_path / f"cnt_{Path(yaml_rel).stem}_{remote_flag}"
+        counter.write_text("0", encoding="utf-8")
+        stub_retry = _make_stub_bin(
+            tmp_path / f"bin_retry_{Path(yaml_rel).stem}_{remote_flag}",
+            {
+                "curl": (
+                    f'n=$(cat "{counter}"); n=$((n + 1)); echo "$n" > "{counter}"\n'
+                    f'if [ "$n" -eq 1 ]; then printf \'%s\' \'{starting_json}\'; exit 0; fi\n'
+                    f'printf \'%s\' \'{good_json}\'; exit 0'
+                ),
+                "sleep": "exit 0",
+            },
+        )
+        r_retry = subprocess.run(
+            ["/bin/sh", "-c", act["run"]],
+            env={**os.environ, "PATH": stub_retry},
+            capture_output=True,
+            text=True,
+        )
+        assert r_retry.returncode == 0, (yaml_rel, remote_flag, r_retry.stdout, r_retry.stderr)
+        assert int(counter.read_text(encoding="utf-8").strip()) == 2
