@@ -366,8 +366,11 @@ intro:
             zh: >-
               可选。注册人员时需要一个人脸服务，可以和管理界面跑在你自己的同一台
               服务器上，不用另买主机；也可以另购这里的一台来运行。全部门共用一个。
-          type: single
+          # `multiple`, not `single`: the app preselects the first option of a single
+          # group even when the group is optional.
+          type: multiple
           required: false
+          default_selections: []
           options:
             - device_ref: recomputer_rk3576
             - device_ref: recomputer_rk3588
@@ -440,8 +443,11 @@ intro:
             zh: >-
               可选。注册人员时需要一个人脸服务，可以和管理界面跑在你自己的同一台
               服务器上，不用另买主机；也可以另购这里的一台来运行。全部门共用一个。
-          type: single
+          # `multiple`, not `single`: the app preselects the first option of a single
+          # group even when the group is optional.
+          type: multiple
           required: false
+          default_selections: []
           options:
             - device_ref: recomputer_rk3576
             - device_ref: recomputer_rk3588
