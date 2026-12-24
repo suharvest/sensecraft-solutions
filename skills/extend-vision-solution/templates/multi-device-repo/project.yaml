@@ -1,0 +1,47 @@
+id: <solution-id>
+version: 0.1.0
+license: Apache-2.0
+source:
+  repo: https://github.com/<org>/<repo>
+
+# detect_rules: use the base as is; delete core/ and backends/
+# multi_model:  detect, crop from the original frame, run a second model
+pipeline: multi_model
+
+base:
+  repo: https://github.com/Seeed-Solution/retail-vision
+  ref: <tag-or-commit>
+
+contracts:
+  schema: contracts/output.schema.json
+  samples: contracts/samples
+
+models:
+  - id: detector
+    url: <download-url>
+    sha256: <sha256>
+    licenses:
+      code: {terms: <license>, evidence: <url>}
+      weights: {terms: <license>, evidence: <url>}
+      training_data: {terms: <terms>, evidence: <url>}
+  - id: recognizer
+    url: <download-url>
+    sha256: <sha256>
+    licenses:
+      code: {terms: <license>, evidence: <url>}
+      weights: {terms: <license>, evidence: <url>}
+      training_data: {terms: <terms>, evidence: <url>}
+
+devices:
+  - id: recomputer_rk3588
+    runtime: box
+    backend: rknn
+    image: <registry>/<image>:<version>
+  - id: recamera_pro
+    runtime: recamera-pro
+    source: {repo: <platform-repo-url>, path: apps/<app>, commit: <40-hex-commit>}
+    package: {name: <package>, version: <version>}
+  - id: recamera_2002
+    runtime: recamera-2002
+    source: {repo: <platform-repo-url>, path: solutions/<app>, commit: <40-hex-commit>}
+    package: {name: <package>, version: <version>}

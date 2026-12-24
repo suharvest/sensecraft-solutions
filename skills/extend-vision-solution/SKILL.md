@@ -1,6 +1,6 @@
 ---
 name: extend-vision-solution
-description: 把一个只支持单一设备的 AI 视觉方案扩展到多个边缘平台（reCamera / RK / Jetson / Hailo 等）：先分层让业务逻辑只有一份，定好多设备的数据契约，再移植运行时，最后产出可横向比较的实测数据。适用于：给现有 vision solution 增加设备 preset、跨平台共享推理基座、设计多设备 MQTT 契约、跨平台性能对比、修正不可比的测量数据。
+description: 把一个只支持单一设备的 AI 视觉方案扩展到多个边缘平台（reCamera / RK / Jetson / Hailo 等）：先判断能否直接用 retail-vision 基座，按统一的仓库结构分层让业务逻辑只有一份，定好多设备的数据契约，再移植运行时，最后产出可横向比较的实测数据。适用于：给现有 vision solution 增加设备 preset、新建多设备方案仓库、跨平台共享推理基座、设计多设备 MQTT 契约、跨平台性能对比、修正不可比的测量数据。
 argument-hint: "<solution_id> [目标平台，如 rk3588,hailo,jetson]"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
@@ -29,7 +29,15 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 ## Phase 0：先判断值不值得扩
 
-回答三个问题再动手：
+**先看 retail-vision 基座能不能直接用**，再回答后面三个问题：
+
+| 方案 | 做法 |
+|---|---|
+| 单阶段检测 + 规则（越线、区域、停留、计数、车位等） | **必须用基座**。仓库里只有配置、模型清单、输出格式和业务钩子，不另写取流、跟踪、规则和发布 |
+| 多模型串联（先找框、从原图裁剪、再跑第二个模型，如 OCR、人脸、车牌） | 自己保留 `core/`；盒子版取流仍用基座的，且必须能拿到原分辨率画面 |
+
+基座缺能力时**先给基座提 PR**，合并后再固定到那个版本，不在方案仓库里绕开。
+基座的能力边界和核对方法见 `references/repo-layout.md`。
 
 1. **模型能过去吗？** 目标平台需要什么格式（`.rknn` / `.hef` / TensorRT engine / `.cvimodel`），
    转换工具链在哪、要不要标定集、是否需要 x86 授权 SDK。
@@ -39,6 +47,9 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
    自己的姿态输出重新抽取轨迹并重新冻结权重**，不能跨平台借用——不同前端的关键点分布不同。
 
 任何一项答不上来，先做可行性验证，不要先写 preset。
+
+**每个模型的许可证分三项查**：代码、权重、训练数据条款。代码是 Apache-2.0 不代表权重能商用。
+三项各记一个证据链接，写进 `project.yaml`；查不到就写"未找到"并停下来确认，不要推断。
 
 ---
 
@@ -52,24 +63,47 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 参考反面教材：某方案家族只共享了契约，跟踪器和发布层重复了四遍（958 行 / 257 行 /
 两份 C++）。做完分层之后，同一功能在 Jetson 端的平台专属代码从 1281 行降到 **77 行**。
 
-### 切口按"什么真的随硬件变"来划
+### 切口画在"帧进来之后、结果出去之前"
 
 | 层 | 是否共享 | 理由 |
 |---|---|---|
-| 契约（schema + 校验器） | 全共享 | 语言无关 |
-| 业务逻辑（跟踪 / 状态机 / 窗口指标 / 发布） | 按语言家族共享 | 只吃 box 和时间戳，不碰厂商 SDK |
-| backend（推理热路径 + 帧源） | **绝不共享** | 张量布局、前后处理、ABI 锁定的宿主库都不同 |
-| board 目录 | 绝不共享 | 只有 config 和模型，**不放代码** |
+| `contracts/`（schema + 标准样例） | 全平台共享 | 语言无关 |
+| `core/`（业务逻辑、多模型串联） | 按语言家族共享 | 不碰厂商 SDK，不知道自己跑在哪个平台 |
+| `backends/<芯片>/` | 不共享 | **只做取帧和推理**：取帧接基座的源并支持按框裁剪原图，推理接厂商运行时 |
+| `boards/<设备>/` | 不共享 | 只有配置和 compose，**不放代码** |
 
-**backend 只实现两件事**：一个帧源，和 `detect(frame) -> [DetectionBox]`。多一件都说明切错了。
+检测 + 规则的方案没有 `core/` 和 `backends/`，这两层由基座提供。
 
-**判据**：共享层里一旦出现 `#ifdef PLATFORM` 或 `if backend == "rknn"`，就是切口错了，
-要把那段往下推到 backend。
+**判据**：`core/` 里一旦出现 `#ifdef PLATFORM` 或 `if backend == "rknn"`，就是切口错了，
+要把那段往下推到 `backends/`。
+
+### 三种启动程序分开
+
+取流、推理调度、打包归各平台自己的启动程序，不强行统一：
+
+| `runtime` | 主循环 | 取帧 | 推理 |
+|---|---|---|---|
+| `box`（RK / Jetson / Hailo / CPU） | 方案程序或基座 | 程序自己拉流，用基座的源 | 基座或 `backends/` |
+| `recamera-pro` | 固件 kit | kit 提供共享相机帧 | 经 kit 调用，NPU 由固件调度 |
+| `recamera-2002` | `app_framework` | `on_frame` 回调给帧 | sscma / cvimodel |
+
+**不要把盒子的取流和推理代码搬到 reCamera。** 两种 reCamera 的源码留在各自平台仓库，
+方案仓库的 `project.yaml` 只记录仓库、目录、提交号和安装包版本。
+
+### 从模板开始
+
+复制 `templates/multi-device-repo/`，填完 `project.yaml` 里的 `<...>`，再运行检查（路径按技能所在位置调整）：
+
+```bash
+uv run skills/extend-vision-solution/scripts/check_solution_repo.py <方案仓库目录>
+```
+
+目录说明、`project.yaml` 全部字段和检查范围见 `references/repo-layout.md`。
 
 ### 一个语言不够时
 
-C++ 和 Python 两份实现无法再合并（reCamera/Hailo 是 C++，Jetson/RK 是 Python）。
-用**一组行为 fixture** 卡住：录一段检测框序列 + 期望的 track id / state 序列，两边跑同一组。
+盒子上的 Python core 和 reCamera 2002 的 C++ 无法合并成一份，不强求共用代码。
+用 `contracts/samples/` 里的**同一组标准样例**卡住：同样的输入、预期输出和允许误差，每个平台都跑。
 期望值要**从权威实现的规则推导**，不能从某一个 port 录制——那只是把 port 固化了，
 发现不了它本身的偏差。
 
@@ -100,7 +134,8 @@ C++ 和 Python 两份实现无法再合并（reCamera/Hailo 是 C++，Jetson/RK 
 改成写 integer 会让整批写入被以 `422 field type conflict` 丢弃。
 **不要改 schema 类型**，在面板层 `decimals: 0` 显示即可。
 
-契约要配**正反两组 fixture**：只喂正例的话，一个"什么都接受"的校验器也能全绿。
+所有平台输出**同一个 schema**，并跑同一组标准样例。样例要**有正有反**：只喂正例的话，
+一个"什么都接受"的校验器也能全绿。
 
 ---
 
@@ -167,82 +202,17 @@ C++ 和 Python 两份实现无法再合并（reCamera/Hailo 是 C++，Jetson/RK 
 
 ## Phase 2：移植运行时
 
-### 2.1 厂商库从宿主挂载，不要 baked 进镜像
+- **厂商 NPU 用户态库从宿主挂载**，不要 baked 进镜像：它必须和板子的内核驱动版本匹配
+- 厂商 Python 包先拷到暂存目录再挂载；`PYTHONPATH` 追加，不要覆盖
+- 盒子的硬件解码用基座的源。启动后查实际使用的解码路径，静默退回软件解码很常见
+- Jetson 直连宿主 TensorRT，不要为执行 `.engine` 装推理框架
+- 做镜像前先问清 registry 的单层大小上限
 
-NPU 用户态库必须和板子上的内核驱动版本匹配。镜像里固定一份，换块板子就崩。
-
-```yaml
-volumes:
-  - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro     # RK
-  - /usr/lib/libhailort.so.4.21.0:/usr/lib/...:ro      # Hailo，ABI 锁版本
-```
-
-**Python 包不要直接挂载到镜像的 site-packages。** 厂商包常以 wheel 形式装在 venv 或
-`~/.local`，源路径不存在时 **Docker 会创建一个空目录**并覆盖掉镜像自带的包，容器崩溃循环。
-正确做法：部署时把需要的包**拷贝**到一个暂存目录再挂载。
-
-### 2.2 PYTHONPATH 要追加，不要覆盖
-
-镜像若把 apt 装的模块靠 `PYTHONPATH` 串起来，你覆盖它就切断了所有 apt 模块：
-
-```yaml
-PYTHONPATH: /host-pysite:/usr/lib/python3/dist-packages   # 追加
-```
-
-### 2.3 GStreamer 硬件解码的三个坑
-
-1. **`h264parse` 在 `gstreamer1.0-plugins-bad` 里**，基础镜像通常没有。装整个包会拉 ~300 个
-   依赖（+500 MB），用 builder stage 只拷 `libgstvideoparsersbad.so` + `libgstcodecparsers`。
-2. **厂商插件（如 `mppvideodec`）要连同它链接的 soname 一起拷**，`find | head -1` 可能抓到
-   `.so.0` 而插件要的是 `.so.1`——拷全部版本。
-3. **GStreamer 会缓存插件扫描结果**（`/root/.cache`），新暂存的插件不会被重新发现。
-   给该目录挂 tmpfs。
-
-### 2.4 镜像瘦身：先看依赖链再删
-
-用 `docker history` 找大层，用 `apt-cache rdepends --installed` 追依赖链。本项目实测：
-`gir1.2-gst-plugins-base-1.0` 经 `libgstreamer-gl1.0-0 → libgl1 → mesa → libllvm15` 拖进
-**150 MB OpenGL 栈**，而应用只把视频解成 RGB 数组，从不碰 OpenGL。
-
-另一个常见浪费：`COPY /wheels` 后 `RUN pip install && rm -rf /wheels`——**删除只是新层标记
-不可见，wheel 仍在镜像里**。改用 BuildKit 的 `RUN --mount=type=bind,from=builder`。
-
-### 2.5 Jetson：不要用推理框架跑 engine
-
-用 ultralytics 执行 `.engine` 会把 torch 750 MB + polars 154 MB + scipy 109 MB +
-onnx 77 MB + sympy 57 MB 拖进镜像——**1.15 GB 依赖，只为执行一个宿主 TensorRT 本来就能执行的
-plan**，而 compose 通常早就把宿主的 TRT 绑定挂进容器了。直连 TRT 后镜像 2.4 GB → 233 MB，
-吞吐反而升了（少了张量往返），检测结果逐框相同。
-
-直连时的四个非显然点：
-
-- **显存管理用 ctypes 绑宿主 `libcudart`**（约 100 行）。pycuda 要现场编译，
-  cuda-python 又是一个要钉版本的 wheel，torch 正是要去掉的东西
-- **ultralytics 导出的 `.engine` 不是裸 plan**，是 `<4字节小端长度><JSON元数据><plan>`，
-  整个文件喂给 `deserializeCudaEngine` 会挂在 magic-tag 断言上
-- **输出头是原始 `[1,84,8400]`**，解码和 NMS 要自己写（约 40 行 numpy）。
-  别信"输出已经是解码好的框"这类注释，**先把 binding 形状打出来确认**
-- **base 镜像 Python 版本必须匹配宿主 TRT 绑定**（JetPack 6 = CPython 3.10 → `ubuntu:22.04`），
-  且要显式 `ENV NVIDIA_VISIBLE_DEVICES=all`——CUDA base 会继承，裸 ubuntu 不会，
-  缺了它 nvidia runtime 不注入 `/dev/nvmap`，即使传了 `--runtime nvidia` 也会 CUDA error 999
-
-**多路时还有两条**（单路看不出来，加第二台摄像头才暴露）：
-stream 要 `cudaStreamCreateWithFlags(cudaStreamNonBlocking)`，否则各路会因与 legacy default
-stream 隐式同步而互相串行化，**不报错、只是吞吐消失**；主机暂存要 `cudaHostAlloc` 页锁定内存，
-可分页内存会让"异步"拷贝退化成走驱动暂存路径。
-
-### 2.6 两个会咬人的通用坑
-
-- **`cv2.VideoCapture.read()` 不是线程安全的。** FFmpeg 后端上并发调用会触发
-  `Assertion fctx->async_lock failed at libavcodec/pthread_frame.c:175` 并**直接 abort 进程**
-  （不是抛异常，catch 不住）。必须单线程独占 read，其他消费者从共享缓冲取
-- **registry 有请求体上限。** 实测某 Tengine 反代在 268 MB（过）和 921 MB（413 拒绝）之间。
-  镜像单层过大推不上去，这会反过来影响架构决策——**提前问清楚上限**，
-  不要等做完才发现发布不了
+配置示例、GStreamer / TensorRT 的具体坑和瘦身方法见 `references/runtime-porting.md`。
 
 ---
 
-## Phase 3：实机验证（不做完不许声明支持）
+## Phase 3：实机验证与发布（不做完不许声明支持）
 
 ### 必须实机跑的
 
@@ -262,6 +232,15 @@ stream 隐式同步而互相串行化，**不报错、只是吞吐消失**；主
 - **依赖服务要一起起。** 只起应用不起 broker，会得到一堆连接拒绝和空的采集文件
 - **不要用 `docker compose restart` 应用新配置**——它不重读 compose，换 image tag 或改环境
   变量必须 `up -d <service>`
+
+### 发布顺序：源码在前，产物在后
+
+1. 源码合入 **GitHub 默认分支**。实际运行的代码不能只在本机或会话临时目录里
+2. 从该提交构建镜像或安装包。镜像 label 写源码仓库和提交号
+   （`org.opencontainers.image.source` / `org.opencontainers.image.revision`）
+3. 发布产物，再更新方案；方案的 `intro.links.github` 必须填源码地址
+
+构建前的核对命令见 `references/repo-layout.md`。
 
 ---
 

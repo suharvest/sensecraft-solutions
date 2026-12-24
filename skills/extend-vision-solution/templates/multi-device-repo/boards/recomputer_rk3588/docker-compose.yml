@@ -1,0 +1,11 @@
+services:
+  app:
+    image: ${IMAGE:?set IMAGE to the image listed in project.yaml}
+    network_mode: host
+    restart: unless-stopped
+    # Prefer listing the exact /dev nodes the driver and decoder need.
+    privileged: true
+    volumes:
+      - ./config.json:/app/config.json:ro
+      - ../../models:/models:ro
+      - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
