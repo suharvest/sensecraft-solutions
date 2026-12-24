@@ -103,7 +103,7 @@ intro:
 
   output_interfaces:
     - type: mqtt
-      port: 8883
+      port: 1883
       topic: access/v1/events
       description: >-
         One JSON message per recognition decision — allowed and denied alike.
@@ -124,7 +124,7 @@ intro:
           null——那是"根本没有库"，与版本 0 不是一回事，会以单独的拒绝原因
           「no_facedb」 上报。
     - type: mqtt
-      port: 8883
+      port: 1883
       topic: access/v1/commands/{door_id}
       description: >-
         Remote unlock, hold-open and lock. The gate is strict: an exact field
