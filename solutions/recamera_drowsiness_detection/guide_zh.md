@@ -36,7 +36,7 @@
 
 ### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_drowsiness.yaml}
 
-通过 SSH 在 **reCamera 2002** 上安装 `facemesh-reader_0.4.0_riscv64.deb` 及人脸检测与 468 点关键点 `.cvimodel` 模型。在表单中选择 EAR（闭眼）与 MAR（哈欠）灵敏度阈值及 MQTT 服务器地址，配置会自动写入 `/etc/facemesh-reader.conf`。
+通过 SSH 在 **reCamera 2002** 上安装 `facemesh-reader_0.4.1_riscv64.deb` 及人脸检测与 468 点关键点 `.cvimodel` 模型。在表单中选择 EAR（闭眼）与 MAR（哈欠）灵敏度阈值及 MQTT 服务器地址，配置会自动写入 `/etc/facemesh-reader.conf`。
 
 ### 前置条件
 

@@ -23,7 +23,8 @@ Measure anonymous audience demographics directly on **reCamera Pro**, **reCamera
 
 ### Hardware & Framing
 
-- **Supported hardware:** reCamera Pro (App Center `face-analysis` 0.3.0, YuNet-640 + FairFace-R34 FP16), reCamera 2002 (native C++ `face-analysis` 0.6.2), or IP Camera + Edge AI Box (`reComputer J40 / J30` TensorRT FP16, `reComputer RK3588 / RK3576` RKNN FP16).
+- **Supported hardware:** reCamera Pro (App Center `face-analysis` 0.3.0, YuNet-640 + FairFace-R34 FP16), reCamera 2002 (native C++ `face-analysis` 0.6.3), or IP Camera + Edge AI Box (`reComputer J40 / J30` TensorRT FP16, `reComputer RK3588 / RK3576` RKNN FP16).
+- **Speed on reCamera 2002** (`face-analysis` 0.6.3, privacy blur off): 10 results per second with nobody in view, which is the limit set for inference, and about 6.8 with one person in view. Measured on one camera with OS 0.2.2; the one-person figure used recorded video fed to the app, not a live person.
 - **Placement:** Mount near eye level beside the display or doorway (1–3 m viewing distance) with even frontal lighting.
 
 ### Privacy, Scope & Accuracy Notes

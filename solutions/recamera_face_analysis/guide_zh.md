@@ -36,7 +36,7 @@
 
 ### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_face_analysis.yaml}
 
-通过 SSH 在 **reCamera 2002** 上安装 `face-analysis_0.6.2_riscv64.deb` 与三套 CV181x `.cvimodel` 模型。选择是否开启视频流隐私打码（推荐保持 `true`）并填写 MQTT 服务器地址，配置会自动写入 `/etc/face-analysis.conf`。
+通过 SSH 在 **reCamera 2002** 上安装 `face-analysis_0.6.3_riscv64.deb` 与三套 CV181x `.cvimodel` 模型。选择是否开启视频流隐私打码（推荐保持 `true`）并填写 MQTT 服务器地址，配置会自动写入 `/etc/face-analysis.conf`。
 
 ### 前置条件
 

@@ -36,7 +36,7 @@ Configure and activate the pre-installed `face-analysis` (`0.3.0`) application f
 
 ### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_face_analysis.yaml}
 
-Install `face-analysis_0.6.2_riscv64.deb` and three CV181x `.cvimodel` files on **reCamera 2002** over SSH. Choose whether to keep on-stream privacy blur enabled (`true` recommended) and configure your MQTT broker address; overrides are written to `/etc/face-analysis.conf`.
+Install `face-analysis_0.6.3_riscv64.deb` and three CV181x `.cvimodel` files on **reCamera 2002** over SSH. Choose whether to keep on-stream privacy blur enabled (`true` recommended) and configure your MQTT broker address; overrides are written to `/etc/face-analysis.conf`.
 
 ### Prerequisites
 

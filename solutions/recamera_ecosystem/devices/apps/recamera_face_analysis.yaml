@@ -21,13 +21,13 @@ ssh:
 binary:
   # .deb 包安装（包含 init 脚本 S92face-analysis）
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/face-analysis_0.6.2_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/face-analysis_0.6.3_riscv64.deb
     name: face-analysis
     includes_init_script: true
 
   # 模型文件部署（人脸检测 yolov8n + 年龄性别人种 DEX MobileNetV2-160 + 表情 HSEmotion）
     checksum:
-      sha256: bb62a32c1bffc24ff2fc2fbb3214aff93e689c8f10db9b605d05381825db04c6
+      sha256: 16f5616063d4e7fd4fb776805a624d49401ee385cbd03e3dbb1a9648291ce4fd
   models:
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolov8n_face_cv181x_int8.cvimodel
       target_path: /userdata/local/models

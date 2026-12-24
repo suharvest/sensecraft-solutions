@@ -23,7 +23,8 @@
 
 ### 硬件与安装要求
 
-- **支持设备：** reCamera Pro（应用中心 `facemesh-reader` 0.2.0，YuNet-640 + FaceMesh-468 FP16）、reCamera 2002（原生 C++ `facemesh-reader` 0.4.0），或「IP 摄像头 + 边缘 AI 主机」（`reComputer J40 / J30` TensorRT FP16、`reComputer RK3588 / RK3576` RKNN FP16，含 6DRepNet 头部姿态）。
+- **支持设备：** reCamera Pro（应用中心 `facemesh-reader` 0.2.0，YuNet-640 + FaceMesh-468 FP16）、reCamera 2002（原生 C++ `facemesh-reader` 0.4.1），或「IP 摄像头 + 边缘 AI 主机」（`reComputer J40 / J30` TensorRT FP16、`reComputer RK3588 / RK3576` RKNN FP16，含 6DRepNet 头部姿态）。
+- **reCamera 2002 的速度**（`facemesh-reader` 0.4.1，隐私打码关闭）：画面里没有人或有一个人时，都是每秒 10 次结果，已到设定的推理上限。在一台系统版本 0.2.2 的相机上实测；有一个人的数据是把录像输入应用测得的，不是真人站在镜头前。
 - **安装位置：** 固定在驾驶员或值守人员正前方约 0.5–1.5 米处，避免方向盘、显示器边框或手部长期遮挡眼口区域。
 - **照明条件：** 标准可见光镜头需要基本的室内或座舱照明；佩戴深色墨镜或全黑无补光环境会显著降低关键点精度。
 

@@ -36,7 +36,7 @@ Configure and activate the pre-installed `facemesh-reader` (`0.2.0`) application
 
 ### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_drowsiness.yaml}
 
-Install `facemesh-reader_0.4.0_riscv64.deb` and the face + 468-point landmark `.cvimodel` files on **reCamera 2002** over SSH. Choose EAR (eye closure) and MAR (yawn) sensitivity thresholds and your MQTT broker address; overrides are written to `/etc/facemesh-reader.conf`.
+Install `facemesh-reader_0.4.1_riscv64.deb` and the face + 468-point landmark `.cvimodel` files on **reCamera 2002** over SSH. Choose EAR (eye closure) and MAR (yawn) sensitivity thresholds and your MQTT broker address; overrides are written to `/etc/facemesh-reader.conf`.
 
 ### Prerequisites
 

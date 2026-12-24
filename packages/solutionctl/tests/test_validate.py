@@ -1892,10 +1892,10 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
 
         for lang_file in ("guide.md", "guide_zh.md"):
             fa_txt = (REPO_ROOT / "solutions/recamera_face_analysis" / lang_file).read_text(encoding="utf-8")
-            assert "BLUR_ENABLED=1" in fa_txt and "enable_blur=true" in fa_txt and "0.6.2" in fa_txt
+            assert "BLUR_ENABLED=1" in fa_txt and "enable_blur=true" in fa_txt and "0.6.3" in fa_txt
             assert "1883" in fa_txt and "mosquitto_sub" in fa_txt and "mosquitto.conf" in fa_txt
             dr_txt = (REPO_ROOT / "solutions/recamera_drowsiness_detection" / lang_file).read_text(encoding="utf-8")
-            assert "0.4.0" in dr_txt and "1883" in dr_txt and "mosquitto_sub" in dr_txt and "mosquitto.conf" in dr_txt
+            assert "0.4.1" in dr_txt and "1883" in dr_txt and "mosquitto_sub" in dr_txt and "mosquitto.conf" in dr_txt
             assert "zero video leaving the device" not in dr_txt.lower() and "原始视频不出设备" not in dr_txt
             ocr_txt = (REPO_ROOT / "solutions/recamera_ocr_reader" / lang_file).read_text(encoding="utf-8")
             assert "ppocr-reader_0.6.1_riscv64.deb" in ocr_txt and "ocr" in ocr_txt
