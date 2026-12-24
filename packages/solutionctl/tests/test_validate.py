@@ -1818,7 +1818,7 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
             (REPO_ROOT / "solutions/recamera_ocr_reader/devices/recamera_pro_ocr.yaml").read_text(encoding="utf-8")
         )
         assert pro_ocr["type"] == "recamera_pro_app"
-        assert pro_ocr["recamera_pro_app"]["app_id"] == "ocr"
+        assert pro_ocr["recamera_pro_app"]["app_id"] == "ppocr-reader"
         assert pro_ocr["recamera_pro_app"]["config"] == {"output_channels": ["ws"]}
         assert pro_ocr["recamera_pro_app"]["config_when"] == [
             {
