@@ -109,7 +109,7 @@ services:
       start_period: ${FACE_REC_START_PERIOD:-900s}
 
   access-node:
-    image: ${ACCESS_NODE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.2@sha256:5679bfae270e7ecf45a29c36d8681ae1b92e08baaae4c4db65e05cf85486ed42}
+    image: ${ACCESS_NODE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.3@sha256:f5fb417235ac9c32f68dcc0df13ee3020fcea15fcb8b3cfd2335f82e8a37e411}
     container_name: usa-access-node
     restart: unless-stopped
     <<: *bounded_logs
