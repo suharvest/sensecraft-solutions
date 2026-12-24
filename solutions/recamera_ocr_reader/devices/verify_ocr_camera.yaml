@@ -14,11 +14,11 @@ user_inputs:
     required: true
     default: "192.168.42.1"
     default_template: "{{host}}"
-    description: IP address of your reCamera Pro or reCamera 2002 (USB default 192.168.42.1)
+    description: IP address of your reCamera 2002 (USB default 192.168.42.1; HTTP port 80)
     name_i18n:
       zh: 摄像头地址
     description_i18n:
-      zh: reCamera Pro 或 reCamera 2002 的 IP 地址（USB 默认 192.168.42.1）
+      zh: reCamera 2002 的 IP 地址（USB 默认 192.168.42.1；HTTP 80 端口）
 
 web_dashboard:
   url: "http://{{host}}/"

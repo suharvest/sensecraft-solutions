@@ -56,36 +56,9 @@
 
 ---
 
-## 步骤 2: 验证实时 OCR 与 MQTT 输出 {#verify_ocr_camera type=web_dashboard required=true config=devices/verify_ocr_camera.yaml}
+## 步骤 2: 验证实时 OCR 与 MQTT 输出 {#verify_ocr_camera type=web_dashboard required=true config=devices/verify_ocr_camera_pro.yaml}
 
-打开摄像头 Web 控制台，检查实时文字叠加画面与 MQTT 结构化消息输出。
-
-### 部署完成
-
-#### 快速验证
-
-- **reCamera Pro：**
-  1. 直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；若浏览器提示本地自签名证书警告，属正常现象，继续访问即可）。
-  2. 登录后在「应用中心」确认 `ocr` 处于运行状态，再打开左侧「实时预览」（Live Preview / Live View），将测试标签或仪表屏置于镜头前，确认文本框与识读结果实时更新。
-  3. 若在步骤 1 填写了 `mqtt_host`，可在 broker 上订阅 `<device_name>/#` 验证结构化 OCR 事件到达。
-- **reCamera 2002：**
-  1. 打开 `http://<摄像头 IP>/`，使用摄像头凭据登录，进入当前运行的 **OCR 文字识别** 调试画面（或用播放器打开 `rtsp://<摄像头 IP>:8554/live0`）。
-  2. 将中英文印刷标签或数显仪表置于镜头前，确认文本框与识读字符串实时刷新。
-  3. 验证 MQTT 输出（端口填写步骤 1 配置的 `mqtt_port`，默认 `1883`）：
-     - 外部局域网 MQTT 服务器：
-       ```bash
-       mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '#' -v
-       ```
-     - 默认 `mqtt_host=localhost`（通过 SSH 在摄像头本机订阅；本部署不会向 `0.0.0.0` 暴露匿名端口）：
-       ```bash
-       ssh recamera@<摄像头IP> "mosquitto_sub -h localhost -p <mqtt_port> -t '#' -v"
-       ```
-
-#### 后续集成
-
-- 将 `mqtt_host` 指向局域网 MQTT 服务器即可接入工厂 MES、Node-RED 流程或 Home Assistant MQTT 传感器。
-- **reCamera 2002 MQTT 范围与安全边界：** 部署表单仅支持配置 `mqtt_host` 与 `mqtt_port`（不含用户名/密码字段），且不会修改 `/etc/mosquitto/mosquitto.conf`。生产或共享局域网环境建议将 `mqtt_host` 指向隔离 VLAN 内的外部 broker，或经局域网 MQTT 桥接服务完成上游鉴权。
-- 如遇覆膜反光或热敏字迹偏淡导致漏识，在 reCamera 2002 上重新运行步骤 1 并启用 `enhance=clahe` 或 `enhance=adaptive`。
+按对应硬件打开摄像头 Web 控制台（**reCamera Pro** 使用 HTTPS `443` 端口，**reCamera 2002** 使用 HTTP `80` 端口），检查实时文字叠加画面与 MQTT 结构化消息输出。
 
 ### 故障排查
 
@@ -95,6 +68,33 @@
 | 浏览器提示证书不受信任（reCamera Pro） | 本地设备自签名证书属正常现象，选择继续访问即可 |
 | 画面无识别框 | reCamera Pro 确认「应用中心」中 `ocr` 处于运行状态；reCamera 2002 核对 `language` 并在柔和补光下复测 |
 | 收不到 MQTT 消息 | 确认 `mqtt_host`、`mqtt_port`（默认 `1883`）与 broker 认证凭据（reCamera Pro）均正确可达 |
+
+### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/verify_ocr_camera_pro.yaml default=true}
+
+直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；本地自签名证书提示属正常现象，继续访问即可），登录后在「应用中心」确认 `ocr` 处于运行状态，再打开左侧「实时预览」（Live Preview / Live View），将测试标签或仪表屏置于镜头前，确认文本框与识读结果实时更新。
+
+### 部署完成
+
+- 若在步骤 1 填写了 `mqtt_host`，可在 broker 上订阅 `<device_name>/#` 验证结构化 OCR 事件到达。
+- 可将 MQTT JSON 流接入工厂 MES、Node-RED 流程或 Home Assistant MQTT 传感器。
+
+### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/verify_ocr_camera.yaml}
+
+打开 `http://<摄像头 IP>/`，使用摄像头凭据登录，进入当前运行的 **OCR 文字识别** 调试画面（或用播放器打开 `rtsp://<摄像头 IP>:8554/live0`）。将中英文印刷标签或数显仪表置于镜头前，确认文本框与识读字符串实时刷新。
+
+### 部署完成
+
+- 验证 MQTT 输出（端口填写步骤 1 配置的 `mqtt_port`，默认 `1883`）：
+  - 外部局域网 MQTT 服务器：
+    ```bash
+    mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '#' -v
+    ```
+  - 默认 `mqtt_host=localhost`（通过 SSH 在摄像头本机订阅；本部署不会向 `0.0.0.0` 暴露匿名端口）：
+    ```bash
+    ssh recamera@<摄像头IP> "mosquitto_sub -h localhost -p <mqtt_port> -t '#' -v"
+    ```
+- **reCamera 2002 MQTT 范围与安全边界：** 部署表单仅支持配置 `mqtt_host` 与 `mqtt_port`（不含用户名/密码字段），且不会修改 `/etc/mosquitto/mosquitto.conf`。生产或共享局域网环境建议将 `mqtt_host` 指向隔离 VLAN 内的外部 broker，或经局域网 MQTT 桥接服务完成上游鉴权。
+- 如遇覆膜反光或热敏字迹偏淡导致漏识，在 reCamera 2002 上重新运行步骤 1 并启用 `enhance=clahe` 或 `enhance=adaptive`。
 
 ---
 

@@ -18,7 +18,7 @@ Select the mode matching your camera hardware below to activate **reCamera Pro**
 
 ### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_drowsiness.yaml default=true}
 
-Configure and activate the pre-installed `facemesh-reader` (`0.2.0`) application from the **reCamera Pro** App Center (YuNet-640 + 468-point FaceMesh FP16 on RV1126B NPU). Select EAR/MAR sensitivity thresholds; leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward fatigue alerts over MQTT.
+Configure and activate the pre-installed `facemesh-reader` (`0.2.0`) application from the **reCamera Pro** App Center (YuNet-640 + 468-point FaceMesh FP16 on RV1126B NPU). Select EAR/MAR sensitivity thresholds; leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward fatigue alerts over MQTT (set a unique `device_name` per camera when sharing one broker, because `device_name` also scopes the MQTT client ID).
 
 ### Prerequisites
 
@@ -55,36 +55,9 @@ Install `facemesh-reader_0.4.0_riscv64.deb` and the face + 468-point landmark `.
 
 ---
 
-## Step 2: Verify Drowsiness Alerts & MQTT {#verify_drowsiness type=web_dashboard required=true config=devices/verify_drowsiness.yaml}
+## Step 2: Verify Drowsiness Alerts & MQTT {#verify_drowsiness type=web_dashboard required=true config=devices/verify_drowsiness_pro.yaml}
 
-Open the camera web console to verify live 468-point FaceMesh tracking and test drowsiness triggers.
-
-### Deployment Complete
-
-#### Quick verification
-
-- **reCamera Pro:**
-  1. Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser).
-  2. Sign in, confirm `facemesh-reader` is Active in **App Center**, then open **Live Preview** (or **Live View**) to confirm 468-point FaceMesh tracking and EAR/MAR state updates when closing eyes or yawning.
-  3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify drowsiness alerts arrive.
-- **reCamera 2002:**
-  1. Open `http://<camera-ip>/`, sign in with your camera credentials, and inspect the live **Drowsiness Detection** debug view (or play `rtsp://<camera-ip>:8554/live0`).
-  2. Sit 0.5–1.5 m in front of the lens and keep your eyes closed for 2–3 seconds — confirm the EAR value drops below threshold and triggers a drowsiness state; yawn deliberately to confirm MAR crosses threshold.
-  3. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
-     - External LAN broker:
-       ```bash
-       mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
-       ```
-     - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
-       ```bash
-       ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
-       ```
-
-#### Next steps
-
-- Wire the MQTT topic into a local buzzer relay, fleet alerting gateway, or Home Assistant automation.
-- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
-- Validate EAR/MAR thresholds under real cabin or control-room lighting before enabling audible alarms.
+Open the camera web console matching your hardware (**reCamera Pro** over HTTPS port `443`, or **reCamera 2002** over HTTP port `80`) to verify live 468-point FaceMesh tracking and test drowsiness triggers.
 
 ### Troubleshooting
 
@@ -93,7 +66,33 @@ Open the camera web console to verify live 468-point FaceMesh tracking and test 
 | Web page does not load | Wait 30–60 seconds after deployment for the models to initialize, then refresh |
 | Certificate warning in browser (reCamera Pro) | Expected for a local device self-signed certificate; proceed to open the dashboard |
 | Face not tracked | Improve frontal lighting, remove dark sunglasses, and keep face within 0.5–1.5 m |
-| No MQTT messages | Confirm `mqtt_host`, `mqtt_port` (default `1883`), and broker credentials (reCamera Pro) are reachable from the camera |
+| No MQTT messages | Confirm `mqtt_host`, `mqtt_port` (default `1883`), unique `device_name`, and broker credentials (reCamera Pro) are reachable from the camera |
+
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/verify_drowsiness_pro.yaml default=true}
+
+Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser), sign in, confirm `facemesh-reader` is Active in **App Center**, then open **Live Preview** (or **Live View**) to confirm 468-point FaceMesh tracking and EAR/MAR state updates when closing eyes or yawning.
+
+### Deployment Complete
+
+- If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify drowsiness alerts arrive (ensure every Pro camera sharing the broker uses a distinct `device_name`).
+- Validate EAR/MAR thresholds under real cabin or control-room lighting before enabling audible alarms.
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/verify_drowsiness.yaml}
+
+Open `http://<camera-ip>/`, sign in with your camera credentials, and inspect the live **Drowsiness Detection** debug view (or play `rtsp://<camera-ip>:8554/live0`). Sit 0.5–1.5 m in front of the lens and keep your eyes closed for 2–3 seconds to confirm EAR drops below threshold; yawn deliberately to confirm MAR crosses threshold.
+
+### Deployment Complete
+
+- Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
+  - External LAN broker:
+    ```bash
+    mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
+    ```
+  - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
+    ```bash
+    ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
+    ```
+- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
 
 ---
 

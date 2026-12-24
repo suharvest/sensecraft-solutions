@@ -172,7 +172,7 @@ actions:
                 base_port = parsed_base.port
             except ValueError:
                 sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-            if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or parsed_base.query or parsed_base.fragment or (base_port is not None and not (1 <= base_port <= 65535)):
+            if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or "?" in raw_base_url or "#" in raw_base_url or parsed_base.query or parsed_base.fragment or (base_port is not None and not (1 <= base_port <= 65535)):
                 sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
             base_url = raw_base_url.rstrip("/")
 
@@ -493,11 +493,11 @@ actions:
       run: |
         set -e
         BODY=""
-        for i in $(seq 1 30); do
-          if BODY=$(curl -fsS http://127.0.0.1:8080/healthz 2>/dev/null); then
+        for i in $(seq 1 15); do
+          if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
             break
           fi
-          sleep 3
+          sleep 2
         done
         [ -n "$BODY" ] || { echo "OCR /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
         python3 - "$BODY" <<'PY'
@@ -710,7 +710,7 @@ remote_overrides:
                   base_port = parsed_base.port
               except ValueError:
                   sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-              if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or parsed_base.query or parsed_base.fragment or (base_port is not None and not (1 <= base_port <= 65535)):
+              if parsed_base.scheme.lower() not in ("http", "https") or not parsed_base.hostname or "?" in raw_base_url or "#" in raw_base_url or parsed_base.query or parsed_base.fragment or (base_port is not None and not (1 <= base_port <= 65535)):
                   sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
               base_url = raw_base_url.rstrip("/")
 
@@ -1036,11 +1036,11 @@ remote_overrides:
         run: |
           set -e
           BODY=""
-          for i in $(seq 1 30); do
-            if BODY=$(curl -fsS http://127.0.0.1:8080/healthz 2>/dev/null); then
+          for i in $(seq 1 15); do
+            if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
               break
             fi
-            sleep 3
+            sleep 2
           done
           [ -n "$BODY" ] || { echo "OCR /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
           python3 - "$BODY" <<'PY'

@@ -18,7 +18,7 @@
 
 ### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_drowsiness.yaml default=true}
 
-配置并激活 **reCamera Pro** 应用中心已安装的 `facemesh-reader`（`0.2.0`）应用（RV1126B NPU 运行 YuNet-640 + 468 点 FaceMesh FP16）。按需选择 EAR / MAR 灵敏度阈值；仅需本地预览时留空 `mqtt_host`，如需转发困倦告警至外部 MQTT 服务器，填写 `mqtt_host`、`mqtt_port`（默认 `1883`）及可选 `mqtt_username` / `mqtt_password`。
+配置并激活 **reCamera Pro** 应用中心已安装的 `facemesh-reader`（`0.2.0`）应用（RV1126B NPU 运行 YuNet-640 + 468 点 FaceMesh FP16）。按需选择 EAR / MAR 灵敏度阈值；仅需本地预览时留空 `mqtt_host`，如需转发困倦告警至外部 MQTT 服务器，填写 `mqtt_host`、`mqtt_port`（默认 `1883`）及可选 `mqtt_username` / `mqtt_password`（多台摄像头接入同一 broker 时须为每台设备填写唯一的 `device_name`，以避免 MQTT 客户端 ID 冲突）。
 
 ### 前置条件
 
@@ -55,36 +55,9 @@
 
 ---
 
-## 步骤 2: 验证困倦告警与 MQTT 输出 {#verify_drowsiness type=web_dashboard required=true config=devices/verify_drowsiness.yaml}
+## 步骤 2: 验证困倦告警与 MQTT 输出 {#verify_drowsiness type=web_dashboard required=true config=devices/verify_drowsiness_pro.yaml}
 
-打开摄像头 Web 控制台，检查 468 点 FaceMesh 实时跟踪并实测闭眼/哈欠触发。
-
-### 部署完成
-
-#### 快速验证
-
-- **reCamera Pro：**
-  1. 直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；若浏览器提示本地自签名证书警告，属正常现象，继续访问即可）。
-  2. 登录后在「应用中心」确认 `facemesh-reader` 处于运行状态，再打开「实时预览」（Live Preview / Live View），确认 468 点关键点跟踪以及闭眼/打哈欠触发状态正常更新。
-  3. 若在步骤 1 填写了 `mqtt_host`，可在 broker 上订阅 `<device_name>/#` 验证困倦告警消息到达。
-- **reCamera 2002：**
-  1. 打开 `http://<摄像头 IP>/`，使用摄像头凭据登录，进入 **困倦检测** 调试视图（或播放 `rtsp://<摄像头 IP>:8554/live0`）。
-  2. 在镜头前 0.5–1.5 米处闭眼保持 2–3 秒，确认 EAR 数值跌破阈值并触发困倦状态；模拟打哈欠动作，确认 MAR 数值越过设定阈值。
-  3. 验证 MQTT 事件输出（端口填写步骤 1 配置的 `mqtt_port`，默认 `1883`）：
-     - 外部局域网 MQTT 服务器：
-       ```bash
-       mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '#' -v
-       ```
-     - 默认 `mqtt_host=localhost`（通过 SSH 在摄像头本机订阅；本部署不会向 `0.0.0.0` 暴露匿名端口）：
-       ```bash
-       ssh recamera@<摄像头IP> "mosquitto_sub -h localhost -p <mqtt_port> -t '#' -v"
-       ```
-
-#### 后续集成
-
-- 将 MQTT 输出接入本地蜂鸣器继电器、车队终端或 Home Assistant 自动化触发声光提醒。
-- **reCamera 2002 MQTT 范围与安全边界：** 部署表单仅支持配置 `mqtt_host` 与 `mqtt_port`（不含用户名/密码字段），且不会修改 `/etc/mosquitto/mosquitto.conf`。生产或共享局域网环境建议将 `mqtt_host` 指向隔离 VLAN 内的外部 broker，或经局域网 MQTT 桥接服务完成上游鉴权。
-- 正式启用声音告警前，请在实际驾驶舱或值班室光照条件下完成一轮阈值校准测试。
+按对应硬件打开摄像头 Web 控制台（**reCamera Pro** 使用 HTTPS `443` 端口，**reCamera 2002** 使用 HTTP `80` 端口），检查 468 点 FaceMesh 实时跟踪并实测闭眼/哈欠触发。
 
 ### 故障排查
 
@@ -93,7 +66,33 @@
 | 页面无法打开 | 安装完成后等待 30–60 秒让模型完成加载，再刷新页面 |
 | 浏览器提示证书不受信任（reCamera Pro） | 本地设备自签名证书属正常现象，选择继续访问即可 |
 | 无法跟踪人脸 | 改善正面照明、摘下深色墨镜，并保持人脸距离镜头 0.5–1.5 米 |
-| 收不到 MQTT 消息 | 确认 `mqtt_host`、`mqtt_port`（默认 `1883`）与 broker 认证凭据（reCamera Pro）均正确可达 |
+| 收不到 MQTT 消息 | 确认 `mqtt_host`、`mqtt_port`（默认 `1883`）、唯一 `device_name` 与 broker 认证凭据（reCamera Pro）均正确可达 |
+
+### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/verify_drowsiness_pro.yaml default=true}
+
+直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；本地自签名证书提示属正常现象，继续访问即可），登录后在「应用中心」确认 `facemesh-reader` 处于运行状态，再打开「实时预览」（Live Preview / Live View），确认 468 点关键点跟踪以及闭眼/打哈欠触发状态正常更新。
+
+### 部署完成
+
+- 若在步骤 1 填写了 `mqtt_host`，可在 broker 上订阅 `<device_name>/#` 验证困倦告警消息到达（多台 Pro 接入同一 broker 时确保每台 `device_name` 唯一）。
+- 正式启用声音告警前，请在实际驾驶舱或值班室光照条件下完成一轮阈值校准测试。
+
+### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/verify_drowsiness.yaml}
+
+打开 `http://<摄像头 IP>/`，使用摄像头凭据登录，进入 **困倦检测** 调试视图（或播放 `rtsp://<摄像头 IP>:8554/live0`）。在镜头前 0.5–1.5 米处闭眼保持 2–3 秒确认 EAR 跌破阈值；模拟打哈欠动作确认 MAR 越过设定阈值。
+
+### 部署完成
+
+- 验证 MQTT 事件输出（端口填写步骤 1 配置的 `mqtt_port`，默认 `1883`）：
+  - 外部局域网 MQTT 服务器：
+    ```bash
+    mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '#' -v
+    ```
+  - 默认 `mqtt_host=localhost`（通过 SSH 在摄像头本机订阅；本部署不会向 `0.0.0.0` 暴露匿名端口）：
+    ```bash
+    ssh recamera@<摄像头IP> "mosquitto_sub -h localhost -p <mqtt_port> -t '#' -v"
+    ```
+- **reCamera 2002 MQTT 范围与安全边界：** 部署表单仅支持配置 `mqtt_host` 与 `mqtt_port`（不含用户名/密码字段），且不会修改 `/etc/mosquitto/mosquitto.conf`。生产或共享局域网环境建议将 `mqtt_host` 指向隔离 VLAN 内的外部 broker，或经局域网 MQTT 桥接服务完成上游鉴权。
 
 ---
 

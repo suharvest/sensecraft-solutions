@@ -56,36 +56,9 @@ Install `ppocr-reader_0.6.0_riscv64.deb` and the selected Chinese or English `.c
 
 ---
 
-## Step 2: Verify Live OCR & MQTT Output {#verify_ocr_camera type=web_dashboard required=true config=devices/verify_ocr_camera.yaml}
+## Step 2: Verify Live OCR & MQTT Output {#verify_ocr_camera type=web_dashboard required=true config=devices/verify_ocr_camera_pro.yaml}
 
-Open the camera web console to verify live text overlays and inspect MQTT output.
-
-### Deployment Complete
-
-#### Quick verification
-
-- **reCamera Pro:**
-  1. Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser).
-  2. Sign in, verify `ocr` is Active in **App Center**, then open **Live Preview** (or **Live View**) in the sidebar to confirm text boxes and decoded strings update on a label or meter screen.
-  3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify structured OCR events arrive.
-- **reCamera 2002:**
-  1. Open `http://<camera-ip>/`, sign in with your camera credentials, and open the active **OCR Text Reader** debug view (or play `rtsp://<camera-ip>:8554/live0`).
-  2. Hold a printed Chinese/English label or point the lens at a meter display — bounding boxes and decoded strings should update in real time.
-  3. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
-     - External LAN broker:
-       ```bash
-       mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
-       ```
-     - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
-       ```bash
-       ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
-       ```
-
-#### Next steps
-
-- Integrate the MQTT JSON feed into your MES, Node-RED flow, or Home Assistant MQTT sensors by pointing `mqtt_host` to your LAN MQTT broker.
-- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
-- If specular glare or faint thermal ink reduces recall on reCamera 2002, re-deploy Step 1 with `enhance=clahe` or `enhance=adaptive`.
+Open the camera web console matching your hardware (**reCamera Pro** over HTTPS port `443`, or **reCamera 2002** over HTTP port `80`) to verify live text overlays and inspect MQTT output.
 
 ### Troubleshooting
 
@@ -95,6 +68,33 @@ Open the camera web console to verify live text overlays and inspect MQTT output
 | Certificate warning in browser (reCamera Pro) | Expected for a local device self-signed certificate; proceed to open the dashboard |
 | No detections shown | On reCamera Pro verify `ocr` is Active in **App Center**; on reCamera 2002 confirm `language` matches your label and test under diffused lighting |
 | No MQTT messages | Verify `mqtt_host`, `mqtt_port` (default `1883`), and broker credentials (reCamera Pro) are reachable from the camera |
+
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/verify_ocr_camera_pro.yaml default=true}
+
+Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser), sign in, verify `ocr` is Active in **App Center**, then open **Live Preview** (or **Live View**) in the sidebar to confirm text boxes and decoded strings update on a label or meter screen.
+
+### Deployment Complete
+
+- If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify structured OCR events arrive.
+- Integrate the MQTT JSON feed into your MES, Node-RED flow, or Home Assistant MQTT sensors.
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/verify_ocr_camera.yaml}
+
+Open `http://<camera-ip>/`, sign in with your camera credentials, and open the active **OCR Text Reader** debug view (or play `rtsp://<camera-ip>:8554/live0`). Hold a printed Chinese/English label or point the lens at a meter display to confirm bounding boxes and decoded strings update in real time.
+
+### Deployment Complete
+
+- Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
+  - External LAN broker:
+    ```bash
+    mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
+    ```
+  - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
+    ```bash
+    ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
+    ```
+- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
+- If specular glare or faint thermal ink reduces recall on reCamera 2002, re-deploy Step 1 with `enhance=clahe` or `enhance=adaptive`.
 
 ---
 

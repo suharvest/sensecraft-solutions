@@ -164,7 +164,7 @@ actions:
             port = p.port
         except ValueError:
             sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-        if p.scheme.lower() not in ("http", "https") or not p.hostname or p.query or p.fragment or (port is not None and not (1 <= port <= 65535)):
+        if p.scheme.lower() not in ("http", "https") or not p.hostname or "?" in raw or "#" in raw or p.query or p.fragment or (port is not None and not (1 <= port <= 65535)):
             sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
         print(raw.rstrip("/"))
         PY
@@ -395,11 +395,11 @@ actions:
       run: |
         set -e
         BODY=""
-        for i in $(seq 1 30); do
-          if BODY=$(curl -fsS http://127.0.0.1:8080/healthz 2>/dev/null); then
+        for i in $(seq 1 15); do
+          if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
             break
           fi
-          sleep 3
+          sleep 2
         done
         [ -n "$BODY" ] || { echo "Face analysis /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
         python3 - "$BODY" <<'PY'
@@ -603,7 +603,7 @@ remote_overrides:
               port = p.port
           except ValueError:
               sys.stderr.write("model_base_url has an invalid port.\n"); sys.exit(1)
-          if p.scheme.lower() not in ("http", "https") or not p.hostname or p.query or p.fragment or (port is not None and not (1 <= port <= 65535)):
+          if p.scheme.lower() not in ("http", "https") or not p.hostname or "?" in raw or "#" in raw or p.query or p.fragment or (port is not None and not (1 <= port <= 65535)):
               sys.stderr.write("model_base_url must be a valid http:// or https:// base URL without query or fragment.\n"); sys.exit(1)
           print(raw.rstrip("/"))
           PY
@@ -839,11 +839,11 @@ remote_overrides:
         run: |
           set -e
           BODY=""
-          for i in $(seq 1 30); do
-            if BODY=$(curl -fsS http://127.0.0.1:8080/healthz 2>/dev/null); then
+          for i in $(seq 1 15); do
+            if BODY=$(curl -fsS --connect-timeout 3 --max-time 5 http://127.0.0.1:8080/healthz 2>/dev/null); then
               break
             fi
-            sleep 3
+            sleep 2
           done
           [ -n "$BODY" ] || { echo "Face analysis /healthz did not respond on 127.0.0.1:8080" >&2; exit 1; }
           python3 - "$BODY" <<'PY'

@@ -60,13 +60,13 @@ user_inputs:
     type: text
     default: "recamera-pro-dms"
     required: true
-    description: First segment of the MQTT topic so multiple cameras stay separable
+    description: Unique per-camera identifier used as both the MQTT topic prefix and the MQTT client ID suffix (must be distinct for every camera sharing one broker)
     validation:
       pattern: "^[A-Za-z0-9_-]+$"
     name_i18n:
       zh: 设备名称
     description_i18n:
-      zh: MQTT 主题的第一段，便于多台摄像头同时上报时相互区分
+      zh: 每台摄像头唯一的标识符，同时用作 MQTT 主题前缀与客户端 ID 后缀（接入同一 broker 的多台摄像头须填写不同名称，避免连接冲突）
   - id: ear_threshold
     name: EAR Threshold (Eye Closure)
     type: select

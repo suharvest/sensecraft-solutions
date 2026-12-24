@@ -18,7 +18,7 @@ Select the mode matching your camera hardware below to activate **reCamera Pro**
 
 ### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_face_analysis.yaml default=true}
 
-Configure and activate the pre-installed `face-analysis` (`0.3.0`) application from the **reCamera Pro** App Center (YuNet-640 + FairFace-R34 FP16 on RV1126B NPU). Keep `enable_blur=true` to blur faces by default; leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward anonymous demographic events over MQTT.
+Configure and activate the pre-installed `face-analysis` (`0.3.0`) application from the **reCamera Pro** App Center (YuNet-640 + FairFace-R34 FP16 on RV1126B NPU). Keep `enable_blur=true` to blur faces by default; leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward anonymous demographic events over MQTT (set a unique `device_name` per camera when sharing one broker, because `device_name` also scopes the MQTT client ID).
 
 ### Prerequisites
 
@@ -55,36 +55,9 @@ Install `face-analysis_0.5.3_riscv64.deb` and three CV181x `.cvimodel` files on 
 
 ---
 
-## Step 2: Verify Privacy Blur & MQTT Output {#verify_face_analysis type=web_dashboard required=true config=devices/verify_face_analysis.yaml}
+## Step 2: Verify Privacy Blur & MQTT Output {#verify_face_analysis type=web_dashboard required=true config=devices/verify_face_analysis_pro.yaml}
 
-Open the camera web console to verify privacy-blurred video output and inspect anonymous demographic MQTT payloads.
-
-### Deployment Complete
-
-#### Quick verification
-
-- **reCamera Pro:**
-  1. Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser).
-  2. Sign in, confirm `face-analysis` is Active in **App Center**, then open **Live Preview** (or **Live View**) to confirm detected faces are blurred (when `enable_blur=true`) and demographic attributes update in real time.
-  3. If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify anonymous attribute events arrive.
-- **reCamera 2002:**
-  1. Open `http://<camera-ip>/`, sign in with your camera credentials, and inspect the live **Face Analysis** debug view (or play `rtsp://<camera-ip>:8554/live0`).
-  2. Step 1–2 m in front of the lens — confirm your face region is blurred on the stream (when `enable_blur=true`) while age-group, gender, and expression tags update in real time.
-  3. Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
-     - External LAN broker:
-       ```bash
-       mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
-       ```
-     - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
-       ```bash
-       ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
-       ```
-
-#### Next steps
-
-- Connect the MQTT output to your digital signage CMS, retail analytics pipeline, or Home Assistant dashboard.
-- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
-- Keep `enable_blur=true` whenever streams are monitored or archived in public venues.
+Open the camera web console matching your hardware (**reCamera Pro** over HTTPS port `443`, or **reCamera 2002** over HTTP port `80`) to verify privacy-blurred video output and inspect anonymous demographic MQTT payloads.
 
 ### Troubleshooting
 
@@ -93,7 +66,33 @@ Open the camera web console to verify privacy-blurred video output and inspect a
 | Web page does not load | Wait 30–60 seconds after deployment for the models to initialize, then refresh |
 | Certificate warning in browser (reCamera Pro) | Expected for a local device self-signed certificate; proceed to open the dashboard |
 | No face detected | Stand within 1–3 m facing the lens with even frontal lighting |
-| No MQTT messages | Confirm `mqtt_host`, `mqtt_port` (default `1883`), and broker credentials (reCamera Pro) are reachable from the camera |
+| No MQTT messages | Confirm `mqtt_host`, `mqtt_port` (default `1883`), unique `device_name`, and broker credentials (reCamera Pro) are reachable from the camera |
+
+### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/verify_face_analysis_pro.yaml default=true}
+
+Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser), sign in, confirm `face-analysis` is Active in **App Center**, then open **Live Preview** (or **Live View**) to verify detected faces are blurred (when `enable_blur=true`) and demographic attributes update in real time.
+
+### Deployment Complete
+
+- If you configured `mqtt_host`, subscribe to `<device_name>/#` on your broker to verify anonymous attribute events arrive (ensure every Pro camera sharing the broker uses a distinct `device_name`).
+- Keep `enable_blur=true` whenever streams are monitored or archived in public venues.
+
+### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/verify_face_analysis.yaml}
+
+Open `http://<camera-ip>/`, sign in with your camera credentials, and inspect the live **Face Analysis** debug view (or play `rtsp://<camera-ip>:8554/live0`). Step 1–2 m in front of the lens and confirm your face region is blurred (when `enable_blur=true`) while age-group, gender, and expression tags update in real time.
+
+### Deployment Complete
+
+- Verify MQTT output (use the `mqtt_port` configured in Step 1, default `1883`):
+  - External LAN broker:
+    ```bash
+    mosquitto_sub -h <mqtt-host> -p <mqtt-port> -t '#' -v
+    ```
+  - Default `mqtt_host=localhost` (subscribe over SSH; this deployment does not expose the local broker on `0.0.0.0`):
+    ```bash
+    ssh recamera@<camera-ip> "mosquitto_sub -h localhost -p <mqtt-port> -t '#' -v"
+    ```
+- **reCamera 2002 MQTT scope & security:** The form configures `mqtt_host` and `mqtt_port` only (no username/password inputs) and leaves `/etc/mosquitto/mosquitto.conf` untouched. For production or shared networks, point `mqtt_host` to an external broker on an isolated camera VLAN or bridge upstream authentication.
 
 ---
 

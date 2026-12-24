@@ -188,7 +188,7 @@ def test_face_dms_contracts_badges_compose_and_pro_apps(
     assert http_8080[0]["endpoint"] == "/healthz"
     assert http_8080[0]["schema_type"] == "json"
 
-    # Pro app contract: require_installed=true, package omitted (no public .sig), per-device sClientId (M1)
+    # Pro app contract: require_installed=true, package omitted (no public .sig), per-device sClientId (M1/m3)
     pro_cfg = yaml.safe_load((sol_dir / "devices" / pro_dev).read_text(encoding="utf-8"))
     assert pro_cfg["type"] == "recamera_pro_app"
     assert pro_cfg["recamera_pro_app"]["app_id"] == pro_app_id
@@ -201,6 +201,21 @@ def test_face_dms_contracts_badges_compose_and_pro_apps(
     cid_a = client_tpl.replace("{{device_name}}", "cam-north")
     cid_b = client_tpl.replace("{{device_name}}", "cam-south")
     assert cid_a != cid_b and cid_a.endswith("cam-north") and cid_b.endswith("cam-south")
+    pro_dev_name_input = {i["id"]: i for i in pro_cfg["user_inputs"]}["device_name"]
+    assert "unique" in pro_dev_name_input["description"].lower() and "client id" in pro_dev_name_input["description"].lower()
+    assert "唯一" in pro_dev_name_input["description_i18n"]["zh"] and "客户端 ID" in pro_dev_name_input["description_i18n"]["zh"]
+
+    # AI Camera Step 2 verification uses HTTPS for reCamera Pro and HTTP for reCamera 2002 (R2 M1)
+    pro_verify_name = "verify_face_analysis_pro.yaml" if sol_id == "recamera_face_analysis" else "verify_drowsiness_pro.yaml"
+    cam_verify_name = "verify_face_analysis.yaml" if sol_id == "recamera_face_analysis" else "verify_drowsiness.yaml"
+    pro_verify_cfg = yaml.safe_load((sol_dir / "devices" / pro_verify_name).read_text(encoding="utf-8"))
+    cam_verify_cfg = yaml.safe_load((sol_dir / "devices" / cam_verify_name).read_text(encoding="utf-8"))
+    assert pro_verify_cfg["web_dashboard"]["url"] == "https://{{host}}/"
+    assert cam_verify_cfg["web_dashboard"]["url"] == "http://{{host}}/"
+    for gname in ("guide.md", "guide_zh.md"):
+        gtxt = (sol_dir / gname).read_text(encoding="utf-8")
+        assert f"config=devices/{pro_verify_name} default=true" in gtxt
+        assert f"config=devices/{cam_verify_name}" in gtxt
 
     # Box verify dashboard defaults to loopback 127.0.0.1 without inherit_host_from (M2)
     verify_name = "verify_face_box.yaml" if sol_id == "recamera_face_analysis" else "verify_drowsiness_box.yaml"
@@ -243,6 +258,10 @@ def test_face_dms_contracts_badges_compose_and_pro_apps(
                 for stem in rk_models:
                     fname = f"{stem}.{soc}.fp16.rknn"
                     assert f"{fname} {EXPECTED_RKNN_SHAS[soc][fname]}" in body
+            if "127.0.0.1:8080/healthz" in body:
+                assert "--connect-timeout 3 --max-time 5" in body
+                assert "$(seq 1 15)" in body
+                assert act.get("timeout", 0) >= 120
 
     jetson_data = yaml.safe_load((sol_dir / "devices" / jetson_dev).read_text(encoding="utf-8"))
     assert jetson_data["device_class"] == "jetson"
@@ -252,6 +271,10 @@ def test_face_dms_contracts_badges_compose_and_pro_apps(
         if "ONNX models and build TensorRT" in act.get("name", ""):
             for fname in onnx_models:
                 assert fname in body and EXPECTED_ONNX_SHAS[fname] in body
+        if "127.0.0.1:8080/healthz" in body:
+            assert "--connect-timeout 3 --max-time 5" in body
+            assert "$(seq 1 15)" in body
+            assert act.get("timeout", 0) >= 120
 
 
 @pytest.mark.parametrize("soc", ["rk3576", "rk3588"])
@@ -433,6 +456,8 @@ def test_face_and_dms_model_base_url_rejects_bad_urls_without_cdn_fallback(tmp_p
         "ftp://mirror.example/models",
         "https://mirror.example/models?token=abc",
         "https://mirror.example/models#release",
+        "https://mirror.example/models?",
+        "https://mirror.example/models#",
     )
     cases = [
         ("solutions/recamera_face_analysis/devices/rk3588_face_analysis.yaml", "Verify RK3588 face analysis RKNN models", "solutions/recamera_face_analysis/assets/rk", "/home/$INPUT_USERNAME/recamera-face-rk3588/rk3588_face_analysis"),

@@ -219,6 +219,16 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     for g in ai_cam["device_groups"]:
         for o in g["options"]:
             assert not o.get("verified")
+    # Verify AI Camera Step 2 verification uses HTTPS for reCamera Pro and HTTP for reCamera 2002
+    ocr_pro_verify = yaml.safe_load((ocr_dir / "devices/verify_ocr_camera_pro.yaml").read_text(encoding="utf-8"))
+    ocr_cam_verify = yaml.safe_load((ocr_dir / "devices/verify_ocr_camera.yaml").read_text(encoding="utf-8"))
+    assert ocr_pro_verify["web_dashboard"]["url"] == "https://{{host}}/"
+    assert ocr_cam_verify["web_dashboard"]["url"] == "http://{{host}}/"
+    for gname in ("guide.md", "guide_zh.md"):
+        gtxt = (ocr_dir / gname).read_text(encoding="utf-8")
+        assert "config=devices/verify_ocr_camera_pro.yaml default=true" in gtxt
+        assert "config=devices/verify_ocr_camera.yaml" in gtxt
+
     # Verify HTTP port 8080 endpoint metadata points strictly to JSON /healthz
     http_ifaces = [
         i for i in ocr_meta["intro"].get("output_interfaces") or []
@@ -271,6 +281,10 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
                 ), (soc, scope, phase, found_url)
             if act.get("name", "").startswith(("Verify OCR", "Check ports")):
                 assert not act.get("ignore_error")
+            if "127.0.0.1:8080/healthz" in body:
+                assert "--connect-timeout 3 --max-time 5" in body
+                assert "$(seq 1 15)" in body
+                assert act.get("timeout", 0) >= 120
 
     jetson_dev_path = ocr_dir / "devices/jetson_ocr.yaml"
     jetson_data = yaml.safe_load(jetson_dev_path.read_text(encoding="utf-8"))
@@ -292,6 +306,10 @@ def test_track_a_solutions_contract_and_no_fabricated_artifacts():
     for scope, phase, act in _iter_actions(jetson_data):
         body = act.get("run") or ""
         assert "{{username}}" not in body, ("jetson", scope, phase, act.get("name"))
+        if "127.0.0.1:8080/healthz" in body:
+            assert "--connect-timeout 3 --max-time 5" in body
+            assert "$(seq 1 15)" in body
+            assert act.get("timeout", 0) >= 120
         for found_url in url_re.findall(body):
             assert found_url.startswith("http://127.0.0.1:") or found_url in (
                 EXPECTED_OCR_CDN_BASE,
@@ -1014,6 +1032,8 @@ def test_model_base_url_rejects_port_zero_and_slash_without_cdn_fallback(tmp_pat
     ocr_bad_urls = bad_urls + (
         "https://mirror.example/models?token=abc",
         "https://mirror.example/models#release",
+        "https://mirror.example/models?",
+        "https://mirror.example/models#",
     )
     for soc in ("rk3576", "rk3588"):
         for remote_flag in (False, True):

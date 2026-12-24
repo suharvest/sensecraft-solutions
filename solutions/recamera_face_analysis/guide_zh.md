@@ -18,7 +18,7 @@
 
 ### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_face_analysis.yaml default=true}
 
-配置并激活 **reCamera Pro** 应用中心已安装的 `face-analysis`（`0.3.0`）应用（RV1126B NPU 运行 YuNet-640 + FairFace-R34 FP16）。推荐保持 `enable_blur=true` 默认开启人脸打码；仅需本地预览时留空 `mqtt_host`，如需转发匿名人群属性事件至外部 MQTT 服务器，填写 `mqtt_host`、`mqtt_port`（默认 `1883`）及可选 `mqtt_username` / `mqtt_password`。
+配置并激活 **reCamera Pro** 应用中心已安装的 `face-analysis`（`0.3.0`）应用（RV1126B NPU 运行 YuNet-640 + FairFace-R34 FP16）。推荐保持 `enable_blur=true` 默认开启人脸打码；仅需本地预览时留空 `mqtt_host`，如需转发匿名人群属性事件至外部 MQTT 服务器，填写 `mqtt_host`、`mqtt_port`（默认 `1883`）及可选 `mqtt_username` / `mqtt_password`（多台摄像头接入同一 broker 时须为每台设备填写唯一的 `device_name`，以避免 MQTT 客户端 ID 冲突）。
 
 ### 前置条件
 
@@ -55,36 +55,9 @@
 
 ---
 
-## 步骤 2: 验证隐私打码与 MQTT 输出 {#verify_face_analysis type=web_dashboard required=true config=devices/verify_face_analysis.yaml}
+## 步骤 2: 验证隐私打码与 MQTT 输出 {#verify_face_analysis type=web_dashboard required=true config=devices/verify_face_analysis_pro.yaml}
 
-打开摄像头 Web 控制台，检查视频流实时打码效果与匿名人群属性 MQTT 消息输出。
-
-### 部署完成
-
-#### 快速验证
-
-- **reCamera Pro：**
-  1. 直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；若浏览器提示本地自签名证书警告，属正常现象，继续访问即可）。
-  2. 登录后在「应用中心」确认 `face-analysis` 处于运行状态，再打开「实时预览」（Live Preview / Live View），确认人脸自动打码（开启 `enable_blur=true` 时）且人群属性实时刷新。
-  3. 若在步骤 1 填写了 `mqtt_host`，可在 broker 上订阅 `<device_name>/#` 验证匿名属性事件到达。
-- **reCamera 2002：**
-  1. 打开 `http://<摄像头 IP>/`，使用摄像头凭据登录，进入 **人脸分析** 调试视图（或播放 `rtsp://<摄像头 IP>:8554/live0`）。
-  2. 站在镜头前 1–2 米处，确认人脸区域已自动打码（当 `enable_blur=true` 时），同时年龄段、性别与表情标签实时刷新。
-  3. 验证 MQTT 输出（端口填写步骤 1 配置的 `mqtt_port`，默认 `1883`）：
-     - 外部局域网 MQTT 服务器：
-       ```bash
-       mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '#' -v
-       ```
-     - 默认 `mqtt_host=localhost`（通过 SSH 在摄像头本机订阅；本部署不会向 `0.0.0.0` 暴露匿名端口）：
-       ```bash
-       ssh recamera@<摄像头IP> "mosquitto_sub -h localhost -p <mqtt_port> -t '#' -v"
-       ```
-
-#### 后续集成
-
-- 将 MQTT 输出接入数字标牌播控系统、门店客群统计看板或 Home Assistant。
-- **reCamera 2002 MQTT 范围与安全边界：** 部署表单仅支持配置 `mqtt_host` 与 `mqtt_port`（不含用户名/密码字段），且不会修改 `/etc/mosquitto/mosquitto.conf`。生产或共享局域网环境建议将 `mqtt_host` 指向隔离 VLAN 内的外部 broker，或经局域网 MQTT 桥接服务完成上游鉴权。
-- 在公共场所预览或接入 NVR 时，请保持 `enable_blur=true` 开启状态。
+按对应硬件打开摄像头 Web 控制台（**reCamera Pro** 使用 HTTPS `443` 端口，**reCamera 2002** 使用 HTTP `80` 端口），检查视频流实时打码效果与匿名人群属性 MQTT 消息输出。
 
 ### 故障排查
 
@@ -93,7 +66,33 @@
 | 页面无法打开 | 部署完成后等待 30–60 秒让模型完成加载，再刷新页面 |
 | 浏览器提示证书不受信任（reCamera Pro） | 本地设备自签名证书属正常现象，选择继续访问即可 |
 | 检测不到人脸 | 站在距离镜头 1–3 米正前方，保持正面光线充足 |
-| 收不到 MQTT 消息 | 确认 `mqtt_host`、`mqtt_port`（默认 `1883`）与 broker 认证凭据（reCamera Pro）均正确可达 |
+| 收不到 MQTT 消息 | 确认 `mqtt_host`、`mqtt_port`（默认 `1883`）、唯一 `device_name` 与 broker 认证凭据（reCamera Pro）均正确可达 |
+
+### 模式: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/verify_face_analysis_pro.yaml default=true}
+
+直接打开 `https://<摄像头 IP>/`（HTTPS `443` 端口；本地自签名证书提示属正常现象，继续访问即可），登录后在「应用中心」确认 `face-analysis` 处于运行状态，再打开「实时预览」（Live Preview / Live View），确认人脸自动打码（开启 `enable_blur=true` 时）且人群属性实时刷新。
+
+### 部署完成
+
+- 若在步骤 1 填写了 `mqtt_host`，可在 broker 上订阅 `<device_name>/#` 验证匿名属性事件到达（多台 Pro 接入同一 broker 时确保每台 `device_name` 唯一）。
+- 在公共场所预览或接入 NVR 时，请保持 `enable_blur=true` 开启状态。
+
+### 模式: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/verify_face_analysis.yaml}
+
+打开 `http://<摄像头 IP>/`，使用摄像头凭据登录，进入 **人脸分析** 调试视图（或播放 `rtsp://<摄像头 IP>:8554/live0`）。站在镜头前 1–2 米处，确认人脸区域已自动打码（当 `enable_blur=true` 时），同时年龄段、性别与表情标签实时刷新。
+
+### 部署完成
+
+- 验证 MQTT 输出（端口填写步骤 1 配置的 `mqtt_port`，默认 `1883`）：
+  - 外部局域网 MQTT 服务器：
+    ```bash
+    mosquitto_sub -h <mqtt_host> -p <mqtt_port> -t '#' -v
+    ```
+  - 默认 `mqtt_host=localhost`（通过 SSH 在摄像头本机订阅；本部署不会向 `0.0.0.0` 暴露匿名端口）：
+    ```bash
+    ssh recamera@<摄像头IP> "mosquitto_sub -h localhost -p <mqtt_port> -t '#' -v"
+    ```
+- **reCamera 2002 MQTT 范围与安全边界：** 部署表单仅支持配置 `mqtt_host` 与 `mqtt_port`（不含用户名/密码字段），且不会修改 `/etc/mosquitto/mosquitto.conf`。生产或共享局域网环境建议将 `mqtt_host` 指向隔离 VLAN 内的外部 broker，或经局域网 MQTT 桥接服务完成上游鉴权。
 
 ---
 
