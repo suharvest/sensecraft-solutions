@@ -31,6 +31,7 @@
 
 - **仅作辅助提醒，非车规或生命安全认证系统。** 请勿单独依赖本方案作为强制安全联锁或法规级 DMS 认证依据，上线前务必结合现场实测与人工值守机制。
 - **局域网 MQTT、HTTP 与 RTSP 说明：** reCamera 2002 部署表单仅提供 `mqtt_host` 与 `mqtt_port`（不含用户名/密码字段），且不改动本机 `/etc/mosquitto/mosquitto.conf`；reCamera Pro 留空 `mqtt_host` 时仅本地预览，填写后可转发至外部认证 broker；边缘 AI 主机随包 Mosquitto（`127.0.0.1:1883`）与只读调试页（`127.0.0.1:8080`）默认均仅绑定本机回环（远程调试请走 SSH 端口转发，仅在隔离 VLAN 内可按需修改 `.env` 中的 `HTTP_BIND_HOST`），接入远端系统时在 `config/config.json` 指定外部认证 broker。
+- **头部姿态模型条款（边缘 AI 主机）：** 6DRepNet 的代码采用 MIT 许可证。其权重用 300W-LP 训练，该数据集源自 300-W；[300-W 官网](https://ibug.doc.ic.ac.uk/resources/300-W/)声明数据仅供研究，不允许用于训练商用算法。模型默认启用。如需关闭，在 `config/config.json` 中把 `model.headpose_path` 设为 `""`，再重启 `drowsiness` 容器；关闭后点头和分心告警不可用。重新部署会恢复启用。出处见 [NOTICE](https://github.com/Seeed-Solution/edge-face-runtime/blob/main/NOTICE)。
 
 ## 源码
 
