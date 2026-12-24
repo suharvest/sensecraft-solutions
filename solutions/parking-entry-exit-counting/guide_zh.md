@@ -70,11 +70,11 @@
 
 ### 部署目标: RK3588（远程部署） {#rk3588_counting_remote type=remote device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
 
-从这台电脑通过 SSH 部署到局域网里的 reComputer RK3588 系列，每秒处理约 3 帧。
+从这台电脑通过 SSH 部署到局域网里的 reComputer RK3588 系列，实测每秒处理 30 帧。
 
 ### 部署目标: RK3588（本机部署） {#rk3588_counting_local type=local device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
 
-在 reComputer RK3588 系列本机上直接部署，每秒处理约 3 帧。
+在 reComputer RK3588 系列本机上直接部署，实测每秒处理 30 帧。
 
 ### 部署目标: RK3576（远程部署） {#rk3576_counting_remote type=remote device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
 
@@ -122,7 +122,7 @@
 |------|----------|
 | 页面打不开 | 确认 IP 是计数设备的地址、端口与步骤 1 的「计数服务端口」一致，电脑和设备在同一网络 |
 | 页面打开了但没有画面 | 设备连不上摄像头：在同一网络里用 VLC 重新打开 RTSP 地址，检查路径、用户名和密码；RK3588 / RK3576 还要确认「摄像头视频编码」与摄像头设置一致。改好后重新部署 |
-| 车辆越线了但计数不变 | 把线挪到整车清晰可见、车辆连续行驶通过的位置，点「保存」；线要横穿整条车道。使用 RK3588 时，确认车辆在画面中停留约 1 秒以上 |
+| 车辆越线了但计数不变 | 把线挪到整车清晰可见、车辆连续行驶通过的位置，点「保存」；线要横穿整条车道 |
 | 驶入和驶出记反了 | 点「交换进出」，再点「保存」 |
 | 提示「线太短」 | 拖动距离太短，重新在画面上拖出一条更长的线 |
 | 点「保存」提示保存失败 | 刷新页面重新画线；仍然失败时在设备上运行 `docker logs edge-parking-counting-jetson`（RK3588 为 `edge-parking-counting-rk3588`，RK3576 为 `edge-parking-counting-rk3576`）查看报错 |

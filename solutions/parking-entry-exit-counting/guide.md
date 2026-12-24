@@ -70,11 +70,11 @@ Deploy directly on the reComputer J40 (Jetson Orin NX, JetPack 6.2) you are usin
 
 ### Target: RK3588 (remote) {#rk3588_counting_remote type=remote device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
 
-Deploy over SSH from this computer to a reComputer RK3588 Series on the LAN; processes about 3 frames per second.
+Deploy over SSH from this computer to a reComputer RK3588 Series on the LAN; 30 frames per second measured.
 
 ### Target: RK3588 (this device) {#rk3588_counting_local type=local device=recomputer_rk3588 device_name="RK3588" config=devices/rk3588_counting.yaml}
 
-Deploy directly on the reComputer RK3588 Series you are using; processes about 3 frames per second.
+Deploy directly on the reComputer RK3588 Series you are using; 30 frames per second measured.
 
 ### Target: RK3576 (remote) {#rk3576_counting_remote type=remote device=recomputer_rk3576 device_name="RK3576" config=devices/rk3576_counting.yaml}
 
@@ -122,7 +122,7 @@ The counting line is active. When a vehicle crosses it, a crossing record and th
 |-------|----------|
 | Page does not open | Check that the IP is the counting device's address, the port matches "Counter service port" in Step 1, and this computer is on the same network |
 | Page opens but shows no picture | The device cannot reach the camera: open the RTSP address in VLC on the same network and check the path, user name and password; on RK3588 / RK3576 also check that "Camera video format" matches the camera setting. Then deploy again |
-| A vehicle crosses but the counts do not change | Move the line to where vehicles are fully visible and drive through steadily, then click "Save"; the line must cross the whole lane. On RK3588, make sure vehicles stay in view for about 1 second or longer |
+| A vehicle crosses but the counts do not change | Move the line to where vehicles are fully visible and drive through steadily, then click "Save"; the line must cross the whole lane |
 | Entries and exits are swapped | Click "Swap in/out", then "Save" |
 | "Line too short" | The drag was too short; drag a longer line on the picture |
 | "Save failed" after clicking Save | Reload the page and draw the line again; if it still fails, run `docker logs edge-parking-counting-jetson` on the device (`edge-parking-counting-rk3588` on RK3588, `edge-parking-counting-rk3576` on RK3576) to see the error |

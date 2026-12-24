@@ -60,12 +60,9 @@ Your parking management system, free-space sign or Home Assistant subscribes to 
 
 | | reComputer J30 / J40 (Jetson Orin Nano / Orin NX) | reComputer RK3588 Series | reComputer RK3576 Series |
 |---|---|---|---|
-| Measured processing rate | Orin Nano: 30 frames per second (640×360 input at 30 fps); Orin NX: 30 frames per second (1280×720 input at 30 fps) | About 3 frames per second (1280×720 input at 5 fps) | 30 frames per second (1280×720 input at 30 fps) |
-| Analysis time per frame | Orin Nano: about 3.6 ms; Orin NX: about 3.2 ms | About 18 ms | About 17 ms |
-| Suited to | Entrances where vehicles drive through at normal speed | Barrier entrances where vehicles slow down or stop for the barrier | Entrances where vehicles drive through at normal speed |
+| Measured processing rate | Orin Nano: 30 frames per second (640×360 input at 30 fps); Orin NX: 30 frames per second (1280×720 input at 30 fps) | 30 frames per second (1280×720 input at 30 fps) | 30 frames per second (1280×720 input at 30 fps) |
+| Analysis time per frame | Orin Nano: about 3.6 ms; Orin NX: about 3.2 ms | About 17 ms | About 17 ms |
 | System requirements | Jetson Orin Nano or Orin NX module, JetPack 6.2 | The deploy step checks the board's NPU runtime and video decoding libraries and tells you what to install if any are missing | Same as RK3588 |
-
-RK3588 processes about 3 frames per second, so a vehicle needs to be in view for about 1 second or longer as it crosses the line to be counted reliably.
 
 ### Measured counting results
 
@@ -82,6 +79,7 @@ Tested on 10 public road videos with 310 line crossings, each marked by hand, at
 - **Daytime**: 15 of 157 crossings were missed on Orin NX and 12 on RK3576.
 - **Motorways at dusk and at night**: 53 of 103 crossings were missed on Orin NX and 66 on RK3576.
 - **Motorcycles** are mostly not counted: 16 of the 18 crossings in that clip were motorcycles, and both devices missed 15.
+- **RK3588** was tested on two of the clips (a daytime junction and a street at night, 99 crossings): 87 correct, 8 extra, 12 missed.
 - **Extra counts** mostly occur when vehicles hide each other.
 - Missed and extra counts add up in "vehicles inside" and "free spaces"; you can set the real number at any time on the counting line page.
 

@@ -16,6 +16,8 @@ type: docker_deploy
 # 3.0 fps processed, RKNN p50 17.8 / p95 20.0 ms, MPP decode, 107 MQTT events.
 # That run used the package compose plus the RGA/GStreamer mounts now in it and
 # a locally built image; the input-rendering path below was not run on device.
+# Release image 20261224-count, same board, 2026-12-24: 29.8 of 30 fps and 5.0 of
+# 5 fps at 1280x720, RKNN p50 17.0 ms, 0 restarts.
 
 docker:
   compose_file: assets/docker-compose.rk3588.yml
