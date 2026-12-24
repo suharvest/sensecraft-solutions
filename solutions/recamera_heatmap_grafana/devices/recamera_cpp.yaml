@@ -23,11 +23,11 @@ ssh:
 # only, and needed an npm module installed on the device to publish.
 binary:
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/retail-vision_1.5.2_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/retail-vision_1.5.3_riscv64.deb
     name: retail-vision
     includes_init_script: true
     checksum:
-      sha256: e06d6d5f7c03e4b345ea9214beea88e3c2d599829e0fc48334c688a8cffd9f6f
+      sha256: 87d904da50d9df391c2c3db78f0a5700506abed2e71c584474685929247f8e91
 
   models:
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolo11n_detection_cv181x_int8.cvimodel
@@ -60,6 +60,23 @@ actions:
       sudo: true
       name_i18n:
         zh: 让摄像头连上看板
+    - name: Save the Privacy Blur setting
+      run: |
+        set -e
+        # The app reads this switch from a camera-wide file, the one the camera
+        # console writes. Keep the other settings in it, except an opacity that
+        # could leave the mask see-through.
+        BLUR_CONF=/userdata/local/blur.conf
+        if [ "{{enable_blur}}" = "false" ]; then BLUR=0; DROP='ENABLED'; else BLUR=1; DROP='ENABLED|ALPHA'; fi
+        {
+          mkdir -p "${BLUR_CONF%/*}" &&
+          { grep -vE "^[[:space:]]*BLUR_($DROP)=" "$BLUR_CONF" 2>/dev/null; echo "BLUR_ENABLED=$BLUR"; } > "$BLUR_CONF.new" &&
+          chmod 644 "$BLUR_CONF.new" && sync && mv -f "$BLUR_CONF.new" "$BLUR_CONF" &&
+          grep -qx "BLUR_ENABLED=$BLUR" "$BLUR_CONF"
+        } || { rm -f "$BLUR_CONF.new" || true; echo "Could not save the Privacy Blur setting to $BLUR_CONF. The app was not started." >&2; exit 1; }
+      sudo: true
+      name_i18n:
+        zh: 保存隐私打码设置
     - name: Disable Node-RED autostart
       # fail_fast: false — glob no-match returns literal string, set -e would kill the loop
       fail_fast: false
@@ -163,6 +180,25 @@ user_inputs:
       message: Port number only
     name_i18n:
       zh: MQTT 端口
+  - id: enable_blur
+    name: Privacy Blur
+    type: select
+    default: "true"
+    description: Blur detected people in the video stream. Lowers the analysis rate from 15 to about 9 frames per second while people are in view. Applies to every app on this camera that can blur, and replaces the setting in the camera console.
+    required: false
+    options:
+      - value: "true"
+        label: Enabled (blur people)
+        label_i18n:
+          zh: 开启（打码）
+      - value: "false"
+        label: Disabled (no blur)
+        label_i18n:
+          zh: 关闭（不打码）
+    name_i18n:
+      zh: 隐私打码
+    description_i18n:
+      zh: 在视频流中对检测到的人打码。画面里有人时，分析帧率会从每秒 15 帧降到约 9 帧。对这台摄像头上所有支持打码的应用生效，并覆盖摄像头控制台里的设置。
 
 post_deployment:
   open_browser: false

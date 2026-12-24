@@ -20,11 +20,11 @@ ssh:
 
 binary:
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/face-analysis_0.6.2_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/face-analysis_0.6.4_riscv64.deb
     name: face-analysis
     includes_init_script: true
     checksum:
-      sha256: bb62a32c1bffc24ff2fc2fbb3214aff93e689c8f10db9b605d05381825db04c6
+      sha256: 33a2d100a4e85a9ff0e569ab98a6f94c621a4ebb52cec803816a0e75d6daecac
 
   models:
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolov8n_face_cv181x_int8.cvimodel
@@ -82,11 +82,18 @@ actions:
         if [ -n "$MQTT_PORT" ]; then
           set_kv MQTT_PORT "$MQTT_PORT"
         fi
-        if [ "$ENABLE_BLUR" = "false" ]; then
-          set_kv BLUR_ENABLED 0
-        else
-          set_kv BLUR_ENABLED 1
-        fi
+        sed -i "/^[[:space:]]*BLUR_ENABLED=/d" "$CONF"  # no longer read by the app
+        # The app reads this switch from a camera-wide file, the one the camera
+        # console writes. Keep the other settings in it, except an opacity that
+        # could leave the mask see-through.
+        BLUR_CONF=/userdata/local/blur.conf
+        if [ "$ENABLE_BLUR" = "false" ]; then BLUR=0; DROP='ENABLED'; else BLUR=1; DROP='ENABLED|ALPHA'; fi
+        {
+          mkdir -p "${BLUR_CONF%/*}" &&
+          { grep -vE "^[[:space:]]*BLUR_($DROP)=" "$BLUR_CONF" 2>/dev/null; echo "BLUR_ENABLED=$BLUR"; } > "$BLUR_CONF.new" &&
+          chmod 644 "$BLUR_CONF.new" && sync && mv -f "$BLUR_CONF.new" "$BLUR_CONF" &&
+          grep -qx "BLUR_ENABLED=$BLUR" "$BLUR_CONF"
+        } || { rm -f "$BLUR_CONF.new" || true; echo "Could not save the Privacy Blur setting to $BLUR_CONF. The app was not started." >&2; exit 1; }
       sudo: true
       name_i18n:
         zh: 生成人脸分析配置
@@ -124,7 +131,7 @@ user_inputs:
     name: Privacy Blur
     type: select
     default: "true"
-    description: Blur detected faces on the RTSP video stream for privacy
+    description: Blur detected faces in the video stream. Applies to every app on this camera that can blur, and replaces the setting in the camera console.
     required: false
     options:
       - value: "true"
@@ -138,7 +145,7 @@ user_inputs:
     name_i18n:
       zh: 人脸隐私遮罩
     description_i18n:
-      zh: 在 RTSP 视频流中对检测到的人脸打码（保护隐私）
+      zh: 在视频流中对检测到的人脸打码。对这台摄像头上所有支持打码的应用生效，并覆盖摄像头控制台里的设置。
   - id: host
     name: Device IP Address
     type: text
