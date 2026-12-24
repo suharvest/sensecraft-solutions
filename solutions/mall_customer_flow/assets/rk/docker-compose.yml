@@ -1,6 +1,6 @@
 services:
   mallflow:
-    image: sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:rk-v1.0.2@sha256:fa2c1911e3bdf926fcf389cff5f7fbd1486e4828925fed6cb1736a46c0990a75
+    image: sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:rk-v1.0.3@sha256:5da9a68004a57540676c21bb350529fe28ddf6ceec44b66d6f51ba5b89200170
     container_name: mallflow-rk
     network_mode: host
     restart: unless-stopped

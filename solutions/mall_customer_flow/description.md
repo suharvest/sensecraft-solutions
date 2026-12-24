@@ -4,9 +4,9 @@ Runs multi-camera pedestrian tracking and floor-plan spatial fusion on a single 
 
 ## What you get
 
-- **Cross-Camera Global ID Fusion**: Combines homography ground projection, Mahalanobis $\chi^2$ gating, and OSNet Re-ID appearance similarity (`0.8411` IDF1 on the 5-situation calibrated fusion benchmark).
-- **Zero-Torch Slim Runtime**: Prebuilt ARM64 containers (`jetson-v1.0.0` / `rk-v1.0.0`) without PyTorch or Ultralytics, holding peak RSS to `602–774 MB` in 4-camera offline benchmarks.
-- **Bilingual SenseCraft Console**: Exposes port `8000` (`0.0.0.0` by default for LAN access; set `API_HOST=127.0.0.1` for localhost-only or place behind a firewall/reverse proxy) serving the 4-camera web console, camera preview endpoints, and WebSocket/REST trajectory feeds.
+- **Cross-Camera Global ID Fusion**: Combines homography ground projection, Mahalanobis $\chi^2$ gating, and **OpenVINO `person-reidentification-retail-0287`** Re-ID (`0.8411` IDF1 on the 5-situation calibrated fusion benchmark; calibrated default `reid_threshold=0.25`, with zero-weight `REID_BACKEND=histogram` fallback at `0.90`).
+- **Zero-Torch Slim Runtime**: Prebuilt ARM64 containers (`jetson-v1.0.3` / `rk-v1.0.3`) running Apache-2.0 **YOLOX-Tiny** without PyTorch or Ultralytics, auto-downloading verified models and CC0 demo clips on deployment.
+- **Bilingual SenseCraft Console**: Exposes port `8000` (`127.0.0.1` by default; set `API_HOST=0.0.0.0` on a trusted LAN or behind a reverse proxy) serving the multi-camera web console, camera preview endpoints, and WebSocket/REST trajectory feeds.
 
 ## Where it fits
 
@@ -14,5 +14,5 @@ Runs multi-camera pedestrian tracking and floor-plan spatial fusion on a single 
 
 ## Usage Notes
 
-- Place the target board's detector and `models/reid/` OSNet weights into the deployment workspace's `models/` directory, and update `configs/cameras_enhanced.yaml` with your RTSP camera URLs (avoid embedding credentials in logged URLs when possible) and homography matrices before starting.
+- **Offline Demo Disclosure**: The bundled default offline demo splits a single CC0 wide-angle clip into 3 spatially overlapping virtual sub-cameras (44%–50% overlap) with exact projective homographies to demonstrate real cross-camera merging and continuous floor trajectories out of the box. For production deployments, replace with live multi-angle RTSP streams and site homography calibration.
 - Video streams remain on the local edge host; port `8000` serves the web console, camera preview endpoints, and structured trajectory APIs.

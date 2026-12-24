@@ -4,7 +4,9 @@
 
 ## 步骤 1: 部署 MallFlow 容器栈 {#deploy_host type=docker_deploy required=true config=devices/jetson.yaml}
 
-在端口 `8000` 启动 `mallflow-jetson`（`jetson-v1.0.2`，挂载宿主机 CUDA 与 TensorRT 运行时）或 `mallflow-rk`（`rk-v1.0.2`，挂载 `/dev/dri` 与 `/usr/lib/librknnrt.so`），默认启用 Apache-2.0 **YOLOX-Tiny** 行人检测、**OpenVINO `person-reidentification-retail-0287`** Re-ID（可通过 `REID_BACKEND=histogram` 切换回零权重 MIT 颜色直方图兜底）以及自动校验下载的 3 路 CC0/公有领域演示视频。
+在端口 `8000` 启动 `mallflow-jetson`（`jetson-v1.0.3`，挂载宿主机 CUDA 与 TensorRT 运行时）或 `mallflow-rk`（`rk-v1.0.3`，挂载 `/dev/dri` 与 `/usr/lib/librknnrt.so`），默认启用 Apache-2.0 **YOLOX-Tiny** 行人检测、**OpenVINO `person-reidentification-retail-0287`** Re-ID（默认校准阈值 `0.25`；可通过 `REID_BACKEND=histogram` 切换回零权重 MIT 颜色直方图兜底，默认阈值 `0.90`）以及自动校验下载的 3 路 CC0 重叠演示视频。
+
+> **离线演示说明**：默认离线演示由单一 CC0 广角实拍切分为 3 路重叠虚拟子摄像头（44%–50% 视场重叠）并配精确投影单应矩阵，用于在无 RTSP 现场设备时开箱演示真实跨镜融合与合并轨迹；生产部署请替换为实际多机位 RTSP 流及现场标定参数。
 
 ### 故障排查
 
