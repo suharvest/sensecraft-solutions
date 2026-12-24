@@ -6,7 +6,7 @@ name_i18n:
 type: recamera_cpp
 device_class: recamera
 
-# f1-access 0.2.0 is a published .deb for the standard reCamera (SG2002,
+# f1-access 0.2.1 is a published .deb for the standard reCamera (SG2002,
 # riscv64) -- self-contained: its own recogniser binary and its own five
 # cvimodels, so it replaces the stock face-recognition app rather than
 # extending it (DEBIAN/control: Conflicts/Replaces face-recognition). Its
@@ -42,11 +42,11 @@ binary:
   # best and wedges the driver at worst -- so the app stays parked at K and
   # the console's appMgr starts exactly one.
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/packages/f1-access_0.2.0_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/packages/f1-access_0.2.1_riscv64.deb
     name: f1-access
     includes_init_script: true
     checksum:
-      sha256: 49e2e9e2738d84c835afeba7da9aecdfba74d38b35f0d23f6267894e49bd21fd
+      sha256: 4f6b81cf89175aa19cc161dc340a50adea5133990bc5be648f92850b9ef07905
 
   # The five cvimodels are inside the .deb and live in its own directory,
   # /userdata/local/f1-access/models. Nothing goes to /userdata/local/models:
