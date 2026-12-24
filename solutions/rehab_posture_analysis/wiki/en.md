@@ -24,6 +24,8 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
 ---
 
 :::caution[Usage Notice]
+The reCamera Pro app has not been released yet and cannot be installed for now.
+
 Repetitions, angles and hints are for exercise guidance only, not for medical use. One person at a time, within about 4 m, with the head and whole body in view.
 :::
 

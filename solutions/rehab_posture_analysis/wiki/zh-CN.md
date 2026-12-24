@@ -24,6 +24,8 @@ generated_from: sensecraft-solutions@rehab_posture_analysis
 ---
 
 :::caution[使用须知]
+reCamera Pro 应用尚未发布，暂时无法安装。
+
 次数、角度和动作提示仅供锻炼参考，不用于医疗。一次跟踪一个人，约 4 米以内，头和全身都在画面里。
 :::
 

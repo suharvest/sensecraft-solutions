@@ -2,6 +2,8 @@
 
 Deploy repetition counting and movement hints on **reCamera Pro**, and view the skeleton, repetitions and angles on the camera's web page.
 
+**The reCamera Pro app has not been released yet and cannot be installed for now.**
+
 - **Hardware:** reCamera Pro powered on and connected to the local network or computer via USB-C/Ethernet.
 - **Model:** MediaPipe Pose (33 landmarks), running on the camera.
 - **Privacy:** All posture analysis runs locally on the camera with no cloud video upload.

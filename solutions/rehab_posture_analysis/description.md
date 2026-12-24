@@ -20,6 +20,8 @@ Pose analysis runs inside the camera. No cloud is needed and it works offline.
 
 ## Usage Notes
 
+**The reCamera Pro app has not been released yet and cannot be installed for now.**
+
 **Limits:** One person at a time, within about 4 m, with the head and whole body in view. Film squats from the side or at an angle.
 
 Movement hints are for exercise guidance only, not for medical use.
