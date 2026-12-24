@@ -85,9 +85,9 @@ intro:
 
   device_catalog:
     recamera_2002:
-      description: All-in-one AI camera running native C++ face detection, FairFace demographics, HSEmotion expression analysis, and on-stream face privacy blur on the SG2002 TPU.
+      description: All-in-one AI camera running native C++ face detection, DEX MobileNetV2 age, gender and race estimation, HSEmotion expression analysis, and on-stream face privacy blur on the SG2002 TPU.
       description_i18n:
-        zh: 一体化 AI 摄像头，在 SG2002 TPU 上原生运行人脸检测、FairFace 年龄性别分析、HSEmotion 表情识别及视频流实时隐私打码。
+        zh: 一体化 AI 摄像头，在 SG2002 TPU 上原生运行人脸检测、DEX MobileNetV2 年龄性别人种分析、HSEmotion 表情识别及视频流实时隐私打码。
     recamera_pro:
       description: Higher-resolution all-in-one AI camera running the App Center face-analysis app (YuNet-640 + FairFace-R34 FP16 on RV1126B NPU) with optional privacy blur and MQTT forwarding.
       description_i18n:

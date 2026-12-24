@@ -20,11 +20,11 @@ ssh:
 
 binary:
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/face-analysis_0.5.3_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/face-analysis_0.6.2_riscv64.deb
     name: face-analysis
     includes_init_script: true
     checksum:
-      sha256: eba970045993f7efc01f7e970309a6c77a33dddd6845d648cbb7e8a059b78e7b
+      sha256: bb62a32c1bffc24ff2fc2fbb3214aff93e689c8f10db9b605d05381825db04c6
 
   models:
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolov8n_face_cv181x_int8.cvimodel
@@ -32,11 +32,11 @@ binary:
       filename: yolov8n_face_cv181x_int8.cvimodel
       checksum:
         sha256: 5b9dc562c09d1dc30fe3d624d08bfe30fed16bf36cf4f6f36c64e694d0445e3a
-    - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/fairface_int8.cvimodel
+    - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/dex_race_mnv2_160_int8.cvimodel
       target_path: /userdata/local/models
-      filename: fairface_int8.cvimodel
+      filename: dex_race_mnv2_160_int8.cvimodel
       checksum:
-        sha256: aac22ccb516abcf00f5749abd778dffc1ae355b33204b2d430d25a79d50d20ab
+        sha256: e991be9fca2978d04e88fab837f78f5d23de4c945796ff7aab13550a72589736
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/enet_b0_8_best_afew_cv181x_bf16.cvimodel
       target_path: /userdata/local/models
       filename: enet_b0_8_best_afew_cv181x_bf16.cvimodel
