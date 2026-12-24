@@ -34,6 +34,32 @@ Two hardware paths are available: a single reCamera, or IP cameras plus an AI bo
 - Camera distance to target: 3-5 meters
 - Target object size in frame: ideally >30×30 pixels
 
+### How entries are counted
+
+| Setup | What counts | Measured |
+|-------|-------------|----------|
+| With an entry line | A person who walks across; the direction decides entry or exit | 24 minutes of shopping-centre corridor video with 112 real crossings: 108 counted, 4 missed, 23 extra |
+| Without a line | Every new track in the picture | A 65-second store aisle with 6 people hiding each other: 8 to 11 counted |
+
+- **Draw an entry line if the number of entries matters.** Without one, people who hide each other are counted more than once.
+- On reCamera and reCamera Pro, draw the line on the app's settings page.
+- On an AI host, write the line in a file on the detector's machine and restart the detector container. Deploying again keeps it:
+  - Rockchip: `~/retail-vision-rknn/rk_deploy/rknn-config/config.json`, add `"entry_line": {"a": [x1, y1], "b": [x2, y2], "ab_in": true}`
+  - Jetson: `~/retail-vision-jetson/jetson_deploy/jetson-config/config.json`, same format
+  - Hailo: the `.env` file next to the compose file, `ENTRY_LINE=x1,y1,x2,y2,true`
+  - Coordinates are fractions of the square picture after bars are added above and below: in a 16:9 picture, a point at height `h` becomes `0.219 + 0.5625 × h`; the horizontal value stays the same. With a on the left of the picture, b on the right and `ab_in` set to `true`, walking from the bottom to the top is an entry; set `ab_in` to `false` for the other direction
+- `Entries Today` on the dashboard starts at midnight in the site's time zone. While a detector is offline: if it kept running, the missing entries are added when it is back; if it restarted, entries it had not reported before the restart are lost. If it is offline from more than an hour before midnight, counting starts when it is back.
+- `speed_m_s` is estimated from movement in the picture and reads far too low for people walking toward or away from the camera. The dashboard does not use it.
+
+### Updating from an earlier version
+
+- If the dashboard runs on the computer that runs this app, stop the old one before deploying, or the ports are reported as in use: `docker stop recamera-influxdb recamera-grafana recamera-heatmap recamera-go2rtc recamera-mosquitto recamera-telegraf`. Past data, calibration and dashboard settings are kept.
+- Standing near the entry line no longer counts again and again, so entries go down. `Entries Today` no longer includes earlier days.
+- Speed and dwell states are calculated differently. **Do not compare data from before and after the update**; past data is not recalculated. Note the update date and compare the two periods separately.
+- The update restarts the detector, so its running total starts from zero. `Entries Today` is not affected.
+- **Rockchip and Jetson had entries and exits swapped**; this is corrected. If you wrote an `entry_line` by hand: updating through this solution inverts `ab_in` for you, so the direction stays as it was; if you replace the image yourself, invert `ab_in`.
+- On reCamera Pro these improvements follow later with an app update; nothing changes there now.
+
 ## Deployment Comparison
 
 | Option | Core Device | Camera Channels | Best For |

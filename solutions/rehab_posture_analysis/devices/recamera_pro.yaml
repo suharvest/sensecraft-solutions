@@ -28,19 +28,19 @@ user_inputs:
   - id: exercise
     name: Exercise Type
     name_i18n:
-      zh: 复健训练动作
+      zh: 锻炼动作
     type: select
     default: "squat"
     required: true
     options:
       - value: "squat"
-        label: "Squat / Sit-to-Stand (深蹲与坐立评测)"
+        label: "Squat / Sit-to-Stand, reps only (深蹲与坐立，只计次数)"
       - value: "shoulder_abduction"
-        label: "Shoulder Abduction (肩外展抬升评测)"
+        label: "Shoulder Abduction (肩外展)"
       - value: "bicep_curl"
-        label: "Bicep Curl (屈肘肌力评测)"
+        label: "Bicep Curl (屈肘弯举)"
       - value: "knee_extension"
-        label: "Seated Knee Extension (坐姿伸膝评测)"
-    description: Select the default rehabilitation movement to monitor upon startup.
+        label: "Seated Knee Extension (坐姿伸膝)"
+    description: Select the exercise to count.
     description_i18n:
-      zh: 选择启动时默认激活的复健动作评测项目。
+      zh: 选择要计次的动作。

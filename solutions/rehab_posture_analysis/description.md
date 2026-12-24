@@ -1,23 +1,27 @@
 ## What This Reference Design Is
 
-**Rehabilitation posture tracking running entirely on edge cameras.**
+**Repetition counting and movement hints for exercise, running on reCamera Pro.**
 
-The camera tracks 33 full-body joints and measures joint angles in real time.
+The camera follows one person with 33 body landmarks and measures joint angles in real time.
 
-When knee valgus or shoulder shrug occurs, the on-screen HUD alerts the user. Valid repetitions count automatically.
+It supports shoulder abduction, bicep curl, seated knee extension and squat. Squats are counted only. The other exercises also get hints such as shrugging, leaning sideways or elbows moving outwards.
 
 ## Core Value
 
-Vectors and metrics stream over local WebSocket to existing dashboards.
+Repetitions, angles and hints are drawn over the live view, and can feed your own display over WebSocket or MQTT.
 
-No video leaves the camera. Processing stays in local memory, protecting privacy offline.
+Pose analysis runs inside the camera. No cloud is needed and it works offline.
 
 ## Suitable Scenarios
 
-- Outpatient rehabilitation clinics
-- Senior rehabilitation centers
-- Home exercise spaces
+- Fitness and exercise corners
+- Community activity centers
+- Home exercise
 
 ## Usage Notes
 
-**Limits:** The patient must stand or sit 2–3 m facing the camera. This is an assistive training tool, not a medical diagnosis device.
+**The reCamera Pro app has not been released yet and cannot be installed for now.**
+
+**Limits:** One person at a time, within about 4 m, with the head and whole body in view. Film squats from the side or at an angle.
+
+Movement hints are for exercise guidance only, not for medical use.

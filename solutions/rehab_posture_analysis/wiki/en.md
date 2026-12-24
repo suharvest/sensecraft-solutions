@@ -1,126 +1,73 @@
 ---
-description: Edge AI Rehabilitation Posture Analysis Engineering Document: 33-keypoint anatomical topology retraining, hysteresis state machine, ROM angle measurement, compensation alert engine, secondary cascade hand/foot models, solution-cli automated deployment, WebSocket/EMR protocols, and edge benchmarks
-title: 'Edge AI Rehabilitation Posture Analysis: 33-Keypoint Pose and Clinical Kinematics'
-sidebar_label: 'Rehabilitation Posture Analysis'
+description: 'Exercise repetition counting and movement hints on reCamera Pro: supported exercises, camera placement, deployment, counting check, WebSocket and MQTT data'
+title: 'Exercise Repetition Counting and Movement Hints on reCamera Pro'
+sidebar_label: 'Exercise Counting and Hints'
 keywords:
-  - Rehabilitation Posture Analysis
-  - 33 Keypoint Detection
-  - YOLO11-Pose Retraining
-  - Clinical Kinematics
-  - Joint Range of Motion ROM
-  - Pathological Compensation Alert
-  - Cascade Micro-Model Extension
+  - Exercise Repetition Counting
+  - Pose Estimation
+  - MediaPipe Pose
+  - Joint Angle
+  - Movement Hints
   - solution-cli
   - reCamera Pro
-  - RV1126B RKNN
-  - Zero Video Leakage
+  - RV1126B
 image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png
 slug: /solutions/rehab-posture-analysis
 sidebar_position: 3
 last_update:
-  date: 10/30/2026
+  date: 12/24/2026
   author: seeed-solutions-hub
 createdAt: '2026-10-30'
-updatedAt: '2026-10-30'
+updatedAt: '2026-12-24'
 url: https://wiki.seeedstudio.com/solutions/rehab-posture-analysis/
 generated_from: sensecraft-solutions@rehab_posture_analysis
 ---
 
 :::caution[Usage Notice]
-This is an assistive biomechanical assessment tool, not a certified medical diagnostic device. It provides objective kinematic telemetry and does not replace the clinical evaluation of licensed physical therapists.
+The reCamera Pro app has not been released yet and cannot be installed for now.
+
+Repetitions, angles and hints are for exercise guidance only, not for medical use. One person at a time, within about 4 m, with the head and whole body in view.
 :::
 
 ## What this solution does
 
-### System Architecture & Data Flow
+reCamera Pro runs MediaPipe Pose locally, follows one person with 33 landmarks, measures joint angles and counts repetitions. Results are drawn over the live view and are available over WebSocket and MQTT. Pose analysis needs no cloud.
 
-![Edge AI Rehab Posture Analysis Architecture](https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/architecture-en-328afea6.png)
+| Exercise | Counted when | Movement hints |
+|---|---|---|
+| Shoulder abduction | arm raised to 140° (adjustable) and lowered | shrug, trunk leaning sideways |
+| Bicep curl | elbow bent below 75° and straightened past 140° | elbow moving outwards, leaning back |
+| Seated knee extension | knee straightened, then lowered below 110° | extension stopping below 150°, leaning back |
+| Squat / sit-to-stand | knee bent to 100° and straightened past 155° | counted only |
 
-The solution decouples real-time edge pose perception from clinical biomechanics evaluation across four functional domains: smart edge cameras handle on-device 33-kpt inference; hysteresis state machines compute joint ROM and debounced compensation alerts; vector primitives stream over WebSocket and RTSP to live guidance screens, with MQTT/Webhook telemetry reaching hospital EMR systems; raw video stays on camera to guarantee privacy.
-
-
-In outpatient clinics, senior rehabilitation centers, or home exercise corners, **the edge AI smart camera estimates a full-body 33-keypoint anatomical skeleton topology in real time**. When patients demonstrate involuntary compensations like shoulder shrugging or medial knee collapse, **the on-screen HUD triggers a red visual alert and auditory cue**, reporting objective joint Range of Motion (ROM) and valid repetition metrics to hospital EMR systems.
-
-- Open Source Repository: [github.com/suharvest/rehab-posture-analysis](https://github.com/suharvest/rehab-posture-analysis)
-- Sizing and Deployment: [Reference Design Deployment Guide](https://www.seeed.cc/solutions/reference-designs/rehab_posture_analysis/deploy)
-
-<div class="info-section">
-    <ul class="info-list">
-        <li class="info-item">
-            <div class="info-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.751A11.959 11.959 0 0112 2.714z" /></svg>
-            </div>
-            <div class="info-content">
-                <h3>True 33-Keypoint Topology</h3>
-                <p>Retrained 33-joint skeleton model completing bilateral thumb/index/pinky digits and heel/toe plantar triangles, eliminating distal limb truncation in standard 17-point poses.</p>
-            </div>
-        </li>
-        <li class="info-item">
-            <div class="info-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
-            </div>
-            <div class="info-content">
-                <h3>Compensation Alert</h3>
-                <p>3-frame temporal debounce combined with bilateral acromion height delta (&gt;12mm) intercepts trapezius shrugging and knee valgus, rejecting partial-rep cheating.</p>
-            </div>
-        </li>
-        <li class="info-item">
-            <div class="info-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" /></svg>
-            </div>
-            <div class="info-content">
-                <h3>Zero Video Leakage</h3>
-                <p>Raw camera frames are discarded immediately after on-chip SRAM/DRAM inference; only JSON coordinate primitives and alert events cross network boundaries.</p>
-            </div>
-        </li>
-        <li class="info-item">
-            <div class="info-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg>
-            </div>
-            <div class="info-content">
-                <h3>On-Camera Inference</h3>
-                <p>reCamera Pro (RV1126B 3 TOPS) runs the 33-keypoint INT8 model on its NPU and serves the HUD to the patient-facing display over the LAN: 41.7 ms NPU inference, 16 FPS end-to-end (previous model, Oct 2026).</p>
-            </div>
-        </li>
-    </ul>
-</div>
-
-### App Output Demonstration
-
-Output of the app: all 33 keypoints and anatomical skeleton lines are superimposed over the patient, with the live joint angle labeled at the joint and exercise phase, valid reps, and quality score rendered in the panel on the right.
+- App source: [github.com/Seeed-Studio/recamera-pro-ext-api](https://github.com/Seeed-Studio/recamera-pro-ext-api)
+- Sizing and deployment: [Reference design deployment guide](https://www.seeed.cc/solutions/reference-designs/rehab_posture_analysis/deploy)
 
 <div align="center">
-  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif" alt="Rehabilitation kinematics tracking: 33-keypoint skeleton overlay with clinical HUD metrics"/>
-</div>
-
-When the trunk leans too far forward while standing up, the trunk line turns red and the panel shows an excessive trunk lean alert (as shown below):
-
-<div align="center">
-  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-c5b2a15d.gif" alt="Compensation detection: excessive trunk lean while standing up turns the trunk line red, raises an alert, and lowers the score"/>
+  <img class='img-responsive' width={680} src="https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif" alt="Skeleton, joint angle and repetition count on the live view"/>
 </div>
 
 ---
 
-## Hardware Sizing
+## Hardware
 
-Only an all-in-one smart camera or an existing camera with an edge accelerator is needed on-site:
-
-| | Hardware Model | Specs & Compute | When to Choose |
-|---|---|---|---|
-| <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png" alt="reCamera Pro" width="110" /> | [reCamera Pro (2GB)](https://www.seeedstudio.com/reCamera-Pro-2GB.html)<br/>4K Sensor + 3 TOPS NPU | Rockchip RV1126B · 3 TOPS NPU<br/>2GB LPDDR4 | **Recommended Tier**. Clinical rehab rooms and physical therapy gyms running 33-kpt tracking |
+| | Device | Configuration |
+|---|---|---|
+| <img src="https://media-cdn.seeedstudio.com/media/catalog/product/cache/961a49e1875f8c1f40e5990d74e68365/g/a/gallery_img_1_1.png" alt="reCamera Pro" width="110" /> | [reCamera Pro (2GB)](https://www.seeedstudio.com/reCamera-Pro-2GB.html) | Rockchip RV1126B · 3 TOPS NPU<br/>2GB LPDDR4 |
 
 ---
 
-## Deployment and Setup
+## Deployment
 
-### 1. Mounting and Optical Placement
-- **Mounting Height**: **1.2 ~ 1.4 m** (chest level), pitch angle within 0° ~ 5°; avoid high ceiling downward angles;
-- **Working Distance**: **2.0 ~ 3.5 m** for standing full-body exercises; **1.5 ~ 2.5 m** for seated upper-extremity training;
-- **Lighting**: Recommended illumination ≥ 150 Lux; avoid harsh backlight from windows.
+### 1. Camera placement
 
-### 2. Software Installation: Recommended Official Toolchain
+- **Height**: 1.2–1.5 m, roughly level; do not film down from the ceiling;
+- **Distance**: 2.0–3.5 m standing, 1.5–2.5 m seated;
+- **View**: head and whole body in frame, no strong backlight;
+- **Squats**: film from the side or at an angle. From the front the knee hardly bends in the image and the squat is not counted;
+- **Several people**: the app starts with the person who looks largest. The count is kept while that person is briefly hidden; after they leave, the next person starts from 0.
 
-This solution is integrated with the official Seeed automation framework. The primary recommended method uses **`solution-cli` (or AI Solution Assistant)** for automated precheck and deployment, with GUI options also supported:
+### 2. Install the app
 
 <div class="get_one_now_container" style="text-align: center; margin: 24px 0;">
     <a class="get_one_now_item" href="https://www.seeed.cc/solutions/reference-designs/rehab_posture_analysis/deploy" target="_blank" style="display: inline-flex; align-items: center; justify-content: center; background: #8fc31f; color: #ffffff !important; padding: 12px 28px; border-radius: 6px; font-weight: bold; text-decoration: none; font-size: 15px; box-shadow: 0 4px 12px rgba(143,195,31,0.35); line-height: 1.4;">
@@ -128,166 +75,66 @@ This solution is integrated with the official Seeed automation framework. The pr
     </a>
 </div><br />
 
-#### Recommended: Automated Deployment with `solution-cli` (CLI Best Practice)
-`solution-cli` is Seeed's unified deployment and sizing toolkit for industrial edge AI solutions (see [Deployment Guide](https://www.seeed.cc/solutions/reference-designs/rehab_posture_analysis/deploy)). Deploy with three steps without manually extracting tarballs:
-
 ```bash
-# 1. Install or run solution-cli (skip if already available)
 npm install -g @seeed-studio/solution-cli
-# Or run on the fly via npx: npx @seeed-studio/solution-cli doctor
-
-# 2. Diagnose local environment and scan network for reCamera hardware
 solution-cli doctor
 solution-cli device scan
-
-# 3. Query solution details and deploy to target camera
 solution-cli hub get rehab_posture_analysis --locale en
-solution-cli deploy --solution rehab_posture_analysis --target recamera --host 192.168.42.1
 ```
-> **Tip**: If you are using AI agents like Claude Code, Codex, or Antigravity, prompt directly: *"Please deploy reference design rehab_posture_analysis to my connected reCamera Pro using solution-cli"*. The agent invokes the built-in skill to run pre-flight checks and mount the pipeline automatically.
 
-#### Alternative: GUI Installation (SenseCraft Web / App Center)
-1. Connect your PC to the reCamera hotspot or local IP, open `http://<camera_ip>` in a browser;
-2. Navigate to **App Center**, search for `rehab_posture_analysis`;
-3. Click **Install / Run**; the device automatically downloads the pre-compiled INT8 engine and kinematics pipeline;
-4. Click **Open Live HUD** to display the real-time interactive screen on a local display or tablet.
+Follow the [deployment guide](https://www.seeed.cc/solutions/reference-designs/rehab_posture_analysis/deploy) to select the exercise and install, then open `https://<camera_ip>/#/apps/rehab-posture-analysis` for the live view.
 
 ---
 
-## 33-Keypoint Model Retraining vs Standard 17-Keypoint
+## Counting check
 
-### 1. Why Retrain a 33-Keypoint Topology?
-Conventional COCO 17-keypoint models suffer from significant limitations in physical therapy:
-- **Distal Limb Truncation**: Truncating at wrists prevents tracking forearm pronation/supination and finger grasp extension, losing the true biomechanical lever arm endpoint;
-- **Loss of Plantar Support Triangle**: A single ankle landmark cannot form a foot support base. In squat analysis, it fails to capture heel lifting compensations and ankle overpronation.
+Recorded videos of real people were fed to the app and compared with a manual count.
 
-This solution retrained a **YOLO11n-Pose 33-Keypoint model** adhering to the MediaPipe / BlazePose anatomical standard:
-
-```
-                    0: Nose
-              1-3: Left Eye   4-6: Right Eye
-                 7: Left Ear   8: Right Ear
-                 9: Mouth (L) 10: Mouth (R)
-                        │
-            11: L Shoulder ───┴─── 12: R Shoulder
-             │                      │
-            13: L Elbow            14: R Elbow
-             │                      │
-            15: L Wrist            16: R Wrist
-         ┌───┼───┐              ┌───┼───┐
-     17:Pinky 19:Index 21:Thumb 18:Pinky 20:Index 22:Thumb
-                        │
-            23: L Hip ─────┴───── 24: R Hip
-             │                      │
-            25: L Knee             26: R Knee
-             │                      │
-            27: L Ankle            28: R Ankle
-         ┌───┴───┐              ┌───┴───┐
-     29:Heel   31:Toe       30:Heel   32:Toe
-```
-
-### 2. Standard 17-Point vs Custom 33-Point Retrained Model
-
-| Dimension | Standard COCO 17-Point | Custom 33-Point Retrained | Clinical Advantage |
-|---|---|---|---|
-| **Distal Extremity Resolution** | Truncated at wrists & ankles | 6 hand landmarks + 4 plantar landmarks | Finger extension and foot support triangles fully resolved |
-| **Keypoint Accuracy (PCK@0.05, shared 17 COCO keypoints)** | 0.753 (stock YOLO11n-Pose) | **0.811** | Same 148-person test set; see [Model Test Results](#model-test-results) |
-| **Keypoint Accuracy (PCK@0.05, 16 extra keypoints)** | Not output | **0.818** | Hands, feet, and face points used by the rehab rules |
-
----
-
-## Developer Extension: Two-Stage Cascade Model Architecture
-
-The modular architecture allows developers to cascade specialized secondary micro-models on top of the 33-keypoint backbone:
-
-```
-Full Video Stream (1080p)
-   │
-   ▼ [Stage 1: Primary Localization] YOLO11n-Pose 33-kpt Detector
-   │                                 Outputs full skeleton and joint bounding boxes
-   │
-   ├──▶ Branch A: [Fine Hand Therapy] Crop wrist ROI (128×128)
-   │                                  Cascade 21-point Hand Landmark model (finger flexion / squeeze ball)
-   │
-   ├──▶ Branch B: [Foot & Gait Analysis] Crop ankle/foot ROI (128×128)
-   │                                     Cascade 6-point plantar contact classifier (flat foot / heel strike)
-   │
-   └──▶ Branch C: [Head & Cervical Kinematics] Crop head/face ROI (160×160)
-                                               Cascade Head-Pose 3D Euler angle model (cervical spine ROM)
-```
-
-### Implementation Guide:
-1. **Crop ROI**: Extract wrist coordinates `[15, 17, 19, 21]` from `keypoints_33` and expand by 15% convex hull margin;
-2. **Lightweight Inference**: Feed the cropped tensor into a secondary MobileNetV4 / ShuffleNet on the NPU/TPU;
-3. **Temporal Fusion**: Synchronize the sub-model results with the primary state machine to deliver composite biomechanical evaluations.
-
----
-
-## Model Test Results
-
-Sections 2 and 3 come from the boards named in their tables; these boards are where the model was tested and are not part of this solution's hardware list. Section 4 is from reCamera Pro.
-
-### 1. Model and Training Data
-- **Model**: YOLO11n-Pose, 33 keypoints (BlazePose layout), 640×640 input;
-- **Training data**: COCO train2017 (26,521 images), labeled with MediaPipe Pose Heavy pseudo-labels.
-
-### 2. Keypoint Accuracy
-148-person held-out test set; reference labels from MediaPipe Pose Heavy; metric PCK@0.05.
-
-| Keypoints | 33-Keypoint Model | Stock 17-Keypoint YOLO11n-Pose |
+| Video | Manual count | App count |
 |---|---|---|
-| Shared 17 COCO keypoints | **0.811** | 0.753 |
-| 16 extra keypoints (hands, feet, face) | **0.818** | Not output |
+| Alternating dumbbell curl | 19 | 19 |
+| Barbell curl, other people behind | 4 | 4 |
+| Squat, at an angle, clip 1 | 4 | 4 |
+| Squat, at an angle, clip 2 | 2 | 2 |
+| Squat, side view | 6 | 6 |
+| Squat, rear view | 2 | 2 |
 
-### 3. Functional Test on Edge Boards
-One bicep-curl video (988 frames, 25 fps, 19 curls counted by hand), run through the application with exercise set to `bicep_curl`:
+- Videos were replayed on a host computer. The first curl clip and the first three squat clips were also run in the RV1126B simulator with the same counts. Frame rate and latency on reCamera Pro will be added once measured.
+- Counting needs about 8 frames per second. Below that, set "Debounce Frames" to 2 in the app settings.
+- A slight shrug, with the shoulders tilted by less than about 25°, usually gives no hint.
 
-| Board | Precision | Reps Counted (of 19) | Inference p50 | End-to-End FPS |
-|---|---|---|---|---|
-| RK3588 | INT8 | 19 | 22.4 ms | 25.1 |
-| RK3588 | FP16 | 19 | 51.1 ms | 16.8 |
-| RK3576 | INT8 | 18 | 30.1 ms | 19.1 |
-| RK3576 | FP16 | 19 | 69.1 ms | 10.9 |
-| Jetson Orin NX | TensorRT FP16 | 19 | 9.6 ms | 25.1 |
-| Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
+## Model
 
-- The clip is 25 fps, so 25.1 FPS end-to-end keeps up with the video in real time;
-- Elbow-flare compensation was flagged in every run. INT8 builds flagged fewer episodes (5 on RK3588 INT8, 7 on RK3576 INT8) than the FP16 and TensorRT builds (9).
-
-### 4. reCamera Pro
-
-| Device | Precision | NPU Inference | End-to-End FPS |
-|---|---|---|---|
-| reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
-
-Measured in October 2026 with the previous model version; post-processing runs in Python. These figures will be updated when the current model is measured on reCamera Pro.
+MediaPipe Pose Landmarker (Full), official Google weights, Apache-2.0, not retrained, converted to RKNN FP16. See the [model card](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20BlazePose%20GHUM%203D.pdf).
 
 ---
 
-## Interfaces and Output Protocols
+## Data interfaces
 
-### 1. Live Rehabilitation Display (WebSocket)
-- **Endpoint**: `ws://<camera_ip>:8124/ws/kinematics`
-- **Payload Schema**:
+The app outputs skeleton primitives and one `rehab` event per frame:
+
 ```json
 {
-  "timestamp": 1793339665120,
-  "phase": "PEAK_HOLD",
-  "valid_reps": 5,
-  "rom_degrees": 92.4,
-  "quality_score": 95.0,
-  "compensation": {
-    "detected": true,
-    "type": "SHOULDER_SHRUG",
-    "deviation_val": 14.2
-  },
-  "keypoints_33": [
-    {"id": 0, "name": "nose", "x": 0.512, "y": 0.185, "conf": 0.94}
-  ]
+  "kind": "rehab",
+  "exercise": "bicep_curl",
+  "reps": 11,
+  "phase": "peak",
+  "status": "COMPENSATION DETECTED",
+  "valid": true,
+  "rom_deg": 43.0,
+  "peak_rom_deg": 71.0,
+  "score": 85.0,
+  "compensations": ["elbow_flare"],
+  "edge": false
 }
 ```
 
-### 2. Hospital EMR / HIS System Integration (MQTT)
-- **Broker**: `mqtt://<camera_ip>:1883`
-- **Topic**: `rehab/telemetry/<camera_sn>/session`
-- Publishes structured exercise session reports and continuous compensation logs upon repetition completion.
+- `phase` and `status` give the current stage and state. For squats `status` is `COUNTING`, `score` is `null` and `compensations` is empty.
+- `edge` is `true` on the frame where the count or the active hints change.
+
+### MQTT
+
+MQTT is off by default. Enable it in the app's output settings and enter the address of your own MQTT broker.
+
+- **Topic**: `recamera/rehab-posture-analysis/state`; `recamera` is the base topic and can be changed;
+- **Content**: the default raw format sends the full JSON with the `rehab` event in the `events` array. With a custom mapping, only the exercise, repetitions, phase, status, angle, score and hints are sent.

@@ -36,6 +36,32 @@
 
 > 📖 **工程与技术参考：** 完整架构、实测基准与退化边界，详见 [工程 Wiki · 人流热力图与 Grafana 看板](https://wiki.seeedstudio.com/cn/solutions/retail-heatmap-grafana/)。
 
+### 进店人数怎么数
+
+| 做法 | 怎么算 | 实测 |
+|------|--------|------|
+| 画进出线 | 走过线才算一人，方向决定进或出 | 商场走廊录像 24 分钟，真实过线 112 次：数对 108 次，漏 4 次，多数 23 次 |
+| 不画线 | 画面里每出现一条新轨迹算一人 | 65 秒货架通道，6 个人互相遮挡：数出 8～11 人 |
+
+- **要准确的进店人数，请画进出线。** 不画线时，互相遮挡的人会被重复计数。
+- 在 reCamera 和 reCamera Pro 上，进出线在应用设置页里画。
+- 在 AI 盒子上，进出线写在检测端机器的文件里，写完重启检测端容器。重新部署会保留它：
+  - 瑞芯微：`~/retail-vision-rknn/rk_deploy/rknn-config/config.json`，加一项 `"entry_line": {"a": [x1, y1], "b": [x2, y2], "ab_in": true}`
+  - Jetson：`~/retail-vision-jetson/jetson_deploy/jetson-config/config.json`，写法相同
+  - Hailo：compose 文件旁边的 `.env`，写 `ENTRY_LINE=x1,y1,x2,y2,true`
+  - 坐标是 0～1 的比例，按上下补边后的正方形画面算：16:9 画面里高度为 `h` 的点，写成 `0.219 + 0.5625 × h`，横坐标不变。a 在画面左边、b 在右边、`ab_in` 为 `true` 时，从画面下方走到上方算进店；方向反了就把 `ab_in` 改成 `false`
+- 看板上的 `Entries Today` 从现场时区的零点开始累加。检测端离线期间：没重启的，恢复后补上；重启过的，重启前没上报的部分会丢失。离线跨过零点超过 1 小时的，从恢复后开始算。
+- `speed_m_s` 是按画面位移估算的速度，人正对或背对镜头走时会严重偏低。看板不使用它。
+
+### 从旧版本更新
+
+- 看板装在运行本应用的这台电脑上时，先停掉旧看板再部署，否则会提示端口被占用：`docker stop recamera-influxdb recamera-grafana recamera-heatmap recamera-go2rtc recamera-mosquitto recamera-telegraf`。历史数据、标定和看板设置会保留。
+- 进出线附近徘徊不再反复计数，进店人数会变少；`Entries Today` 不再包含前几天的累计。
+- 速度和驻足状态的算法有调整，**更新前后的数据不能直接对比**，历史数据不会重算。请记下更新日期，对比客流时分开看。
+- 更新会重启检测端，进店累计从零开始，`Entries Today` 不受影响。
+- **瑞芯微和 Jetson 以前把进和出弄反了**，这次改正。手动写过 `entry_line` 的：通过本方案更新时，`ab_in` 会自动取反，计数方向和更新前一致；自己换镜像的，请手动把 `ab_in` 取反。
+- reCamera Pro 的这些改进稍后随应用更新提供，本次不变。
+
 ## 方案对比
 
 | 方案 | 核心设备 | 摄像头路数 | 适合谁 |
