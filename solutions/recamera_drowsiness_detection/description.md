@@ -23,7 +23,8 @@ Monitor driver or night-shift operator alertness locally on **reCamera Pro**, **
 
 ### Hardware & Mounting
 
-- **Supported hardware:** reCamera Pro (App Center `facemesh-reader` 0.2.0, YuNet-640 + FaceMesh-468 FP16), reCamera 2002 (native C++ `facemesh-reader` 0.4.0), or IP Camera + Edge AI Box (`reComputer J40 / J30` TensorRT FP16, `reComputer RK3588 / RK3576` RKNN FP16 with 6DRepNet head pose).
+- **Supported hardware:** reCamera Pro (App Center `facemesh-reader` 0.2.0, YuNet-640 + FaceMesh-468 FP16), reCamera 2002 (native C++ `facemesh-reader` 0.4.2), or IP Camera + Edge AI Box (`reComputer J40 / J30` TensorRT FP16, `reComputer RK3588 / RK3576` RKNN FP16 with 6DRepNet head pose).
+- **Speed on reCamera 2002** (`facemesh-reader` 0.4.2): about 10 results per second, the limit set for inference, with nobody or one person in view. If Privacy masking is turned on in the camera console, about 4.5 with one person in view; it is off unless you turn it on. Measured on one camera with OS 0.2.2; the one-person figures used recorded video fed to the app, not a live person.
 - **Mounting:** Position the camera 0.5–1.5 m in front of the operator's face with minimal steering-wheel or monitor occlusion.
 - **Lighting:** Standard RGB optics require adequate cabin or room illumination; heavy dark sunglasses or severe nighttime darkness degrade landmark tracking.
 

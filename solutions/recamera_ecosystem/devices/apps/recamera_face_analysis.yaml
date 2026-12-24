@@ -21,13 +21,13 @@ ssh:
 binary:
   # .deb 包安装（包含 init 脚本 S92face-analysis）
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/face-analysis_0.6.2_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/face-analysis_0.6.4_riscv64.deb
     name: face-analysis
     includes_init_script: true
 
   # 模型文件部署（人脸检测 yolov8n + 年龄性别人种 DEX MobileNetV2-160 + 表情 HSEmotion）
     checksum:
-      sha256: bb62a32c1bffc24ff2fc2fbb3214aff93e689c8f10db9b605d05381825db04c6
+      sha256: 33a2d100a4e85a9ff0e569ab98a6f94c621a4ebb52cec803816a0e75d6daecac
   models:
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolov8n_face_cv181x_int8.cvimodel
       target_path: /userdata/local/models
@@ -73,11 +73,18 @@ actions:
         if [ -n "{{mqtt_port}}" ]; then
           set_kv MQTT_PORT "{{mqtt_port}}"
         fi
-        if [ "{{enable_blur}}" = "false" ]; then
-          set_kv BLUR_ENABLED 0
-        else
-          set_kv BLUR_ENABLED 1
-        fi
+        sed -i "/^[[:space:]]*BLUR_ENABLED=/d" "$CONF"  # no longer read by the app
+        # The app reads this switch from a camera-wide file, the one the camera
+        # console writes. Keep the other settings in it, except an opacity that
+        # could leave the mask see-through.
+        BLUR_CONF=/userdata/local/blur.conf
+        if [ "{{enable_blur}}" = "false" ]; then BLUR=0; DROP='ENABLED'; else BLUR=1; DROP='ENABLED|ALPHA'; fi
+        {
+          mkdir -p "${BLUR_CONF%/*}" &&
+          { grep -vE "^[[:space:]]*BLUR_($DROP)=" "$BLUR_CONF" 2>/dev/null; echo "BLUR_ENABLED=$BLUR"; } > "$BLUR_CONF.new" &&
+          chmod 644 "$BLUR_CONF.new" && sync && mv -f "$BLUR_CONF.new" "$BLUR_CONF" &&
+          grep -qx "BLUR_ENABLED=$BLUR" "$BLUR_CONF"
+        } || { rm -f "$BLUR_CONF.new" || true; echo "Could not save the Privacy Blur setting to $BLUR_CONF. The app was not started." >&2; exit 1; }
       sudo: true
       name_i18n:
         zh: 生成人脸分析配置
@@ -125,7 +132,7 @@ user_inputs:
     name: Privacy Blur
     type: select
     default: "true"
-    description: Blur detected faces on the RTSP video stream for privacy
+    description: Blur detected faces in the video stream. Applies to every app on this camera that can blur, and replaces the setting in the camera console.
     required: false
     options:
       - value: "true"
@@ -139,7 +146,7 @@ user_inputs:
     name_i18n:
       zh: 人脸隐私遮罩
     description_i18n:
-      zh: 在 RTSP 视频流中对检测到的人脸打码（保护隐私）
+      zh: 在视频流中对检测到的人脸打码。对这台摄像头上所有支持打码的应用生效，并覆盖摄像头控制台里的设置。
   - id: host
     name: Device IP Address
     type: text
@@ -179,6 +186,6 @@ name_i18n:
 catalog_name: "Face Analysis"
 catalog_name_i18n:
   zh: "人脸分析"
-catalog_description: "Detect faces and analyze age, gender, and emotion — all on-device, with privacy blur on the video stream"
+catalog_description: "Detect faces and analyze age, gender, and emotion — all on-device. Faces in the video can be blurred: turn on Privacy masking in the console"
 catalog_description_i18n:
-  zh: "检测人脸并分析年龄、性别、表情——全部在设备上处理，视频流中自动打码保护隐私"
+  zh: "检测人脸并分析年龄、性别、表情——全部在设备上处理，视频里的人脸可以打码：在控制台打开「隐私打码」"
