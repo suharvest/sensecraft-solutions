@@ -25,6 +25,6 @@ web_dashboard:
   title: reCamera Pro OCR Console
   title_i18n:
     zh: reCamera Pro OCR 控制台
-  description: Open the reCamera Pro HTTPS web console (accept the local self-signed certificate prompt), verify ocr is Active in App Center, and inspect Live Preview and MQTT text output.
+  description: Open the reCamera Pro HTTPS web console (accept the local self-signed certificate prompt), verify ppocr-reader is Active in App Center, and inspect Live Preview and MQTT text output.
   description_i18n:
-    zh: 打开 reCamera Pro HTTPS 控制台（本地自签名证书提示属正常现象，继续访问即可），在应用中心确认 ocr 运行中并检查实时预览与 MQTT 识读输出。
+    zh: 打开 reCamera Pro HTTPS 控制台（本地自签名证书提示属正常现象，继续访问即可），在应用中心确认 ppocr-reader 运行中并检查实时预览与 MQTT 识读输出。
