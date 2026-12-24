@@ -796,6 +796,8 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 DOOR_MQTT_PASSWORD='<host password>' sh broker/add-door.sh broker <device ID> <door ID>
 ```
 
+The command refuses a door ID that another host already uses, because one remote unlock would open both doors. If the new host replaces the old one, put `SHARE_DOOR=yes` in front.
+
 ### Troubleshooting
 
 | Issue | Solution |

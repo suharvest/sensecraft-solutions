@@ -699,7 +699,7 @@ remote_overrides:
       name: Access Node Image
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.1@sha256:ef31d6dbd5ce5641713d4cb85ce71c08bf5d01b1502257574f8f767b8376865d"
+      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.2@sha256:5679bfae270e7ecf45a29c36d8681ae1b92e08baaae4c4db65e05cf85486ed42"
       name_i18n:
         zh: 门禁节点镜像
     - id: gpio_backend
