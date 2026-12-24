@@ -31,7 +31,7 @@ For production workflows, multi-platform options, or dashboards, deploy the dedi
 
 | App ID | App Name | Dedicated Solution | Hardware Support |
 |--------|----------|--------------------|------------------|
-| `ppocr-reader` | OCR Text Reader | `recamera_ocr_reader` | reCamera 2002 & reCamera Pro (`ocr`) |
+| `ppocr-reader` | OCR Text Reader | `recamera_ocr_reader` | reCamera 2002 & reCamera Pro (`ppocr-reader`) |
 | `facemesh-reader` | Drowsiness Detection | `recamera_drowsiness_detection` | reCamera 2002 |
 | `face-analysis` | Face Analysis | `recamera_face_analysis` | reCamera 2002 |
 | `fall-detection` | Fall Detection | `fall_detection` | reCamera 2002, reCamera Pro (`fall-detection`), & edge AI boxes |
@@ -40,7 +40,7 @@ For production workflows, multi-platform options, or dashboards, deploy the dedi
 | `rehab-posture-analysis` | Rehab Posture Analysis | `rehab_posture_analysis` | reCamera 2002 & reCamera Pro |
 | `rebot-teleop` | reBot Teleoperation & Vision | `rebot_agent_arm` | reCamera 2002 + B4 CAN board |
 
-> **reCamera Pro App Center note:** The 12-app browser gallery (`catalog.json`) is for **reCamera 2002 (SG2002)**. On **reCamera Pro (RV1126B)**, apps run through the device's own App Center: among these 12 catalog apps, 6 have reCamera Pro deployment configs — `yolo-detector` (activated in this gallery), `ocr` (`recamera_ocr_reader`), `fall-detection` (`fall_detection`), `retail-vision` (`recamera_heatmap_grafana`), `crayfish-fight` (Pro counterpart of SG2002 `crayfish-behavior` in `crayfish_behavior_recognition`), and `rehab-posture-analysis` (`rehab_posture_analysis`).
+> **reCamera Pro App Center note:** The 12-app browser gallery (`catalog.json`) is for **reCamera 2002 (SG2002)**. On **reCamera Pro (RV1126B)**, apps run through the device's own App Center: among these 12 catalog apps, 6 have reCamera Pro deployment configs — `yolo-detector` (activated in this gallery), `ppocr-reader` (`recamera_ocr_reader`), `fall-detection` (`fall_detection`), `retail-vision` (`recamera_heatmap_grafana`), `crayfish-fight` (Pro counterpart of SG2002 `crayfish-behavior` in `crayfish_behavior_recognition`), and `rehab-posture-analysis` (`rehab_posture_analysis`).
 
 ## Requirements
 

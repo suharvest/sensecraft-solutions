@@ -50,11 +50,11 @@ intro:
     - type: mqtt
       port: 1883
       topic: recamera/ppocr-reader/results
-      description: Recognized text lines, confidence scores, and normalized bounding boxes published as one batched JSON per inference cycle (reCamera Pro uses <device-name>/ocr/...; Edge AI Box uses <device-name>/ocr/<stream-id>/results).
+      description: Recognized text lines, confidence scores, and normalized bounding boxes published as one batched JSON per inference cycle (reCamera Pro uses <device-name>/ppocr-reader/...; Edge AI Box uses <device-name>/ocr/<stream-id>/results).
       schema_type: json
       payload_example: '{"type":"ocr","version":"1.0.0","device":"rk3576-ocr","stream_id":"line1-cam1","timestamp":1734912000000,"frame_id":42,"inference_time_ms":{"detection":44.6,"recognition":14.6,"total":59.2},"text_count":1,"frame_width":1280,"frame_height":720,"texts":[{"id":0,"slot":0,"box":[[0.1,0.2],[0.45,0.2],[0.45,0.28],[0.1,0.28]],"text":"LOT-2026-0418","confidence":0.942,"det_confidence":0.91}]}'
       description_i18n:
-        zh: 每次推理发布一条批量结构化识别文本、置信度与归一化文本框坐标 JSON（reCamera Pro 主题前缀为 <device-name>/ocr/...；边缘 AI 主机使用 <device-name>/ocr/<stream-id>/results）。
+        zh: 每次推理发布一条批量结构化识别文本、置信度与归一化文本框坐标 JSON（reCamera Pro 主题前缀为 <device-name>/ppocr-reader/...；边缘 AI 主机使用 <device-name>/ocr/<stream-id>/results）。
     - type: rtsp
       port: 8554
       endpoint: /live0

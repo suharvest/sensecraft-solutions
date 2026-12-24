@@ -7,7 +7,7 @@ type: recamera_pro_app
 device_class: recamera
 
 recamera_pro_app:
-  app_id: ocr
+  app_id: ppocr-reader
   activation_timeout: 90
   config:
     output_channels: ["ws"]

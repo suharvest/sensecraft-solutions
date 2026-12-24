@@ -31,7 +31,7 @@ reCamera 云端目录（`devices/apps/*.yaml` 真源）共包含 **12 款 SG2002
 
 | App ID | 应用名称 | 对应独立方案 | 硬件支持 |
 |--------|----------|--------------|----------|
-| `ppocr-reader` | OCR 文字识别 | `recamera_ocr_reader` | reCamera 2002 与 reCamera Pro（`ocr`） |
+| `ppocr-reader` | OCR 文字识别 | `recamera_ocr_reader` | reCamera 2002 与 reCamera Pro（`ppocr-reader`） |
 | `facemesh-reader` | 困倦检测 | `recamera_drowsiness_detection` | reCamera 2002 |
 | `face-analysis` | 人脸分析 | `recamera_face_analysis` | reCamera 2002 |
 | `fall-detection` | 跌倒检测 | `fall_detection` | reCamera 2002、reCamera Pro（`fall-detection`）及边缘算力盒 |
@@ -40,7 +40,7 @@ reCamera 云端目录（`devices/apps/*.yaml` 真源）共包含 **12 款 SG2002
 | `rehab-posture-analysis` | 康复姿态动作分析 | `rehab_posture_analysis` | reCamera 2002 与 reCamera Pro |
 | `rebot-teleop` | reBot 机械臂遥控与视觉 | `rebot_agent_arm` | reCamera 2002 + B4 CAN 底板 |
 
-> **reCamera Pro 应用中心说明：** 12 款云端画廊目录（`catalog.json`）面向 **reCamera 2002（SG2002）**。**reCamera Pro（RV1126B）** 通过设备内置应用中心管理应用：在这 12 款目录应用中，有 6 款具备 reCamera Pro 侧配置——`yolo-detector`（本画廊激活）、`ocr`（`recamera_ocr_reader`）、`fall-detection`（`fall_detection`）、`retail-vision`（`recamera_heatmap_grafana`）、`crayfish-fight`（对应 SG2002 的 `crayfish-behavior`，位于 `crayfish_behavior_recognition`）与 `rehab-posture-analysis`（`rehab_posture_analysis`）。
+> **reCamera Pro 应用中心说明：** 12 款云端画廊目录（`catalog.json`）面向 **reCamera 2002（SG2002）**。**reCamera Pro（RV1126B）** 通过设备内置应用中心管理应用：在这 12 款目录应用中，有 6 款具备 reCamera Pro 侧配置——`yolo-detector`（本画廊激活）、`ppocr-reader`（`recamera_ocr_reader`）、`fall-detection`（`fall_detection`）、`retail-vision`（`recamera_heatmap_grafana`）、`crayfish-fight`（对应 SG2002 的 `crayfish-behavior`，位于 `crayfish_behavior_recognition`）与 `rehab-posture-analysis`（`rehab_posture_analysis`）。
 
 ## 使用要求
 

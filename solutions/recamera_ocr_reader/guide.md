@@ -1,6 +1,6 @@
 ## Preset: AI Camera {#ai_camera}
 
-Run two-stage OCR directly on an all-in-one AI camera — choose **reCamera Pro** (App Center `ocr` app with optional authenticated MQTT forwarding) or **reCamera 2002** (native C++ PP-OCRv3 with selectable Chinese/English models and image enhancement).
+Run two-stage OCR directly on an all-in-one AI camera — choose **reCamera Pro** (App Center `ppocr-reader` app with optional authenticated MQTT forwarding) or **reCamera 2002** (native C++ PP-OCRv3 with selectable Chinese/English models and image enhancement).
 
 - **Devices:** reCamera Pro (USB `192.168.42.1` or LAN HTTPS port `443`) or reCamera 2002 (USB `192.168.42.1` or LAN SSH).
 - **Exclusive camera access (reCamera 2002):** Deploying disables the built-in Node-RED and SSCMA services while running; you can restore them later from the camera console's System Settings.
@@ -18,12 +18,12 @@ Select the mode matching your camera hardware below to activate **reCamera Pro**
 
 ### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/recamera_pro_ocr.yaml default=true}
 
-Configure and activate the `ocr` application from the **reCamera Pro** App Center. Enter your web console credentials (default user `admin`) and a device name; leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward OCR events to an authenticated MQTT broker.
+Configure and activate the `ppocr-reader` application from the **reCamera Pro** App Center. Enter your web console credentials (default user `admin`) and a device name; leave `mqtt_host` empty for local preview only, or fill in `mqtt_host`, `mqtt_port` (default `1883`), and optional `mqtt_username` / `mqtt_password` to forward OCR events to an authenticated MQTT broker.
 
 ### Prerequisites
 
 1. Connect reCamera Pro via USB (`192.168.42.1`) or local network (HTTPS port `443`).
-2. Confirm the `ocr` app is installed in the device's **App Center**.
+2. Confirm the `ppocr-reader` app is installed in the device's **App Center**.
 3. Use your web dashboard account (`admin` by default), not SSH credentials.
 
 ### Troubleshooting
@@ -31,7 +31,7 @@ Configure and activate the `ocr` application from the **reCamera Pro** App Cente
 | Symptom | Fix |
 |---|---|
 | Login rejected | Use the web console password (default user `admin`), not SSH credentials |
-| App not found in App Center | Open the device web panel -> **App Center**, install `ocr`, then re-run this step |
+| App not found in App Center | Open the device web panel -> **App Center**, install `ppocr-reader`, then re-run this step |
 | Connection timeout | Check the camera IP and make sure HTTPS port `443` is reachable |
 
 ### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_ppocr.yaml}
@@ -66,12 +66,12 @@ Open the camera web console matching your hardware (**reCamera Pro** over HTTPS 
 |---|---|
 | Web page does not load | Wait 30–60 seconds after deployment for the camera service to initialize, then refresh |
 | Certificate warning in browser (reCamera Pro) | Expected for a local device self-signed certificate; proceed to open the dashboard |
-| No detections shown | On reCamera Pro verify `ocr` is Active in **App Center**; on reCamera 2002 confirm `language` matches your label and test under diffused lighting |
+| No detections shown | On reCamera Pro verify `ppocr-reader` is Active in **App Center**; on reCamera 2002 confirm `language` matches your label and test under diffused lighting |
 | No MQTT messages | Verify `mqtt_host`, `mqtt_port` (default `1883`), and broker credentials (reCamera Pro) are reachable from the camera |
 
 ### Mode: reCamera Pro {#recamera_pro device=recamera_pro device_name="reCamera Pro" config=devices/verify_ocr_camera_pro.yaml default=true}
 
-Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser), sign in, verify `ocr` is Active in **App Center**, then open **Live Preview** (or **Live View**) in the sidebar to confirm text boxes and decoded strings update on a label or meter screen.
+Open `https://<camera-ip>/` (HTTPS port `443`; accept the local self-signed certificate prompt in your browser), sign in, verify `ppocr-reader` is Active in **App Center**, then open **Live Preview** (or **Live View**) in the sidebar to confirm text boxes and decoded strings update on a label or meter screen.
 
 ### Deployment Complete
 
