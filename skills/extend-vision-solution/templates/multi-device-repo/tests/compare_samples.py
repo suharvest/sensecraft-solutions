@@ -14,25 +14,27 @@ def is_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def diff(want, got, tol, ignore, at="$"):
+def diff(want, got, rules, tol=None, at="$"):
+    """Differences in the fields listed in `want`; extra fields in `got` are ignored."""
+    tol = rules["absolute"] if tol is None else tol
     if is_number(want) and is_number(got):
         return [] if abs(want - got) <= tol else [f"{at}: expected {want}, got {got}"]
     if type(want) is not type(got):
         return [f"{at}: expected {want!r}, got {got!r}"]
     if isinstance(want, dict):
-        out = [f"{at}: keys differ: {sorted(k)}" for k in [(want.keys() ^ got.keys()) - ignore] if k]
-        for key in (want.keys() & got.keys()) - ignore:
-            out += diff(want[key], got[key], tol, ignore, f"{at}.{key}")
+        out = [f"{at}.{key}: missing" for key in want if key not in got]
+        for key in want.keys() & got.keys():
+            out += diff(want[key], got[key], rules, rules["fields"].get(key, tol), f"{at}.{key}")
         return out
     if isinstance(want, list):
         if len(want) != len(got):
             return [f"{at}: expected {len(want)} entries, got {len(got)}"]
-        return [d for i, (w, g) in enumerate(zip(want, got)) for d in diff(w, g, tol, ignore, f"{at}[{i}]")]
+        return [d for i, (w, g) in enumerate(zip(want, got)) for d in diff(w, g, rules, tol, f"{at}[{i}]")]
     return [] if want == got else [f"{at}: expected {want!r}, got {got!r}"]
 
 
 def main(results, samples=SAMPLES):
-    rules = json.loads((samples / "tolerance.json").read_text())
+    rules = json.loads((samples / "tolerance.json").read_text(encoding="utf-8"))
     expected = sorted(samples.glob("*/expected.json"))
     if not expected:
         print("no samples found")
@@ -42,8 +44,7 @@ def main(results, samples=SAMPLES):
         name = path.parent.name
         result = Path(results) / f"{name}.json"
         if result.is_file():
-            errors = diff(json.loads(path.read_text()), json.loads(result.read_text()),
-                          rules["absolute"], set(rules["ignore"]))
+            errors = diff(json.loads(path.read_text(encoding="utf-8")), json.loads(result.read_text(encoding="utf-8")), rules)
         else:
             errors = ["result missing"]
         failed += bool(errors)

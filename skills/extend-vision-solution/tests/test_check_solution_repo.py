@@ -3,6 +3,7 @@ import importlib.util
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -57,10 +58,37 @@ def edit(path, old, new):
     ("a" * 40, "main", "source.commit: must be a full"),
     ("training_data: {terms: filled, evidence: filled}", "training_data: {terms: filled}",
      "models[0].licenses.training_data.evidence: missing"),
+    ("verified: none", "verified: yes", "verified: must be hardware"),
+    ("verified: none", "verified: partial", "devices[0].note: missing"),
+    ("verified: none", "board: other", "boards/other/ is missing"),
+    ("devices: [recomputer_rk3588]", "devices: [rk3588]", "models[0].devices: unknown 'rk3588'"),
+    ("devices: [recomputer_rk3588]", "modes: [night]", "models[0].modes: unknown 'night'"),
 ])
 def test_project_fields(repo, old, new, expected):
     edit(repo / "project.yaml", old, new)
     assert any(expected in e for e in checker.check(repo))
+
+
+def test_license_not_found_needs_no_evidence(repo):
+    edit(repo / "project.yaml", "training_data: {terms: filled, evidence: filled}", "training_data: {terms: not found}")
+    assert checker.check(repo) == []
+
+
+def test_missing_base_is_covered_by_the_capture_finding(repo):
+    edit(repo / "project.yaml", "  ref: filled\n", "")
+    (repo / "core" / "a.py").write_text("import cv2\ncap = cv2.VideoCapture(0)\n")
+    assert checker.check(repo) == ["core/a.py:2: own stream capture; use the base's frame source"]
+
+
+def test_ignored_files_are_skipped_in_a_git_checkout(repo):
+    generated = repo / "boards" / "recomputer_rk3588" / "rknnsite" / "rknnlite.py"
+    generated.parent.mkdir()
+    generated.write_text("x = 1\n")
+    assert checker.check(repo)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    assert checker.check(repo) == []
+    (repo / "boards" / "recomputer_rk3588" / "main.py").write_text("x = 1\n")
+    assert len(checker.check(repo)) == 1
 
 
 @pytest.mark.parametrize("content", [None, "- a\n", "a: [\n", "devices: [1]\nmodels: x\n"])
@@ -137,14 +165,18 @@ def test_template_pipeline_crops_the_original_frame(monkeypatch):
     ({}, 0),
     ({"score": 0.91}, 0),
     ({"timestamp": 9}, 0),
+    ({"box": [10.8, 20]}, 0),
+    ({"box": [12, 20]}, 1),
+    ({"box": [10]}, 1),
     ({"score": 0.5}, 1),
+    ({"score": True}, 1),
     ({"text": "B"}, 1),
-    ({"extra": 1}, 1),
     (None, 1),
 ])
 def test_compare_samples(repo, tmp_path, change, code):
     compare = load(repo / "tests" / "compare_samples.py")
-    want = {"text": "A", "score": 0.9, "timestamp": 1}
+    want = {"text": "A", "score": 0.9, "box": [10, 20]}
+    (compare.SAMPLES / "tolerance.json").write_text('{"absolute": 0.02, "fields": {"box": 1.0}}')
     sample = compare.SAMPLES / "one"
     sample.mkdir()
     (sample / "expected.json").write_text(json.dumps(want))

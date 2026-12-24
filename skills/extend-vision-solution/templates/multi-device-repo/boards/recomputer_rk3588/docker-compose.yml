@@ -1,11 +1,19 @@
+# Started by run.sh, which sets IMAGE and CONFIG_REV and fills models/ and rknnsite/.
 services:
   app:
-    image: ${IMAGE:?set IMAGE to the image listed in project.yaml}
+    image: ${IMAGE:?run ./run.sh from the repository root}
     network_mode: host
     restart: unless-stopped
-    # Prefer listing the exact /dev nodes the driver and decoder need.
-    privileged: true
+    environment:
+      PYTHONPATH: /rknnsite:/app
+      CONFIG_REV: ${CONFIG_REV:-0}
+    security_opt:
+      - systempaths=unconfined
+    devices:
+      - /dev/dri:/dev/dri
     volumes:
-      - ./config.json:/app/config.json:ro
-      - ../../models:/models:ro
+      # With modes: ./config/config.${APP_MODE}.json
+      - ./config/config.json:/app/config/config.json:ro
+      - ./models:/models:ro
+      - ./rknnsite:/rknnsite:ro
       - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro

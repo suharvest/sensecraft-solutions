@@ -26,13 +26,12 @@
 
 ```
 project.yaml            方案、基座版本、模型、设备清单
-run.sh                  在盒子上按设备启动
+run.sh                  在盒子上识别设备、下载并校验模型、启动；内容只来自 project.yaml
 core/                   业务逻辑和多模型串联，不出现平台名分支
 backends/<芯片>/        只做取帧和推理
-boards/<设备>/          只有配置和 docker-compose.yml
+boards/<设备>/          只有 config/ 和 docker-compose.yml
 contracts/              输出 schema + samples/ 标准样例
 docker/                 每种芯片一个 Dockerfile
-models/                 下载说明；权重不进 git
 tests/                  标准样例比对
 LICENSE
 ```
@@ -44,21 +43,42 @@ LICENSE
 
 ## 3. project.yaml 字段
 
-除注明外都必填。
+`run.sh` 用 awk 读这个文件，板子上不需要 YAML 库。所以每行只写一个键，列表写成 `[a, b]`，
+`source` 和 `package` 写成下一级缩进。许可证内容不受限制，可以用 YAML 锚点避免重复。
+
+必填：
 
 | 字段 | 说明 |
 |---|---|
-| `id` / `version` / `license` | 方案标识、版本、源码许可证 |
+| `id` / `version` / `license` | 方案标识（也是 compose 项目名）、版本、源码许可证 |
 | `source.repo` | 本仓库的 GitHub 地址，与方案的 `intro.links.github` 指向同一处 |
 | `pipeline` | `detect_rules` 或 `multi_model` |
 | `base.repo` / `base.ref` | 基座地址和固定的 tag 或提交号，不写分支名。没有 `box` 设备时可省略 |
-| `contracts.schema` / `contracts.samples` | 输出 schema 文件、标准样例目录 |
-| `models[]` | `id`、`url`、`sha256`、`licenses` |
-| `models[].licenses` | `code`、`weights`、`training_data` 三项，各有 `terms` 和 `evidence`（链接） |
+| `contracts.schema` / `contracts.samples` | 输出 schema 或校验器文件、标准样例目录 |
+| `models[]` | 每个文件一条：`id`、`url`、`sha256`、`licenses` |
+| `models[].licenses` | `code`、`weights`、`training_data` 三项，各有 `terms` 和 `evidence`（链接）。查不到时 `terms` 写 `not found`，`evidence` 可省略 |
 | `devices[].id` | 与方案 `intro.device_catalog` 用同一个键 |
 | `devices[].runtime` | `box`、`recamera-pro` 或 `recamera-2002` |
-| `box` 设备 | `backend`、`image`；配置放 `boards/<id>/` |
+| `box` 设备 | `backend`、`image` |
 | reCamera 设备 | `source.repo` / `source.path` / `source.commit`（40 位）和 `package.name` / `package.version` |
+
+可选：
+
+| 字段 | 说明 |
+|---|---|
+| `modes` | 一个镜像有多种模式时列出，第一个是默认值 |
+| `devices[].verified` | `hardware`：在这个设备上跑通完整流程；`partial`：见 `note`；`none`：没跑过 |
+| `devices[].note` | 验证范围的说明；`verified: partial` 时必填 |
+| `devices[].match` | `/proc/device-tree/compatible` 里能认出这块板子的文字，用于自动识别 |
+| `devices[].board` | 几个设备共用一个 `boards/` 目录时写目录名，默认与 `id` 相同 |
+| `devices[].trt_workspace_mib` | 生成 TensorRT engine 的内存上限，默认 1024 |
+| `devices[].modes`、`models[].modes`、`models[].devices` | 只适用于部分模式或设备时填写，不写表示全部 |
+
+同一台 reCamera 的不同模式来自不同应用时，按模式各写一条，`id` 相同。
+
+`run.sh [设备|auto] [模式]` 接受完整的键，也接受 `rk3588`、`recamera-pro` 这类简写。有模式时配置文件名是
+`config.<模式>.json`，compose 里用 `APP_MODE` 取当前模式。Jetson 模组按 `p3767-xxxx` 编号区分，
+只写 `tegra234` 会把 Orin Nano 和 Orin NX 认成同一种。
 
 reCamera 源码的位置：Pro 在扩展 API 仓库的 `apps/<应用>`，2002 在 sscma-example-sg200x 的 `solutions/<应用>`。
 
@@ -75,18 +95,21 @@ reCamera 源码的位置：Pro 在扩展 API 仓库的 `apps/<应用>`，2002 �
 python3 tests/compare_samples.py <结果目录>
 ```
 
-比对脚本只读 JSON，C++ 和 Python 的结果都能用。数值允许误差，文字、类别和数量必须一致。
-延迟、时间戳这类每次都变的字段写进 `tolerance.json` 的 `ignore`。
+比对脚本只读 JSON，C++ 和 Python 的结果都能用。数值允许误差（`absolute`，个别字段用 `fields` 单独设），
+文字、类别和数量必须一致。`expected.json` 只列需要一致的字段，延迟、时间戳这类每次都变的不写。
 
 ## 5. 检查脚本
 
 `scripts/check_solution_repo.py <方案仓库目录>` 检查：
 
-- `project.yaml` 字段齐全，没有残留的 `<...>`
-- 每个 `box` 设备有 `boards/<id>/`，`boards/` 里没有代码
+- `project.yaml` 字段齐全、取值有效，没有残留的 `<...>`
+- 每个 `box` 设备有对应的 `boards/` 目录，里面没有代码
 - `core/` 里没有平台名分支，也没有导入厂商运行时
 - 仓库里没有自带取流（`tests/`、`tools/`、`training/`、`third_party/` 除外，离线脚本可以读文件）
 - `LICENSE` 存在
+
+还有自带取流时只报取流这一项，不再另报缺 `base`；换成基座的源之后，`base.repo` 和 `base.ref` 必填。
+在 git 仓库里运行时跳过被忽略的文件，例如 `run.sh` 下载的模型。
 
 它是静态检查，发现不了改名或动态拼接的写法，也不核对许可证内容是否属实。
 

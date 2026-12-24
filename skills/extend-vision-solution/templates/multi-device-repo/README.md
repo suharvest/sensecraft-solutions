@@ -9,12 +9,14 @@ are built from the platform repositories and commits listed there.
 
 ## Run on a box
 
-Download the models as described in `models/README.md`, set the camera in
-`boards/<device>/config.json`, then:
-
 ```bash
-IMAGE=<registry>/<image>:<version> ./run.sh recomputer_rk3588
+./run.sh            # detect the board
+./run.sh rk3588     # or name it
 ```
+
+The first run creates the config from its example and stops. Set `source.uri` to
+your camera and run it again: it downloads the models, checks their SHA-256,
+prepares the vendor runtime and starts the containers.
 
 ## Check the output
 

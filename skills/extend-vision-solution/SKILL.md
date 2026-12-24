@@ -49,7 +49,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 任何一项答不上来，先做可行性验证，不要先写 preset。
 
 **每个模型的许可证分三项查**：代码、权重、训练数据条款。代码是 Apache-2.0 不代表权重能商用。
-三项各记一个证据链接，写进 `project.yaml`；查不到就写"未找到"并停下来确认，不要推断。
+三项各记一个证据链接，写进 `project.yaml`；查不到就写 `not found` 并停下来确认，不要推断。
 
 ---
 

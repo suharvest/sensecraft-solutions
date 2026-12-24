@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import ast
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -35,8 +36,15 @@ def is_platform(text: str) -> bool:
     return bool(PLATFORM.search(text.lower()))
 
 
-def files(root: Path):
-    for path in sorted(root.rglob("*")):
+def files(root: Path, subdir: str = "."):
+    """Files of the repository; in a git checkout, without the ignored ones."""
+    if (root / ".git").exists():
+        listed = subprocess.run(["git", "ls-files", "-coz", "--exclude-standard", "--", subdir],
+                                cwd=root, check=True, capture_output=True, text=True).stdout
+        paths = [root / name for name in set(listed.split("\0")) if name]
+    else:
+        paths = (root / subdir).rglob("*")
+    for path in sorted(paths):
         if path.is_file() and not SKIP & set(path.relative_to(root).parts):
             yield path
 
@@ -54,6 +62,10 @@ def lookup(node, dotted: str):
     for key in dotted.split("."):
         node = node.get(key) if isinstance(node, dict) else None
     return node
+
+
+def words(value) -> list[str]:
+    return [str(v) for v in value] if isinstance(value, list) else []
 
 
 def require(node, fields, where: str) -> list[str]:
@@ -84,29 +96,50 @@ def check_project(root: Path, project: dict) -> list[str]:
         if value and not (root / str(value)).exists():
             errors.append(f"{field}: {value} does not exist")
 
+    device_ids = {str(lookup(d, "id")) for d in entries(project, "devices")}
+    modes = words(project.get("modes"))
     for i, model in enumerate(entries(project, "models")):
-        licenses = [f"licenses.{part}.{f}" for part in ("code", "weights", "training_data")
-                    for f in ("terms", "evidence")]
-        errors += require(model, ["id", "url", "sha256", *licenses], f"models[{i}].")
+        where = f"models[{i}]."
+        errors += require(model, ["id", "url", "sha256"], where)
+        for part in ("code", "weights", "training_data"):
+            fields = [f"licenses.{part}.terms"]
+            if lookup(model, fields[0]) != "not found":
+                fields.append(f"licenses.{part}.evidence")
+            errors += require(model, fields, where)
+        errors += unknown(model, "devices", device_ids, where) + unknown(model, "modes", modes, where)
 
     for i, device in enumerate(entries(project, "devices")):
-        where = f"devices[{i}]."
-        runtime = lookup(device, "runtime")
-        errors += require(device, ["id", "runtime"], where)
-        if runtime == "box":
-            errors += require(device, ["backend", "image"], where)
-            errors += require(project, ["base.repo", "base.ref"], "")
-            board = root / "boards" / str(lookup(device, "id"))
-            if not board.is_dir() or not any(board.iterdir()):
-                errors.append(f"{where}id: boards/{board.name}/ is missing or empty")
-        elif runtime in RECAMERA:
-            errors += require(device, ["source.repo", "source.path", "source.commit",
-                                       "package.name", "package.version"], where)
-            commit = lookup(device, "source.commit")
-            if commit and "<" not in str(commit) and not re.fullmatch(r"[0-9a-f]{40}", str(commit)):
-                errors.append(f"{where}source.commit: must be a full 40-character commit")
-        elif runtime:
-            errors.append(f"{where}runtime: must be box, recamera-pro or recamera-2002")
+        errors += check_device(root, device, f"devices[{i}].") + unknown(device, "modes", modes, f"devices[{i}].")
+    return errors
+
+
+def unknown(node, field: str, known, where: str) -> list[str]:
+    value = lookup(node, field)
+    if value is not None and not isinstance(value, list):
+        return [f"{where}{field}: must be a list"]
+    return [f"{where}{field}: unknown {v!r}" for v in words(value) if v not in known]
+
+
+def check_device(root: Path, device, where: str) -> list[str]:
+    errors = require(device, ["id", "runtime"], where)
+    if lookup(device, "verified") not in (None, "hardware", "partial", "none"):
+        errors.append(f"{where}verified: must be hardware, partial or none")
+    if lookup(device, "verified") == "partial":
+        errors += require(device, ["note"], where)
+    runtime = lookup(device, "runtime")
+    if runtime == "box":
+        errors += require(device, ["backend", "image"], where)
+        board = root / "boards" / str(lookup(device, "board") or lookup(device, "id"))
+        if not board.is_dir() or not any(board.iterdir()):
+            errors.append(f"{where}id: boards/{board.name}/ is missing or empty")
+    elif runtime in RECAMERA:
+        errors += require(device, ["source.repo", "source.path", "source.commit",
+                                   "package.name", "package.version"], where)
+        commit = lookup(device, "source.commit")
+        if commit and "<" not in str(commit) and not re.fullmatch(r"[0-9a-f]{40}", str(commit)):
+            errors.append(f"{where}source.commit: must be a full 40-character commit")
+    elif runtime:
+        errors.append(f"{where}runtime: must be box, recamera-pro or recamera-2002")
     return errors
 
 
@@ -114,7 +147,7 @@ def check_project(root: Path, project: dict) -> list[str]:
 
 def check_boards(root: Path) -> list[str]:
     return [f"{p.relative_to(root)}: boards/ holds configuration only"
-            for p in files(root / "boards")
+            for p in files(root, "boards")
             if p.suffix.lower() not in CONFIG and p.name not in CONFIG_NAMES]
 
 
@@ -171,7 +204,7 @@ def scan(root: Path, paths, python_lines, cpp_match, message: str) -> list[str]:
 
 def check_core(root: Path) -> list[str]:
     branch = re.compile(r"^\s*#\s*(if|ifdef|ifndef|elif|include)\b|\b(if|while|switch)\s*\(|\bcase\b|\?|==")
-    return scan(root, files(root / "core"), python_platform_lines,
+    return scan(root, files(root, "core"), python_platform_lines,
                 lambda line: branch.search(line) and is_platform(line),
                 "platform-specific code in core/; move it to backends/")
 
@@ -202,9 +235,16 @@ def check_capture(root: Path) -> list[str]:
 
 def check(root: Path) -> list[str]:
     errors = []
+    capture = check_capture(root)
     try:
         project = yaml.safe_load((root / "project.yaml").read_text(encoding="utf-8"))
-        errors += check_project(root, project) if isinstance(project, dict) else ["project.yaml: must be a mapping"]
+        if isinstance(project, dict):
+            errors += check_project(root, project)
+            # Own capture is reported below; the base is required once it is gone.
+            if not capture and any(lookup(d, "runtime") == "box" for d in entries(project, "devices")):
+                errors += require(project, ["base.repo", "base.ref"], "")
+        else:
+            errors.append("project.yaml: must be a mapping")
     except FileNotFoundError:
         errors.append("project.yaml: missing")
     except yaml.YAMLError as exc:
@@ -212,7 +252,7 @@ def check(root: Path) -> list[str]:
     license_file = root / "LICENSE"
     if not license_file.is_file() or not license_file.read_text(errors="replace").strip():
         errors.append("LICENSE: missing or empty")
-    return list(dict.fromkeys(errors + check_boards(root) + check_core(root) + check_capture(root)))
+    return errors + check_boards(root) + check_core(root) + capture
 
 
 def main(argv: list[str]) -> int:

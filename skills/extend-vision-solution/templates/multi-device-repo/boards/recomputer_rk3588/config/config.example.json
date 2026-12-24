@@ -1,0 +1,5 @@
+{
+  "source": {"stream_id": "cam1", "uri": "rtsp://<user>:<password>@<camera-ip>:554/<path>"},
+  "model": {"accelerator": "rknn"},
+  "mqtt": {"host": "127.0.0.1", "port": 1883}
+}
