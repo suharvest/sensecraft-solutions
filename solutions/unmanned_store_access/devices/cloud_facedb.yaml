@@ -71,6 +71,7 @@ actions:
         INPUT_FACEDB_SIGNING_KEY: "{{facedb_signing_key}}"
         INPUT_WEB_ADMIN_TOKEN: "{{web_admin_token}}"
         INPUT_FACE_REC_API_URL: "{{face_rec_api_url}}"
+        INPUT_FACE_SERVICE_HERE: "{{face_service_here}}"
         INPUT_DOOR_DEVICE: "{{door_device}}"
         INPUT_MATCH_THRESHOLD: "{{match_threshold}}"
         INPUT_DEVICE_ENDPOINTS: "{{device_endpoints}}"
@@ -82,7 +83,12 @@ actions:
         # devices. Check it now: a wrong one only shows up when somebody enrols.
         FACE_URL=${INPUT_FACE_REC_API_URL%/}
         fail() { printf '%s\n' "$@" >&2; exit 1; }
-        if [ "$FACE_URL" = "demo" ]; then
+        PROFILES=
+        if [ "$INPUT_FACE_SERVICE_HERE" = "true" ]; then
+          # Started by the same compose file; the console reaches it by name.
+          FACE_URL=http://face-service:8080
+          PROFILES=face-service
+        elif [ "$FACE_URL" = "demo" ]; then
           FACE_URL=
           echo "=================================================================="
           echo "DEMO MODE: people enrolled here CANNOT open a door."
@@ -90,8 +96,8 @@ actions:
           echo "=================================================================="
         else
           case "$FACE_URL" in
-            "") fail "Fill in Face Service URL. Step 1 of the guide shows how to start one; enter demo to try the console only." \
-                     "请填写「人脸服务地址」。启动方法见部署说明步骤 1；只想看管理界面请填 demo。" ;;
+            "") fail "Enrolment needs a face service. Tick Run the face service on this server, or fill in Face Service URL; enter demo to try the console only." \
+                     "注册人员需要人脸服务。请勾选「在本机启动人脸服务」，或填写「人脸服务地址」；只想看管理界面请填 demo。" ;;
             *//localhost*|*//127.*) fail "Use the face service host's LAN address, not $FACE_URL: the console runs in a container." \
                      "请填写人脸服务所在主机的局域网 IP，不能用 $FACE_URL：管理界面运行在容器里。" ;;
           esac
@@ -119,6 +125,30 @@ actions:
         if [ -d "assets/cloud" ]; then WORKDIR="assets/cloud"; else WORKDIR="."; fi
         find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
         find "$WORKDIR" -name '.DS_Store' -delete 2>/dev/null || true
+        if [ -n "$PROFILES" ]; then
+          # The image carries no weights (InsightFace, non-commercial licence).
+          sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+          mkdir -p "$WORKDIR/models/onnx"
+          for entry in \
+            scrfd_500m.onnx=5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a \
+            arcface_mobilefacenet.onnx=9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f \
+            liveness_minifasnet.onnx=697572ef08e280d84ff43bf4b6fe441b27bbd831138d31351a7382d2d725e7e0; do
+            f=${entry%%=*}; want=${entry#*=}; out="$WORKDIR/models/onnx/$f"
+            if [ -f "$out" ] && [ "$(sha "$out")" = "$want" ]; then echo "$f: already present"; continue; fi
+            curl -fsSL --retry 3 -o "$out.part" "https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$f" || {
+              rm -f "$out.part"
+              fail "Cannot download $f. Check this server's internet access and deploy again." "无法下载 $f。请检查本服务器能否访问互联网，然后重新部署。"
+            }
+            [ "$(sha "$out.part")" = "$want" ] || {
+              rm -f "$out.part"
+              fail "$f was not downloaded correctly. Deploy again." "$f 下载不完整，请重新部署。"
+            }
+            mv "$out.part" "$out"; echo "$f: ok"
+          done
+        else
+          # Compose leaves the container running when its profile is switched off.
+          docker rm -f usa-face-service >/dev/null 2>&1 || true
+        fi
         umask 077
         # The compose file mounts this at /run/secrets/facedb.key.
         if [ -d "$WORKDIR/secret/facedb.key" ]; then
@@ -145,6 +175,7 @@ actions:
         # literally instead of expanding ${...} inside a password.
         dotenv_quote() { printf '%s' "$1" | sed -e 's/[\\"$]/\\&/g'; }
         cat > "$WORKDIR/.env" <<EOF
+        COMPOSE_PROFILES=$PROFILES
         USA_FACEDB_KEY_ID=facedb-key-1
         USA_MATCH_THRESHOLD="$(dotenv_quote "$INPUT_MATCH_THRESHOLD")"
         USA_WEB_TOKENS="$(dotenv_quote "$INPUT_WEB_ADMIN_TOKEN:admin")"
@@ -165,6 +196,25 @@ actions:
         zh: 清理 macOS 附属文件并写入环境文件
 
   after:
+    - name: Confirm the face service on this server
+      timeout: 120
+      env:
+        INPUT_FACE_SERVICE_HERE: "{{face_service_here}}"
+      run: |
+        set -e
+        [ "$INPUT_FACE_SERVICE_HERE" = "true" ] || { echo "Face service runs elsewhere."; exit 0; }
+        for i in $(seq 1 30); do
+          # Asked from the console's container, the way enrolment does.
+          HEALTH=$(docker exec usa-web python -c "import urllib.request as u; print(u.urlopen('http://face-service:8080/health', timeout=3).read().decode())" 2>/dev/null | tr -d ' ') || HEALTH=
+          case "$HEALTH" in *'"status":"healthy"'*'"liveness":"loaded"'*) echo "Face service OK: http://face-service:8080"; exit 0 ;; esac
+          sleep 2
+        done
+        echo "The face service did not start. Its log:" >&2
+        echo "人脸服务没有启动。日志如下：" >&2
+        docker logs --tail 20 usa-face-service >&2 || true
+        exit 1
+      name_i18n:
+        zh: 确认本机人脸服务
     - name: Confirm the library, broker and console answer
       timeout: 180
       env:
@@ -237,18 +287,30 @@ user_inputs:
       zh: 匹配阈值
     description_i18n:
       zh: 各门口设备须填同一个值。
+  - id: face_service_here
+    name: Run the face service on this server
+    type: checkbox
+    default: "false"
+    description: Enrolling people needs a face service. Tick this to start one here, on the CPU; it uses about 150 MB of memory. Leave it off if you already have one, and enter its address below.
+    name_i18n:
+      zh: 在本机启动人脸服务
+    description_i18n:
+      zh: 注册人员需要一个人脸服务。勾选后在本服务器上启动，用 CPU 运行，约占 150 MB 内存。已经有人脸服务的不用勾选，在下面填它的地址。
   - id: face_rec_api_url
     name: Face Service URL (for enrolment)
     type: text
-    required: true
+    # Not marked required: the engine would ask for it even when hidden. The
+    # pre-deploy check refuses an empty address.
+    required: false
     placeholder: "http://192.168.1.60:18080"
-    description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on a Rockchip or Jetson host. For preset D, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
+    show_when: {field: face_service_here, value: "false"}
+    description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on another host. For preset D, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
     validation:
       pattern: "^(https?://[^/ ]+/?|demo)$"
     name_i18n:
       zh: 人脸服务地址（注册用）
     description_i18n:
-      zh: 注册人员时管理界面调用的服务。在 Rockchip 或 Jetson 主机上启动的方法见部署说明步骤 1。套餐 D 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
+      zh: 注册人员时管理界面调用的服务。在其他主机上启动的方法见部署说明步骤 1。套餐 D 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
   - id: device_endpoints
     name: Device Control Endpoints (JSON)
     type: text
@@ -343,6 +405,7 @@ remote_overrides:
           INPUT_FACEDB_SIGNING_KEY: "{{facedb_signing_key}}"
           INPUT_WEB_ADMIN_TOKEN: "{{web_admin_token}}"
           INPUT_FACE_REC_API_URL: "{{face_rec_api_url}}"
+          INPUT_FACE_SERVICE_HERE: "{{face_service_here}}"
           INPUT_DOOR_DEVICE: "{{door_device}}"
           INPUT_MATCH_THRESHOLD: "{{match_threshold}}"
           INPUT_DEVICE_ENDPOINTS: "{{device_endpoints}}"
@@ -354,7 +417,12 @@ remote_overrides:
           # devices. Check it now: a wrong one only shows up when somebody enrols.
           FACE_URL=${INPUT_FACE_REC_API_URL%/}
           fail() { printf '%s\n' "$@" >&2; exit 1; }
-          if [ "$FACE_URL" = "demo" ]; then
+          PROFILES=
+          if [ "$INPUT_FACE_SERVICE_HERE" = "true" ]; then
+            # Started by the same compose file; the console reaches it by name.
+            FACE_URL=http://face-service:8080
+            PROFILES=face-service
+          elif [ "$FACE_URL" = "demo" ]; then
             FACE_URL=
             echo "=================================================================="
             echo "DEMO MODE: people enrolled here CANNOT open a door."
@@ -362,8 +430,8 @@ remote_overrides:
             echo "=================================================================="
           else
             case "$FACE_URL" in
-              "") fail "Fill in Face Service URL. Step 1 of the guide shows how to start one; enter demo to try the console only." \
-                       "请填写「人脸服务地址」。启动方法见部署说明步骤 1；只想看管理界面请填 demo。" ;;
+              "") fail "Enrolment needs a face service. Tick Run the face service on this server, or fill in Face Service URL; enter demo to try the console only." \
+                       "注册人员需要人脸服务。请勾选「在本机启动人脸服务」，或填写「人脸服务地址」；只想看管理界面请填 demo。" ;;
               *//localhost*|*//127.*) fail "Use the face service host's LAN address, not $FACE_URL: the console runs in a container." \
                        "请填写人脸服务所在主机的局域网 IP，不能用 $FACE_URL：管理界面运行在容器里。" ;;
             esac
@@ -391,6 +459,34 @@ remote_overrides:
           WORKDIR="/home/{{username}}/unmanned-store-access/cloud_facedb"
           find "$WORKDIR" -name '._*' -delete 2>/dev/null || true
           find "$WORKDIR" -name '.DS_Store' -delete 2>/dev/null || true
+          if [ -n "$PROFILES" ]; then
+            # The image carries no weights (InsightFace, non-commercial licence).
+            sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
+            mkdir -p "$WORKDIR/models/onnx"
+            for entry in \
+              scrfd_500m.onnx=5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a \
+              arcface_mobilefacenet.onnx=9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f \
+              liveness_minifasnet.onnx=697572ef08e280d84ff43bf4b6fe441b27bbd831138d31351a7382d2d725e7e0; do
+              f=${entry%%=*}; want=${entry#*=}; out="$WORKDIR/models/onnx/$f"
+              if [ -f "$out" ] && [ "$(sha "$out")" = "$want" ]; then echo "$f: already present"; continue; fi
+              curl -fsSL --retry 3 -o "$out.part" "https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$f" || {
+                rm -f "$out.part"
+                fail "Cannot download $f. Check this server's internet access and deploy again." "无法下载 $f。请检查本服务器能否访问互联网，然后重新部署。"
+              }
+              [ "$(sha "$out.part")" = "$want" ] || {
+                rm -f "$out.part"
+                fail "$f was not downloaded correctly. Deploy again." "$f 下载不完整，请重新部署。"
+              }
+              mv "$out.part" "$out"; echo "$f: ok"
+            done
+            if [ -d "$WORKDIR/assets/cloud" ]; then
+              mkdir -p "$WORKDIR/assets/cloud/models"
+              cp -R "$WORKDIR/models/onnx" "$WORKDIR/assets/cloud/models/"
+            fi
+          else
+            # Compose leaves the container running when its profile is switched off.
+            docker rm -f usa-face-service >/dev/null 2>&1 || true
+          fi
           umask 077
           # If docker previously created secret/facedb.key as a directory due to missing bind mount, clean it up
           if [ -d "$WORKDIR/secret/facedb.key" ]; then
@@ -426,6 +522,7 @@ remote_overrides:
           # literally instead of expanding ${...} inside a password.
           dotenv_quote() { printf '%s' "$1" | sed -e 's/[\\"$]/\\&/g'; }
           cat > "$WORKDIR/.env" <<EOF
+          COMPOSE_PROFILES=$PROFILES
           USA_FACEDB_KEY_ID=facedb-key-1
           USA_MATCH_THRESHOLD="$(dotenv_quote "$INPUT_MATCH_THRESHOLD")"
           USA_WEB_TOKENS="$(dotenv_quote "$INPUT_WEB_ADMIN_TOKEN:admin")"
@@ -449,6 +546,25 @@ remote_overrides:
           zh: 清理 macOS 附属文件并写入环境文件
 
     after:
+      - name: Confirm the face service on this server
+        timeout: 120
+        env:
+          INPUT_FACE_SERVICE_HERE: "{{face_service_here}}"
+        run: |
+          set -e
+          [ "$INPUT_FACE_SERVICE_HERE" = "true" ] || { echo "Face service runs elsewhere."; exit 0; }
+          for i in $(seq 1 30); do
+            # Asked from the console's container, the way enrolment does.
+            HEALTH=$(docker exec usa-web python -c "import urllib.request as u; print(u.urlopen('http://face-service:8080/health', timeout=3).read().decode())" 2>/dev/null | tr -d ' ') || HEALTH=
+            case "$HEALTH" in *'"status":"healthy"'*'"liveness":"loaded"'*) echo "Face service OK: http://face-service:8080"; exit 0 ;; esac
+            sleep 2
+          done
+          echo "The face service did not start. Its log:" >&2
+          echo "人脸服务没有启动。日志如下：" >&2
+          docker logs --tail 20 usa-face-service >&2 || true
+          exit 1
+        name_i18n:
+          zh: 确认本机人脸服务
       - name: Confirm the library, broker and console answer
         timeout: 180
         run: |
@@ -530,18 +646,30 @@ remote_overrides:
         zh: 匹配阈值
       description_i18n:
         zh: 各门口设备须填同一个值。
+    - id: face_service_here
+      name: Run the face service on this server
+      type: checkbox
+      default: "false"
+      description: Enrolling people needs a face service. Tick this to start one here, on the CPU; it uses about 150 MB of memory. Leave it off if you already have one, and enter its address below.
+      name_i18n:
+        zh: 在本机启动人脸服务
+      description_i18n:
+        zh: 注册人员需要一个人脸服务。勾选后在本服务器上启动，用 CPU 运行，约占 150 MB 内存。已经有人脸服务的不用勾选，在下面填它的地址。
     - id: face_rec_api_url
       name: Face Service URL (for enrolment)
       type: text
-      required: true
+      # Not marked required: the engine would ask for it even when hidden. The
+      # pre-deploy check refuses an empty address.
+      required: false
       placeholder: "http://192.168.1.60:18080"
-      description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on a Rockchip or Jetson host. For preset D, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
+      show_when: {field: face_service_here, value: "false"}
+      description: The console uses this service when you enrol people. Step 1 of the guide shows how to start one on another host. For preset D, enter the door host's IP with port 18080. Enter demo to try the console only; people enrolled in demo mode cannot open a door.
       validation:
         pattern: "^(https?://[^/ ]+/?|demo)$"
       name_i18n:
         zh: 人脸服务地址（注册用）
       description_i18n:
-        zh: 注册人员时管理界面调用的服务。在 Rockchip 或 Jetson 主机上启动的方法见部署说明步骤 1。套餐 D 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
+        zh: 注册人员时管理界面调用的服务。在其他主机上启动的方法见部署说明步骤 1。套餐 D 填门禁主机的 IP，端口 18080。只想看管理界面请填 demo，演示模式下注册的人不能开门。
     - id: device_endpoints
       name: Device Control Endpoints (JSON)
       type: text

@@ -135,6 +135,25 @@ services:
       timeout: 5s
       retries: 3
 
+  # Optional: the face service used for enrolment, on this server's CPU. Off
+  # unless the deployment sets COMPOSE_PROFILES=face-service; the console then
+  # uses http://face-service:8080. No port is published because only the console
+  # calls it. The deployment downloads the weights into ./models/onnx.
+  face-service:
+    <<: *bounded_logs
+    image: ${FACE_SERVICE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0}
+    container_name: usa-face-service
+    profiles: ["face-service"]
+    restart: unless-stopped
+    volumes:
+      - ./models:/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
   mosquitto:
     image: eclipse-mosquitto:2.0
     container_name: usa-mosquitto

@@ -17,7 +17,20 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 
 
 - 一台装有 Docker 和 compose 插件的 Linux 服务器，门口设备能访问到它，不需要 GPU。
-- **一台运行人脸服务的主机**：注册人员时需要。用 reComputer RK3588、RK3576、J30 或 J40，全部门共用一台。还没有的话，先登录主机启动它：
+- **一个人脸服务**：注册人员时需要，全部门共用一个，没有它就不能注册。任选一种：
+  - **跑在这台服务器上（最简单）：** 在表单里勾选「在本机启动人脸服务」。x86-64 和 ARM64 服务器都可以，约占 150 MB 内存。
+  - **跑在另一台机器上：** 你的其他服务器，或另购一台 reComputer RK3588、RK3576、J30 或 J40。登录那台机器，用下面对应的命令启动，再把「人脸服务地址」填成 `http://<主机 IP>:18080`。
+
+  其他 x86-64 或 ARM64 服务器：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
 
   Rockchip 主机（已装 Docker、Rockchip `rknpu2` 2.3.x 和 `rknn_toolkit_lite2`）：
 
@@ -54,8 +67,8 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
     sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
   ```
 
-  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。表单的「人脸服务地址」填 `http://<主机 IP>:18080`。
-- 暂时没有这台主机时，「人脸服务地址」填 `demo` 可以先看管理界面，**演示模式下注册的人不能开门**。之后填真实地址重新部署，再在管理界面点「重建人脸库」。
+  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。
+- 还没准备好人脸服务、想先看管理界面时，「人脸服务地址」填 `demo`，**演示模式下注册的人不能开门**。准备好后重新部署，再在管理界面点「重建人脸库」。
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：reCamera Pro。
@@ -69,6 +82,7 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 | 现象 | 处理 |
 |---|---|
 | 提示人脸服务没有响应、模型不同或没有加载活体 | 按提示检查人脸服务，在服务器上执行 `curl http://<主机 IP>:18080/health` 确认能访问。 |
+| 提示「人脸服务没有启动」 | 在服务器上执行 `docker logs usa-face-service`，日志里有原因。 |
 | 找不到 `docker compose` | 在服务器上安装 `docker-compose-plugin`。 |
 | 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
 | 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
@@ -95,7 +109,7 @@ reCamera Pro 从服务端同步签名人脸库，并用 GPIO 直接驱动继电�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 填写的人脸服务在线。
+- 步骤 1 的人脸服务在运行。
 - 已知限制：这里注册的人目前还不能被 reCamera Pro 端侧模型识别，本套餐中这一步只验证注册与下发。
 
 ### 部署完成
@@ -230,7 +244,20 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 
 
 - 一台装有 Docker 和 compose 插件的 Linux 服务器，门口设备能访问到它，不需要 GPU。
-- **一台运行人脸服务的主机**：注册人员时需要。用 reComputer RK3588、RK3576、J30 或 J40，全部门共用一台。还没有的话，先登录主机启动它：
+- **一个人脸服务**：注册人员时需要，全部门共用一个，没有它就不能注册。任选一种：
+  - **跑在这台服务器上（最简单）：** 在表单里勾选「在本机启动人脸服务」。x86-64 和 ARM64 服务器都可以，约占 150 MB 内存。
+  - **跑在另一台机器上：** 你的其他服务器，或另购一台 reComputer RK3588、RK3576、J30 或 J40。登录那台机器，用下面对应的命令启动，再把「人脸服务地址」填成 `http://<主机 IP>:18080`。
+
+  其他 x86-64 或 ARM64 服务器：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
 
   Rockchip 主机（已装 Docker、Rockchip `rknpu2` 2.3.x 和 `rknn_toolkit_lite2`）：
 
@@ -267,8 +294,8 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
     sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
   ```
 
-  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。表单的「人脸服务地址」填 `http://<主机 IP>:18080`。
-- 暂时没有这台主机时，「人脸服务地址」填 `demo` 可以先看管理界面，**演示模式下注册的人不能开门**。之后填真实地址重新部署，再在管理界面点「重建人脸库」。
+  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。
+- 还没准备好人脸服务、想先看管理界面时，「人脸服务地址」填 `demo`，**演示模式下注册的人不能开门**。准备好后重新部署，再在管理界面点「重建人脸库」。
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：标准版 reCamera。
@@ -279,6 +306,7 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 | 现象 | 处理 |
 |---|---|
 | 提示人脸服务没有响应、模型不同或没有加载活体 | 按提示检查人脸服务，在服务器上执行 `curl http://<主机 IP>:18080/health` 确认能访问。 |
+| 提示「人脸服务没有启动」 | 在服务器上执行 `docker logs usa-face-service`，日志里有原因。 |
 | 找不到 `docker compose` | 在服务器上安装 `docker-compose-plugin`。 |
 | 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
 | 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
@@ -305,7 +333,7 @@ reCamera 2002 HQ PoE 识别人脸、判定是否开门，并用底板排针直�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 填写的人脸服务在线。
+- 步骤 1 的人脸服务在运行。
 
 ### 部署完成
 
@@ -445,7 +473,20 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 
 
 - 一台装有 Docker 和 compose 插件的 Linux 服务器，门口设备能访问到它，不需要 GPU。
-- **一台运行人脸服务的主机**：注册人员时需要。用 reComputer RK3588、RK3576、J30 或 J40，全部门共用一台。还没有的话，先登录主机启动它：
+- **一个人脸服务**：注册人员时需要，全部门共用一个，没有它就不能注册。任选一种：
+  - **跑在这台服务器上（最简单）：** 在表单里勾选「在本机启动人脸服务」。x86-64 和 ARM64 服务器都可以，约占 150 MB 内存。
+  - **跑在另一台机器上：** 你的其他服务器，或另购一台 reComputer RK3588、RK3576、J30 或 J40。登录那台机器，用下面对应的命令启动，再把「人脸服务地址」填成 `http://<主机 IP>:18080`。
+
+  其他 x86-64 或 ARM64 服务器：
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
 
   Rockchip 主机（已装 Docker、Rockchip `rknpu2` 2.3.x 和 `rknn_toolkit_lite2`）：
 
@@ -482,8 +523,8 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
     sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
   ```
 
-  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。表单的「人脸服务地址」填 `http://<主机 IP>:18080`。
-- 暂时没有这台主机时，「人脸服务地址」填 `demo` 可以先看管理界面，**演示模式下注册的人不能开门**。之后填真实地址重新部署，再在管理界面点「重建人脸库」。
+  执行 `curl http://localhost:18080/health`，看到 `"liveness":"loaded"` 就可以了。
+- 还没准备好人脸服务、想先看管理界面时，「人脸服务地址」填 `demo`，**演示模式下注册的人不能开门**。准备好后重新部署，再在管理界面点「重建人脸库」。
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：标准版 reCamera。
@@ -494,6 +535,7 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 | 现象 | 处理 |
 |---|---|
 | 提示人脸服务没有响应、模型不同或没有加载活体 | 按提示检查人脸服务，在服务器上执行 `curl http://<主机 IP>:18080/health` 确认能访问。 |
+| 提示「人脸服务没有启动」 | 在服务器上执行 `docker logs usa-face-service`，日志里有原因。 |
 | 找不到 `docker compose` | 在服务器上安装 `docker-compose-plugin`。 |
 | 提示 `NTP is not synchronised` | 在服务器上执行 `sudo timedatectl set-ntp true`。 |
 | 8080 端口被占用 | 修改人脸库端口，后续步骤的人脸库地址用同一个端口。 |
@@ -520,7 +562,7 @@ reCamera 2002 或 2002w 识别人脸并判定是否开门。摄像头没有可�
 
 - 步骤 1 的 admin token，在管理界面登录页输入。
 - 每人 3 到 8 张清晰的正脸照片。
-- 步骤 1 填写的人脸服务在线。
+- 步骤 1 的人脸服务在运行。
 
 ### 部署完成
 
@@ -649,7 +691,7 @@ AI 主机拉取门口现有摄像头的 RTSP 流，识别人脸并判定是否�
 - 服务器时钟已开启 NTP 同步，门口设备以它为准。
 - 服务器上 8080（人脸库）、8088（管理界面）、1883（MQTT）端口空闲。
 - 「门口设备」按本套餐选：AI 主机。
-- 「人脸服务地址」填门禁主机的地址：`http://<门禁主机 IP>:18080`。主机可以稍后在步骤 3 部署。
+- 不勾选「在本机启动人脸服务」，「人脸服务地址」填门禁主机的地址：`http://<门禁主机 IP>:18080`。主机可以稍后在步骤 3 部署。
 - 签名密钥和 admin token 自动生成，部署后在本步骤底部「自动生成的密钥」里查看。打开管理界面后，在登录页输入 admin token。
 
 ### 故障排查

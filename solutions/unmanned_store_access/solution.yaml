@@ -359,21 +359,20 @@ intro:
           name_i18n:
             zh: 人脸服务主机（注册用）
           description: >-
-            Runs the face service the console uses when people are enrolled.
-            One host serves all doors and only has to be on while enrolling;
-            skip it if the site already has one of these hosts.
+            Optional. Enrolling people needs a face service. It can run on your
+            own server, next to the console, so no extra host is needed; or add
+            one of these hosts to run it. One serves all doors.
           description_i18n:
             zh: >-
-              运行管理界面注册人员时调用的人脸服务。全部门共用一台，只在注册时
-              需要开机。现场已有这类主机时不用另买。
+              可选。注册人员时需要一个人脸服务，可以和管理界面跑在你自己的同一台
+              服务器上，不用另买主机；也可以另购这里的一台来运行。全部门共用一个。
           type: single
-          required: true
+          required: false
           options:
             - device_ref: recomputer_rk3576
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
-          default: recomputer_rk3576
         - id: door
           name: Door Camera
           name_i18n:
@@ -434,21 +433,20 @@ intro:
           name_i18n:
             zh: 人脸服务主机（注册用）
           description: >-
-            Runs the face service the console uses when people are enrolled.
-            One host serves all doors and only has to be on while enrolling;
-            skip it if the site already has one of these hosts.
+            Optional. Enrolling people needs a face service. It can run on your
+            own server, next to the console, so no extra host is needed; or add
+            one of these hosts to run it. One serves all doors.
           description_i18n:
             zh: >-
-              运行管理界面注册人员时调用的人脸服务。全部门共用一台，只在注册时
-              需要开机。现场已有这类主机时不用另买。
+              可选。注册人员时需要一个人脸服务，可以和管理界面跑在你自己的同一台
+              服务器上，不用另买主机；也可以另购这里的一台来运行。全部门共用一个。
           type: single
-          required: true
+          required: false
           options:
             - device_ref: recomputer_rk3576
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
-          default: recomputer_rk3576
         - id: door
           name: Door Camera
           name_i18n:
@@ -512,21 +510,20 @@ intro:
           name_i18n:
             zh: 人脸服务主机（注册用）
           description: >-
-            Runs the face service the console uses when people are enrolled.
-            One host serves all doors and only has to be on while enrolling;
-            skip it if the site already has one of these hosts.
+            Optional. Enrolling people needs a face service. It can run on your
+            own server, next to the console, so no extra host is needed; or add
+            one of these hosts to run it. One serves all doors.
           description_i18n:
             zh: >-
-              运行管理界面注册人员时调用的人脸服务。全部门共用一台，只在注册时
-              需要开机。现场已有这类主机时不用另买。
+              可选。注册人员时需要一个人脸服务，可以和管理界面跑在你自己的同一台
+              服务器上，不用另买主机；也可以另购这里的一台来运行。全部门共用一个。
           type: single
-          required: true
+          required: false
           options:
             - device_ref: recomputer_rk3576
             - device_ref: recomputer_rk3588
             - device_ref: recomputer_j30
             - device_ref: recomputer_j40
-          default: recomputer_rk3576
         - id: door
           name: Door Camera
           name_i18n:

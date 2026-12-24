@@ -17,7 +17,20 @@ Starts the face library, MQTT broker and management console on one server.
 
 
 - A Linux server with Docker and the compose plugin, reachable from the door devices. No GPU needed.
-- **A host running the face service**, needed when you enrol people. Use a reComputer RK3588, RK3576, J30 or J40; one is enough for all doors. If you do not have it running yet, log in to the host and start it:
+- **A face service**, needed when you enrol people; one is enough for all doors. Without it nobody can be enrolled. Choose one:
+  - **On this server, the simplest:** tick **Run the face service on this server** in the form. Works on x86-64 and ARM64 servers and uses about 150 MB of memory.
+  - **On another machine:** another server of yours, or a reComputer RK3588, RK3576, J30 or J40. Log in to it and start the service with the matching commands below, then set Face Service URL to `http://<host IP>:18080`.
+
+  Another x86-64 or ARM64 server:
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
 
   Rockchip host (with Docker, Rockchip `rknpu2` 2.3.x and `rknn_toolkit_lite2` installed):
 
@@ -54,8 +67,8 @@ Starts the face library, MQTT broker and management console on one server.
     sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
   ```
 
-  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`. In the form, set Face Service URL to `http://<host IP>:18080`.
-- Without this host you can enter `demo` as Face Service URL to look at the console. **People enrolled in demo mode cannot open a door.** Later, redeploy with the real address and click **Rebuild library** in the console.
+  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`.
+- To look at the console before setting one up, enter `demo` as Face Service URL. **People enrolled in demo mode cannot open a door.** Later, redeploy with a face service and click **Rebuild library** in the console.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to reCamera Pro for this preset.
@@ -69,6 +82,7 @@ Starts the face library, MQTT broker and management console on one server.
 | Issue | Solution |
 |---|---|
 | Face service does not answer, runs another model or has no liveness model | Check the service as the message says, and run `curl http://<host IP>:18080/health` on the server. |
+| `The face service did not start` | Run `docker logs usa-face-service` on the server; the log names the cause. |
 | `docker compose` not found | Install `docker-compose-plugin` on the server. |
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
@@ -95,7 +109,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- The face service entered in Step 1 is online.
+- The face service from Step 1 is running.
 - Known limitation: people enrolled here are not yet recognised by the reCamera Pro's on-device model. On this preset the step tests enrolment and delivery only.
 
 ### Deployment Complete
@@ -230,7 +244,20 @@ Starts the face library, MQTT broker and management console on one server.
 
 
 - A Linux server with Docker and the compose plugin, reachable from the door devices. No GPU needed.
-- **A host running the face service**, needed when you enrol people. Use a reComputer RK3588, RK3576, J30 or J40; one is enough for all doors. If you do not have it running yet, log in to the host and start it:
+- **A face service**, needed when you enrol people; one is enough for all doors. Without it nobody can be enrolled. Choose one:
+  - **On this server, the simplest:** tick **Run the face service on this server** in the form. Works on x86-64 and ARM64 servers and uses about 150 MB of memory.
+  - **On another machine:** another server of yours, or a reComputer RK3588, RK3576, J30 or J40. Log in to it and start the service with the matching commands below, then set Face Service URL to `http://<host IP>:18080`.
+
+  Another x86-64 or ARM64 server:
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
 
   Rockchip host (with Docker, Rockchip `rknpu2` 2.3.x and `rknn_toolkit_lite2` installed):
 
@@ -267,8 +294,8 @@ Starts the face library, MQTT broker and management console on one server.
     sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
   ```
 
-  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`. In the form, set Face Service URL to `http://<host IP>:18080`.
-- Without this host you can enter `demo` as Face Service URL to look at the console. **People enrolled in demo mode cannot open a door.** Later, redeploy with the real address and click **Rebuild library** in the console.
+  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`.
+- To look at the console before setting one up, enter `demo` as Face Service URL. **People enrolled in demo mode cannot open a door.** Later, redeploy with a face service and click **Rebuild library** in the console.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to standard reCamera for this preset.
@@ -279,6 +306,7 @@ Starts the face library, MQTT broker and management console on one server.
 | Issue | Solution |
 |---|---|
 | Face service does not answer, runs another model or has no liveness model | Check the service as the message says, and run `curl http://<host IP>:18080/health` on the server. |
+| `The face service did not start` | Run `docker logs usa-face-service` on the server; the log names the cause. |
 | `docker compose` not found | Install `docker-compose-plugin` on the server. |
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
@@ -305,7 +333,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- The face service entered in Step 1 is online.
+- The face service from Step 1 is running.
 
 ### Deployment Complete
 
@@ -445,7 +473,20 @@ Starts the face library, MQTT broker and management console on one server.
 
 
 - A Linux server with Docker and the compose plugin, reachable from the door devices. No GPU needed.
-- **A host running the face service**, needed when you enrol people. Use a reComputer RK3588, RK3576, J30 or J40; one is enough for all doors. If you do not have it running yet, log in to the host and start it:
+- **A face service**, needed when you enrol people; one is enough for all doors. Without it nobody can be enrolled. Choose one:
+  - **On this server, the simplest:** tick **Run the face service on this server** in the form. Works on x86-64 and ARM64 servers and uses about 150 MB of memory.
+  - **On another machine:** another server of yours, or a reComputer RK3588, RK3576, J30 or J40. Log in to it and start the service with the matching commands below, then set Face Service URL to `http://<host IP>:18080`.
+
+  Another x86-64 or ARM64 server:
+
+  ```bash
+  mkdir -p ~/face-service/models/onnx && cd ~/face-service/models/onnx
+  for m in scrfd_500m arcface_mobilefacenet liveness_minifasnet; do
+    curl -fO https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models/$m.onnx
+  done
+  docker run -d --name face-service --restart unless-stopped -p 18080:8080 \
+    -v ~/face-service/models:/models:ro sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0
+  ```
 
   Rockchip host (with Docker, Rockchip `rknpu2` 2.3.x and `rknn_toolkit_lite2` installed):
 
@@ -482,8 +523,8 @@ Starts the face library, MQTT broker and management console on one server.
     sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson
   ```
 
-  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`. In the form, set Face Service URL to `http://<host IP>:18080`.
-- Without this host you can enter `demo` as Face Service URL to look at the console. **People enrolled in demo mode cannot open a door.** Later, redeploy with the real address and click **Rebuild library** in the console.
+  Run `curl http://localhost:18080/health`; it is ready when the answer contains `"liveness":"loaded"`.
+- To look at the console before setting one up, enter `demo` as Face Service URL. **People enrolled in demo mode cannot open a door.** Later, redeploy with a face service and click **Rebuild library** in the console.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to standard reCamera for this preset.
@@ -494,6 +535,7 @@ Starts the face library, MQTT broker and management console on one server.
 | Issue | Solution |
 |---|---|
 | Face service does not answer, runs another model or has no liveness model | Check the service as the message says, and run `curl http://<host IP>:18080/health` on the server. |
+| `The face service did not start` | Run `docker logs usa-face-service` on the server; the log names the cause. |
 | `docker compose` not found | Install `docker-compose-plugin` on the server. |
 | `NTP is not synchronised` warning | Run `sudo timedatectl set-ntp true` on the server. |
 | Port 8080 in use | Change Face Library Port, and use the same port in later Face Library URLs. |
@@ -520,7 +562,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 
 - The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
-- The face service entered in Step 1 is online.
+- The face service from Step 1 is running.
 
 ### Deployment Complete
 
@@ -649,7 +691,7 @@ Starts the face library, MQTT broker and management console on one server.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to AI host for this preset.
-- Set **Face Service URL** to the door host: `http://<door host IP>:18080`. The host can be deployed later, in Step 3.
+- Leave **Run the face service on this server** off and set **Face Service URL** to the door host: `http://<door host IP>:18080`. The host can be deployed later, in Step 3.
 - The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
 
 ### Troubleshooting
