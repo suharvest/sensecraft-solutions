@@ -97,4 +97,4 @@
 
 ## 许可说明
 
-语音服务内含第三方模型（SenseVoice、Paraformer、CT-Transformer、CAM++、Silero VAD），各遵循上游许可，商业使用需自行与上游确认。服务端栈里的 sensecraft 服务为 Seeed 自有；MySQL 为 GPLv2 加 FOSS 例外，MinIO 当前版本为 AGPLv3。脱敏词表使用公有领域的《百家姓》与省级行政区名单。
+语音服务内含第三方模型（SenseVoice、Paraformer、CT-Transformer、CAM++、Silero VAD），各遵循上游许可，商业使用需自行与上游确认。服务端栈里的 sensecraft 服务为 Seeed 自有；MySQL 为 GPLv2 加 FOSS 例外，MinIO 为 AGPLv3。MinIO 镜像是官方 `RELEASE.2025-09-07T16-13-09Z` 镜像的原样副本（官方已停止提供下载），源码地址见 gallery/ATTRIBUTION.md。脱敏词表使用公有领域的《百家姓》与省级行政区名单。

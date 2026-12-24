@@ -66,7 +66,7 @@ services:
       start_period: 60s
 
   minio:
-    image: minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+    image: sensecraft-missionpack.seeed.cn/solution/minio:RELEASE.2025-09-07T16-13-09Z@sha256:ebf46fdf6d785e25f02c74d70da8b3a7fb593e74b7811ca03c1c67e622717b9f
     container_name: c4-minio
     restart: unless-stopped
     environment:
