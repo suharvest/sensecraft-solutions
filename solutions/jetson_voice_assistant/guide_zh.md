@@ -223,4 +223,4 @@ curl http://<设备 IP>:8621/health
 
 - 接入你的大语言模型，完成语音助手流水线：ASR → LLM → TTS
 - 部署后可在"设备管理"页面调整语音配置
-- [OpenVoiceStream GitHub](https://github.com/suharvest/openvoicestream)
+- [OpenVoiceStream GitHub](https://github.com/Seeed-Solution/openvoicestream)

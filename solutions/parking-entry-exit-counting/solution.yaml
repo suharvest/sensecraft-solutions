@@ -200,6 +200,7 @@ intro:
     difficulty: advanced
     estimated_time: 60min
   links:
+    github: https://github.com/suharvest/edge-parking-vision
     wiki: https://wiki.seeedstudio.com/solutions/edge-parking-counting/
     wiki_i18n:
       zh: https://wiki.seeedstudio.com/cn/solutions/edge-parking-counting/

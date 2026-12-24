@@ -186,7 +186,8 @@ intro:
   stats:
     difficulty: intermediate
     estimated_time: 60min
-  links: {}
+  links:
+    github: https://github.com/suharvest/edge-parking-vision
 deployment:
   guide_file: guide.md
   guide_file_i18n: {zh: guide_zh.md}

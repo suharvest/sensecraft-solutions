@@ -61,3 +61,7 @@
 Jetson Orin Nano 实测：30 帧/秒测试视频中，41 次越线全部计入，进出方向全部正确。RK3588 每秒处理约 3 帧，车辆经过计数线时需在画面中停留约 1 秒以上才能被稳定计数。RK3576 实测：30 帧/秒测试视频的每一帧都被处理，驶入、驶出两个方向都有计数。
 
 对于无需外接边缘算力盒子的单车道独立部署，**边缘 AI 摄像头（`ai_camera`）**套餐可在 **reCamera Pro**（`vision-generic` 0.1.1）或 **reCamera 2002**（`vision-edge` 0.2.0）机内直接运行 `line_cross` 过线计数，并按完全一致的 `parking.crossing/1` 与 `parking.occupancy/1` MQTT 契约上报（端到端实机验证待补充）。
+
+## 源码
+
+边缘 AI 盒子：[edge-parking-vision](https://github.com/suharvest/edge-parking-vision) · reCamera Pro：[vision-generic](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/vision-generic) · reCamera 2002：[vision-edge](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/vision-edge)

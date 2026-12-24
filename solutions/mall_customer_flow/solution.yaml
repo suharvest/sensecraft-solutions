@@ -130,6 +130,8 @@ intro:
             - device_ref: generic_ip_camera
           default: generic_ip_camera
 
+  links:
+    github: https://github.com/suharvest/mall_tracking
 deployment:
   guide_file: guide.md
   guide_file_i18n:

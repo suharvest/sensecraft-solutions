@@ -87,7 +87,7 @@ intro:
     difficulty: intermediate
     estimated_time: 10min
   links:
-    github: https://github.com/Seeed-Studio/sscma-example-sg200x
+    github: https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/region-motion
 deployment:
   guide_file: guide.md
   guide_file_i18n:
