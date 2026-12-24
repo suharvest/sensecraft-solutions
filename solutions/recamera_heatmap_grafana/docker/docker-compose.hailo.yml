@@ -15,7 +15,7 @@
 # board or on another machine.
 services:
   retail-vision:
-    image: sensecraft-missionpack.seeed.cn/solution/retail-vision-hailo:0.1.0
+    image: sensecraft-missionpack.seeed.cn/solution/retail-vision-hailo:0.2.0
     container_name: retail-vision-hailo
     network_mode: host
     restart: unless-stopped
@@ -39,6 +39,11 @@ services:
       DWELL_MIN_DURATION: ${DWELL_MIN_DURATION:-1.5}
       DWELL_ASSISTANCE_THRESHOLD: ${DWELL_ASSISTANCE_THRESHOLD:-20.0}
       ZONE_WINDOW_SEC: ${ZONE_WINDOW_SEC:-60}
+      # Optional, for every camera of this detector. Set them in a .env file next
+      # to this one; deploying again keeps that file.
+      #   ENTRY_LINE=ax,ay,bx,by,true    COUNT_ZONE=x1,y1;x2,y2;x3,y3
+      ENTRY_LINE: ${ENTRY_LINE:-}
+      COUNT_ZONE: ${COUNT_ZONE:-}
     volumes:
       - ./hailo-models:/models:ro
       - /usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgsthailo.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgsthailo.so:ro

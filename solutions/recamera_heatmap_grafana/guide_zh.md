@@ -30,6 +30,7 @@
 | 端口被占用 | 释放 8086、3000、8080 和 1883 端口 |
 | Docker 不可用 | 启动 Docker Desktop |
 | 磁盘空间不足 | 至少保留 2 GB 可用空间 |
+| Entries Today 开始累加的时间不对 | 在表单里填写「现场时区」（如 `Asia/Shanghai`），重新部署这一步 |
 
 ### 部署目标 {#backend_remote type=remote config=devices/backend_deploy.yaml}
 
@@ -163,6 +164,7 @@
 | 端口被占用 | 释放 8086、3000、8080 和 1883 端口 |
 | Docker 不可用 | 本机部署：启动 Docker Desktop；远程部署：确认设备上 Docker 服务在运行 |
 | 磁盘空间不足 | 至少保留 2 GB 可用空间 |
+| Entries Today 开始累加的时间不对 | 在表单里填写「现场时区」（如 `Asia/Shanghai`），重新部署这一步 |
 
 ## 步骤 2: 部署检测器 {#rk_detector type=docker_deploy required=true config=devices/rk_deploy.yaml}
 
@@ -233,6 +235,7 @@
 | 端口被占用 | 释放 8086、3000、8080 和 1883 端口 |
 | Docker 不可用 | 本机部署：启动 Docker Desktop；远程部署：确认设备上 Docker 服务在运行 |
 | 磁盘空间不足 | 至少保留 2 GB 可用空间 |
+| Entries Today 开始累加的时间不对 | 在表单里填写「现场时区」（如 `Asia/Shanghai`），重新部署这一步 |
 
 ## 步骤 2: 部署检测器 {#hailo_detector type=docker_deploy required=true config=devices/hailo_deploy.yaml}
 
@@ -302,10 +305,11 @@
 | 端口被占用 | 释放 8086、3000、8080 和 1883 端口 |
 | Docker 不可用 | 本机部署：启动 Docker Desktop；远程部署：确认设备上 Docker 服务在运行 |
 | 磁盘空间不足 | 至少保留 2 GB 可用空间 |
+| Entries Today 开始累加的时间不对 | 在表单里填写「现场时区」（如 `Asia/Shanghai`），重新部署这一步 |
 
 ## 步骤 2: 部署检测器 {#jetson_deploy type=docker_deploy required=true config=devices/jetson_deploy.yaml}
 
-把检测器部署到 Jetson。首次部署会编译 TensorRT engine，需要 2-5 分钟，之后的部署直接复用。
+把检测器部署到 Jetson。首次部署会编译 TensorRT engine，需要 2-10 分钟，之后的部署直接复用。
 
 ### 部署目标 {#jetson_remote type=remote config=devices/jetson_deploy.yaml default=true}
 
@@ -318,7 +322,7 @@ Jetson 须为 JetPack 6.x，已安装 Docker 和 NVIDIA runtime。
 | 连接超时 | 检查网络，用 `ping` 验证 Jetson IP |
 | NVIDIA 运行时错误 | 在 Jetson 上运行 `nvidia-smi` 确认 GPU 可用 |
 | 没有数据 | 用 `ffprobe rtsp://...` 验证 RTSP 地址，检查 MQTT 地址 |
-| 首次启动慢 | 正在编译 TensorRT engine，仅首次，2-5 分钟 |
+| 首次启动慢 | 正在编译 TensorRT engine，仅首次，2-10 分钟 |
 
 ### 部署目标 {#jetson_local type=local config=devices/jetson_deploy.yaml}
 
@@ -330,7 +334,7 @@ Jetson 须为 JetPack 6.x，已安装 Docker 和 NVIDIA runtime。
 |------|------|
 | NVIDIA 运行时错误 | 在 Jetson 上运行 `nvidia-smi` 确认 GPU 可用 |
 | 没有数据 | 用 `ffprobe rtsp://...` 验证 RTSP 地址，检查 MQTT 地址 |
-| 首次启动慢 | 正在编译 TensorRT engine，仅首次，2-5 分钟 |
+| 首次启动慢 | 正在编译 TensorRT engine，仅首次，2-10 分钟 |
 
 ## 步骤 3: 打开面板 {#dashboard_jetson type=web_dashboard required=true config=devices/dashboard.yaml}
 

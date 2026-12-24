@@ -177,6 +177,9 @@
     {
       "type": "stat",
       "title": "Entries Today",
+      "description": "Entries since midnight in the time zone of this dashboard. Without an entry line, people who hide each other can be counted more than once.",
+      "timeFrom": "now/d",
+      "hideTimeOverride": true,
       "id": 13,
       "datasource": {
         "type": "influxdb",
@@ -195,7 +198,7 @@
             "type": "influxdb",
             "uid": "influxdb-recamera"
           },
-          "query": "from(bucket: \"recamera\")\n  |> range(start: today())\n  |> filter(fn: (r) => r._measurement == \"zone\" and r._field == \"entry_count\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/ and r.stream =~ /^${stream:regex}$/)\n  |> group(columns: [\"device\", \"stream\"])\n  |> max()\n  |> group()\n  |> sum()"
+          "query": "import \"date\"\n\nday = v.timeRangeStart\ncounts = (start, stop) => from(bucket: \"recamera\")\n  |> range(start: start, stop: stop)\n  |> filter(fn: (r) => r._measurement == \"zone\" and r._field == \"entry_count\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/ and r.stream =~ /^${stream:regex}$/)\n\n// entry_count runs since the detector started, so the day is the sum of its\n// steps. A lower value than the one before is a restart: all of it is new.\nunion(tables: [\n  counts(start: date.sub(from: day, d: 1h), stop: day) |> last() |> set(key: \"n\", value: \"0\"),\n  counts(start: day, stop: v.timeRangeStop) |> first() |> map(fn: (r) => ({r with _time: day, n: \"1\"})),\n  counts(start: day, stop: v.timeRangeStop) |> aggregateWindow(every: 1m, fn: max, createEmpty: false, timeSrc: \"_start\") |> set(key: \"n\", value: \"2\"),\n  counts(start: day, stop: v.timeRangeStop) |> aggregateWindow(every: 1m, fn: last, createEmpty: false) |> set(key: \"n\", value: \"1\"),\n])\n  |> group(columns: [\"device\", \"stream\"])\n  |> sort(columns: [\"_time\", \"n\"])\n  |> reduce(identity: {last: -1.0, _value: 0.0}, fn: (r, accumulator) => ({\n      last: r._value,\n      _value: accumulator._value + (if accumulator.last < 0.0 then 0.0\n        else if r._value >= accumulator.last then r._value - accumulator.last\n        else r._value),\n    }))\n  |> group()\n  |> sum()"
         }
       ],
       "fieldConfig": {
@@ -539,6 +542,6 @@
   "timezone": "",
   "title": "Retail Analytics Dashboard",
   "uid": "recamera-heatmap",
-  "version": 1,
+  "version": 2,
   "weekStart": ""
 }
