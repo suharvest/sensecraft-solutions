@@ -118,15 +118,21 @@ remote_overrides:
           # 73 s, service answering /health 214 s after `docker run`; later
           # starts reuse the cached engines).
           ONNX_DIR=/opt/usa/models/onnx
-          sudo mkdir -p "$ONNX_DIR"
-          sudo chown -R "$(id -u):$(id -g)" /opt/usa
+          # sudo only when needed: over SSH-key login it cannot ask for a password.
+          mkdir -p "$ONNX_DIR" 2>/dev/null || true
+          if [ ! -w "$ONNX_DIR" ]; then
+            { sudo mkdir -p "$ONNX_DIR" && sudo chown -R "$(id -u):$(id -g)" /opt/usa; } || {
+              echo "Cannot create /opt/usa. Run this once on the host, then deploy again: sudo install -d -o $(id -un) /opt/usa" >&2
+              exit 1
+            }
+          fi
           BASE=https://sensecraft-statics.seeed.cc/solution-app/unmanned_store_access/models
           # Every file is checked against its digest. A weight that arrives
           # truncated or replaced builds an engine that runs and returns
           # embeddings that match nobody, which reads as "the camera is bad"
           # rather than as a corrupted download.
           set -- \
-            "scrfd_10g.onnx 5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91" \
+            "scrfd_500m.onnx 5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a" \
             "arcface_mobilefacenet.onnx 9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f" \
             "liveness_minifasnet.onnx 697572ef08e280d84ff43bf4b6fe441b27bbd831138d31351a7382d2d725e7e0"
           for entry in "$@"; do
@@ -162,6 +168,7 @@ remote_overrides:
           INPUT_RTSP_URL: "{{rtsp_url}}"
           INPUT_FACEDB_URL: "{{facedb_url}}"
           INPUT_FACEDB_SIGNING_KEY: "{{facedb_signing_key}}"
+          INPUT_TIMEZONE: "{{timezone}}"
         run: |
           set -e
           WORKDIR="/home/{{username}}/unmanned-store-access/p2_j20"
@@ -171,7 +178,10 @@ remote_overrides:
           python3 - "$CONFIG" <<'PY'
           import json, os, sys
           path = sys.argv[1]
-          with open(path) as fh:
+          # Start from the installed file when there is one: it may hold rules
+          # written by hand. The template is only for a first install.
+          source = path if os.path.isfile(path) else path.replace(".json", ".template.json")
+          with open(source) as fh:
               cfg = json.load(fh)
           cfg.pop("_comment", None)
           cfg["device_id"] = "{{device_id}}"
@@ -225,12 +235,47 @@ remote_overrides:
           fdb["url"] = os.environ["INPUT_FACEDB_URL"]
           fdb["signature_key"] = os.environ["INPUT_FACEDB_SIGNING_KEY"] or None
           fdb["signature_key_id"] = "facedb-key-1"
+          # Compared byte for byte with the library's tag before it is loaded.
+          fdb["model_tag"] = "insightface:scrfd500m+mbf512@onnx-fp32"
           fdb["poll_interval_s"] = int("{{facedb_poll_s}}")
           mq = cfg["mqtt"]
           mq["host"] = "{{mqtt_host}}"
           mq["port"] = int("{{mqtt_port}}")
           mq["tls"] = "{{mqtt_tls}}" == "true"
           cfg["policy"]["threshold"] = float("{{threshold}}")
+          # Who may enter, and when. Settings made by hand in access-node.json
+          # (persons, blocklist, schedule, timezone) survive a redeploy.
+          pol = cfg["policy"]
+          schedule = pol.get("schedule")
+          if isinstance(schedule, dict):
+              print("policy: per-group schedule found; only people listed in policy.persons may enter")
+          elif not pol.get("persons"):
+              pol["allow_all_enrolled"] = True
+          asked = os.environ["INPUT_TIMEZONE"].strip()
+          if not asked and not pol.get("timezone") and not schedule:
+              asked = os.path.realpath("/etc/localtime").partition("/zoneinfo/")[2]
+              if asked.split("/")[-1] in ("", "UTC", "UCT", "GMT", "Universal", "Zulu"):
+                  sys.stderr.write(
+                      "This host is set to UTC or has no timezone, so the door's local time is unknown. "
+                      "Fill in Timezone, for example Asia/Shanghai, and deploy again.\n"
+                      "本机时区是 UTC 或没有设置，无法确定门店当地时间。请填写「时区」（例如 Asia/Shanghai）后重新部署。\n")
+                  sys.exit(1)
+          if asked:
+              if os.path.isdir("/usr/share/zoneinfo") and not os.path.isfile(os.path.join("/usr/share/zoneinfo", asked)):
+                  sys.stderr.write(f"Unknown timezone {asked!r}; use a name such as Asia/Shanghai.\n"); sys.exit(1)
+              pol["timezone"] = asked
+          if schedule and not pol.get("timezone"):
+              print("=" * 70)
+              print("WARNING: this door has an access schedule but no timezone. Its hours are")
+              print("still read as UTC, as before this upgrade. If you wrote them in local time,")
+              print("fill in Timezone and deploy again; if you converted them to UTC, rewrite")
+              print("them in local time first.")
+              print("注意：这道门配置了准入时段但没有时区，时段仍按 UTC 计算，与升级前相同。")
+              print("时段若按当地时间写的，请填写「时区」后重新部署；若当时换算成了 UTC，请先改回当地时间。")
+              print("=" * 70)
+          print(f"policy: enrolled people may enter = {bool(pol.get('allow_all_enrolled'))}, "
+                f"schedule = {'set' if schedule else 'none (all day)'}, "
+                f"timezone in effect = {pol.get('timezone') or 'UTC'}")
           cfg.setdefault("camera", {})["rtsp_url"] = os.environ["INPUT_RTSP_URL"]
           cfg["door_id"] = "{{door_id}}"
           tmp = path + ".tmp"
@@ -252,10 +297,12 @@ remote_overrides:
           if [ "{{gpio_backend}}" = "libgpiod" ]; then
             GPIO_SYSFS_DIR="$WORKDIR/no-sysfs-gpio"
             mkdir -p "$GPIO_SYSFS_DIR"
+            GPIO_SYSFS_TARGET=/run/no-sysfs-gpio
             CHARDEV="/dev/{{gpiochip}}"
             [ -e "$CHARDEV" ] || { echo "$CHARDEV does not exist on this box; check gpioinfo" >&2; exit 1; }
           else
             GPIO_SYSFS_DIR=/sys/class/gpio
+            GPIO_SYSFS_TARGET=/sys/class/gpio
             # Not the gpiochip: the sysfs backend does not open it, and naming a
             # device the host may not have fails container creation. /dev/null
             # is the compose default and exists everywhere.
@@ -278,6 +325,8 @@ remote_overrides:
           MODELS_DIR=/opt/usa/models
           GPIO_CHARDEV=$CHARDEV
           GPIO_SYSFS_DIR=$GPIO_SYSFS_DIR
+          GPIO_SYSFS_TARGET=$GPIO_SYSFS_TARGET
+          CONFIG_REV=$(sha256sum "$CONFIG" | cut -c1-12)
           EOF
         name_i18n:
           zh: 写入门禁配置
@@ -370,7 +419,7 @@ remote_overrides:
       name: Recognition Image (digest-pinned)
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/face-rec-api@sha256:0b0f37e2b170194f3e5b0577b6cd18ef6565143b7e637bd5d0ffb383aec0d5a1"
+      default: "sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson@sha256:94ee6f4cfbc4a6937153bac8c2779d9a3a3d04b86dbd31c20d80cd3b13e5acaa"
       placeholder: "registry.example.com/face_rec_api@sha256:<64 hex>"
       description: Keep the default unless you run your own build.
       name_i18n:
@@ -381,8 +430,8 @@ remote_overrides:
       name: Access Node Image
       type: text
       required: true
-      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1"
-      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.1.1"
+      default: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77"
+      placeholder: "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.2.0@sha256:cdbb6d92e6af7493f2a4c3628a8e5b09de075a54e07761532aa3ee0ce3235b77"
       description: Keep the default unless you run your own build.
       name_i18n:
         zh: 门禁节点镜像
@@ -512,7 +561,8 @@ remote_overrides:
     - id: threshold
       name: Match Threshold
       type: text
-      default: "0.62"
+      default: "0.40"
+      default_template: "{{match_threshold}}"
       required: true
       description: Starting value; adjust after testing on the installed camera.
       validation:
@@ -521,6 +571,18 @@ remote_overrides:
         zh: 匹配阈值
       description_i18n:
         zh: 初始值，在装好的摄像头上测试后调整。
+    - id: timezone
+      name: Timezone
+      type: text
+      required: false
+      placeholder: "Asia/Shanghai"
+      description: Local time of the door, used by access schedules. Leave empty to use the host's timezone; required if the host is set to UTC.
+      validation:
+        pattern: "^([A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*)?$"
+      name_i18n:
+        zh: 时区
+      description_i18n:
+        zh: 门店当地时区，准入时段按它计算。留空则使用主机时区；主机时区是 UTC 时必须填写。
     - id: facedb_url
       name: Face Library URL
       type: text

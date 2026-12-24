@@ -159,7 +159,7 @@ actions:
         echo
         echo "=================================================================="
         echo "  管理界面已就绪 (Management Console Ready)"
-        echo "  免密登录链接: http://localhost:${WEB_PORT}/#token=${INPUT_WEB_ADMIN_TOKEN}"
+        echo "  地址 (URL): http://localhost:${WEB_PORT}/"
         echo "  Admin Token : ${INPUT_WEB_ADMIN_TOKEN}"
         echo "=================================================================="
         echo

@@ -4,15 +4,8 @@
 # verbatim, `facedb` and `mosquitto` are added here because the upstream
 # skeleton assumed both were already provided by the site.
 #
-# `unmanned-store-access-cloud:0.1.0-c1` was pushed on 2026-09-07 as a two-arch
-# manifest (linux/amd64 + linux/arm64), index digest
-# sha256:b2157882f0e15da53663387c8f5d48a9d10463bc84fee52764bbbcb2aaf69096.
-# Pull-tested and started on both architectures. To rebuild it from source:
-#
-#   git clone <unmanned-store-access> && cd unmanned-store-access
-#   docker buildx build --platform linux/amd64,linux/arm64 \
-#     -f platforms/compose/web.Dockerfile \
-#     -t sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud:0.1.0-c1 --push .
+# The image is a two-arch manifest (linux/amd64 + linux/arm64), pinned by digest
+# below. Its source repository and commit are in the image labels.
 #
 # The image carries no face weights: the `embed` extra (onnxruntime + local
 # InsightFace weights, non-commercial licence) is deliberately not installed.
@@ -31,7 +24,7 @@
 name: unmanned-store-access-cloud
 
 x-image: &cloud_image
-  image: ${CLOUD_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud:0.1.0-c1}
+  image: ${CLOUD_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud:0.2.0@sha256:f814745c7adaddafd40d4c8215846028346ed695c7a183a25d0c8b0aaf9cc78a}
 
 x-logging: &bounded_logs
   # Bounded logs. An access-control box runs for months; unbounded json-file

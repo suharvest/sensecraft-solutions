@@ -20,7 +20,7 @@ Starts the face library, MQTT broker and management console on one server.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to reCamera Pro for this preset.
-- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. The console uses access token authentication: subsequent steps can open it directly without credentials, or enter this admin token on the login page when visiting manually.
+- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
 
 ### Troubleshooting
 
@@ -53,7 +53,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
 
 
-- The admin token from Step 1 (clicking this step's link opens the console automatically with the token; if visiting manually, enter this token on the login page).
+- The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
 - Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
 - Known limitation: people enrolled here are not yet recognised by the reCamera Pro's on-device model. On this preset the step tests enrolment and delivery only.
@@ -146,7 +146,7 @@ Verify relay actuation, remote unlock, and face-library deletion/rollback rules 
 
 
 - The relay connected to the door controller (or the GPIO test-LED circuit from Step 3) and at least one person enrolled in Step 2.
-- The admin token from Step 1 (clicking this step's link opens the console automatically with the token; if visiting manually, enter this token on the login page).
+- The admin token from Step 1, to enter on the console's login page.
 
 ### Deployment Complete
 
@@ -188,7 +188,7 @@ Starts the face library, MQTT broker and management console on one server.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to standard reCamera for this preset.
-- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. The console uses access token authentication: subsequent steps can open it directly without credentials, or enter this admin token on the login page when visiting manually.
+- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
 
 ### Troubleshooting
 
@@ -218,7 +218,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
 
 
-- The admin token from Step 1 (clicking this step's link opens the console automatically with the token; if visiting manually, enter this token on the login page).
+- The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
 - Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
 
@@ -314,7 +314,7 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 
 - The door controller connected and at least one person enrolled.
 - A printed photo of that person.
-- The admin token from Step 1 (clicking this step's link opens the console automatically with the token; if visiting manually, enter this token on the login page).
+- The admin token from Step 1, to enter on the console's login page.
 
 ### Deployment Complete
 
@@ -357,7 +357,7 @@ Starts the face library, MQTT broker and management console on one server.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to standard reCamera for this preset.
-- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. The console uses access token authentication: subsequent steps can open it directly without credentials, or enter this admin token on the login page when visiting manually.
+- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
 
 ### Troubleshooting
 
@@ -387,7 +387,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
 
 
-- The admin token from Step 1 (clicking this step's link opens the console automatically with the token; if visiting manually, enter this token on the login page).
+- The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
 - Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
 
@@ -470,7 +470,7 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 
 - The door controller connected and at least one person enrolled.
 - A printed photo of that person.
-- The admin token from Step 1 (clicking this step's link opens the console automatically with the token; if visiting manually, enter this token on the login page).
+- The admin token from Step 1, to enter on the console's login page.
 
 ### Deployment Complete
 
@@ -512,7 +512,7 @@ Starts the face library, MQTT broker and management console on one server.
 - Server clock synchronised by NTP; door devices take their time from it.
 - Ports 8080 (face library), 8088 (console) and 1883 (MQTT) free on the server.
 - Set **Door Device** to AI host for this preset.
-- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. The console uses access token authentication: subsequent steps can open it directly without credentials, or enter this admin token on the login page when visiting manually.
+- The signing key and admin token are generated automatically; find them under "Auto-generated secrets" at the bottom of this step. Enter the admin token on the console's login page.
 
 ### Troubleshooting
 
@@ -542,7 +542,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
 
 
-- The admin token from Step 1 (clicking this step's link opens the console automatically with the token; if visiting manually, enter this token on the login page).
+- The admin token from Step 1, to enter on the console's login page.
 - 3 to 8 clear, front-facing photos per person.
 - Recognition Service URL filled in Step 1; without it enrolled people are not recognised.
 
@@ -551,7 +551,7 @@ Enrol each person with 3 to 8 photos in the console's Person Library.
 | Issue | Solution |
 |---|---|
 | Enrolment refused: fewer than three images | Upload at least 3 photos. |
-| Door still refuses a newly enrolled person | Wait 30 s for the device to fetch the new version, then try again. |
+| Door still refuses a newly enrolled person | Wait 30 seconds and try again. A newly installed door can take up to 5 minutes to fetch its first library; run `docker restart usa-access-node` to fetch it at once. |
 | Rollback refused, naming a person | That person was deleted. Enrol or edit to publish a new version instead. |
 | `model_tag` mismatch on the device | Point Recognition Service URL at the door device's recognition service, redeploy Step 1 and enrol again. |
 
@@ -566,9 +566,37 @@ Starts recognition and the access node on the host when the relay is wired direc
 
 - Docker and the compose plugin on the host.
 - The camera's RTSP URL, tested from the host itself.
-- Access to `sensecraft-statics.seeed.cc` to download about 32 MB of model files.
-- At least 15 GB free disk. The first start takes about 4 minutes (measured on a reComputer J40).
+- Access to `sensecraft-statics.seeed.cc` to download about 18 MB of model files.
+- At least 15 GB free disk. The first start builds the model engines on the host and takes a few minutes.
 - The door lock type: opens on power loss (fail-safe) or stays locked (fail-secure).
+
+### Deployment Complete
+
+**Everyone enrolled can enter through this door by default, at any time.** After you delete a person in the console, the door stops opening for them within about 30 seconds.
+
+To disable a person or limit the hours, edit the `policy` section of `access-node.json` on the host, then run `docker restart usa-access-node`:
+
+| Goal | Write in `policy` |
+|---|---|
+| Disable one person | `"persons": [{"person_id": "p_alice", "enabled": false}]` |
+| Block one person | `"blocklist": ["p_alice"]` |
+| Open 08:00 to 22:00 every day | `"schedule": [{"days": [0, 1, 2, 3, 4, 5, 6], "start": "08:00", "end": "22:00"}]` |
+| Night shift, Friday 22:00 to Saturday 06:00 | `"schedule": [{"days": [4], "start": "22:00", "end": "06:00"}]` |
+
+- The file is on the host in `unmanned-store-access/p2_j20/config/` (Jetson), `unmanned-store-access-rk3588/p2_rk3588/config/` or `unmanned-store-access-rk3576/p2_rk3576/config/`.
+- In `days`, 0 is Monday and 6 is Sunday. Hours that run past midnight belong to the day they start on.
+- Hours follow `timezone`. `timezone in effect` in the deployment log shows the one being used.
+- The rules apply to this door only; set them on every door. Redeploying keeps them.
+
+**Match Threshold** is 0.40 by default: the lowest similarity accepted as the same person. A higher value refuses enrolled people more often; a lower value makes a wrong match more likely.
+
+**Test on site before going live**: try enrolled people and people who are not enrolled, then a printed photo and a phone screen showing an enrolled person. If either opens the door, do not put it into service.
+
+**Upgrading from an earlier version**: redeploy Step 1 and this step. The face library and the people in it are kept.
+
+- A door that had access hours but no timezone still reads them as UTC, and the deployment log says so. Check that the hours are written in local time, then fill in Timezone and redeploy.
+- Jetson uses a new detection model. If the console says the face library was built with a different model, click **Rebuild library** to recompute it from the stored enrolment photos. People without photos have to be enrolled again.
+- **Until the rebuild is done, people cannot be enrolled, renamed or deleted.** To keep someone out in the meantime, add them to `blocklist` on every door.
 
 ### Troubleshooting
 
@@ -700,6 +728,8 @@ Deploys the RKNN FP16 face recognition stack and `access-node` on a reComputer R
 
 Use this step instead of Step 3 when the AI host is away from the door or serves several doors over MQTT to a separate relay node (XIAO ESP32-S3 or reComputer R1000).
 
+> **Not usable in this version:** the access node cannot send unlock commands to an MQTT relay yet, so neither a face nor remote unlock moves the relay. Wire the relay to the host and use Step 3.
+
 ### Prerequisites
 
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/unmanned-store-face-access/#how-to-deploy-on-site).
@@ -773,7 +803,7 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 
 - The door controller connected and at least one person enrolled.
 - A printed photo of that person.
-- The admin token from Step 1 (clicking this step's link opens the console automatically with the token; if visiting manually, enter this token on the login page).
+- The admin token from Step 1, to enter on the console's login page.
 
 ### Deployment Complete
 
