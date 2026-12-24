@@ -143,7 +143,7 @@ intro:
     likes_count: 0
 
   links:
-    github: https://github.com/suharvest/openvoicestream
+    github: https://github.com/Seeed-Solution/openvoicestream
 
   summary_i18n:
     zh: 对着麦克风说 "Hey Jarvis, grab the water bottle"，reBot B601-DM 机械臂用腕部 RGB-D 相机找到目标并在约 11 秒内抓起来。开放词表检测器（YOLOE，TensorRT GPU 推理）+ 3D 形状描述子抓取规划，可抓纸盒、瓶子、香蕉、水杯与橙子。语音链路完全本地化 —— Qwen3 流式语音识别 + MOSS-TTS-Nano 语音合成 + Qwen3.5-4B-AWQ（带 MTP 投机解码，TensorRT-Edge-LLM）—— 跑在 Jetson Orin NX。

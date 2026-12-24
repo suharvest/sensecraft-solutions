@@ -87,7 +87,7 @@
 
 1. 下载并打印[官方 ArUco 标定板 PDF](https://raw.githubusercontent.com/Seeed-Projects/reBot-DevArm-Grasp/main/aruco100x100.pdf)（DICT_4X4_50，ID 0，标称 100 mm），并**用尺子实测打印出来的黑色外框边长**——打印机会缩放。边长填错 1 mm 对应约 1 cm 抓取偏差。
 2. 把标定板平贴在机械臂正前方约 65 cm 的桌面上。
-3. 按[仓库 RUNBOOK §3.2](https://github.com/suharvest/openvoicestream/blob/main/agent/ovs_agent/apps/voice_rebot_arm/RUNBOOK.md) 执行采集 + 求解 —— 机械臂在板上方扫过约 16 个位姿后求解变换（目标平均误差 < 5 mm）。
+3. 按[仓库 RUNBOOK §3.2](https://github.com/Seeed-Solution/openvoicestream/blob/main/agent/ovs_agent/apps/voice_rebot_arm/RUNBOOK.md) 执行采集 + 求解 —— 机械臂在板上方扫过约 16 个位姿后求解变换（目标平均误差 < 5 mm）。
 4. 把生成的 `hand_eye.npz` 复制到 `/opt/rebot-models/`，重启 `rebot-arm` 容器。
 
 ### 第一次抓取

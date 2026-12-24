@@ -31,3 +31,7 @@ Monitor driver or night-shift operator alertness locally on **reCamera Pro**, **
 
 - **Assistive alert only — not a certified automotive or life-safety system.** Do not rely on this software alone for regulatory DMS compliance or safety-critical interlocks; always pair with site validation and human oversight.
 - **LAN MQTT, HTTP & RTSP exposure:** On reCamera 2002, the deployment form configures `mqtt_host` and `mqtt_port` only (no MQTT username/password fields) and never alters `/etc/mosquitto/mosquitto.conf`. On reCamera Pro, leave `mqtt_host` empty for local preview only or configure an authenticated external MQTT broker. On Edge AI Box targets, both the bundled Mosquitto broker (`127.0.0.1:1883`) and the read-only commissioning console (`127.0.0.1:8080`) bind strictly to loopback by default (use SSH port forwarding remotely, or explicitly set `HTTP_BIND_HOST` in `.env` on an isolated VLAN); point `mqtt.host` in `config/config.json` to an authenticated external broker for remote alerting consumers.
+
+## Source Code
+
+Edge AI box: [edge-face-runtime](https://github.com/Seeed-Solution/edge-face-runtime) · reCamera Pro: [facemesh-reader](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/facemesh-reader) · reCamera 2002: [facemesh-reader](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/facemesh-reader)

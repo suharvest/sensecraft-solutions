@@ -31,3 +31,7 @@
 - **非门禁身份识别方案：** 本方案仅做匿名客群属性统计，不涉及人脸底库建档与开门权限核验；如需身份识别与活体门禁，请选用独立的 `unmanned_store_access` 方案。
 - **合规与统计精度说明：** 人群属性模型受光照、遮挡与侧脸角度影响，适合作为宏观统计参考；在公共场所部署前，请确认符合当地隐私法规与现场告知要求。
 - **局域网 MQTT 与 HTTP 说明：** reCamera 2002 部署表单仅提供 `mqtt_host` 与 `mqtt_port`（不含用户名/密码字段），且不改动本机 `/etc/mosquitto/mosquitto.conf`；reCamera Pro 留空 `mqtt_host` 时仅本地预览，填写后可转发至外部认证 broker；边缘 AI 主机随包 Mosquitto（`127.0.0.1:1883`）与只读调试页（`127.0.0.1:8080`）默认均仅绑定本机回环（远程调试请走 SSH 端口转发，仅在隔离 VLAN 内可按需修改 `.env` 中的 `HTTP_BIND_HOST`），接入远端系统时在 `config/config.json` 指定外部认证 broker。
+
+## 源码
+
+边缘 AI 盒子：[edge-face-runtime](https://github.com/Seeed-Solution/edge-face-runtime) · reCamera Pro：[face-analysis](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/face-analysis) · reCamera 2002：[face-analysis](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/face-analysis)

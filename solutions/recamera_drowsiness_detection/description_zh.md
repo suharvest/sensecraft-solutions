@@ -31,3 +31,7 @@
 
 - **仅作辅助提醒，非车规或生命安全认证系统。** 请勿单独依赖本方案作为强制安全联锁或法规级 DMS 认证依据，上线前务必结合现场实测与人工值守机制。
 - **局域网 MQTT、HTTP 与 RTSP 说明：** reCamera 2002 部署表单仅提供 `mqtt_host` 与 `mqtt_port`（不含用户名/密码字段），且不改动本机 `/etc/mosquitto/mosquitto.conf`；reCamera Pro 留空 `mqtt_host` 时仅本地预览，填写后可转发至外部认证 broker；边缘 AI 主机随包 Mosquitto（`127.0.0.1:1883`）与只读调试页（`127.0.0.1:8080`）默认均仅绑定本机回环（远程调试请走 SSH 端口转发，仅在隔离 VLAN 内可按需修改 `.env` 中的 `HTTP_BIND_HOST`），接入远端系统时在 `config/config.json` 指定外部认证 broker。
+
+## 源码
+
+边缘 AI 盒子：[edge-face-runtime](https://github.com/Seeed-Solution/edge-face-runtime) · reCamera Pro：[facemesh-reader](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/facemesh-reader) · reCamera 2002：[facemesh-reader](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/facemesh-reader)

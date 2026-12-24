@@ -33,3 +33,7 @@ Point a **reCamera 2002**, **reCamera Pro**, or an existing IP camera paired wit
 - On reCamera 2002, the deployment form configures `mqtt_host` and `mqtt_port` only (no MQTT username/password fields) and never alters `/etc/mosquitto/mosquitto.conf`. Use `mqtt_host=localhost` to publish to the camera's local broker, or point `mqtt_host` to an external LAN MQTT broker on your isolated camera VLAN (or bridge to an upstream authenticated broker).
 - On reCamera Pro, leave `mqtt_host` empty for local preview only, or specify your external MQTT broker (with optional `mqtt_username` / `mqtt_password`) to forward OCR events.
 - **Site validation note:** Lighting, font style, and viewing angle strongly affect OCR accuracy. Run a bench test with representative labels or meter digits at the actual mounting distance before connecting to automated pass/fail workflows.
+
+## Source Code
+
+Edge AI box: [edge-ocr-runtime](https://github.com/Seeed-Solution/edge-ocr-runtime) · reCamera Pro: [ppocr-reader](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/ppocr-reader) · reCamera 2002: [ppocr-reader](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/ppocr-reader)

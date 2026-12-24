@@ -60,3 +60,7 @@ For single-camera bays without an external edge box, the **Smart AI Camera (`ai_
 - Mount the camera high and angled down so each bay is clearly visible and not fully hidden by the car next to it.
 - One box per bay. A parked car must cover roughly a third of its box to count as occupied; a large box spanning several bays, or around distant small cars, never turns occupied.
 - The camera's sub-stream is enough, encoded as H.264.
+
+## Source Code
+
+Edge AI box: [edge-parking-vision](https://github.com/suharvest/edge-parking-vision) · reCamera Pro: [vision-generic](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/vision-generic) · reCamera 2002: [vision-edge](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/vision-edge)

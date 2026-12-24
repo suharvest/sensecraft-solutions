@@ -33,3 +33,7 @@
 - reCamera 2002 部署表单仅提供 `mqtt_host` 与 `mqtt_port`（不含 MQTT 用户名/密码字段），且不会修改摄像头本机 `/etc/mosquitto/mosquitto.conf`。使用 `mqtt_host=localhost` 可发布至本机 broker，或将其指向隔离 VLAN 内的外部局域网 broker（如需上游鉴权可经桥接转发）。
 - reCamera Pro 留空 `mqtt_host` 时仅在设备本地页面预览；填写外部 MQTT 服务器地址（可选填 `mqtt_username` / `mqtt_password`）后自动启用事件转发。
 - **现场验证说明：** 光照条件、字体样式与拍摄倾角会直接影响 OCR 准确率。接入自动化判定或 MES 写入前，请在真实安装距离下使用现场实拍标签/仪表样本做一轮准确率验证。
+
+## 源码
+
+边缘 AI 盒子：[edge-ocr-runtime](https://github.com/Seeed-Solution/edge-ocr-runtime) · reCamera Pro：[ppocr-reader](https://github.com/Seeed-Studio/recamera-pro-ext-api/tree/main/apps/ppocr-reader) · reCamera 2002：[ppocr-reader](https://github.com/suharvest/sscma-example-sg200x/tree/main/solutions/ppocr-reader)

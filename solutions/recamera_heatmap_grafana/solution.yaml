@@ -100,6 +100,7 @@ intro:
     difficulty: beginner
     estimated_time: 15min
   links:
+    github: https://github.com/Seeed-Solution/retail-vision
     wiki: https://wiki.seeedstudio.com/solutions/retail-heatmap-grafana/
     wiki_i18n:
       zh: https://wiki.seeedstudio.com/cn/solutions/retail-heatmap-grafana/
