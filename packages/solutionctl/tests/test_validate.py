@@ -1861,9 +1861,9 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
         spec.loader.exec_module(gen_mod)
         catalog = gen_mod.build(with_sizes=False)
         generated_apps = catalog["apps"]
-        assert len(generated_apps) == 12
+        assert len(generated_apps) == 13
         generated_ids = [a["id"] for a in generated_apps]
-        assert len(set(generated_ids)) == 12
+        assert len(set(generated_ids)) == 13
         for entry in generated_apps:
             assert entry["package"]["url"] and entry["package"]["filename"], entry["id"]
             for m in entry["models"]:
@@ -1881,7 +1881,7 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
         assert not eco_en.errors and not eco_zh.errors
         assert _sig(eco_en) == _sig(eco_zh)
 
-        # 3. Bilingual operational constant parity (console version, 12 app IDs, package versions, privacy defaults)
+        # 3. Bilingual operational constant parity (console version, 13 app IDs, package versions, privacy defaults)
         for lang_txt in (eco_en_txt, eco_zh_txt):
             assert "0.5.11" in lang_txt and "0.5.6" not in lang_txt
         for desc_path in (eco_dir / "description.md", eco_dir / "description_zh.md"):

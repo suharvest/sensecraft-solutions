@@ -1,6 +1,6 @@
 ## 套餐: 应用画廊与基础视觉体验 {#object_detection}
 
-升级 reCamera 控制台并体验基础视觉与工具应用（`yolo-detector`、`qrcode-reader`、`fitness-trainer`、`weather-classifier`），也可在 12 款云端画廊目录中切换其他应用，并可选通过 MQTT 接入 Home Assistant。
+升级 reCamera 控制台并体验基础视觉与工具应用（`yolo-detector`、`qrcode-reader`、`fitness-trainer`、`weather-classifier`），也可在 13 款云端画廊目录中切换其他应用，并可选通过 MQTT 接入 Home Assistant。
 
 - **设备：** reCamera 2002 (SG2002) 或 reCamera Pro (RV1126B)；接入 Home Assistant 时另需一台电脑或 reComputer R1100。
 - **内置入门应用（C 类）：** `yolo-detector`（80 类常见物体检测，支持 SG2002 与 Pro）、`qrcode-reader`（二维码批量识别）、`fitness-trainer`（健身动作计数）、`weather-classifier`（5 类天气分类演示，仅 SG2002）。
@@ -33,7 +33,7 @@
 
 ## 步骤 2: 安装目标检测应用 {#obj_install_app type=recamera_console_app required=false config=devices/recamera_console_app.yaml}
 
-在下方选择对应摄像头模式：**reCamera 2002（SG2002）** 可从 12 款云端应用目录的下拉框中选择应用部署；**reCamera Pro（RV1126B）** 则激活其内置应用中心中的 `yolo-detector`。
+在下方选择对应摄像头模式：**reCamera 2002（SG2002）** 可从 13 款云端应用目录的下拉框中选择应用部署；**reCamera Pro（RV1126B）** 则激活其内置应用中心中的 `yolo-detector`。
 
 ### 故障排查
 
@@ -45,7 +45,7 @@
 
 ### 模式: reCamera (SG2002) {#recamera_sg2002 config=devices/recamera_console_app.yaml default=true}
 
-在应用下拉框中选择 **通用目标检测（`yolo-detector`）**、**二维码识别（`qrcode-reader`）**、**健身教练（`fitness-trainer`）**、**天气识别（`weather-classifier`）** 或 12 款云端目录中的任意应用，点击**部署**。
+在应用下拉框中选择 **通用目标检测（`yolo-detector`）**、**二维码识别（`qrcode-reader`）**、**健身教练（`fitness-trainer`）**、**天气识别（`weather-classifier`）** 或 13 款云端目录中的任意应用，点击**部署**。
 
 ### 前置条件
 

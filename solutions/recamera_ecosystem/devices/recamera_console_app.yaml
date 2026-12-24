@@ -87,6 +87,10 @@ user_inputs:
         label: Weather Classification
         label_i18n:
           zh: 天气识别
+      - value: depth-estimation
+        label: Monocular Depth Estimation
+        label_i18n:
+          zh: 单目深度估计
       - value: rebot-teleop
         label: reBot Teleoperation & Vision (B4 CAN board)
         label_i18n:
