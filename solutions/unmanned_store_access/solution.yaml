@@ -106,7 +106,8 @@ intro:
       port: 1883
       topic: access/v1/events
       description: >-
-        One JSON message per recognition decision — allowed and denied alike.
+        One JSON message per decision, allowed and denied alike; an AI host sends
+        identical refusals of one person during one visit once.
         Carries the event id, the corrected timestamp, the device, the person
         or anonymous id, the similarity score, the liveness block, the decision
         with its reason, the door action taken, the actuator id, the face
@@ -118,7 +119,7 @@ intro:
       payload_example: '{"schema":"access-event/v1","event_id":"6f1a2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","time":"2026-09-06T03:20:11Z","device_id":"door-front-01","person_id":"p_alice","anonymous_id":null,"score":0.7412,"threshold":0.62,"liveness":{"passed":true,"score":0.958},"decision":{"allow":true,"reason":"allowed"},"door_action":"pulse","actuator_id":"door-front","facedb_version":3,"model_sha":"3a7f...","clock":{"valid":true,"reason":null,"offset_ms":12}}'
       description_i18n:
         zh: >-
-          每一次识别判定一条 JSON——放行与拒绝都发。内容包括事件 id、经修正的时间戳、
+          每个判定一条 JSON，放行与拒绝都发；AI 主机上同一个人一次来访中相同的拒绝只发一条。内容包括事件 id、经修正的时间戳、
           设备、人员或匿名 id、相似度分数、活体块、带原因的判定、执行的门控动作、
           执行器 id、人脸库版本与模型 sha。首次同步成功之前 「facedb_version」 是
           null——那是"根本没有库"，与版本 0 不是一回事，会以单独的拒绝原因
@@ -127,7 +128,8 @@ intro:
       port: 1883
       topic: access/v1/commands/{door_id}
       description: >-
-        Remote unlock, hold-open and lock. The gate is strict: an exact field
+        Remote unlock, hold-open and lock; preset B accepts unlock only. The
+        gate is strict: an exact field
         set, a UUIDv4 command id, an RFC3339 "issued_at" with a timezone, a TTL
         bound, and a per-identity replay table. A redelivered command does not
         open the door a second time — it replays the original receipt, so the
@@ -137,7 +139,7 @@ intro:
       payload_example: '{"command_id":"6f1a2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","door_id":"door-front","action":"unlock","params":{"pulse_ms":1500},"issued_at":"2026-09-06T03:20:11Z","ttl":30,"identity":"console-operator"}'
       description_i18n:
         zh: >-
-          远程开门、常开与锁定。闸门是严格的：字段集必须精确匹配、command_id 必须是
+          远程开门、常开与锁定；套餐 B 只接受开门。闸门是严格的：字段集必须精确匹配、command_id 必须是
           UUIDv4、「issued_at」 必须是带时区的 RFC3339、TTL 有上界，并有按身份隔离的
           重放表。重复投递不会第二次开门——它回放原来那张回执，调用方仍拿得到可对账的
           凭据。绝不 retained：retained 的开门指令会在每次重连时重放一遍。

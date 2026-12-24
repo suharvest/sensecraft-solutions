@@ -412,6 +412,7 @@ Check on the console's Devices page that the door device uses the version you ju
 | Issue | Solution |
 |---|---|
 | `desired_version` behind the server's `current` | Wait 30 s and reload the page. |
+| The Status page lists people who could not be enrolled | Nobody else is affected. Replace that person's photo with one clear, front-facing face; the camera enrols it by itself. |
 | `active_version` behind `desired_version` | Read `last_error`. Usually the match threshold differs from Step 1; redeploy the device step with the same value. |
 | `signature.verified` is `null` | Normal. Signature failures appear in `last_error`. |
 | `clock.valid` is `false` | Normal on devices without NTP. |
@@ -441,7 +442,7 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 6. Unplug the server and stand in front of the camera: the door still opens.
 7. Before real use: the broker asks for accounts but does not encrypt. Keep the server and cameras on a network guests cannot join, and put the console behind HTTPS.
 
-**More doors.** Each camera needs its own account. On the server, in the deployment's `assets/cloud` folder, run this with your own password (12 characters or more), then repeat Step 3 with it:
+**More doors.** Each camera needs its own account. On the server, open the deployment folder: `~/unmanned-store-access/cloud_facedb` when Step 1 was deployed to a server over SSH, or the solution's `assets/cloud` folder when it was deployed to this computer. Run this with your own password (12 characters or more) and an ID not used yet, then repeat Step 3 with both:
 
 ```bash
 DOOR_MQTT_PASSWORD='<camera password>' sh broker/add-door.sh broker <device ID>
@@ -568,6 +569,7 @@ To disable a person or limit the hours, edit the `policy` section of `access-nod
 
 - A door that had access hours but no timezone still reads them as UTC, and the deployment log says so. Check that the hours are written in local time, then fill in Timezone and redeploy.
 - Jetson uses a new detection model. If the console says the face library was built with a different model, click **Rebuild library** to recompute it from the stored enrolment photos. People without photos have to be enrolled again.
+- If you ever changed somebody's person ID with an earlier version, the upgrade also removes the old library versions that contain the previous ID. The person and the current library stay.
 - **Until the rebuild is done, people cannot be enrolled, renamed or deleted.** To keep someone out in the meantime, add them to `blocklist` on every door.
 
 ### Troubleshooting
@@ -601,6 +603,7 @@ The relay connects to the 40-pin header (JetPack 6 / Tegra 5.15). Set **GPIO Int
 
 | Issue | Solution |
 |---|---|
+| Deployment stops with `usa-face-rec-api is unhealthy` | The host ran short of memory while building the models. Close other programs that use the GPU and deploy again. |
 | `/dev/gpiochip0 does not exist on this box` | Run `gpioinfo` and enter the chip name it lists. |
 | `gpio N is ALREADY EXPORTED` | Another program uses that output. Choose another DO or stop that program. |
 
@@ -646,6 +649,7 @@ Pins 1/17 are 3V3, 2/4 are 5V, and 6/9/14/20/25/30/34/39 are GND.
 
 | Issue | Solution |
 |---|---|
+| Deployment stops with `usa-face-rec-api is unhealthy` | The host ran short of memory while building the models. Close other programs that use the GPU and deploy again. |
 | `/dev/gpiochip0 does not exist on this box` | Run `gpioinfo` and enter the chip name it lists. |
 
 ### Target {#p2_rk3588 type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/p2_rk3588.yaml}
@@ -698,7 +702,7 @@ Deploys the RKNN FP16 face recognition stack and `access-node` on a reComputer R
 
 ## Step 4: Deploy the Access Node (MQTT Relay Mode) {#p3_mqtt_relay type=docker_deploy required=false config=devices/p3_mqtt_relay.yaml}
 
-Use this step instead of Step 3 when the AI host is away from the door or serves several doors over MQTT to a separate relay node (XIAO ESP32-S3 or reComputer R1000).
+Use this step instead of Step 3 when the AI host is away from the door and unlocks over MQTT to a separate relay node (XIAO ESP32-S3 or reComputer R1000).
 
 > **Not usable in this version:** the access node cannot send unlock commands to an MQTT relay yet, so neither a face nor remote unlock moves the relay. Wire the relay to the host and use Step 3.
 
@@ -785,6 +789,12 @@ Test the door: an enrolled person opens it, a photo does not, remote unlock work
 4. On the console's Devices page, click unlock: the relay clicks once and the receipt shows `executed`.
 5. Delete a person: within 30 s the door no longer opens for them, and rolling back to a version that still contains them is refused.
 6. Before real use: the broker requires accounts but does not encrypt. Keep the server and door hosts on a controlled network, and put the console behind HTTPS.
+
+**More doors.** One AI host serves one camera and one door, so a second door needs a second host. Each host needs its own account, device ID and door ID. On the server, open the deployment folder: `~/unmanned-store-access/cloud_facedb` when Step 1 was deployed to a server over SSH, or the solution's `assets/cloud` folder when it was deployed to this computer. Run this with your own password (12 characters or more), then repeat Step 3 on the new host with the same password, device ID and door ID. Do not repeat Step 1 or enrol people again; the new host fetches the same library.
+
+```bash
+DOOR_MQTT_PASSWORD='<host password>' sh broker/add-door.sh broker <device ID> <door ID>
+```
 
 ### Troubleshooting
 

@@ -7,14 +7,14 @@ A camera at the door recognises a face. Only when the liveness check passes, the
 - **Opens the door offline**: library updates, event reports and remote unlock use the network; opening the door does not.
 - **Liveness check**: lowers the risk of somebody using a photo or video. It does not remove it; for high-security doors add a PIN or a card. The service refuses to start if the liveness model is not loaded.
 - **Face library managed in the cloud**: add or remove people once and it reaches every door device; a removed person cannot come back through a rollback.
-- **Remote unlock**: the console or MQTT sends unlock, hold-open and close commands; a repeated command does not open the door twice.
-- **Verifiable access records**: every allow and deny is recorded, and the verification endpoint reports any record that was tampered with.
+- **Remote unlock**: unlock from the console or over MQTT; a repeated command does not open the door twice. Preset C also accepts hold-open for a set time and close.
+- **Access records**: the console lists the allow and deny decisions each door reports. Openings made while the network was down are added when it is back. On an AI host, identical refusals of one person during one visit count as one record.
 
 ## Where it fits
 
 - Staff entrances, stock rooms and back doors of unmanned or lightly staffed stores
 - Shared offices where the roster changes often
-- Equipment rooms and cabinets that need an access trail
+- Equipment rooms and cabinets that need a record of who entered
 - Sites that already have RTSP cameras at the door and do not want to replace them
 
 Not for doors where admitting the wrong person causes a safety incident. This is not a certified security product.
@@ -39,10 +39,10 @@ over the tested range.
 
 | Interface | Content |
 |---|---|
-| MQTT "access/v1/events" | Allow/deny decision for every attempt |
+| MQTT "access/v1/events" | Allow and deny decisions, with the reason |
 | MQTT "access/v1/status/{device_id}" | Device online status and heartbeat |
-| MQTT "access/v1/commands/{door_id}" | Remote unlock / hold-open / close commands |
-| HTTP "/api/…" | Console API: people, devices, events, record verification |
+| MQTT "access/v1/commands/{door_id}" | Remote unlock; hold-open and close on preset C only |
+| HTTP "/api/…" | Console API: people, devices, events |
 
 ## Three presets
 
@@ -54,7 +54,7 @@ over the tested range.
 | Does the unlock path go over the network | No | No | Not when the relay is wired to the host |
 
 **Choose B**: there is no camera at the door yet. Enrolling people also needs a face service, which can run on your own server.
-**Choose C**: the door already has a camera, or one host needs to manage several doors.
+**Choose C**: the door already has a camera. Each host serves one camera and one door.
 **Preset A is a preview and cannot be deployed yet.**
 
 ## Usage Notes
