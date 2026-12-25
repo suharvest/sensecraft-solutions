@@ -204,10 +204,9 @@ Install a **SenseCAP ONE S700** outdoors and read its seven measurements. Follow
 - A station mounted upright and aligned to true north, so wind direction reads correctly
 
 **Before you start:**
-- **4G package, ask Seeed first:** the DC-only Sensor Hub has no battery, and its configuration cable uses the same port as the power adapter. The manual does not say how to power it while you enter the APN. Get the method from sensecap@seeed.cc before you begin Step 2.
 - **Prepare yourself:** a pole or platform and the matching mount. Mounts are sold separately from the S700: [flange bracket](https://www.seeedstudio.com/SenseCAP-ONE-Mounting-Bracket-Flange-p-5657.html) or [crossarm bracket](https://www.seeedstudio.com/Weather-Station-Crossarm-Bracket-p-5890.html).
-- **4G package:** a Micro SIM card with a data plan and its APN details, and a Windows or macOS computer.
-- **Sensor only:** a 12-24 V DC supply for the S700.
+- **4G package:** a Micro SIM card with a data plan and its APN details, and a Windows or macOS computer. The Sensor Hub comes with a DC power adapter.
+- **Sensor only:** a 12-24 V DC supply for the S700, and a way to connect its aviation connector to your host (see Step 1).
 - **Time:** the estimate shown for this solution applies to the Wio Terminal kit. Mounting outdoors takes longer.
 
 Parameters come from the [SenseCAP ONE user guide](https://files.seeedstudio.com/products/SenseCAP/SenseCAP_ONE/SenseCAP_ONE_V3_Compact_Weather_Station_User_Guide_V1.6.pdf), the [Sensor Hub 4G user guide](https://files.seeedstudio.com/products/114992170/Sensor%20Hub%204G%20Data%20Logger%20User%20Guide.pdf) and the [Sensor Hub 4G catalog](https://files.seeedstudio.com/products/114992170/SenseCAP%20SensorHub%20Catalog-v3.1%2020210702.pdf).
@@ -219,13 +218,13 @@ Do this on a bench, before anything goes up the pole. Keep the power off until t
 ### Prerequisites
 
 1. Check the SKU on the white label. The S700 V2 is `101991022`. The S700-B and S700-C use a different Modbus address (60).
-2. Look at the free end of the 3 m M12 cable. A waterproof aviation connector plugs straight into the Sensor Hub 4G. Bare wires suit a PLC or gateway. The [S700 product page](https://www.seeedstudio.com/SenseCAP-S700-7-in-1-Compact-Weather-Station-p-5651.html) lists a bare-wire cable as the default and the aviation connector as an option, so ask for the connector version when you order the 4G package.
+2. Find the waterproof aviation connector at the end of the 3 m M12 cable. It plugs straight into the Sensor Hub 4G.
 
 ### Wiring
 
 1. Line up the M12 cable with the pins on the bottom of the S700, push it in, then turn the ring clockwise to tighten it. Forcing a misaligned plug bends the pins.
 2. **Sensor Hub 4G:** align the widest groove of the aviation connector with the flat side of the socket, plug it into any of ports 1-4 and tighten it.
-3. **Your own host:** connect the four wires below and wrap each unused wire separately with tape.
+3. **Your own host:** a PLC or gateway does not take the aviation connector. Use an adapter cable, or cut the connector off; the [S700 product page](https://www.seeedstudio.com/SenseCAP-S700-7-in-1-Compact-Weather-Station-p-5651.html) allows this if you do not need it. Then connect the four wires below by colour and wrap each unused wire separately with tape.
 
 | S700 wire | Signal | Sensor Hub aviation pin |
 |---|---|---|
@@ -240,7 +239,6 @@ Green is an optional data ground. Yellow is SDI-12 and is not used here. Gray (-
 
 | Issue | Solution |
 |---|---|
-| The 4G package cable has bare wires, not an aviation connector | Contact Seeed for the aviation connector version. If you fit a connector yourself, follow the pin column above |
 | The power cable must be longer than 100 m | Use a 24 V / 2 A supply for your own-host wiring |
 | Snow or ice covers the sensor | The heater is a separate circuit; see the heating section of the SenseCAP ONE user guide |
 
@@ -250,14 +248,12 @@ Green is an optional data ground. Yellow is SDI-12 and is not used here. Gray (-
 
 For the 4G package only. If you bought the S700 alone, go to Step 3.
 
-**Stop here if you do not know how to power the Sensor Hub during configuration.** The DC-only version has no battery, and port B6 takes either the configuration cable or the power adapter. Ask sensecap@seeed.cc for the method first. Do not wire a power supply into the configuration cable yourself.
-
 ### Prerequisites
 
 1. A Micro SIM card with a data plan, plus the APN, username and password from your carrier.
 2. A carrier that uses one of the bands listed in the [Sensor Hub 4G catalog](https://files.seeedstudio.com/products/114992170/SenseCAP%20SensorHub%20Catalog-v3.1%2020210702.pdf).
 3. The [Sensor Hub Configuration Tool](https://github.com/Seeed-Solution/SenseCAP-Sensor-Hub-Configuration-Tool-NG/releases) and the USB serial driver installed on your computer. The driver link is in section 4.2.2 of the [Sensor Hub 4G user guide](https://files.seeedstudio.com/products/114992170/Sensor%20Hub%204G%20Data%20Logger%20User%20Guide.pdf).
-4. A 12 V / 2 A power adapter. The user guide lists one in the box; check yours.
+4. The 12 V DC power adapter that comes with the Sensor Hub.
 
 ### Wiring
 
@@ -269,15 +265,15 @@ For the 4G package only. If you bought the S700 alone, go to Step 3.
 
 1. Create an account at [SenseCAP Portal](https://sensecap.seeed.cc/). In the SenseCraft app, sign in, choose **Binding** and scan the QR code on the Sensor Hub.
 2. Connect the USB serial tool to port B6. In the configuration tool, select the serial port, tick the option to enter configuration mode on boot and click **Connect**.
-3. Power the Sensor Hub the way Seeed told you to, then press the power switch (B5). When **General Settings** lights up, open it, enter the APN details and set **Data Interval**. Click **Write**, then **Read** to check that the values were saved.
+3. Connect the included DC power adapter, then press the power switch (B5). When **General Settings** lights up, open it, enter the APN details and set **Data Interval**. Click **Write**, then **Read** to check that the values were saved.
 4. Leave the cloud platform at its default, SenseCAP. The S700 needs no entry under **Sensor Settings**, because the Sensor Hub supports SenseCAP sensors out of the box.
-5. Switch off, replace the serial tool on B6 with the power adapter and switch on. Starting up can take 5 minutes.
+5. Switch off and disconnect the USB serial tool. With the power adapter connected, switch on again. Starting up can take 5 minutes.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
-| The status light stays off with only the serial tool on B6 | The DC-only Sensor Hub has no battery, and B6 is also its power port. Use the method you got from sensecap@seeed.cc |
+| The status light stays off | Check that the included DC power adapter is connected and has power, then press the power switch (B5) |
 | **General Settings** stays gray | Select the serial port and click **Connect** first, then press the power switch |
 | No network after start-up | Check the SIM card, antenna and APN. In working mode the tool shows the signal strength and a running log |
 | The log says no sensor was found | Switch off, check the plug, then switch on again. Sensors must be connected before power |

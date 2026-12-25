@@ -9,14 +9,6 @@ type: manual
 # Based on the official manuals linked in the guide. NOT VERIFIED ON HARDWARE.
 
 steps:
-  - id: ask_power
-    name: "Ask Seeed how to power the DC-only Sensor Hub during configuration"
-    name_i18n:
-      zh: "先向 Seeed 问清仅直流供电版配置时的供电方式"
-    description: "This version has no battery, and the configuration cable and power adapter share port B6. Get the method from sensecap@seeed.cc before you continue."
-    description_i18n:
-      zh: "该版本没有电池，配置线与电源适配器共用 B6 接口。请先向 sensecap@seeed.cc 问清方法，再继续。"
-    optional: false
   - id: sim_antenna
     name: "Install the SIM card and antenna with the power off"
     name_i18n:
@@ -37,15 +29,15 @@ steps:
     name: "Write the APN settings"
     name_i18n:
       zh: "写入 APN"
-    description: "Connect the USB serial tool to B6, power the Sensor Hub the way Seeed told you to, open General Settings in the Sensor Hub Configuration Tool, enter the APN and click Write."
+    description: "Connect the USB serial tool to B6, connect the included DC power adapter and switch on, open General Settings in the Sensor Hub Configuration Tool, enter the APN and click Write."
     description_i18n:
-      zh: "将 USB 串口工具接到 B6，按 Seeed 告知的方式供电，在 Sensor Hub 配置工具中打开 General Settings，填写 APN 并点击 Write。"
+      zh: "将 USB 串口工具接到 B6，接上随附的直流电源适配器并开机，在 Sensor Hub 配置工具中打开 General Settings，填写 APN 并点击 Write。"
     optional: false
   - id: power_on
-    name: "Connect the adapter and power on"
+    name: "Restart in working mode"
     name_i18n:
-      zh: "接电源适配器并开机"
-    description: "Replace the serial tool on B6 with the 12 V adapter, switch on and wait up to 5 minutes."
+      zh: "重新开机进入工作模式"
+    description: "Switch off and disconnect the USB serial tool. With the power adapter connected, switch on and wait up to 5 minutes."
     description_i18n:
-      zh: "从 B6 拔下串口工具，换上 12V 适配器，开机后最多等待 5 分钟。"
+      zh: "关机并拔下 USB 串口工具。保持电源适配器接好，开机后最多等待 5 分钟。"
     optional: false

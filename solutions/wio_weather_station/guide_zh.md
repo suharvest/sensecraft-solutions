@@ -204,10 +204,9 @@ cards:
 - 一台竖直安装并对准真北的气象站，风向读数正确
 
 **开始前准备：**
-- **4G 套装请先询问 Seeed：** 仅直流供电版 Sensor Hub 没有电池，配置线与电源适配器共用一个接口，手册没有说明填写 APN 时如何供电。请先向 sensecap@seeed.cc 问清方法，再开始步骤 2。
 - **需自备：** 立杆或安装平台，以及对应的安装件。安装件不随 S700 附带，需单独购买：[法兰支架](https://www.seeedstudio.com/SenseCAP-ONE-Mounting-Bracket-Flange-p-5657.html)或[横臂支架](https://www.seeedstudio.com/Weather-Station-Crossarm-Bracket-p-5890.html)。
-- **4G 套装：** 已开通流量的 Micro SIM 卡及其 APN 信息、一台 Windows 或 macOS 电脑。
-- **仅传感器：** 给 S700 供电的 12–24V 直流电源。
+- **4G 套装：** 已开通流量的 Micro SIM 卡及其 APN 信息、一台 Windows 或 macOS 电脑。Sensor Hub 随附直流电源适配器。
+- **仅传感器：** 给 S700 供电的 12–24V 直流电源，并准备好将航空插头接到主站的方式（见步骤 1）。
 - **时间：** 页面上的预计耗时针对 Wio Terminal 套件，户外安装需要更长时间。
 
 参数来自 [SenseCAP ONE 用户手册](https://files.seeedstudio.com/products/SenseCAP/SenseCAP_ONE/SenseCAP_ONE_V3_Compact_Weather_Station_User_Guide_V1.6.pdf)、[Sensor Hub 4G 用户手册](https://files.seeedstudio.com/products/114992170/Sensor%20Hub%204G%20Data%20Logger%20User%20Guide.pdf)与 [Sensor Hub 4G 产品目录](https://files.seeedstudio.com/products/114992170/SenseCAP%20SensorHub%20Catalog-v3.1%2020210702.pdf)。
@@ -219,13 +218,13 @@ cards:
 ### 前置条件
 
 1. 查看白色标签上的 SKU。S700 V2 为 `101991022`。S700-B 与 S700-C 的 Modbus 地址不同（60）。
-2. 查看 3 米 M12 线缆的另一端：带防水航空插头的可直接插入 Sensor Hub 4G；裸线适合接 PLC 或网关。[S700 商品页](https://www.seeedstudio.com/SenseCAP-S700-7-in-1-Compact-Weather-Station-p-5651.html)写明默认为裸线，航空插头款为可选，因此购买 4G 套装时请说明需要航空插头款。
+2. 找到 3 米 M12 线缆末端的防水航空插头，它可以直接插入 Sensor Hub 4G。
 
 ### 接线
 
 1. 将 M12 线缆与 S700 底部的针脚对齐后插入，再顺时针拧紧。没对齐就用力插会弄弯针脚。
 2. **Sensor Hub 4G：** 将航空插头上最宽的凹槽对准插座的平边，插入 1–4 号任一接口并拧紧。
-3. **自有主站：** 按下表接 4 根线，其余每根线单独用胶带包好。
+3. **自有主站：** PLC 或网关不能直接接航空插头，可使用转接线，也可以剪掉插头；[S700 商品页](https://www.seeedstudio.com/SenseCAP-S700-7-in-1-Compact-Weather-Station-p-5651.html)说明不需要插头时可自行剪掉。然后按下表线色接 4 根线，其余每根线单独用胶带包好。
 
 | S700 线色 | 信号 | Sensor Hub 航空插头针脚 |
 |---|---|---|
@@ -240,7 +239,6 @@ cards:
 
 | 问题 | 解决方法 |
 |---|---|
-| 4G 套装的线缆是裸线，没有航空插头 | 联系 Seeed 获取带航空插头的线缆。自行焊接插头时，按上表的针脚对应 |
 | 供电线需要超过 100 米 | 接自有主站时改用 24V / 2A 电源 |
 | 传感器被冰雪覆盖 | 加热是独立电路，见 SenseCAP ONE 用户手册的加热部分 |
 
@@ -250,14 +248,12 @@ cards:
 
 仅适用于 4G 套装。只买了 S700 的，请直接看步骤 3。
 
-**如果还不清楚配置时怎么给 Sensor Hub 供电，请先停在这里。** 仅直流供电版没有电池，B6 接口要么接配置线，要么接电源适配器。请先向 sensecap@seeed.cc 问清方法，不要自行给配置线加接电源。
-
 ### 前置条件
 
 1. 已开通流量的 Micro SIM 卡，以及运营商提供的 APN、用户名和密码。
 2. 运营商使用的频段在 [Sensor Hub 4G 产品目录](https://files.seeedstudio.com/products/114992170/SenseCAP%20SensorHub%20Catalog-v3.1%2020210702.pdf)所列范围内。
 3. 电脑已安装 [Sensor Hub 配置工具](https://github.com/Seeed-Solution/SenseCAP-Sensor-Hub-Configuration-Tool-NG/releases)和 USB 串口驱动。驱动下载链接见 [Sensor Hub 4G 用户手册](https://files.seeedstudio.com/products/114992170/Sensor%20Hub%204G%20Data%20Logger%20User%20Guide.pdf)第 4.2.2 节。
-4. 12V / 2A 电源适配器。用户手册的装箱清单中包含一个，请以实物为准。
+4. Sensor Hub 随附的 12V 直流电源适配器。
 
 ### 接线
 
@@ -269,15 +265,15 @@ cards:
 
 1. 在 [SenseCAP 平台](https://sensecap.seeed.cc/)注册账号。登录 SenseCraft App，选择 **Binding**，扫描 Sensor Hub 上的二维码完成绑定。
 2. 将 USB 串口工具接到 B6 接口。在配置工具中选择串口，勾选启动后进入配置模式的选项，点击 **Connect**。
-3. 按 Seeed 告知的方式给 Sensor Hub 供电，再按下电源开关（B5）。**General Settings** 亮起后点击进入，填写 APN 信息并设置 **Data Interval**（上传间隔）。点击 **Write** 写入，再点 **Read** 确认已保存。
+3. 接上随附的直流电源适配器，再按下电源开关（B5）。**General Settings** 亮起后点击进入，填写 APN 信息并设置 **Data Interval**（上传间隔）。点击 **Write** 写入，再点 **Read** 确认已保存。
 4. 云平台保持默认的 SenseCAP。S700 不需要在 **Sensor Settings** 中添加，Sensor Hub 已内置对 SenseCAP 传感器的支持。
-5. 关机，从 B6 拔下串口工具，换上电源适配器，再开机。启动最长约需 5 分钟。
+5. 关机并拔下 USB 串口工具。保持电源适配器接好，再次开机。启动最长约需 5 分钟。
 
 ### 故障排查
 
 | 问题 | 解决方法 |
 |---|---|
-| B6 只接串口工具时，指示灯不亮 | 仅直流供电版 Sensor Hub 没有电池，而 B6 同时也是供电口。请使用 sensecap@seeed.cc 告知的供电方式 |
+| 指示灯不亮 | 检查随附的直流电源适配器是否接好并已通电，再按电源开关（B5） |
 | **General Settings** 一直是灰色 | 先选择串口并点击 **Connect**，再按电源开关 |
 | 启动后连不上网络 | 检查 SIM 卡、天线与 APN。配置工具在工作模式下会显示信号强度和运行日志 |
 | 日志提示找不到传感器 | 关机，检查插头后重新开机。传感器必须在上电前接好 |
