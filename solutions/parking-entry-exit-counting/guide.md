@@ -22,9 +22,11 @@ Install the counting app on the reComputer and enter the camera and the MQTT ser
 
 ### Prerequisites
 
-1. You have opened the camera's RTSP address (H.264 or H.265) in VLC on a computer and can see the entrance.
+1. You have opened the camera's RTSP address (H.264 or H.265, recommended keyframe/GOP interval ≤ 2 s) in VLC on a computer and can see the entrance.
    - Common RTSP URL formats: **Hikvision** `rtsp://user:pass@<ip>:554/Streaming/Channels/101` (sub `/102`), **Dahua** `rtsp://user:pass@<ip>:554/cam/realmonitor?channel=1&subtype=0` (sub `subtype=1`), **Uniview** `rtsp://user:pass@<ip>:554/media/video1` (sub `/media/video2`; NVR `/unicast/c<ch>/s0/live` or `s1/live`).
+   - **Bench testing without a physical camera (optional):** Start a local RTSP server (such as MediaMTX listening on port `8554`) on a LAN host and loop any MP4 clip with a short keyframe interval: `ffmpeg -re -stream_loop -1 -i <video.mp4> -c:v libx264 -preset veryfast -g 15 -bf 0 -an -f rtsp -rtsp_transport tcp rtsp://<host-ip>:8554/gate` (re-encoding with `-g 15 -bf 0` avoids startup timeouts on clips with long keyframe intervals).
 2. You know the MQTT server's IP address and port (usually 1883), and its user name and password (not needed if it accepts anonymous connections).
+   - **No MQTT server yet (optional for testing):** Start a temporary anonymous Mosquitto broker on a LAN host: `printf 'listener 1883 0.0.0.0\nallow_anonymous true\n' > /tmp/mosquitto.conf && docker run -d --rm --name mosquitto -p 1883:1883 -v /tmp/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro eclipse-mosquitto:2`.
 3. The reComputer is powered on, connected to the LAN, and can reach the internet to download the app and model.
 4. Jetson: a reComputer J30 / J40 (Jetson Orin Nano / Orin NX) running JetPack 6.2. Any other module or system version stops at the first deployment check.
 5. RK3588 / RK3576: use the reComputer factory OS, or pre-install the Rockchip RKNN runtime (`librknnrt.so`), MPP/RGA, `gstreamer1.0-rockchip`, and `gstreamer1.0-plugins-bad`.
@@ -45,7 +47,10 @@ Install the counting app on the reComputer and enter the camera and the MQTT ser
 | Model or app download fails | Make sure the device can reach the internet, then deploy again; parts already downloaded are reused |
 | Not enough disk space | Remove unused files or images on the device so that at least 1 GB is free |
 | The counting service does not start, or waiting for it times out | Run `docker logs edge-parking-counting-jetson` on the device (`edge-parking-counting-rk3588` on RK3588, `edge-parking-counting-rk3576` on RK3576) to see the error |
-| The log shows Address already in use | Another program on the device uses the port: for 8080, change "Counter service port"; for 8099, change "Status port" on Jetson, or stop the program using 8099 on RK3588 / RK3576. Then deploy again |
+| Readiness check fails with `HTTP 503` or logs show `add timed out after 8.0s` | The container cannot decode an initial frame from the RTSP stream within 8 s: verify RTSP reachability and H.264/H.265 codec match, set the camera's I-frame/GOP interval to ≤ 2 s (or re-encode bench MP4 clips with `-g 15 -bf 0`), and deploy again |
+| Docker fails to start with `iptables: Failed to initialize nft` (RK3588 / RK3576) | The pre-check switches to `iptables-legacy` automatically when sudo is available; if needed, run `sudo update-alternatives --set iptables /usr/sbin/iptables-legacy && sudo update-alternatives --set ip6tables /usr/sbin/ip6tables-legacy && sudo systemctl restart docker` |
+| The log shows Address already in use | Another program on the device uses the port: for 8080, change "Counter service port"; for 8099, change "Status port". Then deploy again |
+| Permission denied when reading or removing the `data/` directory on the device | The container runs as `root` and sets `data/` (`state_dir`) to `0700`; use `sudo` when inspecting `data/app-options.override.json` or cleaning up the deployment directory |
 | An ID is rejected | Site ID and entrance ID may only contain letters, digits, - and _ |
 
 ### Deployment Complete
@@ -120,7 +125,8 @@ The counting line is active. When a vehicle crosses it, a crossing record and th
 
 | Issue | Solution |
 |-------|----------|
-| Page does not open | Check that the IP is the counting device's address, the port matches "Counter service port" in Step 1, and this computer is on the same network |
+| Page does not open | Check that the IP is the counting device's address, the port matches "Counter service port" in Step 1, and this computer is on the same network; use `/counting/editor` (not legacy `/preview`) for the EN-default bilingual editor |
+| Browser console logs `HTTP 429` on `/preview.jpg` | Benign rate limit (1 frame/s per stream) when reloading quickly or opening multiple tabs; wait 1 second and the next snapshot loads normally |
 | Page opens but shows no picture | The device cannot reach the camera: open the RTSP address in VLC on the same network and check the path, user name and password; on RK3588 / RK3576 also check that "Camera video format" matches the camera setting. Then deploy again |
 | A vehicle crosses but the counts do not change | Move the line to where vehicles are fully visible and drive through steadily, then click "Save"; the line must cross the whole lane |
 | Entries and exits are swapped | Click "Swap in/out", then "Save" |
