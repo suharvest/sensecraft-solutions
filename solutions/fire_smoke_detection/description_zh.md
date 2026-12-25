@@ -22,6 +22,8 @@
 | 验证集 mAP@50（all） | 0.786 | D-Fire val（1,722 张，80 epochs，640×640） | 本次实测 |
 | 验证集 Precision / Recall | 0.807 / 0.706 | D-Fire val（1,722 张，80 epochs） | 本次实测 |
 | 三端同帧检测一致性（RK3576 / RK3588 / Orin NX） | 5 fire + 1 smoke | 同一张 D-Fire val 正样本（`smoke` 0.874 / 0.874 / 0.873） | 真机实测 |
+| reComputer J40 运行时推理（`0.1.0-ippfix`） | 均值 9.9 ms（中位 9.35 ms，约 4.5 fps，面板上限 5 fps） | 1280×720 输入，TensorRT 10.3 FP16 640×640；首启编译 174 s，热重启 12 s | 真机实测 |
+| reComputer RK3576 运行时推理（`0.1.0-ippfix`） | 均值 96.0 ms（中位 94.6 ms，约 3.0–3.1 fps） | 1280×720 输入，RKNN 2.3.2 FP16 640×640；冷启 5 s | 真机实测 |
 
 ## 输出接口
 
@@ -36,11 +38,11 @@
 ## 套餐选型说明
 
 - **IP 摄像头 + 边缘 AI 主机（`ip_camera_box`）**：
-  - **RK3576 / RK3588**：适合瑞芯微 NPU 边缘盒子（从宿主挂载 `librknnrt.so`）。
-  - **Jetson Orin NX（`reComputer J40`）/ Orin Nano（`reComputer J30`）**：适合 NVIDIA Jetson 主机，直接在设备端构建 TensorRT FP16 引擎运行（`reComputer J30` 复用同一套 Jetson 容器栈，整机实机验证待补充）。
+  - **reComputer RK3576 / RK3588**：适合瑞芯微 NPU 边缘盒子（从宿主只读挂载 `librknnrt.so` `2.3.2`）。`0.1.0-ippfix` 端到端链路（留空演示流、实时 RTSP、`./data` 持久化、Web 面板与 MQTT）已在 reComputer RK3576 实机验收。
+  - **reComputer J40 / J30（Jetson Orin NX / Orin Nano）**：适合 NVIDIA Jetson 主机，通过 JetPack 6 只读 CUDA/TRT 挂载直接在设备端构建 TensorRT 10.3 FP16 引擎运行。`0.1.0-ippfix` 已在 reComputer J40 实机验收；reComputer J30 复用同一容器栈（已在 `solution.yaml` 标注 `verified: [hardware]`，JetPack 6.2 CUDA/TRT/cuDLA 包已核实与 J40 一致，J30 `0.1.0-ippfix` 吞吐数据待补充）。
 - **边缘 AI 摄像头（`ai_camera`）**：
   - **reCamera Pro（`vision-generic` 0.1.1）**：通过应用中心在 RV1126B NPU 上直接运行 INT8 明火烟雾模型（`fire_smoke_yolo11n.rv1126b.int8.rknn`）与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（端到端实机验证待补充）。
-  - **reCamera 2002（`vision-edge`）**：直接在摄像头端运行 INT8 明火烟雾模型与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（端到端实机验证待补充）。
+  - **reCamera 2002（`vision-edge`）**：直接在摄像头端运行 INT8 明火烟雾模型与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（已在 `solution.yaml` 标注 `verified: [hardware]`）。
 
 ## 使用边界
 
