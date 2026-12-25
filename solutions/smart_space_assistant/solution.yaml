@@ -63,6 +63,13 @@ intro:
       description: 8" touch HMI voice agent with camera (ESP32-P4)
       description_i18n:
         zh: 8 寸触控语音终端，带摄像头
+    generic_arm64_host:
+      name: Your Own ARM64 Linux Host
+      name_i18n:
+        zh: 自备 ARM64 Linux 主机
+      description: ARM64 Linux host with Docker (uname -m prints aarch64)
+      description_i18n:
+        zh: 装有 Docker 的 ARM64 Linux 主机（uname -m 显示 aarch64）
 
   stats:
     deployed_count: 0
@@ -187,6 +194,43 @@ intro:
             zh: 触控语音终端
       links:
         github: https://github.com/78/xiaozhi-esp32
+
+    - id: display_cast
+      name: Display Cast
+      name_i18n:
+        zh: 大屏投屏
+        ja: ディスプレイキャスト
+      badge: Big Screen
+      badge_i18n:
+        zh: 大屏展示
+        ja: 大画面
+      description: Show Watcher conversations live on a TV or monitor. A display service runs on a reComputer R1100 or your own ARM64 Linux host, and the display page opens in a browser.
+      description_i18n:
+        zh: 把 Watcher 的对话实时显示到电视或显示器。投屏服务跑在 reComputer R1100 或自备的 ARM64 Linux 主机上，用浏览器打开投屏页。
+        ja: Watcher の会話をテレビやモニターにリアルタイム表示します。表示サービスは reComputer R1100 または手持ちの ARM64 Linux ホストで動作し、表示ページはブラウザで開きます。
+      architecture_image: gallery/architecture.svg
+      device_groups:
+        - id: voice_assistant
+          name: Voice & Vision Terminal
+          type: single
+          required: true
+          options:
+            - device_ref: sensecap_watcher
+          default: sensecap_watcher
+          name_i18n:
+            zh: 语音与视觉终端
+            ja: 音声・視覚端末
+        - id: display_host
+          name: Display Host
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_r11
+            - device_ref: generic_arm64_host
+          default: recomputer_r11
+          name_i18n:
+            zh: 投屏主机
+            ja: 表示ホスト
 
 deployment:
   auto_detect: true
