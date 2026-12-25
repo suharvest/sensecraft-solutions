@@ -1,0 +1,43 @@
+version: "1.0"
+id: s700_sensor_hub
+name: "Send Data Through the Sensor Hub 4G"
+name_i18n:
+  zh: "通过 Sensor Hub 4G 上传数据"
+type: manual
+
+# Physical work or a vendor desktop tool; nothing here can run as an automated step.
+# Based on the official manuals linked in the guide. NOT VERIFIED ON HARDWARE.
+
+steps:
+  - id: sim_antenna
+    name: "Install the SIM card and antenna with the power off"
+    name_i18n:
+      zh: "断电安装 SIM 卡与天线"
+    description: "Insert a Micro SIM card, close the cover tightly and screw on the antenna before connecting power."
+    description_i18n:
+      zh: "插入 Micro SIM 卡，拧紧上盖并装好天线，然后才能通电。"
+    optional: false
+  - id: bind
+    name: "Bind the Sensor Hub to your account"
+    name_i18n:
+      zh: "绑定 Sensor Hub"
+    description: "Sign in to the SenseCraft app and scan the QR code on the Sensor Hub."
+    description_i18n:
+      zh: "登录 SenseCraft App，扫描 Sensor Hub 上的二维码。"
+    optional: false
+  - id: apn
+    name: "Write the APN settings"
+    name_i18n:
+      zh: "写入 APN"
+    description: "Connect the USB serial tool to B6, connect the included DC power adapter and switch on, open General Settings in the Sensor Hub Configuration Tool, enter the APN and click Write."
+    description_i18n:
+      zh: "将 USB 串口工具接到 B6，接上随附的直流电源适配器并开机，在 Sensor Hub 配置工具中打开 General Settings，填写 APN 并点击 Write。"
+    optional: false
+  - id: power_on
+    name: "Restart in working mode"
+    name_i18n:
+      zh: "重新开机进入工作模式"
+    description: "Switch off and disconnect the USB serial tool. With the power adapter connected, switch on and wait up to 5 minutes."
+    description_i18n:
+      zh: "关机并拔下 USB 串口工具。保持电源适配器接好，开机后最多等待 5 分钟。"
+    optional: false

@@ -1,19 +1,19 @@
 ## Preset: Wio Terminal Weather Station Kit {#default}
 
-Deploy a self-contained desktop weather station on **Wio Terminal** with **Grove BMP280** (barometric pressure) and **Grove DHT11** (temperature & humidity) sensors. Once flashed, the on-device dark-mode LCD dashboard (4 joystick-navigated pages) runs standalone even when offline, with optional Wi-Fi MQTT telemetry to Home Assistant and an optional cloud/industrial upgrade reference for SenseCAP Portal and SenseCAP ONE S700 stations.
+Deploy a self-contained desktop weather station on **Wio Terminal** with **Grove BMP280** (barometric pressure) and **Grove DHT11** (temperature & humidity) sensors. Once flashed, the on-device dark-mode LCD dashboard (4 joystick-navigated pages) runs standalone even when offline, with optional Wi-Fi MQTT telemetry to Home Assistant and an optional link to SenseCAP Portal. For outdoor wind and rain measurement, use the **SenseCAP ONE S700 Outdoor Station** preset instead.
 
 | Device | Purpose |
 |---|---|
 | Wio Terminal | Desktop weather station host: reads sensors, drives the 2.4-inch LCD dashboard, and sends optional Wi-Fi MQTT telemetry |
 | Grove BMP280 & Grove DHT11 | Barometric pressure, temperature, and humidity sensors wired to the left (I2C) and right (D0/A0) Grove ports |
-| SenseCAP Portal *(optional)* | Cloud platform reference for forwarding telemetry or upgrading later to outdoor SenseCAP ONE S700 stations |
+| SenseCAP Portal *(optional)* | Cloud platform reference for forwarding telemetry |
 
 **What you'll get:**
 - Completely standalone on-device dark-mode environmental dashboard on the Wio Terminal 2.4" TFT LCD across 4 interactive pages
 - Optional Home Assistant integration with auto-discovered entities: temperature, humidity, pressure, illuminance, ambient noise, and Wi-Fi RSSI
 - Configurable sensor polling intervals and physical button controls for manual refresh and discovery broadcasts
 - Ready-to-use Lovelace YAML dashboard and AI Agent prompt template for instant UI customization
-- Cloud onboarding path to SenseCAP Portal and seamless future migration path to industrial SenseCAP ONE weather stations
+- Optional cloud access through SenseCAP Portal
 
 ## Step 1: Flash Wio Weather Firmware {#flash_firmware type=wio_terminal_usb required=true config=devices/wio_terminal_deploy.yaml}
 
@@ -172,7 +172,7 @@ Open the Home Assistant web interface to verify the deployed `/wio-weather` Love
 
 ## Step 5: Connect to SenseCAP Portal & Industrial Upgrade Path (Optional) {#connect_sensecap type=web_dashboard required=false config=devices/connect_sensecap.yaml}
 
-This optional reference step is not required to run the Wio Terminal kit. If you want cloud archiving or plan to upgrade later to outdoor industrial **SenseCAP ONE S700 / S1000** + **Sensor Hub 4G** stations, you can explore **SenseCAP Portal** here.
+This optional reference step is not required to run the Wio Terminal kit. If you want cloud archiving, you can explore **SenseCAP Portal** here. To install an outdoor S700, follow the **SenseCAP ONE S700 Outdoor Station** preset.
 
 ### What to do
 
@@ -189,3 +189,202 @@ This optional reference step is not required to run the Wio Terminal kit. If you
 | Telemetry does not appear in cloud console | Confirm outbound HTTPS/MQTT connectivity and verify port 8883/443 firewall rules |
 | Selecting industrial weather hardware | For compact outdoor micro-climate monitoring, select SenseCAP ONE S700 (7-in-1) or S1000 (10-in-1 with PM2.5/PM10/CO2). Industrial upgrade path: bind the S700 (ultrasonic wind, optical rain) or S1000 (air quality) to the same SenseCAP account to keep your upstream dashboards without re-architecting |
 
+## Preset: SenseCAP ONE S700 Outdoor Station {#s700_outdoor}
+
+Install a **SenseCAP ONE S700** outdoors and read its seven measurements. Follow Step 2 if you bought the S700 with a **Sensor Hub 4G**, or Step 3 if you bought the S700 alone and read it from your own PLC, RTU or gateway. Every step is done by hand.
+
+| Device | Purpose |
+|---|---|
+| SenseCAP ONE S700 V2 | Measures air temperature, humidity, pressure, light, rain, wind speed and wind direction; RS485 Modbus-RTU output |
+| Sensor Hub 4G *(4G package)* | Powers the S700, reads it over RS485 and uploads to SenseCAP Portal over 4G |
+| Your PLC, RTU or gateway *(sensor-only package)* | Reads the S700 as a Modbus-RTU master |
+
+**What you'll get:**
+- S700 readings in SenseCAP Portal, or in your own Modbus system
+- A station mounted upright and aligned to true north, so wind direction reads correctly
+
+**Before you start:**
+- **Prepare yourself:** a pole or platform and the matching mount. Mounts are sold separately from the S700: [flange bracket](https://www.seeedstudio.com/SenseCAP-ONE-Mounting-Bracket-Flange-p-5657.html) or [crossarm bracket](https://www.seeedstudio.com/Weather-Station-Crossarm-Bracket-p-5890.html).
+- **4G package:** a Micro SIM card with a data plan and its APN details, and a Windows or macOS computer. The Sensor Hub comes with a DC power adapter.
+- **Sensor only:** a 12-24 V DC supply for the S700, and a way to connect its aviation connector to your host (see Step 1).
+- **Time:** the estimate shown for this solution applies to the Wio Terminal kit. Mounting outdoors takes longer.
+
+Parameters come from the [SenseCAP ONE user guide](https://files.seeedstudio.com/products/SenseCAP/SenseCAP_ONE/SenseCAP_ONE_V3_Compact_Weather_Station_User_Guide_V1.6.pdf), the [Sensor Hub 4G user guide](https://files.seeedstudio.com/products/114992170/Sensor%20Hub%204G%20Data%20Logger%20User%20Guide.pdf) and the [Sensor Hub 4G catalog](https://files.seeedstudio.com/products/114992170/SenseCAP%20SensorHub%20Catalog-v3.1%2020210702.pdf).
+
+## Step 1: Check the Parts and Wire the S700 {#s700_wiring type=manual required=true config=devices/s700_wiring.yaml}
+
+Do this on a bench, before anything goes up the pole. Keep the power off until the wiring is finished.
+
+### Prerequisites
+
+1. Check the SKU on the white label. The S700 V2 is `101991022`. The S700-B and S700-C use a different Modbus address (60).
+2. Find the waterproof aviation connector at the end of the 3 m M12 cable. It plugs straight into the Sensor Hub 4G.
+
+### Wiring
+
+1. Line up the M12 cable with the pins on the bottom of the S700, push it in, then turn the ring clockwise to tighten it. Forcing a misaligned plug bends the pins.
+2. **Sensor Hub 4G:** align the widest groove of the aviation connector with the flat side of the socket, plug it into any of ports 1-4 and tighten it.
+3. **Your own host:** a PLC or gateway does not take the aviation connector. Use an adapter cable, or cut the connector off; the [S700 product page](https://www.seeedstudio.com/SenseCAP-S700-7-in-1-Compact-Weather-Station-p-5651.html) allows this if you do not need it. Then connect the four wires below by colour and wrap each unused wire separately with tape.
+
+| S700 wire | Signal | Sensor Hub aviation pin |
+|---|---|---|
+| Red | Power + (12-24 V DC) | 1 (12 V) |
+| Brown | Power - | 5 (GND) |
+| White | RS485 A | 3 |
+| Blue | RS485 B | 4 |
+
+Green is an optional data ground. Yellow is SDI-12 and is not used here. Gray (-) and pink (+) power the heater, which needs its own 24 V supply (1 A recommended).
+
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| The power cable must be longer than 100 m | Use a 24 V / 2 A supply for your own-host wiring |
+| Snow or ice covers the sensor | The heater is a separate circuit; see the heating section of the SenseCAP ONE user guide |
+
+---
+
+## Step 2: Send Data Through the Sensor Hub 4G {#s700_sensor_hub type=manual required=false config=devices/s700_sensor_hub.yaml}
+
+For the 4G package only. If you bought the S700 alone, go to Step 3.
+
+### Prerequisites
+
+1. A Micro SIM card with a data plan, plus the APN, username and password from your carrier.
+2. A carrier that uses one of the bands listed in the [Sensor Hub 4G catalog](https://files.seeedstudio.com/products/114992170/SenseCAP%20SensorHub%20Catalog-v3.1%2020210702.pdf).
+3. The [Sensor Hub Configuration Tool](https://github.com/Seeed-Solution/SenseCAP-Sensor-Hub-Configuration-Tool-NG/releases) and the USB serial driver installed on your computer. The driver link is in section 4.2.2 of the [Sensor Hub 4G user guide](https://files.seeedstudio.com/products/114992170/Sensor%20Hub%204G%20Data%20Logger%20User%20Guide.pdf).
+4. The 12 V DC power adapter that comes with the Sensor Hub.
+
+### Wiring
+
+1. With the power off, remove the six cover screws, insert the Micro SIM card and lock its socket. Tighten the screws again, otherwise water can get in.
+2. With the power still off, screw on the antenna. Fitting it with power on can damage the antenna circuit.
+3. Check that the S700 is plugged into one of ports 1-4.
+
+**Configure and power on**
+
+1. Create an account at [SenseCAP Portal](https://sensecap.seeed.cc/). In the SenseCraft app, sign in, choose **Binding** and scan the QR code on the Sensor Hub.
+2. Connect the USB serial tool to port B6. In the configuration tool, select the serial port, tick the option to enter configuration mode on boot and click **Connect**.
+3. Connect the included DC power adapter, then press the power switch (B5). When **General Settings** lights up, open it, enter the APN details and set **Data Interval**. Click **Write**, then **Read** to check that the values were saved.
+4. Leave the cloud platform at its default, SenseCAP. The S700 needs no entry under **Sensor Settings**, because the Sensor Hub supports SenseCAP sensors out of the box.
+5. Switch off and disconnect the USB serial tool. With the power adapter connected, switch on again. Starting up can take 5 minutes.
+
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| The status light stays off | Check that the included DC power adapter is connected and has power, then press the power switch (B5) |
+| **General Settings** stays gray | Select the serial port and click **Connect** first, then press the power switch |
+| No network after start-up | Check the SIM card, antenna and APN. In working mode the tool shows the signal strength and a running log |
+| The log says no sensor was found | Switch off, check the plug, then switch on again. Sensors must be connected before power |
+| Data stops during a power cut | The DC-only version has no battery. It caches readings when the network drops, not when the power does |
+
+---
+
+## Step 3: Read the S700 from Your Own Host {#s700_modbus type=manual required=false config=devices/s700_modbus.yaml}
+
+For the sensor-only package. If you use a Sensor Hub 4G, skip this step.
+
+### Prerequisites
+
+1. The S700 is wired to your host as shown in Step 1, with a 12-24 V DC supply.
+2. Your host can act as a Modbus-RTU master and read input registers.
+
+### Wiring
+
+**Serial settings**
+
+| Setting | Factory value |
+|---|---|
+| Protocol | Modbus-RTU over RS485 |
+| Serial format | 9600 bps, 8 data bits, no parity, 1 stop bit |
+| Device address | 20 (hex `14`) |
+| Function code | `04` (read input registers) |
+| Data type | Signed 32-bit integer, two registers, high word first; divide by 1000 |
+
+**Registers**
+
+| Address | Measurement | Unit after dividing by 1000 |
+|---|---|---|
+| `0x0000` | Air temperature | °C |
+| `0x0002` | Air humidity | %RH |
+| `0x0004` | Barometric pressure | Pa |
+| `0x0006` | Light intensity | Lux |
+| `0x000C` | Average wind direction | ° |
+| `0x0012` | Average wind speed | m/s |
+| `0x0014` | Accumulated rainfall | mm |
+| `0x0018` | Rain intensity | mm/h |
+
+The full table is in section 4.1.2 of the [SenseCAP ONE user guide](https://files.seeedstudio.com/products/SenseCAP/SenseCAP_ONE/SenseCAP_ONE_V3_Compact_Weather_Station_User_Guide_V1.6.pdf).
+
+**First reading**
+
+1. Turn on the 12-24 V supply.
+2. Read two registers from `0x0000`. The request is `14 04 00 00 00 02 73 0E`.
+3. Convert the reply. For example, `00 00 6E 8C` is 28300, which is 28.3 °C.
+4. Add the other registers to your PLC, RTU or gateway.
+
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| No reply | Check the power, then check that white goes to A and blue to B |
+| Still no reply | The address may have been changed. Open the cover on the bottom of the S700, connect USB-C and read it with the [SenseCAP ONE Configuration Tool](https://github.com/Seeed-Solution/SenseCAP-One-Configuration-Tool/releases). Close the cover tightly afterwards |
+| Two devices answer at once | Give each device on the bus its own address |
+| Values are far too large | Read two registers per value, high word first, and divide by 1000 |
+
+---
+
+## Step 4: Mount the Station Outdoors {#s700_mount type=manual required=true config=devices/s700_mount.yaml}
+
+Mount the station only after you have seen data on the bench.
+
+### Prerequisites
+
+1. An open spot. Keep walls, trees and equipment from blocking the wind, rain or light around the sensor.
+2. A pole sleeve or a flange plate. The sleeve goes over the top of the pole and is 76 mm wide inside; measure your pole first.
+
+### Wiring
+
+**Mount and align**
+
+1. Turn off the power. Pass the cable through the sleeve or flange and connect it to the S700.
+2. Insert the sleeve or flange into the S700 and tighten the screws. Then fix the sleeve to the pole, or the flange to the platform.
+3. Keep the S700 upright and turn the **arrow on its base to true north**. A phone compass may show magnetic north; switch it to true north.
+4. Tighten all screws and close the USB cover on the bottom of the S700.
+5. **4G package:** fix the Sensor Hub to the pole with the supplied mounts and hoops. Cover exposed cables with conduit for long-term outdoor use.
+6. Turn the power back on.
+
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| The arrow cannot face north | Turn on the electronic compass with the [SenseCAP ONE Configuration Tool](https://github.com/Seeed-Solution/SenseCAP-One-Configuration-Tool/releases) |
+| Wind direction is off by a fixed angle | Align the arrow again |
+| The pole does not fit the sleeve | Use a pole that fits, or mount on a platform with the flange plate |
+
+---
+
+## Step 5: Check the Data {#s700_verify type=manual required=true verify=true config=devices/s700_verify.yaml}
+
+Check the readings again once the station is on the pole.
+
+### What to check
+
+1. **4G package:** open **Table** in [SenseCAP Portal](https://sensecap.seeed.cc/). New S700 readings should appear at each data interval.
+2. **Your own host:** read the Step 3 registers several times. The values should update.
+3. Compare temperature, humidity and pressure with a nearby instrument.
+4. Compare wind direction with a compass and a flag. North is 0°.
+
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| The Sensor Hub is online but has no S700 readings | Turn the power off, check the plug on ports 1-4, then turn it on and wait 5 minutes |
+| The Sensor Hub is offline | Check the data plan and signal at the pole. The Sensor Hub caches at least 10,000 readings and uploads them when the network returns |
+| Wind speed stays at 0 | Check on a windy day, and remove anything around the ultrasonic probes on top |
+| Rainfall does not return to 0 after rain | This is the accumulated value. Use rain intensity for current rain |
+
+### Deployment Complete
+
+The station is ready once the readings update at each interval and match the conditions on site. Set up alerts in SenseCAP Portal or in your own system next.
