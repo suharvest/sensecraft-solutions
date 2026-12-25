@@ -9,6 +9,14 @@ type: manual
 # Based on the official manuals linked in the guide. NOT VERIFIED ON HARDWARE.
 
 steps:
+  - id: ask_power
+    name: "Ask Seeed how to power the DC-only Sensor Hub during configuration"
+    name_i18n:
+      zh: "先向 Seeed 问清仅直流供电版配置时的供电方式"
+    description: "This version has no battery, and the configuration cable and power adapter share port B6. Get the method from sensecap@seeed.cc before you continue."
+    description_i18n:
+      zh: "该版本没有电池，配置线与电源适配器共用 B6 接口。请先向 sensecap@seeed.cc 问清方法，再继续。"
+    optional: false
   - id: sim_antenna
     name: "Install the SIM card and antenna with the power off"
     name_i18n:
@@ -29,9 +37,9 @@ steps:
     name: "Write the APN settings"
     name_i18n:
       zh: "写入 APN"
-    description: "Connect the USB serial tool to B6, open General Settings in the Sensor Hub Configuration Tool, enter the APN and click Write."
+    description: "Connect the USB serial tool to B6, power the Sensor Hub the way Seeed told you to, open General Settings in the Sensor Hub Configuration Tool, enter the APN and click Write."
     description_i18n:
-      zh: "将 USB 串口工具接到 B6，在 Sensor Hub 配置工具中打开 General Settings，填写 APN 并点击 Write。"
+      zh: "将 USB 串口工具接到 B6，按 Seeed 告知的方式供电，在 Sensor Hub 配置工具中打开 General Settings，填写 APN 并点击 Write。"
     optional: false
   - id: power_on
     name: "Connect the adapter and power on"
