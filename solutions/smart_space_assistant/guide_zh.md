@@ -240,3 +240,135 @@ curl -X POST http://<设备IP>:8080/panel/markdown \
   -H "Content-Type: application/json" \
   -d '{"text":"# 你好，D1001\n已连接到局域网！"}'
 ```
+
+---
+
+## 套餐: 大屏投屏 {#display_cast}
+
+把 Watcher 的对话实时显示到电视或显示器。局域网内的一台主机运行投屏服务，用浏览器打开投屏页，再按 IP 地址连接 Watcher。
+
+- **设备：** SenseCAP Watcher，USB-C 数据线，电视或显示器，以及一台投屏主机。
+- **投屏主机：** [reComputer R1100](https://wiki.seeedstudio.com/recomputer_r1100_intro/)（带 HDMI 输出，电源适配器需另购），或自备一台装有 Docker 的 ARM64 Linux 主机（`uname -m` 显示 `aarch64`）。投屏服务镜像只有 ARM64 版本：x86 电脑无法运行，也不支持 macOS、Windows 上的 Docker Desktop。
+- **网络：** Watcher 连接 2.4 GHz WiFi，并与投屏主机在同一局域网。
+- **账号：** [SenseCraft AI 平台账号](https://sensecraft.seeed.cc/ai/)（免费注册）。
+- **测过的内容：** 投屏服务在 ARM64 Linux 主机上运行，用模拟的 Watcher 客户端按 IP 连接；对话文字、回复声音、全屏、背景图和断开都正常。正式使用前，请先用自己的 Watcher 和屏幕连一次。
+
+## 步骤 1: 烧录小智固件 {#cast_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml}
+
+投屏功能已包含在语音对话、人脸识别套餐使用的同一份固件里。如果这台 Watcher 已经烧录过本页的固件，请跳过本步和下一步：重新烧录会清除 WiFi 设置和已登记的人脸。
+
+### 接线与烧录
+
+![连接设备](gallery/watcher.svg)
+
+1. 用 USB-C 数据线将 Watcher 连接到电脑
+2. 串口通常会自动选好；如果没选上，Windows 选名字里带 **SERIAL-B** 的 COM 口，macOS / Linux 选编号较大的那个（如 `...53` / `ttyACM1`）
+3. 点击烧录按钮完成固件写入
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 找不到串口 | 换一条 USB-C 数据线（确保支持数据传输，非仅充电线）或换个 USB 口 |
+| 选错串口（烧录无反应或立刻失败） | 列表里换另一个 CH342 串口再试 |
+| 烧录卡住或失败 | 按住 BOOT 键，按一下 RESET 键，松开 BOOT 键，重新点击烧录 |
+
+---
+
+## 步骤 2: Watcher 配网并绑定智能体 {#cast_pair type=manual required=true}
+
+1. 打开 Watcher 电源，手机连接它发出的热点（Watcher-XXXX），选择 2.4 GHz WiFi 并输入密码
+2. Watcher 重启后，屏幕上显示 **6 位设备绑定码**
+3. 登录 [SenseCraft AI 平台](https://sensecraft.seeed.cc/ai/device/local/37/)，选择「SenseCAP Watcher」->「Watcher Agent」->「Bind Device」，输入绑定码
+4. 点击「Create」新建智能体，然后说「小智小智」，确认 Watcher 有回应
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 看不到 Watcher-XXXX 热点或配网失败 | Watcher 仅支持 2.4 GHz WiFi；请使用 2.4 GHz 网络并重新通过手机热点配网。 |
+| 屏幕上没有 6 位绑定码 | 绑定码在 Watcher 联网并重启后显示，请等待重启完成。 |
+
+---
+
+## 步骤 3: 部署投屏服务 {#display_service type=docker_deploy required=true config=devices/display_service_deploy.yaml}
+
+在连接屏幕的主机上启动投屏服务，服务使用 8765 端口。
+
+### 部署目标 {#display_service_r1100 type=remote device=recomputer_r11 device_name="reComputer R1100" config=devices/display_service_deploy.yaml default=true}
+
+通过 SSH 部署到 reComputer R1100。
+
+### 接线
+
+![架构图](gallery/architecture.svg)
+
+1. 给 R1100 接上电源和网络，用 HDMI 线连接电视或显示器
+2. 输入它的 IP 地址和 SSH 凭据
+3. 「主机局域网 IP」留空即可；R1100 开着 VPN 或同时连着多个网络时才需要填写
+4. 点击部署
+
+### 部署目标 {#display_service_remote type=remote device=generic_arm64_host device_name="自备 ARM64 Linux 主机" config=devices/display_service_deploy.yaml}
+
+通过 SSH 部署到自备的 ARM64 Linux 主机。
+
+### 接线
+
+1. 在主机上运行 `uname -m`，结果须为 `aarch64`；Docker 须已安装并运行
+2. 主机与 Watcher 接入同一局域网，用 HDMI 线连接电视或显示器；也可以用局域网内其他带浏览器的设备当屏幕
+3. 输入主机的 IP 地址和 SSH 凭据
+4. 主机开着 VPN 或代理、或同时连着多个网络时，填写「主机局域网 IP」
+5. 点击部署
+
+### 部署目标 {#display_service_local type=local device=generic_arm64_host device_name="自备 ARM64 Linux 主机" config=devices/display_service_deploy.yaml}
+
+部署到当前这台机器，它须是装有 Docker 的 ARM64 Linux 主机。
+
+### 接线
+
+1. 运行 `uname -m`，结果须为 `aarch64`
+2. 本机开着 VPN 或代理、或同时连着多个网络时，填写「主机局域网 IP」
+3. 点击部署
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 提示 `no matching manifest for linux/amd64` | 主机是 x86 架构。请改用 reComputer R1100 或其他 ARM64 Linux 主机。 |
+| SSH 连接失败 | 检查 IP 地址、用户名和密码。 |
+| 端口 8765 被占用 | 停止占用该端口的其他服务，再重新部署。 |
+
+---
+
+## 步骤 4: 把 Watcher 连到大屏 {#cast_start type=manual required=true verify=true}
+
+首次连接在投屏页上完成。当前固件不支持说「投屏到某某显示器」来连接。
+
+### 接线
+
+1. 在路由器的设备列表里找到 Watcher 的 IP 地址。用浏览器打开 `http://<Watcher IP>/api/status`，会返回一行以 `{"casting":` 开头的内容
+2. 在大屏的浏览器中打开 `http://<主机IP>:8765`，点击一下页面；点击后浏览器才允许播放声音
+3. 点击左上角齿轮图标，再点「搜索设备」。当前固件不会主动广播，列表会是空的，点击「手动输入 IP」
+4. 填入 Watcher 的 IP 地址，点击「连接」，状态变为「已连接」
+5. 关闭面板，按 `F` 全屏，对 Watcher 说话，对话文字会显示在大屏上
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|------|
+| 连接时提示「Cannot reach device」 | 检查 Watcher 的 IP 地址，并确认路由器没有开启 WiFi 客户端隔离。 |
+| 连接时提示「Failed to connect」 | Watcher 访问不到主机。请在主机防火墙放行 TCP 8765 端口；主机开着 VPN 或代理时，填写「主机局域网 IP」后重新部署步骤 3，并确认替换已有容器。 |
+| 有文字但没有声音 | 点击一下页面，并检查大屏音量。 |
+
+### 部署完成
+
+- **停止投屏：** 按 IP 连接时，页面上没有断开按钮。在局域网内任意一台电脑上运行：
+
+```bash
+curl -X POST http://<主机IP>:8765/api/cast/stop \
+  -H "Content-Type: application/json" \
+  -d '{"ip":"<Watcher IP>"}'
+```
+
+- **访问范围：** 投屏页没有登录验证，请只在可信的局域网内使用。
+- **讲述模式（可选）：** 点击齿轮图标，打开「启用讲述模式」，可设置默认背景图，按 `N` 切换开关。想让智能体在对话中换图，把智能体设置里「MCP Setting」的 WebSocket 地址填进去，添加关键词和图片并保存，再打开面板点击 ▶ 启动；何时换图由智能体判断。
