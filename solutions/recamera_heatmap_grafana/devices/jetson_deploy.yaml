@@ -95,10 +95,11 @@ pre_checks:
 actions:
   before:
     - name: Build the TensorRT engine for this board
+      timeout: 2400
       # A TensorRT plan is tied to the GPU architecture and to the TensorRT
       # build that produced it, so it cannot ship in the image — it is built
       # here, once, into a named volume that later deployments reuse. Takes
-      # 2-5 minutes the first time and is skipped afterwards.
+      # 2-10 minutes the first time and is skipped afterwards.
       run: |
         set -e
         # The runtime image talks to TensorRT directly and carries no torch or
@@ -106,9 +107,21 @@ actions:
         # .engine still needs ultralytics, so the export runs once in the fat
         # upstream image, pinned by digest, and that image is never part of the
         # running deployment.
-        IMAGE=sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.2.0
+        IMAGE=sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.3.0
         BUILDER=crpi-z7h4oz0xl00q2129.cn-hangzhou.personal.cr.aliyuncs.com/lorraine-jetson/yolo11-jetson@sha256:bd17225df0f5bf10d89f945b7730c45d3e7f408f8cc835ee270e775906cff96e
         VOLUME=retail-vision-jetson-models
+
+        # Versions up to 0.2.0 mounted the board's library directory writable, and
+        # the NVIDIA runtime then removed these links from the board itself. The
+        # engine export needs them, so put back the ones that are gone.
+        LIBS=/usr/lib/aarch64-linux-gnu
+        for link in libblas.so.3 liblapack.so.3 libopenblas.so.0; do
+          target="/etc/alternatives/$link-aarch64-linux-gnu"
+          if [ ! -e "$LIBS/$link" ] && [ ! -L "$LIBS/$link" ] && [ -e "$target" ]; then
+            echo "Restoring $LIBS/$link"
+            docker run --rm --runtime runc -v "$LIBS":/libs --entrypoint ln "$IMAGE" -s "$target" "/libs/$link"
+          fi
+        done
 
         if docker run --rm -v "$VOLUME":/models --entrypoint sh "$IMAGE" \
              -c 'test -s /models/yolo11n.engine' 2>/dev/null; then
@@ -116,13 +129,14 @@ actions:
           exit 0
         fi
 
-        echo "Building the TensorRT engine (2-5 minutes, once per board)..."
+        echo "Building the TensorRT engine (2-10 minutes, once per board)..."
         docker run --rm --runtime nvidia \
           -e NVIDIA_VISIBLE_DEVICES=all \
           -e NVIDIA_DRIVER_CAPABILITIES=compute,utility \
+          -e LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu/tegra \
           -v /usr/local/cuda:/usr/local/cuda:ro \
-          -v /usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu \
-          -v /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra \
+          -v /usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu:ro \
+          -v /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra:ro \
           -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt:ro \
           -v "$VOLUME":/models \
           --entrypoint python3 "$BUILDER" -c '
@@ -161,8 +175,12 @@ actions:
         mkdir -p "$CONFIG_DIR"
         # JSON-escaped (\ and "), so any camera URL stays one valid string.
         json_escape() { printf '%s' "$1" | sed -e 's/[\\"]/\\&/g'; }
-        cat > "$CONFIG_DIR/config.json" <<EOF
+        # A line or zone the operator drew by hand lives only in this file.
+        CONF="$CONFIG_DIR/config.json"
+        if [ -f "$CONF" ]; then cp "$CONF" "$CONF.previous"; else rm -f "$CONF.previous"; fi
+        cat > "$CONF" <<EOF
         {
+          "config_version": 2,
           "installation": "{{device_name}}",
           "backend": "tensorrt",
           "model_path": "/models/yolo11n.engine",
@@ -210,6 +228,25 @@ actions:
           ]
         }
         EOF
+        python3 - "$CONF" "$CONF.previous" <<'PYEOF' || echo "WARNING: could not carry over the previous settings; they are in $CONF.previous"
+        import json, os, sys
+        new_path, old_path = sys.argv[1:3]
+        if os.path.exists(old_path):
+            with open(new_path) as f:
+                new = json.load(f)
+            with open(old_path) as f:
+                old = json.load(f)
+            for key in ("entry_line", "count_zone"):
+                if old.get(key):
+                    new[key] = old[key]
+                    print("Kept " + key + " from the previous configuration")
+            line = new.get("entry_line")
+            if line and "config_version" not in old:
+                line["ab_in"] = not line.get("ab_in", True)
+                print("entry_line: earlier versions had entries and exits swapped, ab_in is now " + str(line["ab_in"]).lower())
+            with open(new_path, "w") as f:
+                json.dump(new, f, indent=2, ensure_ascii=False)
+        PYEOF
 
 post_deployment:
   open_browser: false
@@ -224,10 +261,11 @@ remote_overrides:
   actions:
     before:
       - name: Build the TensorRT engine for this board
+        timeout: 2400
         # A TensorRT plan is tied to the GPU architecture and to the TensorRT
         # build that produced it, so it cannot ship in the image — it is built
         # here, once, into a named volume that later deployments reuse. Takes
-        # 2-5 minutes the first time and is skipped afterwards.
+        # 2-10 minutes the first time and is skipped afterwards.
         run: |
           set -e
           # The runtime image talks to TensorRT directly and carries no torch or
@@ -235,9 +273,21 @@ remote_overrides:
           # .engine still needs ultralytics, so the export runs once in the fat
           # upstream image, pinned by digest, and that image is never part of the
           # running deployment.
-          IMAGE=sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.2.0
+          IMAGE=sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.3.0
           BUILDER=crpi-z7h4oz0xl00q2129.cn-hangzhou.personal.cr.aliyuncs.com/lorraine-jetson/yolo11-jetson@sha256:bd17225df0f5bf10d89f945b7730c45d3e7f408f8cc835ee270e775906cff96e
           VOLUME=retail-vision-jetson-models
+
+          # Versions up to 0.2.0 mounted the board's library directory writable, and
+          # the NVIDIA runtime then removed these links from the board itself. The
+          # engine export needs them, so put back the ones that are gone.
+          LIBS=/usr/lib/aarch64-linux-gnu
+          for link in libblas.so.3 liblapack.so.3 libopenblas.so.0; do
+            target="/etc/alternatives/$link-aarch64-linux-gnu"
+            if [ ! -e "$LIBS/$link" ] && [ ! -L "$LIBS/$link" ] && [ -e "$target" ]; then
+              echo "Restoring $LIBS/$link"
+              docker run --rm --runtime runc -v "$LIBS":/libs --entrypoint ln "$IMAGE" -s "$target" "/libs/$link"
+            fi
+          done
 
           if docker run --rm -v "$VOLUME":/models --entrypoint sh "$IMAGE" \
                -c 'test -s /models/yolo11n.engine' 2>/dev/null; then
@@ -245,13 +295,14 @@ remote_overrides:
             exit 0
           fi
 
-          echo "Building the TensorRT engine (2-5 minutes, once per board)..."
+          echo "Building the TensorRT engine (2-10 minutes, once per board)..."
           docker run --rm --runtime nvidia \
             -e NVIDIA_VISIBLE_DEVICES=all \
             -e NVIDIA_DRIVER_CAPABILITIES=compute,utility \
+            -e LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu/tegra \
             -v /usr/local/cuda:/usr/local/cuda:ro \
-            -v /usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu \
-            -v /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra \
+            -v /usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu:ro \
+            -v /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra:ro \
             -v /usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt:ro \
             -v "$VOLUME":/models \
             --entrypoint python3 "$BUILDER" -c '
@@ -294,8 +345,12 @@ remote_overrides:
           mkdir -p "$CONFIG_DIR"
           # JSON-escaped (\ and "), so any camera URL stays one valid string.
           json_escape() { printf '%s' "$1" | sed -e 's/[\\"]/\\&/g'; }
-          cat > "$CONFIG_DIR/config.json" <<EOF
+          # A line or zone the operator drew by hand lives only in this file.
+          CONF="$CONFIG_DIR/config.json"
+          if [ -f "$CONF" ]; then cp "$CONF" "$CONF.previous"; else rm -f "$CONF.previous"; fi
+          cat > "$CONF" <<EOF
           {
+            "config_version": 2,
             "installation": "{{device_name}}",
             "backend": "tensorrt",
             "model_path": "/models/yolo11n.engine",
@@ -343,3 +398,22 @@ remote_overrides:
             ]
           }
           EOF
+          python3 - "$CONF" "$CONF.previous" <<'PYEOF' || echo "WARNING: could not carry over the previous settings; they are in $CONF.previous"
+          import json, os, sys
+          new_path, old_path = sys.argv[1:3]
+          if os.path.exists(old_path):
+              with open(new_path) as f:
+                  new = json.load(f)
+              with open(old_path) as f:
+                  old = json.load(f)
+              for key in ("entry_line", "count_zone"):
+                  if old.get(key):
+                      new[key] = old[key]
+                      print("Kept " + key + " from the previous configuration")
+              line = new.get("entry_line")
+              if line and "config_version" not in old:
+                  line["ab_in"] = not line.get("ab_in", True)
+                  print("entry_line: earlier versions had entries and exits swapped, ab_in is now " + str(line["ab_in"]).lower())
+              with open(new_path, "w") as f:
+                  json.dump(new, f, indent=2, ensure_ascii=False)
+          PYEOF

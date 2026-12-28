@@ -1,0 +1,27 @@
+version: "1.0"
+id: s700_verify
+name: "Check the Data"
+name_i18n:
+  zh: "确认数据正常"
+type: manual
+
+# Physical work or a vendor desktop tool; nothing here can run as an automated step.
+# Based on the official manuals linked in the guide. NOT VERIFIED ON HARDWARE.
+
+steps:
+  - id: updates
+    name: "Confirm that readings update"
+    name_i18n:
+      zh: "确认读数在更新"
+    description: "Open Table in SenseCAP Portal, or read the registers from your own host, and confirm that new values arrive."
+    description_i18n:
+      zh: "在 SenseCAP 平台打开 Table，或用自有主站读取寄存器，确认有新数据。"
+    optional: false
+  - id: compare
+    name: "Compare with the conditions on site"
+    name_i18n:
+      zh: "与现场情况对比"
+    description: "Compare temperature, humidity, pressure and wind direction with a nearby reference."
+    description_i18n:
+      zh: "将温度、湿度、气压和风向与附近的参照对比。"
+    optional: false

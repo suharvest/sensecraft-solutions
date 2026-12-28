@@ -9,7 +9,7 @@
     "model_sha256": "",
     "input_size": [640, 640],
     "align": "top_left",
-    "score_threshold": 0.30,
+    "score_threshold": 0.35,
     "nms_threshold": 0.45,
     "input": {"color_order": "bgr", "divide": 1.0},
     "options": {},

@@ -30,6 +30,7 @@ Make sure Docker Desktop is running.
 | Port conflict error | Free ports 8086, 3000, 8080 and 1883 |
 | Docker not available | Start Docker Desktop |
 | Not enough disk | Keep at least 2 GB free |
+| Entries Today starts at the wrong hour | Fill in **Site Time Zone** (for example `Europe/Berlin`) in the form and deploy this step again |
 
 ### Target {#backend_remote type=remote config=devices/backend_deploy.yaml}
 
@@ -85,7 +86,7 @@ Configure and activate `retail-vision` on **reCamera Pro** using the device's we
 
 ### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_cpp.yaml}
 
-Install the native C++ retail analytics app on **reCamera 2002** over SSH and point it at the Step 1 MQTT broker. The app reports dwell state (browsing / engaged / needs assistance) and entry/exit counts. This step disables built-in Node-RED autostart while running.
+Install the native C++ retail analytics app on **reCamera 2002** over SSH and point it at the Step 1 MQTT broker. The app reports dwell state (browsing / engaged / needs assistance) and entry/exit counts. This step disables built-in Node-RED autostart while running. **Privacy Blur** is on by default: people are blurred in the video. With people in view the camera then analyses about 9 frames per second instead of 15; entry counts in our tests stayed in the same range. Your choice replaces the setting in the camera console and applies to every app on this camera that can blur.
 
 ### Prerequisites
 
@@ -163,6 +164,7 @@ Start the MQTT broker, database, Grafana dashboard and video gateway. Skip if al
 | Port conflict error | Free ports 8086, 3000, 8080 and 1883 |
 | Docker not available | Local target: start Docker Desktop. Remote target: make sure the Docker service is running on the device |
 | Not enough disk | Keep at least 2 GB free |
+| Entries Today starts at the wrong hour | Fill in **Site Time Zone** (for example `Europe/Berlin`) in the form and deploy this step again |
 
 ## Step 2: Deploy the Detector {#rk_detector type=docker_deploy required=true config=devices/rk_deploy.yaml}
 
@@ -233,6 +235,7 @@ Start the MQTT broker, database, Grafana dashboard and video gateway. Skip if al
 | Port conflict error | Free ports 8086, 3000, 8080 and 1883 |
 | Docker not available | Local target: start Docker Desktop. Remote target: make sure the Docker service is running on the device |
 | Not enough disk | Keep at least 2 GB free |
+| Entries Today starts at the wrong hour | Fill in **Site Time Zone** (for example `Europe/Berlin`) in the form and deploy this step again |
 
 ## Step 2: Deploy the Detector {#hailo_detector type=docker_deploy required=true config=devices/hailo_deploy.yaml}
 
@@ -302,10 +305,11 @@ Start the MQTT broker, database, Grafana dashboard and video gateway. Skip if al
 | Port conflict error | Free ports 8086, 3000, 8080 and 1883 |
 | Docker not available | Local target: start Docker Desktop. Remote target: make sure the Docker service is running on the device |
 | Not enough disk | Keep at least 2 GB free |
+| Entries Today starts at the wrong hour | Fill in **Site Time Zone** (for example `Europe/Berlin`) in the form and deploy this step again |
 
 ## Step 2: Deploy the Detector {#jetson_deploy type=docker_deploy required=true config=devices/jetson_deploy.yaml}
 
-Deploy the detector to the Jetson. The first deployment builds a TensorRT engine, which takes 2-5 minutes; later deployments reuse it.
+Deploy the detector to the Jetson. The first deployment builds a TensorRT engine, which takes 2-10 minutes; later deployments reuse it.
 
 ### Target {#jetson_remote type=remote config=devices/jetson_deploy.yaml default=true}
 
@@ -318,7 +322,7 @@ The Jetson needs JetPack 6.x, Docker and the NVIDIA runtime.
 | Connection timeout | Check the network, verify the Jetson IP with `ping` |
 | NVIDIA runtime error | Run `nvidia-smi` on the Jetson to confirm the GPU is available |
 | No data | Verify the RTSP URL with `ffprobe rtsp://...`, and check the MQTT address |
-| Slow first start | TensorRT engine build, first time only, 2-5 minutes |
+| Slow first start | TensorRT engine build, first time only, 2-10 minutes |
 
 ### Target {#jetson_local type=local config=devices/jetson_deploy.yaml}
 
@@ -330,7 +334,7 @@ Deploy directly on the Jetson you are using. The Jetson needs JetPack 6.x, Docke
 |---------|-----|
 | NVIDIA runtime error | Run `nvidia-smi` on the Jetson to confirm the GPU is available |
 | No data | Verify the RTSP URL with `ffprobe rtsp://...`, and check the MQTT address |
-| Slow first start | TensorRT engine build, first time only, 2-5 minutes |
+| Slow first start | TensorRT engine build, first time only, 2-10 minutes |
 
 ## Step 3: Open the Dashboard {#dashboard_jetson type=web_dashboard required=true config=devices/dashboard.yaml}
 

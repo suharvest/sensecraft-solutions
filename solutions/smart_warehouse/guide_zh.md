@@ -133,6 +133,45 @@ SenseCraft 体验版已就绪！
 
 将语音助手程序写入 Watcher 以启用语音交互。
 
+### 前置条件
+
+**以后可能换回 SenseCAP 原厂固件的，请在点击烧录按钮之前先备份出厂信息。** 烧录会清除 Watcher 里的出厂信息：序列号、设备编号（EUI）和密钥。小智固件不使用这些信息，一直用小智的可以不备份。SenseCAP 原厂固件要靠它连接 SenseCraft 云端，没有备份我们没有恢复办法。
+
+以前烧录过小智的 Watcher，出厂信息可能已经没了，按下面的方法检查备份文件就能看出来。
+
+**安装 esptool。** 安装 [Python](https://www.python.org/downloads/) 3.10 或更高版本，打开终端。Windows：
+
+`py -m pip install esptool`
+
+macOS 或 Linux：
+
+`python3 -m venv ~/esptool-env && . ~/esptool-env/bin/activate && python -m pip install esptool`
+
+后面的命令在 Windows 上把 `python` 换成 `py`。
+
+**选串口。** 用 USB-C 数据线连接 Watcher，列出串口。Windows 选名字里带 **SERIAL-B** 的，macOS / Linux 选 Watcher 两个串口中编号较大的那个。
+
+`python -m serial.tools.list_ports -v`
+
+**备份。** 把 `PORT` 换成选好的串口，如 `COM5` 或 `/dev/ttyACM1`。
+
+`python -m esptool --chip esp32s3 --port PORT --baud 2000000 --no-stub read_flash 0x9000 204800 nvsfactory-watcher01.bin`
+
+**检查备份文件。**
+
+`python -c "d=open('nvsfactory-watcher01.bin','rb').read(); print('BLANK' if not d.strip(bytes([255])) else 'FACTORY DATA FOUND' if b'EUI_SK' in d else 'NO FACTORY DATA')"`
+
+- `FACTORY DATA FOUND`：备份可用。
+- `BLANK`（全部字节都是 0xFF）或 `NO FACTORY DATA`：这台 Watcher 里已经没有出厂信息可备份。
+
+**妥善保存。** 每台 Watcher 用不同的文件名，分开保存。文件里有设备密钥，不要外传。
+
+**以后要换回时，** 先烧录 [SenseCAP 原厂固件](https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher/blob/main/Firmware/README.md)，再把备份写回原来那台 Watcher：
+
+`python -m esptool --chip esp32s3 --port PORT write_flash 0x9000 nvsfactory-watcher01.bin`
+
+官方文档：[备份出厂信息](https://wiki.seeedstudio.com/build_watcher_development_environment/)、[写回出厂信息](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/)。
+
 ### 接线
 
 ![连接设备](gallery/watcher_usb.png)
@@ -422,6 +461,45 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 ## 步骤 1: 更新小智固件 {#warehouse_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml}
 
 将语音助手程序写入 Watcher 以启用语音交互。
+
+### 前置条件
+
+**以后可能换回 SenseCAP 原厂固件的，请在点击烧录按钮之前先备份出厂信息。** 烧录会清除 Watcher 里的出厂信息：序列号、设备编号（EUI）和密钥。小智固件不使用这些信息，一直用小智的可以不备份。SenseCAP 原厂固件要靠它连接 SenseCraft 云端，没有备份我们没有恢复办法。
+
+以前烧录过小智的 Watcher，出厂信息可能已经没了，按下面的方法检查备份文件就能看出来。
+
+**安装 esptool。** 安装 [Python](https://www.python.org/downloads/) 3.10 或更高版本，打开终端。Windows：
+
+`py -m pip install esptool`
+
+macOS 或 Linux：
+
+`python3 -m venv ~/esptool-env && . ~/esptool-env/bin/activate && python -m pip install esptool`
+
+后面的命令在 Windows 上把 `python` 换成 `py`。
+
+**选串口。** 用 USB-C 数据线连接 Watcher，列出串口。Windows 选名字里带 **SERIAL-B** 的，macOS / Linux 选 Watcher 两个串口中编号较大的那个。
+
+`python -m serial.tools.list_ports -v`
+
+**备份。** 把 `PORT` 换成选好的串口，如 `COM5` 或 `/dev/ttyACM1`。
+
+`python -m esptool --chip esp32s3 --port PORT --baud 2000000 --no-stub read_flash 0x9000 204800 nvsfactory-watcher01.bin`
+
+**检查备份文件。**
+
+`python -c "d=open('nvsfactory-watcher01.bin','rb').read(); print('BLANK' if not d.strip(bytes([255])) else 'FACTORY DATA FOUND' if b'EUI_SK' in d else 'NO FACTORY DATA')"`
+
+- `FACTORY DATA FOUND`：备份可用。
+- `BLANK`（全部字节都是 0xFF）或 `NO FACTORY DATA`：这台 Watcher 里已经没有出厂信息可备份。
+
+**妥善保存。** 每台 Watcher 用不同的文件名，分开保存。文件里有设备密钥，不要外传。
+
+**以后要换回时，** 先烧录 [SenseCAP 原厂固件](https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher/blob/main/Firmware/README.md)，再把备份写回原来那台 Watcher：
+
+`python -m esptool --chip esp32s3 --port PORT write_flash 0x9000 nvsfactory-watcher01.bin`
+
+官方文档：[备份出厂信息](https://wiki.seeedstudio.com/build_watcher_development_environment/)、[写回出厂信息](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/)。
 
 ### 接线
 
@@ -726,6 +804,45 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 ## 步骤 1: 更新小智固件 {#warehouse_esp32_2b type=esp32_usb required=true config=devices/watcher_esp32.yaml}
 
 将语音助手程序写入 Watcher 以启用语音交互。本套餐的语音识别与合成由本地服务器处理，固件需要指向自建服务器（步骤 7 会做绑定）。
+
+### 前置条件
+
+**以后可能换回 SenseCAP 原厂固件的，请在点击烧录按钮之前先备份出厂信息。** 烧录会清除 Watcher 里的出厂信息：序列号、设备编号（EUI）和密钥。小智固件不使用这些信息，一直用小智的可以不备份。SenseCAP 原厂固件要靠它连接 SenseCraft 云端，没有备份我们没有恢复办法。
+
+以前烧录过小智的 Watcher，出厂信息可能已经没了，按下面的方法检查备份文件就能看出来。
+
+**安装 esptool。** 安装 [Python](https://www.python.org/downloads/) 3.10 或更高版本，打开终端。Windows：
+
+`py -m pip install esptool`
+
+macOS 或 Linux：
+
+`python3 -m venv ~/esptool-env && . ~/esptool-env/bin/activate && python -m pip install esptool`
+
+后面的命令在 Windows 上把 `python` 换成 `py`。
+
+**选串口。** 用 USB-C 数据线连接 Watcher，列出串口。Windows 选名字里带 **SERIAL-B** 的，macOS / Linux 选 Watcher 两个串口中编号较大的那个。
+
+`python -m serial.tools.list_ports -v`
+
+**备份。** 把 `PORT` 换成选好的串口，如 `COM5` 或 `/dev/ttyACM1`。
+
+`python -m esptool --chip esp32s3 --port PORT --baud 2000000 --no-stub read_flash 0x9000 204800 nvsfactory-watcher01.bin`
+
+**检查备份文件。**
+
+`python -c "d=open('nvsfactory-watcher01.bin','rb').read(); print('BLANK' if not d.strip(bytes([255])) else 'FACTORY DATA FOUND' if b'EUI_SK' in d else 'NO FACTORY DATA')"`
+
+- `FACTORY DATA FOUND`：备份可用。
+- `BLANK`（全部字节都是 0xFF）或 `NO FACTORY DATA`：这台 Watcher 里已经没有出厂信息可备份。
+
+**妥善保存。** 每台 Watcher 用不同的文件名，分开保存。文件里有设备密钥，不要外传。
+
+**以后要换回时，** 先烧录 [SenseCAP 原厂固件](https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher/blob/main/Firmware/README.md)，再把备份写回原来那台 Watcher：
+
+`python -m esptool --chip esp32s3 --port PORT write_flash 0x9000 nvsfactory-watcher01.bin`
+
+官方文档：[备份出厂信息](https://wiki.seeedstudio.com/build_watcher_development_environment/)、[写回出厂信息](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/)。
 
 ### 接线
 
@@ -1089,6 +1206,45 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 ## 步骤 1: 更新小智固件 {#warehouse_esp32_t3 type=esp32_usb required=true config=devices/watcher_esp32.yaml}
 
 将语音助手程序写入 Watcher 以启用语音交互。本套餐的语音全部由本地服务器处理，固件需要指向自建服务器（步骤 7 会做绑定）。
+
+### 前置条件
+
+**以后可能换回 SenseCAP 原厂固件的，请在点击烧录按钮之前先备份出厂信息。** 烧录会清除 Watcher 里的出厂信息：序列号、设备编号（EUI）和密钥。小智固件不使用这些信息，一直用小智的可以不备份。SenseCAP 原厂固件要靠它连接 SenseCraft 云端，没有备份我们没有恢复办法。
+
+以前烧录过小智的 Watcher，出厂信息可能已经没了，按下面的方法检查备份文件就能看出来。
+
+**安装 esptool。** 安装 [Python](https://www.python.org/downloads/) 3.10 或更高版本，打开终端。Windows：
+
+`py -m pip install esptool`
+
+macOS 或 Linux：
+
+`python3 -m venv ~/esptool-env && . ~/esptool-env/bin/activate && python -m pip install esptool`
+
+后面的命令在 Windows 上把 `python` 换成 `py`。
+
+**选串口。** 用 USB-C 数据线连接 Watcher，列出串口。Windows 选名字里带 **SERIAL-B** 的，macOS / Linux 选 Watcher 两个串口中编号较大的那个。
+
+`python -m serial.tools.list_ports -v`
+
+**备份。** 把 `PORT` 换成选好的串口，如 `COM5` 或 `/dev/ttyACM1`。
+
+`python -m esptool --chip esp32s3 --port PORT --baud 2000000 --no-stub read_flash 0x9000 204800 nvsfactory-watcher01.bin`
+
+**检查备份文件。**
+
+`python -c "d=open('nvsfactory-watcher01.bin','rb').read(); print('BLANK' if not d.strip(bytes([255])) else 'FACTORY DATA FOUND' if b'EUI_SK' in d else 'NO FACTORY DATA')"`
+
+- `FACTORY DATA FOUND`：备份可用。
+- `BLANK`（全部字节都是 0xFF）或 `NO FACTORY DATA`：这台 Watcher 里已经没有出厂信息可备份。
+
+**妥善保存。** 每台 Watcher 用不同的文件名，分开保存。文件里有设备密钥，不要外传。
+
+**以后要换回时，** 先烧录 [SenseCAP 原厂固件](https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher/blob/main/Firmware/README.md)，再把备份写回原来那台 Watcher：
+
+`python -m esptool --chip esp32s3 --port PORT write_flash 0x9000 nvsfactory-watcher01.bin`
+
+官方文档：[备份出厂信息](https://wiki.seeedstudio.com/build_watcher_development_environment/)、[写回出厂信息](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/)。
 
 ### 接线
 

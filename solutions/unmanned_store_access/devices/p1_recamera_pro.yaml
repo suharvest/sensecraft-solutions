@@ -51,18 +51,18 @@ post_deployment:
 
 user_inputs:
   - id: device_id
-    name: Door Name
+    name: Device ID
     type: text
     default: "recamera-01"
     default_template: "{{camera_device_id}}"
     required: true
     validation:
       pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
-    description: Must match Door Camera Device ID in Step 1. Letters, digits, - and _, starting with a letter.
+    description: Carried over from Step 1. The camera's MQTT account belongs to this ID. Letters, digits, - and _, starting with a letter.
     name_i18n:
-      zh: 门名称
+      zh: 设备 ID
     description_i18n:
-      zh: 与步骤 1 的「门口摄像头的设备 ID」一致。字母开头，可用字母、数字、- 和 _。
+      zh: 沿用步骤 1 的值。摄像头的 MQTT 账号对应这个 ID。字母开头，可用字母、数字、- 和 _。
   - id: facedb_host
     name: Server IP
     type: text
@@ -103,6 +103,8 @@ user_inputs:
     type: password
     required: true
     default_template: "{{door_mqtt_password}}"
+    validation:
+      pattern: "^[A-Za-z0-9_+/=.-]{12,128}$"
     name_i18n:
       zh: 摄像头 MQTT 密码
   - id: gpio

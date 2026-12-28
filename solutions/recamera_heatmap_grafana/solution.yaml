@@ -46,9 +46,9 @@ intro:
         zh: 带 RTSP 视频流的 reCamera 或 IP 摄像头
   device_catalog:
     recamera_2002:
-      description: AI camera that detects people and automatically protects privacy
+      description: AI camera that detects people and blurs them in the video by default
       description_i18n:
-        zh: AI 摄像头，自动识别人员位置并打码保护隐私
+        zh: AI 摄像头，识别人员位置，默认在视频中给人打码
     recamera_pro:
       description: Newer all-in-one camera — detection, tracking, entry/exit counting
       description_i18n:

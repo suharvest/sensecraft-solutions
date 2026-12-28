@@ -16,28 +16,38 @@
 
 ### 前置条件
 
-- 目标主机已安装 Docker 与 `docker compose`。
-- **RK3576 / RK3588**：宿主 `/usr/lib/librknnrt.so`（`2.3.2`）与内核 NPU 驱动匹配，可正常只读挂载。
-- **reComputer J40 / J30**：主机已安装 JetPack 6.x、NVIDIA 容器运行时与 `trtexec`。
+- 目标主机已安装 Docker 与 `docker compose` v2。
+- **宿主机端口与安全边界**：Compose 使用 `network_mode: host`，请确保宿主机 `8082`（Web 监控面板）与 `1883`（本地 Mosquitto）端口未被占用（若宿主机已有 Mosquitto 请先停用）。内置 `mosquitto.conf` 默认 `allow_anonymous true` 仅适用于 PoC，生产环境请改为回环监听或启用鉴权 ACL/TLS。
+- **SSH 用户名**：表单默认 `recomputer`，若出厂系统镜像使用 `nvidia` 或其他用户名请按实际填写。
+- **RTSP 摄像头码流**：接入真实摄像头（尤其是默认 Ultra 265 / H.265 的宇视摄像头）时，建议在摄像头管理页切为 **H.264** 并先用 VLC 测通。
+- **reComputer RK3576 / RK3588**：宿主 `/usr/lib/librknnrt.so`（`2.3.2`）与内核 NPU 驱动匹配，可正常只读挂载；RK3588 请确保 `./models` 目录仅保留对应的 `.rknn` 模型文件。
+- **reComputer J40 / J30**：主机已安装 JetPack 6.x（L4T R36.x）、NVIDIA 容器运行时（`runtime: nvidia`）、宿主 CUDA（`/usr/local/cuda`，含 `libcudla-12-6` 提供的 `libcudart.so.12` 与 `libcudla.so.1`）、TensorRT 10.3 动态库（`libnvinfer10`：`libnvinfer.so.10`、`libnvinfer_plugin.so.10`、`libnvonnxparser.so.10`）及 Python 绑定（`python3-libnvinfer`，位于 `/usr/lib/python3.10/dist-packages/tensorrt`）。首次启动会在进程内自动将 `.onnx` 编译为 FP16 `fire_smoke_yolo11n.engine`，需等待约 **3 分钟**请勿中断（reComputer J40 实测首启 174 s，后续重启复用缓存引擎约 12 s）。
 
 ### 部署完成
 
 #### 快速验证
 
-1. 浏览器打开 `http://<host>:8082/?lang=zh` 查看 SenseCraft 实时监控面板。
-2. 订阅 MQTT `1883` 端口 `vision/fire-smoke/#`，确认每秒收到 `fire_smoke.alert/1` 载荷。
+1. **选择视频输入路径（`rtsp_url`）**：
+   - **留空演示模式**：部署表单将 `rtsp_url` 留空，容器自动回退循环播放内置演示视频（`fire_smoke_alert.mp4` 与 `normal_scene.mp4`）。
+   - **真实 RTSP 模式**：在部署表单填写 `rtsp_url`，或启动后在 Web 面板运行时设置（`POST /api/rtsp`），配置将通过 `./data:/app/data` 持久化保存至 `./data/rtsp_source.json`，重启容器不丢失。
+2. 浏览器打开 `http://<host>:8082/?lang=zh` 查看 SenseCraft 实时监控面板。
+3. 订阅 MQTT `1883` 端口 `vision/fire-smoke/#`，确认每秒收到 `fire_smoke.alert/1` 载荷。
 
 #### 下一步
 
-- 在 `config.yaml` 中填入实际摄像头 RTSP 地址，并按机位微调 `conf_threshold` 与 `min_hits`。
+- 在 Web 监控面板中设置或更新真实摄像头 `RTSP_URL`（持久化至 `./data/rtsp_source.json`），并按现场机位与多机 MQTT 主题需求调整 `config/config.yaml` 中的 `conf_threshold`、`min_hits` 或 `device_id`（修改后执行 `docker compose restart` 生效）。
 
 ### 故障排查
 
 | 问题 | 解决方法 |
 |---|---|
-| 找不到 `librknnrt.so` 或版本不匹配（RK3576 / RK3588） | 检查宿主内核 NPU 驱动与 `/usr/lib/librknnrt.so`（`2.3.2`）挂载路径 |
-| 容器连不上摄像头 | 确认使用 `network_mode: host` 并测试 RTSP 地址可达性 |
-| 容器内报 CUDA error 999（Jetson） | 检查 `NVIDIA_VISIBLE_DEVICES=all` 与 `runtime: nvidia` 配置 |
+| 找不到 `librknnrt.so` 或版本不匹配（reComputer RK3576 / RK3588） | 检查宿主内核 NPU 驱动与 `/usr/lib/librknnrt.so`（`2.3.2`）只读挂载路径。 |
+| `8082` 或 `1883` 端口被占用 | 执行 `ss -tulpn \| grep -E '8082\|1883'` 排查并停用冲突进程（如宿主机已有 Mosquitto 服务）。 |
+| 容器连不上摄像头或 RTSP 解码失败 | 确认使用 `network_mode: host`，在宿主机同网段用 VLC 验证 RTSP 可达性，并将 Ultra 265 / H.265 码流切换为 **H.264**。 |
+| 国内环境拉取 `eclipse-mosquitto:2.0` 被镜像源限流 | 部分第三方免费源（如 `docker.xuanyuan.me`）可能限流；建议使用 SenseCraft 部署工具部署（自动重写至 `docker.m.daocloud.io`）或在 `/etc/docker/daemon.json` 将 `https://docker.m.daocloud.io` 置于首位。 |
+| 容器内报 CUDA error 999 或缺少 `libnvinfer.so.10` / `tensorrt`（Jetson） | 检查 `NVIDIA_VISIBLE_DEVICES=all`、`runtime: nvidia` 与宿主机 `libnvinfer10`、`python3-libnvinfer` 安装状态。 |
+| Jetson 报 `libcudla.so.1` 空目录 / `Is a directory` | 历史错误 bind-mount 可能在宿主机残留无包归属空目录 `/usr/lib/aarch64-linux-gnu/nvidia/libcudla.so.1`（真实库位于 `/usr/local/cuda/targets/aarch64-linux/lib/`）。用 `ls -ld` 与 `dpkg -S` 确认后执行 `sudo rmdir /usr/lib/aarch64-linux-gnu/nvidia/libcudla.so.1` 清理。 |
+| 更换 Jetson 机型或升级 JetPack 后 `.engine` 反序列化失败 | 删除 `./models/fire_smoke_yolo11n.engine` 并重启容器，触发从 `fire_smoke_yolo11n.onnx` 重新编译。 |
 
 ### 部署目标 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_fire_smoke.yaml default=true}
 
@@ -86,7 +96,7 @@
 
 直接在 **reCamera Pro**（`vision-generic` 0.1.1，RV1126B NPU）或 **reCamera 2002**（`vision-edge`，SG2002 TPU）上运行明火烟雾检测与滑窗防抖（`vb.config/1` + `temporal_debounce` + `fire_smoke_v1`），无需外接边缘计算主机。
 
-**重要提示**：本可部署方案不是认证消防报警或人身安全设备。reCamera Pro 与 reCamera 2002 端到端实机验证尚在进行中。
+**重要提示**：本可部署方案不是认证消防报警或人身安全设备。reCamera Pro 端到端实机验证尚在进行中；reCamera 2002 已标注 `verified: [hardware]`。
 
 ## 步骤 1: 在 AI 摄像头上部署明火烟雾运行时 {#deploy_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_fire_smoke.yaml}
 

@@ -1,0 +1,27 @@
+version: "1.0"
+id: s700_mount
+name: "Mount the Station Outdoors"
+name_i18n:
+  zh: "户外安装"
+type: manual
+
+# Physical work or a vendor desktop tool; nothing here can run as an automated step.
+# Based on the official manuals linked in the guide. NOT VERIFIED ON HARDWARE.
+
+steps:
+  - id: fix
+    name: "Fix the S700 to the pole or platform"
+    name_i18n:
+      zh: "将 S700 固定到立杆或平台"
+    description: "Turn off the power, connect the cable, then tighten the sleeve or flange screws."
+    description_i18n:
+      zh: "断电并接好线缆，然后拧紧套筒或法兰的螺丝。"
+    optional: false
+  - id: north
+    name: "Align the arrow to true north"
+    name_i18n:
+      zh: "将箭头对准真北"
+    description: "Keep the S700 upright, turn the arrow on its base to true north and close the USB cover."
+    description_i18n:
+      zh: "保持 S700 竖直，将底座箭头对准真北，并拧好 USB 防水盖。"
+    optional: false

@@ -36,7 +36,7 @@ Configure and activate the pre-installed `face-analysis` (`0.3.0`) application f
 
 ### Mode: reCamera 2002 {#recamera_2002 device=recamera_2002 device_name="reCamera 2002" config=devices/recamera_face_analysis.yaml}
 
-Install `face-analysis_0.6.2_riscv64.deb` and three CV181x `.cvimodel` files on **reCamera 2002** over SSH. Choose whether to keep on-stream privacy blur enabled (`true` recommended) and configure your MQTT broker address; overrides are written to `/etc/face-analysis.conf`.
+Install `face-analysis_0.6.4_riscv64.deb` and three CV181x `.cvimodel` files on **reCamera 2002** over SSH. Choose whether to keep on-stream privacy blur enabled (`true` recommended) and configure your MQTT broker address; the MQTT settings are written to `/etc/face-analysis.conf`. Your Privacy Blur choice replaces the setting in the camera console and applies to every app on this camera that can blur.
 
 ### Prerequisites
 
@@ -50,8 +50,9 @@ Install `face-analysis_0.6.2_riscv64.deb` and three CV181x `.cvimodel` files on 
 |---|---|
 | SSH connection failed | Over USB use `192.168.42.1`; over Wi-Fi or Ethernet check your router DHCP table |
 | Password rejected | Try `recamera` or `recamera.2` |
+| `Could not save the Privacy Blur setting` | Free up space on the camera's `/userdata` partition, then re-run this step. The app is not started until the setting is saved |
 | Service exits immediately | Another camera app still holds the video pipeline; reboot the camera and re-run this step |
-| Faces are not blurred on RTSP | Re-deploy Step 1 with `enable_blur=true` and verify `BLUR_ENABLED=1` in `/etc/face-analysis.conf` |
+| Faces are not blurred on RTSP | Turn on Privacy masking in the camera console, or re-deploy Step 1 with `enable_blur=true`; `/userdata/local/blur.conf` then contains `BLUR_ENABLED=1` |
 
 ---
 

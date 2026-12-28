@@ -11,7 +11,7 @@
       640
     ],
     "align": "top_left",
-    "score_threshold": 0.3,
+    "score_threshold": 0.35,
     "nms_threshold": 0.45,
     "input": {
       "color_order": "bgr",

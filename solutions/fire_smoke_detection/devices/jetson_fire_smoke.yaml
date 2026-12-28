@@ -46,9 +46,54 @@ user_inputs:
 pre_checks:
   - type: disk_space
     min_gb: 8
-    description: Runtime image, ONNX model, and TensorRT engine
+    description: Runtime image, ONNX model, and on-device TensorRT FP16 engine (first-boot build takes ~3 min on reComputer J40)
   - type: nvidia_runtime
     description: Check NVIDIA container runtime
+
+actions:
+  before:
+    - name: Verify JetPack 6 host CUDA, TensorRT 10.3, and libcudla.so.1
+      name_i18n:
+        zh: 校验宿主机 JetPack 6 CUDA、TensorRT 10.3 与 libcudla.so.1
+      run: |
+        set -eu
+        if [ ! -f /etc/nv_tegra_release ]; then
+          echo "/etc/nv_tegra_release not found; JetPack 6.x (L4T R36.x) is required." >&2
+          exit 1
+        fi
+        for lib in \
+          /usr/lib/aarch64-linux-gnu/libnvinfer.so.10 \
+          /usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10 \
+          /usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10; do
+          if [ ! -e "$lib" ] || [ -d "$lib" ]; then
+            echo "Missing or invalid TensorRT 10.3 library: $lib (install libnvinfer10 / JetPack 6 TensorRT)." >&2
+            exit 1
+          fi
+        done
+        if [ ! -d /usr/lib/python3.10/dist-packages/tensorrt ]; then
+          echo "Missing host TensorRT Python bindings: /usr/lib/python3.10/dist-packages/tensorrt (install python3-libnvinfer)." >&2
+          exit 1
+        fi
+        if [ ! -d /usr/local/cuda ] || [ ! -d /usr/local/cuda/lib64 ]; then
+          echo "Missing host CUDA directory: /usr/local/cuda/lib64 (install JetPack 6 CUDA runtime)." >&2
+          exit 1
+        fi
+        for bad in \
+          /usr/lib/aarch64-linux-gnu/nvidia/libcudla.so.1 \
+          /usr/lib/aarch64-linux-gnu/libcudla.so.1 \
+          /usr/local/cuda/lib64/libcudla.so.1 \
+          /usr/local/cuda/targets/aarch64-linux/lib/libcudla.so.1; do
+          if [ -d "$bad" ]; then
+            echo "Unexpected directory found at $bad (likely a leftover Docker bind-mount). If empty and unowned, remove with 'sudo rmdir $bad' and retry." >&2
+            exit 1
+          fi
+        done
+        if ! ([ -e /usr/local/cuda/lib64/libcudla.so.1 ] && [ ! -d /usr/local/cuda/lib64/libcudla.so.1 ]) \
+           && ! ([ -e /usr/local/cuda/targets/aarch64-linux/lib/libcudla.so.1 ] && [ ! -d /usr/local/cuda/targets/aarch64-linux/lib/libcudla.so.1 ]); then
+          echo "Missing libcudla.so.1 under /usr/local/cuda (required by libnvinfer.so.10; install JetPack 6 libcudla-12-6)." >&2
+          exit 1
+        fi
+        echo "JetPack 6 CUDA/TensorRT preflight OK. First boot compiles fire_smoke_yolo11n.engine (FP16) on-device (~3 min on reComputer J40)."
 
 deploy_timeout: 3600
 

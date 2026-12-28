@@ -1,19 +1,19 @@
 ## 套餐: Wio Terminal 气象站套件 {#default}
 
-在 **Wio Terminal** 上一键部署桌面气象站套件，搭配 **Grove BMP280**（气压）与 **Grove DHT11**（温湿度）传感器。烧录完成后，即使处于脱网状态，设备也可独立驱动 2.4 寸暗色 LCD 仪表盘（五向摇杆 4 屏切换），并可选通过 Wi-Fi MQTT 接入 Home Assistant，以及作为可选参考对接 SenseCAP 气象云平台或后续升级至户外 SenseCAP ONE S700 工业气象站。
+在 **Wio Terminal** 上一键部署桌面气象站套件，搭配 **Grove BMP280**（气压）与 **Grove DHT11**（温湿度）传感器。烧录完成后，即使处于脱网状态，设备也可独立驱动 2.4 寸暗色 LCD 仪表盘（五向摇杆 4 屏切换），并可选通过 Wi-Fi MQTT 接入 Home Assistant，也可对接 SenseCAP 气象云平台。需要在户外测量风和雨时，请改用 **SenseCAP ONE S700 户外气象站** 套餐。
 
 | 设备 | 作用 |
 |---|---|
 | Wio Terminal | 桌面气象站主控：采集传感器数据、驱动 2.4 寸暗色 LCD 仪表盘、发送可选 Wi-Fi MQTT 遥测 |
 | Grove BMP280 与 Grove DHT11 | 大气气压、温度与湿度传感器，分别接入 Wio Terminal 左侧（I2C）与右侧（D0/A0）Grove 接口 |
-| SenseCAP 气象平台（可选） | 云端参考平台：可选用于上报遥测，或后续平滑升级接入户外 SenseCAP ONE S700 工业气象站 |
+| SenseCAP 气象平台（可选） | 云端参考平台：可选用于上报遥测 |
 
 **你会得到：**
 - 完全自包含独立运行的 Wio Terminal 2.4 寸 TFT LCD 现代暗色极客风格实时仪表盘（五向摇杆左右切页）
 - 可选接入 Home Assistant 的自动发现实体：温度、湿度、气压、光照度、环境噪声声压级与 Wi-Fi 信号强度
 - 可自定义配置的采样与刷新周期，以及机身物理按键强制刷新与广播控制
 - 开箱即用的 Lovelace YAML 仪表盘与 AI Agent 定制提示词模板，实现极速界面搭建
-- 对接 SenseCAP 气象云平台的上报与管理链路，以及升级至 SenseCAP ONE 工业气象站的标准演进方案
+- 可选接入 SenseCAP 气象云平台
 
 ## 步骤 1: 烧录 Wio Terminal 气象站固件 {#flash_firmware type=wio_terminal_usb required=true config=devices/wio_terminal_deploy.yaml}
 
@@ -172,7 +172,7 @@ cards:
 
 ## 步骤 5: 接入 SenseCAP 平台与工业级升级参考（可选） {#connect_sensecap type=web_dashboard required=false config=devices/connect_sensecap.yaml}
 
-本可选参考步骤并非运行 Wio Terminal 套件所必需。如需云端归档，或计划后续升级至户外工业级 **SenseCAP ONE S700 / S1000** + **Sensor Hub 4G** 气象站，可在此体验 **SenseCAP Portal**。
+本可选参考步骤并非运行 Wio Terminal 套件所必需。如需云端归档，可在此体验 **SenseCAP Portal**。要安装户外 S700，请按 **SenseCAP ONE S700 户外气象站** 套餐操作。
 
 ### 操作步骤
 
@@ -189,3 +189,202 @@ cards:
 | 无法在云端看到实时曲线 | 确认本地网络可访问外网 MQTT / HTTPS 端点，检查防火墙 8883/443 端口放行状态 |
 | 工业升级选型建议 | 室外微气象监测推荐 SenseCAP ONE S700（7合1紧凑型）或 S1000（10合1全能型，含 PM2.5/PM10/CO2）。工业升级路径：将 S700（超声波风速风向、光学雨量）或 S1000（空气质量）添加至同一 SenseCAP 账户，原有看板与报表无需重新开发 |
 
+## 套餐: SenseCAP ONE S700 户外气象站 {#s700_outdoor}
+
+在户外安装 **SenseCAP ONE S700** 并读取 7 项气象数据。买的是 S700 + **Sensor Hub 4G** 套装，走步骤 2；只买了 S700、由自有 PLC、RTU 或网关读取，走步骤 3。全部步骤需手动完成。
+
+| 设备 | 作用 |
+|---|---|
+| SenseCAP ONE S700 V2 | 测量气温、湿度、气压、光照、雨量、风速与风向，输出 RS485 Modbus-RTU |
+| Sensor Hub 4G（4G 套装） | 给 S700 供电，经 RS485 读取数据，并通过 4G 上传 SenseCAP 平台 |
+| 自备 PLC、RTU 或网关（仅传感器） | 作为 Modbus-RTU 主站读取 S700 |
+
+**你会得到：**
+- 在 SenseCAP 平台或自有 Modbus 系统中查看 S700 读数
+- 一台竖直安装并对准真北的气象站，风向读数正确
+
+**开始前准备：**
+- **需自备：** 立杆或安装平台，以及对应的安装件。安装件不随 S700 附带，需单独购买：[法兰支架](https://www.seeedstudio.com/SenseCAP-ONE-Mounting-Bracket-Flange-p-5657.html)或[横臂支架](https://www.seeedstudio.com/Weather-Station-Crossarm-Bracket-p-5890.html)。
+- **4G 套装：** 已开通流量的 Micro SIM 卡及其 APN 信息、一台 Windows 或 macOS 电脑。Sensor Hub 随附直流电源适配器。
+- **仅传感器：** 给 S700 供电的 12–24V 直流电源，并准备好将航空插头接到主站的方式（见步骤 1）。
+- **时间：** 页面上的预计耗时针对 Wio Terminal 套件，户外安装需要更长时间。
+
+参数来自 [SenseCAP ONE 用户手册](https://files.seeedstudio.com/products/SenseCAP/SenseCAP_ONE/SenseCAP_ONE_V3_Compact_Weather_Station_User_Guide_V1.6.pdf)、[Sensor Hub 4G 用户手册](https://files.seeedstudio.com/products/114992170/Sensor%20Hub%204G%20Data%20Logger%20User%20Guide.pdf)与 [Sensor Hub 4G 产品目录](https://files.seeedstudio.com/products/114992170/SenseCAP%20SensorHub%20Catalog-v3.1%2020210702.pdf)。
+
+## 步骤 1: 清点部件并给 S700 接线 {#s700_wiring type=manual required=true config=devices/s700_wiring.yaml}
+
+先在桌面上完成，再上杆安装。接线结束前不要通电。
+
+### 前置条件
+
+1. 查看白色标签上的 SKU。S700 V2 为 `101991022`。S700-B 与 S700-C 的 Modbus 地址不同（60）。
+2. 找到 3 米 M12 线缆末端的防水航空插头，它可以直接插入 Sensor Hub 4G。
+
+### 接线
+
+1. 将 M12 线缆与 S700 底部的针脚对齐后插入，再顺时针拧紧。没对齐就用力插会弄弯针脚。
+2. **Sensor Hub 4G：** 将航空插头上最宽的凹槽对准插座的平边，插入 1–4 号任一接口并拧紧。
+3. **自有主站：** PLC 或网关不能直接接航空插头，可使用转接线，也可以剪掉插头；[S700 商品页](https://www.seeedstudio.com/SenseCAP-S700-7-in-1-Compact-Weather-Station-p-5651.html)说明不需要插头时可自行剪掉。然后按下表线色接 4 根线，其余每根线单独用胶带包好。
+
+| S700 线色 | 信号 | Sensor Hub 航空插头针脚 |
+|---|---|---|
+| 红 | 电源 +（12–24V 直流） | 1（12V） |
+| 棕 | 电源 - | 5（GND） |
+| 白 | RS485 A | 3 |
+| 蓝 | RS485 B | 4 |
+
+绿线是可选的数据地。黄线是 SDI-12，本方案不使用。灰线（-）与粉线（+）给加热功能供电，需要单独的 24V 电源（建议 1A）。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 供电线需要超过 100 米 | 接自有主站时改用 24V / 2A 电源 |
+| 传感器被冰雪覆盖 | 加热是独立电路，见 SenseCAP ONE 用户手册的加热部分 |
+
+---
+
+## 步骤 2: 通过 Sensor Hub 4G 上传数据 {#s700_sensor_hub type=manual required=false config=devices/s700_sensor_hub.yaml}
+
+仅适用于 4G 套装。只买了 S700 的，请直接看步骤 3。
+
+### 前置条件
+
+1. 已开通流量的 Micro SIM 卡，以及运营商提供的 APN、用户名和密码。
+2. 运营商使用的频段在 [Sensor Hub 4G 产品目录](https://files.seeedstudio.com/products/114992170/SenseCAP%20SensorHub%20Catalog-v3.1%2020210702.pdf)所列范围内。
+3. 电脑已安装 [Sensor Hub 配置工具](https://github.com/Seeed-Solution/SenseCAP-Sensor-Hub-Configuration-Tool-NG/releases)和 USB 串口驱动。驱动下载链接见 [Sensor Hub 4G 用户手册](https://files.seeedstudio.com/products/114992170/Sensor%20Hub%204G%20Data%20Logger%20User%20Guide.pdf)第 4.2.2 节。
+4. Sensor Hub 随附的 12V 直流电源适配器。
+
+### 接线
+
+1. 断电状态下拧下上盖的 6 颗螺丝，插入 Micro SIM 卡并锁好卡座。随后把螺丝重新拧紧，否则可能进水。
+2. 保持断电，拧上天线。带电安装天线可能损坏天线电路。
+3. 确认 S700 已插在 1–4 号任一接口上。
+
+**配置并上电**
+
+1. 在 [SenseCAP 平台](https://sensecap.seeed.cc/)注册账号。登录 SenseCraft App，选择 **Binding**，扫描 Sensor Hub 上的二维码完成绑定。
+2. 将 USB 串口工具接到 B6 接口。在配置工具中选择串口，勾选启动后进入配置模式的选项，点击 **Connect**。
+3. 接上随附的直流电源适配器，再按下电源开关（B5）。**General Settings** 亮起后点击进入，填写 APN 信息并设置 **Data Interval**（上传间隔）。点击 **Write** 写入，再点 **Read** 确认已保存。
+4. 云平台保持默认的 SenseCAP。S700 不需要在 **Sensor Settings** 中添加，Sensor Hub 已内置对 SenseCAP 传感器的支持。
+5. 关机并拔下 USB 串口工具。保持电源适配器接好，再次开机。启动最长约需 5 分钟。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 指示灯不亮 | 检查随附的直流电源适配器是否接好并已通电，再按电源开关（B5） |
+| **General Settings** 一直是灰色 | 先选择串口并点击 **Connect**，再按电源开关 |
+| 启动后连不上网络 | 检查 SIM 卡、天线与 APN。配置工具在工作模式下会显示信号强度和运行日志 |
+| 日志提示找不到传感器 | 关机，检查插头后重新开机。传感器必须在上电前接好 |
+| 停电时数据中断 | 仅直流供电版没有电池。断网时会缓存数据，断电时不会继续采集 |
+
+---
+
+## 步骤 3: 用自有主站读取 S700 {#s700_modbus type=manual required=false config=devices/s700_modbus.yaml}
+
+适用于只买了 S700 的情况。使用 Sensor Hub 4G 的，跳过本步骤。
+
+### 前置条件
+
+1. 已按步骤 1 将 S700 接到自有主站，并备好 12–24V 直流电源。
+2. 主站可作为 Modbus-RTU 主站读取输入寄存器。
+
+### 接线
+
+**串口参数**
+
+| 参数 | 出厂值 |
+|---|---|
+| 协议 | RS485 Modbus-RTU |
+| 串口格式 | 9600 bps，8 数据位，无校验，1 停止位 |
+| 设备地址 | 20（十六进制 `14`） |
+| 功能码 | `04`（读输入寄存器） |
+| 数据类型 | 有符号 32 位整数，占两个寄存器，高位在前，读数除以 1000 |
+
+**寄存器**
+
+| 地址 | 测量项 | 除以 1000 后的单位 |
+|---|---|---|
+| `0x0000` | 气温 | °C |
+| `0x0002` | 空气湿度 | %RH |
+| `0x0004` | 气压 | Pa |
+| `0x0006` | 光照强度 | Lux |
+| `0x000C` | 平均风向 | ° |
+| `0x0012` | 平均风速 | m/s |
+| `0x0014` | 累计雨量 | mm |
+| `0x0018` | 降雨强度 | mm/h |
+
+完整寄存器表见 [SenseCAP ONE 用户手册](https://files.seeedstudio.com/products/SenseCAP/SenseCAP_ONE/SenseCAP_ONE_V3_Compact_Weather_Station_User_Guide_V1.6.pdf)第 4.1.2 节。
+
+**首次读取**
+
+1. 接通 12–24V 电源。
+2. 从 `0x0000` 开始读取两个寄存器，请求报文为 `14 04 00 00 00 02 73 0E`。
+3. 换算返回值。例如 `00 00 6E 8C` 为 28300，即 28.3 °C。
+4. 在 PLC、RTU 或网关中添加其余寄存器。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 没有应答 | 先检查供电，再确认白线接 A、蓝线接 B |
+| 仍然没有应答 | 地址可能被改过。打开 S700 底部的防水盖，接上 USB-C，用 [SenseCAP ONE 配置工具](https://github.com/Seeed-Solution/SenseCAP-One-Configuration-Tool/releases)读取地址，完成后拧紧防水盖 |
+| 两台设备同时应答 | 给总线上的每台设备设置不同的地址 |
+| 数值明显过大 | 每个测量项读两个寄存器，高位在前，再除以 1000 |
+
+---
+
+## 步骤 4: 户外安装 {#s700_mount type=manual required=true config=devices/s700_mount.yaml}
+
+在桌面上看到数据后，再上杆安装。
+
+### 前置条件
+
+1. 开阔的安装点，避免墙体、树木和设备挡住传感器周围的风、雨和光照。
+2. 立杆套筒或法兰盘。套筒套在立杆顶端，内宽 76 mm，请先测量立杆尺寸。
+
+### 接线
+
+**安装与朝向**
+
+1. 断电。将线缆穿过套筒或法兰，接到 S700 上。
+2. 将套筒或法兰插入 S700 并拧紧螺丝，再把套筒固定在立杆上，或把法兰固定在平台上。
+3. 保持 S700 竖直，将**底座上的箭头对准真北**。手机指南针可能显示磁北，请切换为真北。
+4. 拧紧所有螺丝，并拧好 S700 底部的 USB 防水盖。
+5. **4G 套装：** 用附带的安装件和抱箍将 Sensor Hub 固定在立杆上。长期户外使用时，给裸露线缆加套管保护。
+6. 重新通电。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| 箭头无法朝北 | 用 [SenseCAP ONE 配置工具](https://github.com/Seeed-Solution/SenseCAP-One-Configuration-Tool/releases)开启电子罗盘 |
+| 风向始终偏差固定角度 | 重新对准箭头 |
+| 立杆与套筒尺寸不合 | 换用尺寸合适的立杆，或用法兰盘装在平台上 |
+
+---
+
+## 步骤 5: 确认数据正常 {#s700_verify type=manual required=true verify=true config=devices/s700_verify.yaml}
+
+气象站上杆后，再检查一遍读数。
+
+### 检查内容
+
+1. **4G 套装：** 在 [SenseCAP 平台](https://sensecap.seeed.cc/)打开 **Table**，应按上传间隔出现新的 S700 读数。
+2. **自有主站：** 多次读取步骤 3 中的寄存器，数值应在更新。
+3. 将温度、湿度和气压与附近的仪表对比。
+4. 用指南针和旗帜对比风向，正北为 0°。
+
+### 故障排查
+
+| 问题 | 解决方法 |
+|---|---|
+| Sensor Hub 在线，但没有 S700 读数 | 断电，检查 1–4 号接口上的插头，再通电并等待 5 分钟 |
+| Sensor Hub 离线 | 检查流量套餐和立杆处的信号。Sensor Hub 可缓存至少 1 万条读数，网络恢复后补传 |
+| 风速一直为 0 | 在有风时检查，并清除顶部超声波探头周围的遮挡物 |
+| 雨停后雨量没有归零 | 该值为累计雨量。查看当前降雨请用降雨强度 |
+
+### 部署完成
+
+读数按间隔更新且与现场情况相符，即安装完成。接下来可在 SenseCAP 平台或自有系统中设置告警。

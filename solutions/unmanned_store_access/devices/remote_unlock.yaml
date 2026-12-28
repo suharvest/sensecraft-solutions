@@ -11,12 +11,13 @@ steps:
     name_i18n:
       zh: 已注册人员开门一次
     description: >-
-      Stand in front of the camera as an enrolled person. Expect one relay
+      Stand in front of the camera as an enrolled person and move a little,
+      for example turn your head. Expect one relay
       click and one allowed event in the console. Step back and forward again
       right away: expect a `debounced` event and no second click.
     description_i18n:
       zh: >-
-        已注册人员站到摄像头前。预期继电器响一次、管理界面出现一条放行事件。
+        已注册人员站到摄像头前，动一下，比如转头。预期继电器响一次、管理界面出现一条放行事件。
         马上退开再上前：预期出现 `debounced` 事件，继电器不再响。
     optional: false
 
@@ -26,10 +27,10 @@ steps:
       zh: 打印照片打不开门
     description: >-
       Hold a printed photo of the same person up to the camera. Expect a
-      `liveness_failed` event and no relay click.
+      `liveness_failed` or `liveness_unknown` event and no relay click.
     description_i18n:
       zh: >-
-        把同一个人的打印照片举到摄像头前。预期出现 `liveness_failed` 事件，继电器不响。
+        把同一个人的打印照片举到摄像头前。预期出现 `liveness_failed` 或 `liveness_unknown` 事件，继电器不响。
     optional: false
 
   - id: remote_unlock

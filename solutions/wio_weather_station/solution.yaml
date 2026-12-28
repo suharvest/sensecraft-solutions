@@ -4,9 +4,9 @@ name: Compact Weather Station & Environmental Monitoring
 name_i18n:
   zh: 小型气象站与环境监测方案
 intro:
-  summary: Standalone desktop weather station and environmental monitoring solution on Wio Terminal with Grove BMP280 and DHT11 sensors. Drives an on-device 2.4-inch LCD dashboard offline, with optional Home Assistant MQTT dashboards and a SenseCAP Portal onboarding path that scales to SenseCAP ONE S700 industrial stations.
+  summary: Two weather station setups. The Wio Terminal kit with Grove BMP280 and DHT11 sensors shows readings on its 2.4-inch LCD offline, with optional Home Assistant dashboards. The SenseCAP ONE S700 preset covers wiring and mounting outdoors, with data in SenseCAP Portal or your own Modbus system.
   summary_i18n:
-    zh: 基于 Wio Terminal 与 Grove BMP280、DHT11 传感器的桌面级气象站与环境监测方案。支持离线独立运行 2.4 寸 LCD 实时仪表盘，并可按需接入 Home Assistant MQTT 看板与 SenseCAP 气象云平台，平滑演进至 SenseCAP ONE S700 工业气象站。
+    zh: 提供两种气象站配置。Wio Terminal 套件搭配 Grove BMP280 与 DHT11 传感器，可离线在 2.4 寸 LCD 上显示读数，并可选接入 Home Assistant 看板。SenseCAP ONE S700 套餐指导户外接线与安装，数据进入 SenseCAP 平台或自有 Modbus 系统。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -25,14 +25,14 @@ intro:
   gallery:
   - type: image
     src: gallery/sensecap-portal-dashboard.png
-    caption: SenseCAP Meteorological Portal (optional cloud & industrial S700 upgrade target) — real-time telemetry, 24-hour trends, and unified device management
+    caption: SenseCAP Portal, used by the S700 preset with Sensor Hub 4G — real-time telemetry, 24-hour trends, and unified device management
     caption_i18n:
-      zh: SenseCAP 气象云平台看板（可选云端与工业级 S700 升级目标）——实时气象遥测、24 小时走势与设备集中管理
+      zh: SenseCAP 气象云平台看板，S700 套餐搭配 Sensor Hub 4G 时使用——实时气象遥测、24 小时走势与设备集中管理
   - type: image
     src: gallery/sensor-hub-telemetry.png
-    caption: Industrial upgrade reference (SenseCAP ONE S700 + Sensor Hub 4G) — RS485 acquisition, offline buffering, and cellular MQTT uplink when scaling beyond the Wio Terminal desktop kit
+    caption: SenseCAP ONE S700 with Sensor Hub 4G — RS485 acquisition, offline buffering and 4G uplink
     caption_i18n:
-      zh: 工业级升级参考（SenseCAP ONE S700 + Sensor Hub 4G）——从 Wio Terminal 桌面套件扩展至户外站时的 RS485 采集、离线缓存与蜂窝 MQTT 上报
+      zh: SenseCAP ONE S700 搭配 Sensor Hub 4G——RS485 采集、离线缓存与 4G 上传
   output_interfaces:
   - type: serial
     endpoint: USB CDC
@@ -46,9 +46,9 @@ intro:
   input_requirements:
   - type: network
     required: false
-    description: 2.4 GHz Wi-Fi and MQTT Broker IP are required in the Step 1 flashing form (placeholder values may be entered if you only want the offline LCD dashboard); an active Home Assistant MQTT Broker is optional and required only for Steps 2-4 (and optional Wio telemetry forwarding in Step 5)
+    description: For the Wio Terminal kit, 2.4 GHz Wi-Fi and MQTT Broker IP are required in the Step 1 flashing form (placeholder values may be entered if you only want the offline LCD dashboard); an active Home Assistant MQTT Broker is optional and required only for Steps 2-4 (and optional Wio telemetry forwarding in Step 5)
     description_i18n:
-      zh: 步骤 1 烧录表单需填写 2.4 GHz Wi-Fi 与 MQTT Broker IP（若仅离线使用 LCD 仪表盘可填占位值）；局域网 Home Assistant MQTT Broker 为可选，仅步骤 2–4（及步骤 5 可选 Wio 遥测转发）需要
+      zh: Wio Terminal 套件：步骤 1 烧录表单需填写 2.4 GHz Wi-Fi 与 MQTT Broker IP（若仅离线使用 LCD 仪表盘可填占位值）；局域网 Home Assistant MQTT Broker 为可选，仅步骤 2–4（及步骤 5 可选 Wio 遥测转发）需要
   device_catalog:
     wio_terminal:
       description: Desktop weather station host with 2.4-inch LCD dashboard, onboard light/noise sensors, and 2.4 GHz Wi-Fi MQTT telemetry.
@@ -62,6 +62,21 @@ intro:
       description: Digital temperature and humidity sensor connected to the right Grove port (D0/A0) on Wio Terminal.
       description_i18n:
         zh: 接入 Wio Terminal 右侧 Grove（D0/A0）接口的温湿度传感器。
+    sensecap_s700_weather:
+      description: Outdoor 7-in-1 weather sensor for air temperature, humidity, pressure, light, rain, wind speed and wind direction, with RS485 Modbus-RTU output.
+      description_i18n:
+        zh: 户外 7 合 1 气象传感器，测量气温、湿度、气压、光照、雨量、风速与风向，输出 RS485 Modbus-RTU。
+    sensecap_sensor_hub_4g:
+      description: RS485 data logger that powers the S700 at 12 V and sends its readings to SenseCAP Portal over 4G. Needs your own Micro SIM card.
+      description_i18n:
+        zh: RS485 数据采集器，以 12V 给 S700 供电，并通过 4G 把读数发到 SenseCAP 平台。需自备 Micro SIM 卡。
+    external_modbus_host:
+      name: Your PLC, RTU or gateway
+      name_i18n:
+        zh: 自备 PLC、RTU 或网关
+      description: Your own Modbus-RTU master with an RS485 port, plus a 12-24 V DC supply for the S700.
+      description_i18n:
+        zh: 自备的 Modbus-RTU 主站（带 RS485 接口），并为 S700 准备 12–24V 直流电源。
   presets:
   - id: default
     name: Wio Terminal Weather Station Kit
@@ -103,6 +118,38 @@ intro:
       default: grove_dht11
     verified:
     - hardware
+  # Steps compiled from the official manuals. No S700 or Sensor Hub 4G was
+  # available, so this preset carries no `verified` entry.
+  - id: s700_outdoor
+    name: SenseCAP ONE S700 Outdoor Station
+    name_i18n:
+      zh: SenseCAP ONE S700 户外气象站
+    badge: Outdoor
+    badge_i18n:
+      zh: 户外
+    description: Wire and mount the SenseCAP ONE S700, then read it through a Sensor Hub 4G and SenseCAP Portal or from your own Modbus-RTU host. All steps are done by hand.
+    description_i18n:
+      zh: 完成 SenseCAP ONE S700 的接线与安装，通过 Sensor Hub 4G 上传 SenseCAP 平台，或由自有 Modbus-RTU 主站读取。全部为手动步骤。
+    device_groups:
+    - id: weather_sensor
+      name: Weather Sensor
+      name_i18n:
+        zh: 气象传感器
+      type: single
+      required: true
+      options:
+      - device_ref: sensecap_s700_weather
+      default: sensecap_s700_weather
+    - id: data_acquisition
+      name: Data Acquisition
+      name_i18n:
+        zh: 数据采集
+      type: single
+      required: true
+      options:
+      - device_ref: sensecap_sensor_hub_4g
+      - device_ref: external_modbus_host
+      default: sensecap_sensor_hub_4g
   stats:
     difficulty: beginner
     estimated_time: 20min

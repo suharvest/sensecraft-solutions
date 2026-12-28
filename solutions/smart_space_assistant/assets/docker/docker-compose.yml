@@ -5,7 +5,7 @@
 #   docker compose up -d
 #
 # Configure via environment variables or .env file:
-#   RD_DEVICE_NAME=客厅显示器
+#   RD_LOCAL_IP=192.168.1.50  (LAN IP the Watcher dials back to; empty = auto)
 #   RD_PORT=8765
 #   RD_LOCAL_AUDIO=1  (enable server-side audio, default: browser only)
 #   PUID=1000  (user ID for PulseAudio, run `id -u` to check)
@@ -24,6 +24,8 @@ services:
     volumes:
       # Persist uploaded images across container updates
       - display-uploads:/app/uploads
+      # Persist narrate mode settings
+      - display-data:/app/data
       # D-Bus for Avahi/mDNS (optional, may not exist on all systems)
       - /var/run/dbus:/var/run/dbus:ro
       # --- Local audio (Linux only, requires RD_LOCAL_AUDIO=1) ---
@@ -35,6 +37,8 @@ services:
     environment:
       # Device name shown in mDNS and Web UI
       - RD_DEVICE_NAME=${RD_DEVICE_NAME:-Xiaozhi Display}
+      # LAN IP sent to the Watcher for the connection back (empty = auto-detect)
+      - RD_LOCAL_IP=${RD_LOCAL_IP:-}
       # Server port (default: 8765)
       - RD_PORT=${RD_PORT:-8765}
       # Enable server-side audio (HDMI/speaker), default: browser only
@@ -66,4 +70,5 @@ services:
       start_period: 10s
 
 volumes:
+  display-data:
   display-uploads:

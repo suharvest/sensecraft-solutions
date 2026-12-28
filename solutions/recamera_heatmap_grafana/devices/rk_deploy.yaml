@@ -177,8 +177,12 @@ actions:
 
         # JSON-escaped (\ and "), so any camera URL stays one valid string.
         json_escape() { printf '%s' "$1" | sed -e 's/[\\"]/\\&/g'; }
-        cat > "$WORKDIR/rknn-config/config.json" <<EOF
+        # A line or zone the operator drew by hand lives only in this file.
+        CONF="$WORKDIR/rknn-config/config.json"
+        if [ -f "$CONF" ]; then cp "$CONF" "$CONF.previous"; else rm -f "$CONF.previous"; fi
+        cat > "$CONF" <<EOF
         {
+          "config_version": 2,
           "installation": "{{device_name}}",
           "backend": "rknn",
           "model_path": "/models/$MODEL",
@@ -226,6 +230,25 @@ actions:
           ]
         }
         EOF
+        python3 - "$CONF" "$CONF.previous" <<'PYEOF' || echo "WARNING: could not carry over the previous settings; they are in $CONF.previous"
+        import json, os, sys
+        new_path, old_path = sys.argv[1:3]
+        if os.path.exists(old_path):
+            with open(new_path) as f:
+                new = json.load(f)
+            with open(old_path) as f:
+                old = json.load(f)
+            for key in ("entry_line", "count_zone"):
+                if old.get(key):
+                    new[key] = old[key]
+                    print("Kept " + key + " from the previous configuration")
+            line = new.get("entry_line")
+            if line and "config_version" not in old:
+                line["ab_in"] = not line.get("ab_in", True)
+                print("entry_line: earlier versions had entries and exits swapped, ab_in is now " + str(line["ab_in"]).lower())
+            with open(new_path, "w") as f:
+                json.dump(new, f, indent=2, ensure_ascii=False)
+        PYEOF
       name_i18n:
         zh: 准备本板卡的模型和配置
 
@@ -291,8 +314,12 @@ remote_overrides:
 
           # JSON-escaped (\ and "), so any camera URL stays one valid string.
           json_escape() { printf '%s' "$1" | sed -e 's/[\\"]/\\&/g'; }
-          cat > "$WORKDIR/rknn-config/config.json" <<EOF
+          # A line or zone the operator drew by hand lives only in this file.
+          CONF="$WORKDIR/rknn-config/config.json"
+          if [ -f "$CONF" ]; then cp "$CONF" "$CONF.previous"; else rm -f "$CONF.previous"; fi
+          cat > "$CONF" <<EOF
           {
+            "config_version": 2,
             "installation": "{{device_name}}",
             "backend": "rknn",
             "model_path": "/models/$MODEL",
@@ -340,5 +367,24 @@ remote_overrides:
             ]
           }
           EOF
+          python3 - "$CONF" "$CONF.previous" <<'PYEOF' || echo "WARNING: could not carry over the previous settings; they are in $CONF.previous"
+          import json, os, sys
+          new_path, old_path = sys.argv[1:3]
+          if os.path.exists(old_path):
+              with open(new_path) as f:
+                  new = json.load(f)
+              with open(old_path) as f:
+                  old = json.load(f)
+              for key in ("entry_line", "count_zone"):
+                  if old.get(key):
+                      new[key] = old[key]
+                      print("Kept " + key + " from the previous configuration")
+              line = new.get("entry_line")
+              if line and "config_version" not in old:
+                  line["ab_in"] = not line.get("ab_in", True)
+                  print("entry_line: earlier versions had entries and exits swapped, ab_in is now " + str(line["ab_in"]).lower())
+              with open(new_path, "w") as f:
+                  json.dump(new, f, indent=2, ensure_ascii=False)
+          PYEOF
         name_i18n:
           zh: 准备本板卡的模型和配置

@@ -39,6 +39,17 @@ jobs:
         run: |
           uv sync --all-packages
           uv run python scripts/check.py --scope full
+      # The same check publish-content.yml runs. Without it a rule only the engine
+      # knows, such as `set -e` in multi-line steps, first fails at release time.
+      - name: Validate solutions with the engine package rules
+        run: |
+          set -euo pipefail
+          npm install -g @seeed-studio/solution-cli
+          for sol in solutions/*; do
+            if [ -d "$sol" ] && [ -f "$sol/solution.yaml" ]; then
+              solution-cli validate --require-full "$sol"
+            fi
+          done
       - name: Install minisign (required by publish unit tests)
         run: |
           sudo apt-get install -y -qq minisign

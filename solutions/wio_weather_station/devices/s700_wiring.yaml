@@ -1,0 +1,27 @@
+version: "1.0"
+id: s700_wiring
+name: "Check the Parts and Wire the S700"
+name_i18n:
+  zh: "清点部件并给 S700 接线"
+type: manual
+
+# Physical work or a vendor desktop tool; nothing here can run as an automated step.
+# Based on the official manuals linked in the guide. NOT VERIFIED ON HARDWARE.
+
+steps:
+  - id: check_parts
+    name: "Check the SKU and cable"
+    name_i18n:
+      zh: "核对 SKU 与线缆"
+    description: "Confirm the label reads 101991022 (S700 V2) and find the aviation connector at the end of the M12 cable."
+    description_i18n:
+      zh: "确认标签为 101991022（S700 V2），并找到 M12 线缆末端的航空插头。"
+    optional: false
+  - id: connect_cable
+    name: "Connect the cable with the power off"
+    name_i18n:
+      zh: "断电接线"
+    description: "Plug the aviation connector into Sensor Hub port 1-4. For your own host, use an adapter cable or cut the connector off, then wire red to supply +, brown to supply -, white to RS485 A and blue to RS485 B."
+    description_i18n:
+      zh: "将航空插头插入 Sensor Hub 的 1–4 号接口。接自有主站时，使用转接线或剪掉插头，再将红线接电源 +、棕线接电源 -、白线接 RS485 A、蓝线接 RS485 B。"
+    optional: false

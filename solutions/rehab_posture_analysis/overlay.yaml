@@ -5,695 +5,422 @@ preset_i18n:
     name:
       ja: reCamera Pro (RV1126B)
     description:
-      ja: 3 TOPS NPU 搭載、33点骨格推論とリアルタイム HUD 看板表示に対応
+      ja: 33 点の姿勢推定で回数と角度を表示
 intro:
   wiki_url: https://wiki.seeedstudio.com/solutions/rehab-posture-analysis/
-  summary: Real-time clinical biomechanics kinematics, 33-point BlazePose INT8 tracking,
-    phase-state machine, and debounced compensation detection on reCamera edge devices
-    with zero video leakage.
+  summary: Counts repetitions and gives movement hints for shoulder abduction, bicep
+    curl, seated knee extension and squat (squats are counted only). MediaPipe Pose
+    runs on reCamera Pro and follows one person within about 4 m.
   summary_i18n:
-    zh: 纯边缘端实时临床生物力学运动学分析：基于 33 点 BlazePose INT8 模型、时相状态机与防抖代偿检测，在 reCamera 上实现动作计数、ROM
-      活动度度量与病理代偿实时预警，视频裸流不出摄像头。
-    ja: 映像を端末外に出さず、33点 BlazePose INT8 モデルと生体力学ステートマシンにより、ROM 測定・回数カウント・代償動作検知をエッジで完結。
+    zh: 在 reCamera Pro 上为肩外展、屈肘弯举、坐姿伸膝和深蹲计次并给出动作提示（深蹲只计次数）。MediaPipe Pose 在相机本地运行，一次跟踪约
+      4 米内的一个人。
+    ja: reCamera Pro 上で肩の外転・アームカール・膝伸展・スクワットの回数を数え、動作のヒントを表示（スクワットは回数のみ）。約 4 m 以内の
+      1 人を追跡します。
   seo:
-    title: AI Edge Rehabilitation Posture Analysis Reference Design | reCamera
-    description: Deploy 33-keypoint BlazePose INT8 pose estimation, real-time joint
-      ROM angles, repetition counting, and debounced compensation detection on reCamera.
+    title: Exercise Rep Counting and Movement Hints on reCamera Pro
+    description: Count repetitions and measure joint angles with MediaPipe Pose on
+      reCamera Pro. One person, within about 4 m, no cloud needed.
     keywords:
-    - edge rehabilitation posture analysis
-    - clinical biomechanics pose estimation
-    - reCamera Pro RV1126B RKNN INT8
-    - joint range of motion ROM measurement
-    - knee valgus compensation detection
-    - shoulder shrug kinematics tracker
-    - zero video leakage rehabilitation camera
+    - exercise repetition counting
+    - pose estimation camera
+    - reCamera Pro
+    - MediaPipe Pose edge AI
+    - joint angle measurement
+    - movement hints
     title_i18n:
-      zh: 边缘 AI 康复姿态与动作分析方案 | 33点骨架与代偿检测
-      ja: エッジ AI リハビリ姿勢・動作解析リファレンス設計
+      zh: reCamera Pro 动作计次与姿态提示方案
+      ja: reCamera Pro 運動回数カウントと姿勢ヒント
     description_i18n:
-      zh: 33 点 BlazePose INT8 姿态模型、ROM 活动度度量、动作计数与防抖病理代偿检测，100% 运行于 reCamera 边缘相机，保障患者绝对隐私。
-      ja: 33点 BlazePose INT8、ROM 関節可動域測定、反復カウント、代償動作検知を reCamera 上でリアルタイム実行。患者のプライバシーを完全保護。
+      zh: 用 MediaPipe Pose 在 reCamera Pro 上计次并测量关节角度，一次跟踪约 4 米内的一个人，不需要云端。
+      ja: MediaPipe Pose を reCamera Pro 上で動かし、回数と関節角度を計測。約 4 m 以内の 1 人を追跡、クラウド不要。
     keywords_i18n:
       zh:
-      - 边缘 AI 康复姿态分析
-      - 临床运动学生物力学姿态估计
-      - reCamera Pro RV1126B RKNN INT8
-      - 关节活动度 ROM 测量
-      - 膝内扣代偿检测
-      - 耸肩代偿运动学跟踪
-      - 零视频泄露康复相机
+      - 动作计次
+      - 姿态估计相机
+      - reCamera Pro
+      - MediaPipe Pose
+      - 关节角度测量
+      - 动作提示
       ja:
-      - エッジ AI リハビリ解析
-      - 臨床バイオメカニクス姿勢推定
-      - reCamera Pro RV1126B RKNN INT8
-      - 関節可動域 ROM 測定
-      - 代償動作検知
+      - 運動回数カウント
+      - 姿勢推定カメラ
+      - reCamera Pro
+      - MediaPipe Pose
+      - 関節角度計測
+      - 動作ヒント
 tagline:
-  zh: 由本地设备实时识别康复姿态与代偿，即时指导。
-  en: Edge cameras track rehabilitation posture and detect compensation on site.
-  ja: カメラがリハビリ姿勢と代償動作を検知し、その場で指導します。
+  zh: 相机本地给锻炼动作计次，并给出姿态提示。
+  en: The camera counts exercise repetitions and gives movement hints on site.
+  ja: カメラが運動の回数を数え、その場で姿勢のヒントを表示します。
 kpi:
   zh:
-  - value: 3 类现场
-    label: 可复用现场模板
-  - value: 2 类一体相机
-    label: 如何实现
+  - value: 4 个动作
+    label: 支持哪些动作
   - value: 33 点骨架
-    label: 实现什么效果
-  - value: 10 分钟跑通
-    label: 如何部署
+    label: 跟踪什么
+  - value: 1 人
+    label: 同时跟踪人数
+  - value: 约 4 米内
+    label: 使用距离
   en:
-  - value: 3 settings
-    label: Reusable Site Templates
-  - value: 2 camera models
-    label: How it works
-  - value: 33-keypoint skeleton
-    label: How well it works
-  - value: 10 minutes
-    label: How to deploy
+  - value: 4 exercises
+    label: Supported movements
+  - value: 33 landmarks
+    label: What is tracked
+  - value: 1 person
+    label: Tracked at a time
+  - value: Within 4 m
+    label: Working distance
   ja:
-  - value: 3 つの現場
-    label: 再利用できる現場テンプレート
-  - value: 2 種のカメラ
-    label: どう実現するか
-  - value: 33 点骨格
-    label: どこまでできるか
-  - value: 10 分で稼働
-    label: どう導入するか
+  - value: 4 種目
+    label: 対応する動作
+  - value: 33 点
+    label: 追跡するもの
+  - value: 1 人
+    label: 同時に追跡できる人数
+  - value: 約 4 m 以内
+    label: 使用距離
 scenario_items:
   zh:
-    lead: 室内固定机位、患者面向镜头、需要规范训练动作与即时纠错的地方。
+    lead: 室内固定机位、一个人对着相机锻炼、想知道做了几次和动作幅度的地方。
     items:
-    - title: 康复科与物理治疗中心
-      description: 门诊康复室、运动疗法区。辅助治疗师监测多位患者的规范训练动作。
-      image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-clinic-7d0c7237.webp
-    - title: 养老机构与社区日照中心
-      description: 长者活动区、坐立防跌倒训练角。老人自主训练时即时大字提示规范动作。
+    - title: 社区活动中心
+      description: 锻炼角放一台相机，屏幕显示次数和关节角度。
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-senior-center-3301f95e.webp
-    - title: 居家自主康复训练
-      description: 自家客厅、卧室训练区。一台一体机通电即用，视频裸流不出房间，保护私密性。
+    - title: 居家锻炼
+      description: 客厅或卧室里自己练，姿态分析在相机内完成。
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-home-rehab-f4c2cfc5.webp
-    note: 不适用：俯拍俯角过大、距离超过 4 米、严重侧身逆光遮挡。
+    note: 不适用：多人同时计次、距离超过 4 米、看不到头或脚、正面拍深蹲、任何医疗用途。
   en:
-    lead: Indoor fixed views, patients facing the camera, needing guided movements
-      and instant correction.
+    lead: Indoor spots with a fixed camera where one person exercises and wants to
+      see repetitions and range of motion.
     items:
-    - title: Physical therapy and rehab clinics
-      description: Outpatient rehab rooms and kinesiology gyms, assisting therapists
-        monitoring multiple patients.
-      image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-clinic-7d0c7237.webp
-    - title: Senior living and daycare centres
-      description: Senior activity halls and sit-to-stand training corners with high-contrast
-        HUD cards.
+    - title: Community activity centers
+      description: A camera in the exercise corner; the screen shows repetitions and
+        joint angles.
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-senior-center-3301f95e.webp
-    - title: Home rehabilitation
-      description: Living rooms and home training areas. Power up the all-in-one camera
-        with complete patient privacy.
+    - title: Home exercise
+      description: Exercise alone in the living room or bedroom; pose analysis stays
+        in the camera.
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-home-rehab-f4c2cfc5.webp
-    note: 'Not a fit: steep overhead views, distance beyond 4 m, heavy occlusion.'
+    note: 'Not a fit: counting several people at once, distances beyond 4 m, head
+      or feet out of view, squats filmed from the front, any medical use.'
   ja:
-    lead: 屋内の固定カメラ、患者が正面を向き、動作の規範化と即時指導が必要な現場。
+    lead: 屋内の固定カメラの前で 1 人が運動し、回数と動作の幅を確認したい場所。
     items:
-    - title: リハビリテーション科・理学療法室
-      description: 外来リハビリ室や運動療法スペースで、複数患者の動作規範化を支援。
-      image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-clinic-7d0c7237.webp
-    - title: 高齢者施設・デイサービス
-      description: デイケアルームでの立ち上がり訓練。見やすい HUD 看板で高齢者自身が確認。
+    - title: 地域の活動センター
+      description: 運動コーナーにカメラを置き、画面に回数と関節角度を表示。
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-senior-center-3301f95e.webp
-    - title: 在宅リハビリテーション
-      description: 自宅のリビング。電源を入れるだけで動作し、映像は外に出ずプライバシーを保護。
+    - title: 自宅での運動
+      description: リビングや寝室で一人で運動。姿勢解析はカメラ内で完結。
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-home-rehab-f4c2cfc5.webp
-    note: 適さないケース：真上からの俯瞰、4m以上の遠景、強い遮蔽。
+    note: 適さないケース：複数人の同時カウント、4 m を超える距離、頭や足が画面外、正面からのスクワット撮影、医療用途。
 scenarios:
-  zh: '室内固定机位、患者面向镜头、需要规范训练动作与即时纠错的地方。
+  zh: |
+    室内固定机位、一个人对着相机锻炼、想知道做了几次和动作幅度的地方。
 
+    - **社区活动中心**：锻炼角放一台相机，屏幕显示次数和关节角度。
+    - **居家锻炼**：客厅或卧室里自己练，姿态分析在相机内完成。
 
-    - **康复科与物理治疗中心**——门诊康复室、运动疗法区。辅助治疗师监测多位患者的规范训练动作。
+    **不适用**：多人同时计次、距离超过 4 米、看不到头或脚、正面拍深蹲、任何医疗用途。
+  en: |
+    Indoor spots with a fixed camera where one person exercises and wants to see repetitions and range of motion.
 
-    - **养老机构与社区日照中心**——长者活动区、坐立防跌倒训练角。老人自主训练时即时大字提示规范动作。
+    - **Community activity centers**: A camera in the exercise corner; the screen shows repetitions and joint angles.
+    - **Home exercise**: Exercise alone in the living room or bedroom; pose analysis stays in the camera.
 
-    - **居家自主康复训练**——自家客厅、卧室训练区。一台一体机通电即用，视频裸流不出房间，保护私密性。
+    **Not a fit**: counting several people at once, distances beyond 4 m, head or feet out of view, squats filmed from the front, any medical use.
+  ja: |
+    屋内の固定カメラの前で 1 人が運動し、回数と動作の幅を確認したい場所。
 
+    - **地域の活動センター**：運動コーナーにカメラを置き、画面に回数と関節角度を表示。
+    - **自宅での運動**：リビングや寝室で一人で運動。姿勢解析はカメラ内で完結。
 
-    **不适用**：俯拍俯角过大、距离超过 4 米、严重侧身逆光遮挡。
-
-    '
-  en: 'Indoor fixed views, patients facing the camera, needing guided movements and
-    instant correction.
-
-
-    - **Physical therapy and rehab clinics** — Outpatient rehab rooms and kinesiology
-    gyms, assisting therapists monitoring multiple patients.
-
-    - **Senior living and daycare centres** — Senior activity halls and sit-to-stand
-    training corners with high-contrast HUD cards.
-
-    - **Home rehabilitation** — Living rooms and home training areas. Power up the
-    all-in-one camera with complete patient privacy.
-
-
-    **Not a fit**: steep overhead views, distance beyond 4 m, heavy occlusion.
-
-    '
-  ja: '屋内の固定カメラ、患者が正面を向き、動作の規範化と即時指導が必要な現場。
-
-
-    - **リハビリテーション科・理学療法室**：外来リハビリ室や運動療法スペースで、複数患者の動作規範化を支援。
-
-    - **高齢者施設・デイサービス**：デイケアルームでの立ち上がり訓練。見やすい HUD 看板で高齢者自身が確認。
-
-    - **在宅リハビリテーション**：自宅のリビング。電源を入れるだけで動作し、映像は外に出ずプライバシーを保護。
-
-
-    **適さないケース**：真上からの俯瞰、4m以上の遠景、強い遮蔽。
-
-    '
+    **適さないケース**：複数人の同時カウント、4 m を超える距離、頭や足が画面外、正面からのスクワット撮影、医療用途。
 features:
   zh:
-    lead: 装上之后，患者与康复师在现场屏幕上看到的实时看板与控制界面。
+    lead: 锻炼时在相机的 Web 页面上看到的内容。
     items:
-    - title: 全身 33 关键点骨架与 HUD 看板
+    - title: 骨架、次数和角度
       points:
-      - 实时显示 33 关节骨架拓扑
-      - 当前时相与达标计数大字卡片
-      - 关节实时活动度角度动态跟随
+      - 画面上叠加 33 点骨架
+      - 显示次数和当前动作阶段
+      - 关节旁标出实时角度
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif
-    - title: 规范临床动作视频与代偿检测
+    - title: 一台相机完成
       points:
-      - 连续测量关节活动度 ROM 弧线
-      - 躯干过度前倾时连线变红并告警
-      - 3 帧时序防抖拦截半程刷次数
-      image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-c5b2a15d.gif
-    - title: 双硬件预设本地推理与隐私保护
-      points:
-      - reCamera Pro NPU 运行 33 点 INT8 模型
-      - 视频内存计算后即释放不出设备
-      - 支持 WebSocket 图元流与 RTSP 视频
+      - reCamera Pro 本地运行 MediaPipe Pose
+      - 不需要云端，断网可用
+      - WebSocket 和 MQTT 输出次数与角度
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-zh-06626ad0.png
   en:
-    lead: What patients and therapists see on the local display — the live rehabilitation
-      HUD.
+    lead: What you see on the camera's web page while exercising.
     items:
-    - title: 33-Keypoint skeleton and HUD dashboard
+    - title: Skeleton, repetitions and angles
       points:
-      - Real-time 33-joint skeleton topology overlay
-      - Large cards showing phase and valid repetition count
-      - Dynamic joint ROM angle tracking with target guidelines
+      - 33-point skeleton over the live view
+      - Repetition count and movement phase
+      - Live angle next to the joint
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif
-    - title: Clinical kinematics and compensation alert
+    - title: One camera does it all
       points:
-      - Continuous joint Range of Motion measurement
-      - Red highlighted alert on excessive trunk lean
-      - 3-frame debounce prevents partial-rep counting
-      image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-c5b2a15d.gif
-    - title: Dual hardware presets and zero video leakage
-      points:
-      - 33-keypoint INT8 model runs on the reCamera Pro NPU
-      - Video discarded from RAM, never leaving camera
-      - Streams WebSocket JSON primitives and RTSP video
+      - MediaPipe Pose runs on reCamera Pro
+      - No cloud, works offline
+      - Repetitions and angles over WebSocket and MQTT
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-f8fd1721.png
   ja:
-    lead: 導入後、患者や理学療法士が現場ディスプレイで確認するリアルタイム HUD 画面。
+    lead: 運動中にカメラの Web 画面で見える内容。
     items:
-    - title: 33点骨格トラッキングと HUD ダッシュボード
+    - title: 骨格・回数・角度
       points:
-      - 全身 33 関節の骨格トポロジーをリアルタイム重畳
-      - フェーズと有効回数を大型カードで表示
-      - 関節可動域 ROM 角度を動的に追従
+      - ライブ映像に 33 点の骨格を重畳
+      - 回数と動作フェーズを表示
+      - 関節の横に現在の角度
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif
-    - title: 運動力学解析と代償動作アラート
+    - title: カメラ 1 台で完結
       points:
-      - 関節可動域 ROM 角度の連続測定
-      - 体幹の過度な前傾を赤色警告表示
-      - 3フレーム防振で不完全な反復を排除
-      image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-compensation-c5b2a15d.gif
-    - title: 2種のハードウェアと完全なプライバシー保護
-      points:
-      - reCamera Pro の NPU で 33 点 INT8 推論
-      - 映像は端末内メモリで破棄され外部流出ゼロ
-      - WebSocket ベクトル図元と RTSP 配信に対応
+      - reCamera Pro 上で MediaPipe Pose を実行
+      - クラウド不要、オフライン動作
+      - WebSocket と MQTT で回数と角度を出力
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-f8fd1721.png
 architecture_lead:
-  zh: 一体化智能相机内置 NPU/TPU 完成姿态估计与运动学生物力学状态机，通过 WebSocket 与 RTSP 输出结构化图元，视频不出摄像头。
-  en: The all-in-one smart camera runs pose estimation and kinematics on its built-in
-    NPU/TPU, emitting vector primitives over WebSocket and RTSP while video stays
-    on device.
-  ja: 一体型カメラの内蔵 NPU/TPU で姿勢推定と運動力学を完結し、WebSocket と RTSP でベクトル図元を出力。映像は外に出ません。
+  zh: reCamera Pro 在本地完成姿态估计、角度计算和计次，通过 WebSocket 和 MQTT 输出结果。
+  en: reCamera Pro runs pose estimation, angle measurement and counting locally, and
+    outputs results over WebSocket and MQTT.
+  ja: reCamera Pro 内で姿勢推定・角度計算・回数カウントを行い、WebSocket と MQTT で結果を出力します。
 architecture_intro:
-  zh: '![边缘 AI 康复姿态与动作分析架构](diagrams/architecture-zh.png)
-
-
-    方案在端侧将深度学习姿态感知与临床生物力学评估解耦为四个功能域：端侧智能相机负责视觉采集与 33 点关键点推理；时相迟滞状态机负责 ROM 关节活动度度量与代偿防抖判定；结构化数据通过
-    WebSocket 与 RTSP 直出到现场交互大屏，同时支持 MQTT/Webhook 接入医院 EMR 系统；视频裸流不出摄像头，保障患者隐私。'
-  en: '![Edge AI Rehab Posture Analysis Architecture](diagrams/architecture-en.png)
-
-
-    The solution decouples real-time edge pose perception from clinical biomechanics
-    evaluation across four functional domains: smart edge cameras handle on-device
-    33-kpt inference; hysteresis state machines compute joint ROM and debounced compensation
-    alerts; vector primitives stream over WebSocket and RTSP to live guidance screens,
-    with MQTT/Webhook telemetry reaching hospital EMR systems; raw video stays on
-    camera to guarantee privacy.'
-  ja: '![エッジ AI リハビリ姿勢動作解析の構成](diagrams/architecture-ja.png)
-
-
-    本ソリューションは、エッジ姿勢認識と臨床バイオメカニクス評価を4つの機能ドメインに分離して処理します。スマートカメラが33点骨格推定を実行し、時系列ステートマシンが関節可動域（ROM）計測と代償動作の誤検知防止を判定。WebSocket
-    と RTSP で現場スクリーンに直接出力し、MQTT/Webhook で病院 EMR に連携します。生映像はカメラ外に出ずプライバシーを保護します。'
+  zh: reCamera Pro 在本地完成姿态估计、角度计算和计次，通过 WebSocket 和 MQTT 输出结果。
+  en: reCamera Pro runs pose estimation, angle measurement and counting locally, and
+    outputs results over WebSocket and MQTT.
+  ja: reCamera Pro 内で姿勢推定・角度計算・回数カウントを行い、WebSocket と MQTT で結果を出力します。
 architecture_tabs:
   en:
-  - label: Cameras & Perception
-    body: 'reCamera Pro carries the image sensor, lens, and edge accelerator
-      in one single unit.
-
-
-      - **Sensor & Optics**: 1080p RGB sensor with 85° FOV covering full-body standing/sitting
-      pose from 2.0 to 3.5 meters.
-
-      - **Edge Neural Network**: Custom YOLO11n-Pose INT8 model inferencing all 33
-      full-body landmarks on local NPU/TPU.
-
-      - **Zero Leakage**: Video frames are processed directly in onboard SRAM/DRAM
-      and freed immediately. No video stream crosses the network interface.'
-  - label: Kinematics & Biomechanics
-    body: 'Clinical kinematics state machine tracks Range of Motion (ROM) and pathological
-      compensations:
-
-
-      - **ROM Angles**: Continuous Euclidean 3D joint angle tracking (knee flexion
-      0°–180°, shoulder abduction 0°–180°, elbow flexion).
-
-      - **Phase Transitions**: Hysteresis state machine (`READY` → `ASCENT` → `INFLECTION`
-      → `DESCENT` → `COMPLETED`) eliminates partial-rep false counts.
-
-      - **Compensation Detection**: 3-frame temporal debounce verifies knee valgus
-      (>8°), shoulder shrug (>10°), or excessive trunk lean.'
-  - label: Event & Vector Output
-    body: 'Clean decoupling between on-camera evaluation and display hosts:
-
-
-      - **WebSocket 8080**: Emits Result Hub v2 `geometry[]` vector primitives and
-      real-time HUD metrics JSON.
-
-      - **RTSP 8554**: Optional H.264 stream with hardware OSD burned-in for standard
-      hospital NVR archiving.
-
-      - **HTTP 8080**: Local Web App Center console for live parameter tuning without
-      recompilation.'
+  - label: Pose
+    body: |-
+      - **Model**: MediaPipe Pose, 33 body landmarks, official weights, Apache-2.0.
+      - **Finding the person**: a detector runs only while nobody is tracked. With several people in view, the one who looks largest is followed.
+      - **Hidden or gone**: the count is kept while the person is briefly hidden and restarts for the next person after they leave.
+  - label: Counting and hints
+    body: |-
+      - **Angles**: elbow, shoulder and knee angles are measured on every frame.
+      - **Counting**: a repetition counts when the joint reaches the target angle and returns.
+      - **Hints**: shrugging, leaning, elbows moving outwards and incomplete extension, confirmed over 3 frames. Squats are counted only.
+  - label: Output
+    body: |-
+      - **WebSocket**: skeleton primitives and one `rehab` event per frame.
+      - **MQTT**: enable it in the app's output settings with your broker address; the topic is `recamera/rehab-posture-analysis/state`.
+      - **RTSP**: camera video stream.
   zh:
-  - label: 摄像头与感知
-    body: 'reCamera Pro 把图像传感器、光学镜头与边缘加速器做在单台设备内：
-
-
-      - **传感器与光学**：1080p RGB 模组配合 85° 视场角，在 2.0–3.5 米距离覆盖全身站立或坐姿视野。
-
-      - **端侧神经网络**：定制 YOLO11n-Pose INT8 模型在本地 NPU/TPU 上并发推断全身 33 个关键点拓扑。
-
-      - **零泄露隐私**：视频裸流在设备片上内存中推断后立即释放，不对外传输任何原始视频帧。'
-  - label: 临床运动学度量
-    body: '生物力学时相状态机完成关节活动度（ROM）与病理代偿判定：
-
-
-      - **ROM 连续测量**：欧氏空间连续关节夹角跟踪（膝屈伸 0°–180°、肩外展 0°–180°、屈肘肌力角）。
-
-      - **动作时相跃迁**：迟滞状态机（`READY` 准备 → `ASCENT` 上升 → `INFLECTION` 顶峰停留 → `DESCENT`
-      下降 → `COMPLETED` 完成）杜绝半程刷次数。
-
-      - **防抖代偿检测**：3 帧时序防抖过滤膝内扣（>8°）、耸肩借力（>10°）或躯干过度前倾，触发高亮与扣分。'
-  - label: 事件与图元输出
-    body: '端侧运算与现场显示系统完全解耦：
-
-
-      - **WebSocket 8080**：输出 Result Hub v2 `geometry[]` 矢量图元与实时 HUD 指标 JSON。
-
-      - **RTSP 8554**：可选 H.264 视频流配合硬件 OSD 字符烧录，供医院既有 NVR 录像归档。
-
-      - **HTTP 8080**：本地 Web App Center 交互控制台，支持代偿判定阈值在线微调。'
+  - label: 姿态
+    body: |-
+      - **模型**：MediaPipe Pose，33 个人体关键点，官方权重，Apache-2.0。
+      - **找人**：只在没有跟踪对象时运行人体检测；画面里有多个人时，跟踪最大的一个。
+      - **被挡或离开**：短暂被挡保留次数；人离开后，下一个人从 0 开始。
+  - label: 计次与提示
+    body: |-
+      - **角度**：每帧测量肘、肩、膝的角度。
+      - **计次**：关节到达目标角度再回到起始位置，计一次。
+      - **提示**：耸肩、侧倾、肘外展、伸膝不足等，连续 3 帧确认。深蹲只计次数。
+  - label: 输出
+    body: |-
+      - **WebSocket**：骨架图元，以及每帧一条 `rehab` 事件。
+      - **MQTT**：在应用的输出设置里启用并填写自己的服务器地址，主题为 `recamera/rehab-posture-analysis/state`。
+      - **RTSP**：摄像头视频流。
   ja:
-  - label: カメラと認識
-    body: 'reCamera Pro はイメージセンサー・レンズ・エッジアクセラレータを 1 台に統合しています。
-
-
-      - **センサーと光学系**：1080p RGB センサーと 85° 視野角により、2.0〜3.5 m の距離で全身の立ち姿や座り姿をカバー。
-
-      - **エッジニューラルネットワーク**：専用 YOLO11n-Pose INT8 モデルが内蔵 NPU/TPU 上で全身 33 箇所の骨格点を推論。
-
-      - **映像漏洩ゼロ**：映像フレームはオンチップメモリで処理後ただちに破棄され、生映像は端末外に出ません。'
-  - label: 運動力学計測
-    body: 'バイオメカニクスステートマシンが関節可動域（ROM）と代償動作を判定します。
-
-
-      - **ROM 連続測定**：3次元空間での関節角度連続トラッキング（膝屈伸 0°〜180°、肩外転 0°〜180°、肘屈曲）。
-
-      - **フェーズ遷移**：ヒステリシス状態遷移（準備 → 上昇 → 頂点保持 → 下降 → 完了）で不完全な反復カウントを防止。
-
-      - **代償動作検知**：3フレームの時系列防振フィルタで膝の内倒れ（>8°）や肩のすくみ（>10°）を判定し警告。'
-  - label: イベントと出力
-    body: 'カメラ側の処理と現場の表示システムを完全に分離しています。
-
-
-      - **WebSocket 8080**：Result Hub v2 `geometry[]` ベクトル図元とリアルタイム指標 JSON を配信。
-
-      - **RTSP 8554**：ハードウェア OSD 文字焼き込みに対応した H.264 映像ストリーム。
-
-      - **HTTP 8080**：現場で代償判定の閾値を微調整できる Web 管理画面を提供。'
+  - label: 姿勢
+    body: |-
+      - **モデル**：MediaPipe Pose、人体 33 点、公式の重み、Apache-2.0。
+      - **人の検出**：追跡中の人がいないときだけ検出器を実行。複数人のときは最も大きく映る人を追跡します。
+      - **隠れた・離れた**：一時的に隠れても回数は保持。離れた後は次の人が 0 から始まります。
+  - label: カウントとヒント
+    body: |-
+      - **角度**：肘・肩・膝の角度を毎フレーム計測。
+      - **カウント**：関節が目標角度に達して戻ると 1 回。
+      - **ヒント**：肩のすくみ、体の傾き、肘の開き、伸展不足などを 3 フレームで確認。スクワットは回数のみ。
+  - label: 出力
+    body: |-
+      - **WebSocket**：骨格プリミティブと、毎フレーム 1 件の `rehab` イベント。
+      - **MQTT**：アプリの出力設定でブローカーのアドレスを入力して有効化。トピックは `recamera/rehab-posture-analysis/state`。
+      - **RTSP**：カメラ映像。
 presets_intro:
-  zh: '| 套餐 | 画面来源 | 运行主机 | 当前部署的模型 | 实测路数 | 部署说明 |
+  zh: |-
+    | 套餐 | 画面来源 | 运行位置 | 模型 | 同时跟踪 |
+    |---|---|---|---|---|
+    | **reCamera Pro** | 自带 | 相机本机 | MediaPipe Pose | 1 人 |
 
-    |---|---|---|---|---|---|
+    难度定级 **beginner**。
+  en: |-
+    | Preset | Video source | Runs on | Model | People tracked |
+    |---|---|---|---|---|
+    | **reCamera Pro** | Built-in | The camera | MediaPipe Pose | 1 |
 
-    | **reCamera Pro** | 自带 | 同机 | YOLO11n-Pose INT8 | 1 | 新一代一体机；检测器在设备 App Center
-    分发，支持 3 TOPS NPU 高速推理与动态 ROM 渲染 |
+    Difficulty: **beginner**.
+  ja: |-
+    | プリセット | 映像ソース | 実行場所 | モデル | 追跡人数 |
+    |---|---|---|---|---|
+    | **reCamera Pro** | 内蔵 | カメラ本体 | MediaPipe Pose | 1 人 |
 
-
-    该套餐把摄像头、模型推理与看板服务做在单台设备内，通电即工作，不需要外接 GPU 主机。
-
-    难度定级 **beginner**；安装到浏览器打开实时画面约 **10 分钟**。'
-  en: '| Preset | Video source | Detector host | Model deployed today | Streams |
-    Deployment Notes |
-
-    |---|---|---|---|---|---|
-
-    | **reCamera Pro** | Built-in | Same device | YOLO11n-Pose INT8 | 1 | Next-gen
-    all-in-one; detector distributed via App Center, 3 TOPS NPU with dynamic ROM rendering
-    |
-
-
-    The package combines camera optics, neural inference, and HUD servers into one
-    all-in-one device. No host PC or cloud needed.
-
-    Difficulty rated **beginner**; takes about **10 minutes** from unboxing to live
-    browser HUD.'
-  ja: '| プリセット | 映像ソース | 実行ホスト | デプロイされるモデル | 実測系統数 | デプロイ留意事項 |
-
-    |---|---|---|---|---|---|
-
-    | **reCamera Pro** | 内蔵 | 同一端末 | YOLO11n-Pose INT8 | 1 | 新世代一体型機。App Center 経由で配布、3
-    TOPS NPU による高速推論と動的 ROM 描画に対応 |
-
-
-    このプリセットはカメラ光学系・推論・HUD サーバーを1台の端末に統合しており、外付け GPU PC は不要です。
-
-    難易度は **beginner**、設置からブラウザでリアルタイム画面を開くまで約 **10 分**です。'
+    難易度：**beginner**。
 selection_notes:
-  zh: '### 怎么选硬件
+  zh: |-
+    ### 安装前确认
 
+    - 相机固定在 **1.2–1.5 米** 高、离锻炼者 **2.0–3.5 米**，基本水平。
+    - 头和全身都在画面里，避免正对强逆光。
+    - 深蹲从侧面或斜侧面拍，其他动作可以正面拍。
+  en: |-
+    ### Before you install
 
-    - **康复门诊、多人大厅、连续动作分析** → 选 **reCamera Pro**。相机端侧运行 33 点模型，连续测量关节活动度 ROM。
+    - Fix the camera **1.2–1.5 m** high and **2.0–3.5 m** from the person, roughly level.
+    - Keep the head and whole body in view and avoid strong backlight.
+    - Film squats from the side or at an angle; the other exercises can be filmed from the front.
+  ja: |-
+    ### 設置前の確認
 
-    - **数据合规与隐私要求** → 该预设 100% 在端侧片上内存推断，视频裸流不出摄像头，断网完全可用。
-
-
-    部署前准备：相机需固定在患者正前方 **2.0–3.5 米**、高度 **1.2–1.5 米**平视位置；躯干与主要关节须在镜头视野内完整入镜；避免正对强逆光光源。'
-  en: '### Choosing a Hardware Preset
-
-
-    - **Outpatient clinics, kinesiology gyms, continuous movement analysis** → Choose
-    **reCamera Pro**. The RV1126B runs the 33-keypoint model on the camera and measures
-    joint ROM continuously.
-
-    - **Strict patient privacy & compliance** → The preset processes video strictly
-    in local RAM. Zero frames leave the device; full offline operation.
-
-
-    Pre-deployment checklist: Mount the camera at **1.2–1.5 m** height, directly facing
-    the patient at **2.0–3.5 m** distance. Torso and limbs must remain visible inside
-    the FOV; avoid strong backlight.'
-  ja: '### ハードウェアの選び方
-
-
-    - **外来リハビリ室・運動療法・連続動作の解析** → **reCamera Pro** を選択。カメラ内で 33 点モデルを実行し、関節可動域 ROM を連続測定。
-
-    - **プライバシー保護とオフライン要件** → プリセットは端末内メモリ完結で推論。映像は外部に出ず、完全オフラインで動作可能。
-
-
-    設置前の確認事項：患者の正面 **2.0〜3.5 m**、高さ **1.2〜1.5 m** の平視位置に固定してください。胴体と主要関節が画角内に収まる必要があり、強い逆光を避けて設置します。'
+    - カメラは高さ **1.2〜1.5 m**、人から **2.0〜3.5 m**、ほぼ水平に固定。
+    - 頭と全身を画面に入れ、強い逆光を避けます。
+    - スクワットは横または斜めから、ほかの動作は正面から撮影できます。
 results:
   zh: |-
-    模型实测 —— **辅助动作规范指导，不作医疗诊断依据**。二头弯举测试所用板卡是模型的测试平台，不属于本方案的硬件清单；最后一张表来自 reCamera Pro。
+    计次核对：把录好的真人视频输入应用，与人工计数比较。
 
-    | 测试项 | 结果 | 条件 |
+    | 视频 | 人工计数 | 应用计数 |
     |---|---|---|
-    | 全身骨骼关键点数 | **33 个** | BlazePose 布局（含手、足、面部点位） |
-    | 关键点精度：共有 17 个 COCO 点 | **0.811** PCK@0.05（官方 17 点 YOLO11n-Pose：0.753） | 148 人留出测试集，参考标注为 MediaPipe Pose Heavy 输出 |
-    | 关键点精度：新增 16 点 | **0.818** PCK@0.05 | 同一测试集 |
-    | 视频数据外泄风险 | **0** | 纯端侧计算，对外仅输出矢量图元 |
+    | 交替哑铃弯举 | 19 | 19 |
+    | 杠铃弯举，背景有其他人 | 4 | 4 |
+    | 深蹲，斜侧面，第 1 段 | 4 | 4 |
+    | 深蹲，斜侧面，第 2 段 | 2 | 2 |
+    | 深蹲，侧面 | 6 | 6 |
+    | 深蹲，背面 | 2 | 2 |
 
-    二头弯举功能测试：同一段 25 fps 视频，988 帧，人工计数 19 次，动作设为 `bicep_curl`。端到端 25.1 FPS 即实时。
-
-    | 板卡 | 精度 | 计数（共 19 次） | 推理 p50 | 端到端 FPS |
-    |---|---|---|---|---|
-    | RK3588 | INT8 | 19 | 22.4 ms | 25.1 |
-    | RK3588 | FP16 | 19 | 51.1 ms | 16.8 |
-    | RK3576 | INT8 | 18 | 30.1 ms | 19.1 |
-    | RK3576 | FP16 | 19 | 69.1 ms | 10.9 |
-    | Jetson Orin NX | TensorRT FP16 | 19 | 9.6 ms | 25.1 |
-    | Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
-
-    每一轮测试都标出了手肘外展代偿；INT8 版本标出的次数较少（RK3588 INT8 为 5 次，RK3576 INT8 为 7 次），FP16 与 TensorRT 版本为 9 次。
-
-    | 设备 | 精度 | NPU 推理 | 端到端 FPS |
-    |---|---|---|---|
-    | reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
-
-    2026 年 10 月用上一版模型实测，后处理在 Python 中运行；当前模型在 reCamera Pro 上实测后更新。
+    测试方式为主机视频回放；弯举第 1 段和前三段深蹲另用 RV1126B 仿真器核对，次数相同。动作提示仅供锻炼参考，不用于医疗。
   en: |-
-    Model test results — **assistive movement guidance, not medical diagnosis**. The bicep-curl boards below are model test platforms and are not part of this solution's hardware; the last table is from reCamera Pro.
+    Counting check: recorded videos of real people were fed to the app and compared with a manual count.
 
-    | Metric | Result | Conditions |
+    | Video | Manual count | App count |
     |---|---|---|
-    | Tracked keypoints | **33** | BlazePose layout (hands, feet, and face included) |
-    | Keypoint accuracy, shared 17 COCO points | **0.811** PCK@0.05 (stock 17-keypoint YOLO11n-Pose: 0.753) | 148-person held-out test set, MediaPipe Pose Heavy reference labels |
-    | Keypoint accuracy, 16 extra points | **0.818** PCK@0.05 | Same test set |
-    | Video leakage risk | **Zero** | 100% on-device memory, vectors only |
+    | Alternating dumbbell curl | 19 | 19 |
+    | Barbell curl, other people behind | 4 | 4 |
+    | Squat, at an angle, clip 1 | 4 | 4 |
+    | Squat, at an angle, clip 2 | 2 | 2 |
+    | Squat, side view | 6 | 6 |
+    | Squat, rear view | 2 | 2 |
 
-    Bicep-curl functional test: one 25 fps video, 988 frames, 19 curls counted by hand, exercise set to `bicep_curl`. 25.1 FPS end-to-end is real time.
-
-    | Board | Precision | Reps counted (of 19) | Inference p50 | End-to-end FPS |
-    |---|---|---|---|---|
-    | RK3588 | INT8 | 19 | 22.4 ms | 25.1 |
-    | RK3588 | FP16 | 19 | 51.1 ms | 16.8 |
-    | RK3576 | INT8 | 18 | 30.1 ms | 19.1 |
-    | RK3576 | FP16 | 19 | 69.1 ms | 10.9 |
-    | Jetson Orin NX | TensorRT FP16 | 19 | 9.6 ms | 25.1 |
-    | Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
-
-    Elbow-flare compensation was flagged in every run; INT8 builds flagged fewer episodes (5 on RK3588 INT8, 7 on RK3576 INT8) than the FP16 and TensorRT builds (9).
-
-    | Device | Precision | NPU inference | End-to-end FPS |
-    |---|---|---|---|
-    | reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
-
-    Measured in October 2026 with the previous model version; post-processing runs in Python. These figures will be updated when the current model is measured on reCamera Pro.
+    Videos were replayed on a host computer. The first curl clip and the first three squat clips were also run in the RV1126B simulator with the same counts. Movement hints are for exercise guidance only, not for medical use.
   ja: |-
-    モデル実測 —— **動作指導の補助であり医療診断用ではありません**。カール試験のボードはモデルの検証環境であり、本ソリューションのハードウェア構成には含まれません。最後の表は reCamera Pro での測定値です。
+    カウントの確認：録画した人物の動画をアプリに入力し、手動の回数と比較しました。
 
-    | 測定項目 | 結果 | 条件 |
+    | 動画 | 手動カウント | アプリのカウント |
     |---|---|---|
-    | トラッキング骨格点数 | **33 点** | BlazePose 配置（手・足・顔を含む） |
-    | キーポイント精度：共通 COCO 17 点 | **0.811** PCK@0.05（標準 17 点 YOLO11n-Pose：0.753） | 148 人のホールドアウトテストセット、参照ラベルは MediaPipe Pose Heavy |
-    | キーポイント精度：追加 16 点 | **0.818** PCK@0.05 | 同一テストセット |
-    | 映像流出リスク | **ゼロ** | 端末内メモリ完結、ベクトル図元のみ出力 |
+    | 交互ダンベルカール | 19 | 19 |
+    | バーベルカール（背後に他の人） | 4 | 4 |
+    | スクワット・斜め 1 | 4 | 4 |
+    | スクワット・斜め 2 | 2 | 2 |
+    | スクワット・横 | 6 | 6 |
+    | スクワット・背面 | 2 | 2 |
 
-    上腕二頭筋カールの機能テスト：25 fps の動画 1 本、988 フレーム、手動カウント 19 回、種目は `bicep_curl`。エンドツーエンド 25.1 FPS はリアルタイム処理に相当します。
-
-    | ボード | 精度 | カウント数（19 回中） | 推論 p50 | エンドツーエンド FPS |
-    |---|---|---|---|---|
-    | RK3588 | INT8 | 19 | 22.4 ms | 25.1 |
-    | RK3588 | FP16 | 19 | 51.1 ms | 16.8 |
-    | RK3576 | INT8 | 18 | 30.1 ms | 19.1 |
-    | RK3576 | FP16 | 19 | 69.1 ms | 10.9 |
-    | Jetson Orin NX | TensorRT FP16 | 19 | 9.6 ms | 25.1 |
-    | Jetson Orin Nano | TensorRT FP16 | 19 | 23.3 ms | 22.8 |
-
-    肘の開き（エルボーフレア）代償はすべての実行で検出されました。INT8 版の検出回数は少なく（RK3588 INT8 で 5 回、RK3576 INT8 で 7 回）、FP16 版と TensorRT 版は 9 回でした。
-
-    | デバイス | 精度 | NPU 推論 | エンドツーエンド FPS |
-    |---|---|---|---|
-    | reCamera Pro (RV1126B) | INT8 | 41.7 ms | 16 |
-
-    2026 年 10 月に旧バージョンのモデルで実測。後処理は Python で実行しています。現行モデルを reCamera Pro で実測した時点で更新します。
+    ホスト PC での動画再生による測定。最初のカールとスクワット 3 本は RV1126B シミュレーターでも同じ回数でした。動作のヒントは運動の参考用であり、医療用ではありません。
 outputs:
-  zh: '部署完就靠这两个接口接数据与画面。
-
-
-    | 接口 / 端口 | 协议 / 格式 | 内容说明 |
-
+  zh: |-
+    | 接口 | 格式 | 内容 |
     |---|---|---|
+    | `:8080/ws` | WebSocket JSON | 骨架图元，以及每帧一条 `rehab` 事件 |
+    | `:8080/appcenter` | Web 页面 | 实时画面和设置 |
+    | `:8554/live0` | RTSP H.264 | 摄像头视频流 |
+    | MQTT | JSON | 在应用输出设置中启用，主题 `recamera/rehab-posture-analysis/state` |
 
-    | `:8080/ws` | WebSocket JSON | 每帧输出 Result Hub v2 `geometry[]` 矢量骨架点与实时 HUD 指标
-    |
-
-    | `:8080/appcenter` | HTTP Web 页面 | 本地交互控制台，支持实时画面查看与代偿阈值在线微调 |
-
-    | `:8554/live0` | RTSP H.264 | 摄像头实时视频流，支持硬件 OSD 字符烧录 |
-
-
-    对外推送的 WebSocket JSON 仅包含 33 关键点坐标与关节夹角数值，**没有视频图片裸流**，带宽消耗低于 20 KB/s。
-
-    '
-  en: 'Once deployed, these interfaces deliver all metrics and visualization.
-
-
-    | Interface / Port | Protocol / Format | Description |
-
+    `rehab` 事件包含动作、次数、阶段、关节角度和动作提示。
+  en: |-
+    | Interface | Format | Content |
     |---|---|---|
+    | `:8080/ws` | WebSocket JSON | Skeleton primitives and one `rehab` event per frame |
+    | `:8080/appcenter` | Web page | Live view and settings |
+    | `:8554/live0` | RTSP H.264 | Camera video stream |
+    | MQTT | JSON | Enable in the app output settings; topic `recamera/rehab-posture-analysis/state` |
 
-    | `:8080/ws` | WebSocket JSON | Emits Result Hub v2 `geometry[]` skeleton points
-    and real-time HUD metrics |
-
-    | `:8080/appcenter` | HTTP Web Page | Local console for live inspection and online
-    compensation threshold tuning |
-
-    | `:8554/live0` | RTSP H.264 | Camera RTSP stream with hardware OSD burned-in
-    |
-
-
-    The WebSocket JSON contains only 33 coordinate pairs and joint angles, **carrying
-    zero video bytes**, using under 20 KB/s bandwidth.
-
-    '
-  ja: '導入後は、これらのインターフェースから指標と映像を取得します。
-
-
-    | インターフェース / ポート | プロトコル / 形式 | 説明 |
-
+    The `rehab` event carries the exercise, repetitions, phase, joint angle and movement hints.
+  ja: |-
+    | インターフェース | 形式 | 内容 |
     |---|---|---|
+    | `:8080/ws` | WebSocket JSON | 骨格プリミティブと毎フレーム 1 件の `rehab` イベント |
+    | `:8080/appcenter` | Web 画面 | ライブ映像と設定 |
+    | `:8554/live0` | RTSP H.264 | カメラ映像 |
+    | MQTT | JSON | アプリの出力設定で有効化。トピック `recamera/rehab-posture-analysis/state` |
 
-    | `:8080/ws` | WebSocket JSON | Result Hub v2 `geometry[]` 骨格ベクトルとリアルタイム HUD 指標を出力
-    |
-
-    | `:8080/appcenter` | HTTP Web 画面 | ライブ確認および代償閾値のオンライン微調整画面 |
-
-    | `:8554/live0` | RTSP H.264 | ハードウェア OSD 焼き込み対応のカメラ RTSP ストリーム |
-
-    '
+    `rehab` イベントには動作、回数、フェーズ、関節角度、ヒントが含まれます。
 extensibility:
-  zh: '这套设计的可复用单元是「**33 点姿态估计 → 连续关节夹角度量 → 迟滞时相状态机 → 病理代偿检测**」全链路。
-
-
-    | 层级 | 移植到其他动作时你要做的 |
-
+  zh: |-
+    | 部分 | 增加新动作时要做的 |
     |---|---|
-
-    | 相机硬件与 NPU/TPU 运行时 | 直接复用 |
-
-    | 33 关键点全身姿态模型 | 直接复用 |
-
-    | WebSocket 矢量图元传输与 HUD 前端 | 直接复用 |
-
-    | 目标关节与 ROM 计算公式 | **按新动作选择关节点**（如肘屈曲、肩外展、深蹲） |
-
-    | 时相状态机阈值与代偿规则 | **配置动作阈值**（如膝外翻夹角、耸肩抬升角） |
-
-
-    同一链路可直接扩展至：术后步态对称性分析、下肢力量坐立测试、肩袖损伤康复评估与工位人体工效学姿态监测。'
-  en: 'The reusable asset is the pipeline **33-Keypoint Pose → Joint ROM Kinematics
-    → Hysteresis State Machine → Compensation Detector**.
-
-
-    | Layer | What porting costs you |
-
+    | 姿态模型、画面叠加和输出 | 直接复用 |
+    | 关节角度 | 选择新动作用到的关节 |
+    | 计次和提示规则 | 设置目标角度和提示阈值，用真人视频核对 |
+  en: |-
+    | Part | Work for a new exercise |
     |---|---|
-
-    | Camera hardware and NPU/TPU runtime | Reuse as-is |
-
-    | 33-Keypoint pose model | Reuse as-is |
-
-    | WebSocket vector streamer & HUD UI | Reuse as-is |
-
-    | Target joint angle formulas | **Select joint triplets** for the new exercise
-    |
-
-    | State machine thresholds | **Configure thresholds** (e.g. valgus angle, shrug
-    angle) |'
-  ja: '再利用できる単位は「**33点姿勢推定 → 関節可動域計測 → 状態遷移マシン → 代償動作検知**」のチェーンです。
-
-
-    | レイヤー | 移植時に必要な作業 |
-
+    | Pose model, overlay and output | Reuse as is |
+    | Joint angle | Choose the joints the exercise uses |
+    | Counting and hint rules | Set the target angle and thresholds, and check them on videos of real people |
+  ja: |-
+    | 部分 | 新しい動作で必要な作業 |
     |---|---|
-
-    | カメラハードウェアと推論基盤 | そのまま再利用 |
-
-    | 33点骨格モデル | そのまま再利用 |
-
-    | WebSocket 図元配信と HUD 画面 | そのまま再利用 |
-
-    | 対象関節の角度計算 | **新しい動作に合わせて関節を選択** |
-
-    | 状態遷移の閾値設定 | **動作ごとの閾値を設定** |'
+    | 姿勢モデル・重畳表示・出力 | そのまま再利用 |
+    | 関節角度 | 動作で使う関節を選択 |
+    | カウントとヒントのルール | 目標角度としきい値を設定し、実際の動画で確認 |
 faq:
-- q: 摄像头在家里或诊室使用，患者隐私如何保障？
+- q: 视频会上传到云端吗？
   q_i18n:
-    en: How is patient privacy guaranteed when cameras are used in home or clinic?
-    ja: 自宅や診察室でカメラを使用する際、患者のプライバシーはどのように保護されますか？
-  a: 算法完全运行在 reCamera 内部 NPU/TPU 片上内存中。视频帧提取关键点后即时销毁释放，对外仅输出骨骼坐标与夹角数值，裸流绝不出摄像头。
+    en: Is video uploaded to the cloud?
+    ja: 映像はクラウドに送られますか？
+  a: 不会。姿态分析在相机内完成，断网也能用。局域网内可以通过网页和 RTSP 查看相机画面。
   a_i18n:
-    en: Inference runs strictly in reCamera onboard NPU/TPU RAM. Video frames are
-      discarded immediately after keypoint extraction. Only vector coordinates and
-      angles are emitted.
-    ja: 推論は reCamera 内蔵の NPU/TPU メモリ内で完結します。映像フレームは骨格点抽出後に直ちに破棄され、外部には座標と角度数値のみが出力されます。
-- q: 偷工减料做半蹲或做一半动作，会被算作完成一次吗？
+    en: No. Pose analysis runs inside the camera and works offline. The live view
+      can be opened on the local network through the web page and RTSP.
+    ja: 送られません。姿勢解析はカメラ内で完結し、オフラインでも動作します。ローカルネットワークでは Web 画面と RTSP で映像を確認できます。
+- q: 动作做一半会计次吗？
   q_i18n:
-    en: Will partial or incomplete movements be falsely counted as a repetition?
-    ja: 不完全なスクワットや浅い曲げ伸ばしでも回数としてカウントされてしまいますか？
-  a: 不会。系统内置迟滞时相状态机，严格要求动作达到预设 ROM 峰值且稳定停留，并在回落至起始位后才计入一次有效完成。
+    en: Does a half movement count?
+    ja: 途中までの動作も数えますか？
+  a: 不会。关节要到达目标角度并回到起始位置才计一次。例如弯举要弯到 75° 以下，再伸到 140° 以上。
   a_i18n:
-    en: No. The hysteresis state machine requires passing the clinical ROM threshold,
-      holding inflection, and returning to baseline before incrementing the rep count.
-    ja: カウントされません。ヒステリシス状態遷移マシンにより、規定の可動域に達して頂点を保持し、初期位置に戻って初めて 1 回としてカウントされます。
-- q: 患者代偿动作较多时，如何给出纠错反馈？
+    en: No. The joint must reach the target angle and return. For a curl, the elbow
+      bends below 75° and straightens past 140°.
+    ja: 数えません。関節が目標角度に達し、元の位置に戻って 1 回です。カールは肘を 75° 未満まで曲げ、140° 以上まで伸ばします。
+- q: 画面里有几个人时怎么办？
   q_i18n:
-    en: How does the system provide corrective feedback when compensations occur?
-    ja: 代償動作が多く発生した際、システムはどのようにフィードバックを行いますか？
-  a: 现场 HUD 画面中的对应骨骼与关节即时变红高亮闪烁，并显示醒目纠错文字。同时可通过 WebSocket 将代偿事件联动给现场语音播报设备。
+    en: What if several people are in view?
+    ja: 複数の人が映っている場合は？
+  a: 应用只跟踪一个人，开始时选画面里最大的。这个人短暂被挡时次数保留；离开后换下一个人，从 0 开始。
   a_i18n:
-    en: The compensating joints flash in red on the local HUD screen with visible
-      guidance text. Compensation events can also trigger local voice prompts via
-      WebSocket.
-    ja: 現場の HUD 画面上で該当する関節が赤色で点滅警告され、指導テキストが表示されます。WebSocket 経由で音声案内端末と連動することも可能です。
-- q: 可以接入医院既有的康复信息系统或大屏吗？
+    en: The app follows one person and starts with the one who looks largest. The
+      count is kept while that person is briefly hidden; after they leave, the next
+      person starts from 0.
+    ja: 1 人だけを追跡し、最初は最も大きく映る人を選びます。一時的に隠れても回数は保持され、離れた後は次の人が 0 から始まります。
+- q: 能用于医疗评估吗？
   q_i18n:
-    en: Can this integrate with existing hospital rehabilitation management or EMR
-      systems?
-    ja: 病院の既存のリハビリ管理システムや大型モニターに接続できますか？
-  a: 可以。系统提供标准 WebSocket JSON 流输出关节矢量与指标，并支持 RTSP 视频流与硬件 OSD 字符烧录，可直接接入医院电子病历或大屏系统。
+    en: Can it be used for medical assessment?
+    ja: 医療評価に使えますか？
+  a: 不能。次数、角度和动作提示仅供锻炼参考。
   a_i18n:
-    en: Yes. Standard WebSocket JSON streams emit all vector primitives and clinical
-      metrics, with RTSP video and OSD for direct hospital dashboard and EMR integration.
-    ja: 可能です。標準 WebSocket JSON で骨格データと指標を出力し、RTSP 映像と OSD 焼き込みにも対応しているため、既存の電子カルテや管理画面に直接接続できます。
+    en: No. Repetitions, angles and hints are for exercise guidance only.
+    ja: 使えません。回数・角度・ヒントは運動の参考用です。
 cover_image_i18n:
   zh: gallery/cover-zh.webp
   en: gallery/cover.webp
   ja: gallery/cover.webp
 gallery:
   zh:
-  - caption: reCamera Pro 实机运行效果——33 关键点全身骨架拓扑、关节活动度实时度量与达标计数
+  - caption: 实时画面上的骨架、关节角度和次数
     image: gallery/cover-zh.webp
-  - caption: 深蹲康复动作实时评测——膝关节屈曲与内扣代偿变红防抖告警
-    image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/live-demo-zh-734bccc4.gif
-  - caption: 端侧系统架构——一体化智能相机直出 WebSocket 图元与 RTSP 视频流，零视频外泄
-    image: diagrams/architecture-zh.png
-  - caption: reCamera Pro 硬件与临床机位安装（正面 2.0-3.5 米全覆盖）
+  - caption: reCamera Pro，固定在离锻炼者 2.0–3.5 米处
     image: gallery/recamera-pro-hardware-zh.png
   en:
-  - caption: reCamera Pro live running view — 33-keypoint full-body skeleton, real-time
-      ROM angle and repetition counter
+  - caption: Skeleton, joint angle and repetition count on the live view
     image: gallery/cover.webp
-  - caption: Real-time squat rehab evaluation — knee flexion ROM and valgus compensation
-      alert
-    image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/live-demo-abdc6cbb.gif
-  - caption: Edge system architecture — smart camera outputs WebSocket primitives
-      and RTSP video with zero leakage
-    image: diagrams/architecture-en.png
-  - caption: reCamera Pro hardware and clinical camera placement (2.0–3.5m front view)
+  - caption: reCamera Pro, fixed 2.0–3.5 m from the person
     image: gallery/recamera-pro-hardware.png
   ja:
-  - caption: reCamera Pro 実行画面 —— 33 点骨格トポロジー、関節可動域リアルタイム計測と達成カウント
+  - caption: ライブ映像上の骨格・関節角度・回数
     image: gallery/cover.webp
-  - caption: スクワット動作のリアルタイム評価 —— 膝屈曲 ROM と外反代償の赤色アラート
-    image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/live-demo-abdc6cbb.gif
-  - caption: エッジシステム構成 —— スマートカメラから WebSocket 図元と RTSP 映像を直接出力
-    image: diagrams/architecture-ja.png
-  - caption: reCamera Pro ハードウェアと現場カメラ設置（正面 2.0〜3.5m 視野）
+  - caption: reCamera Pro。人から 2.0〜3.5 m に固定
     image: gallery/recamera-pro-hardware.png

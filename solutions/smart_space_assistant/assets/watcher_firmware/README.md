@@ -1,8 +1,6 @@
 # Watcher Firmware Files
 
-This solution contains firmware for two feature sets.
-
-## Set 1: Face Recognition Firmware
+## Voice, Face Recognition and Display Cast Firmware
 
 1. **merged-binary.bin** - Xiaozhi ESP32-S3 firmware with face recognition support
    - Source: https://github.com/78/xiaozhi-esp32
@@ -12,11 +10,9 @@ This solution contains firmware for two feature sets.
    - Source: SSCMA (Seeed SenseCraft Model Assistant)
    - For flashing to Himax WE2 via usbmodem port
 
-## Set 2: Display Cast Firmware
+## Display Cast
 
-1. **firmware.bin** - Xiaozhi ESP32-S3 firmware with display cast support
-   - Source: https://github.com/78/xiaozhi-esp32
-   - For flashing to ESP32-S3 via wchusbserial port
+Display cast is part of the same ESP32-S3 firmware; there is no separate image.
 
 ## How to Obtain
 

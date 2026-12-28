@@ -5,12 +5,12 @@ name: AI Edge Rehabilitation Posture Analysis
 name_i18n:
   zh: 边缘 AI 康复姿态与动作分析方案
 intro:
-  summary: Real-time clinical biomechanics kinematics, 33-point BlazePose INT8 tracking,
-    phase-state machine, and debounced compensation detection on reCamera edge devices
-    without video leaving the camera.
+  summary: Counts repetitions and gives movement hints for shoulder abduction, bicep
+    curl, seated knee extension and squat (squats are counted only). MediaPipe Pose
+    runs on reCamera Pro and follows one person within about 4 m.
   summary_i18n:
-    zh: 纯边缘端实时临床生物力学运动学分析：基于 33 点 BlazePose INT8 模型、时相状态机与防抖代偿检测，在 reCamera 上实现动作计数、ROM
-      活动度度量与病理代偿实时预警，视频裸流不出摄像头。
+    zh: 在 reCamera Pro 上为肩外展、屈肘弯举、坐姿伸膝和深蹲计次并给出动作提示（深蹲只计次数）。MediaPipe Pose 在相机本地运行，一次跟踪约
+      4 米内的一个人。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -19,79 +19,67 @@ intro:
   solution_type: solution
   tags:
   - recamera
-  - rehab
+  - fitness
   - pose-estimation
   - kinematics
   - blazepose
   - edge-ai
-  - healthcare
-  - silver-economy
+  - exercise
+  - rep-counting
   gallery:
   - type: image
     src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png
     src_i18n:
       zh: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-zh-49df730f.png
-    caption: Real-time 33-keypoint rehabilitation pose tracking and live web dashboard
+    caption: Skeleton, joint angle and repetition count on the live view
     caption_i18n:
-      zh: 实时 33 关键点康复姿态跟踪与交互式 Web 看板
+      zh: 实时画面上的骨架、关节角度和次数
   - type: image
     src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-f8fd1721.png
     src_i18n:
       zh: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/recamera-pro-hardware-zh-06626ad0.png
-    caption: reCamera Pro (RV1126B) official gallery card with 33-keypoint INT8 kinematics
-      and dual-view clinical metrics
+    caption: reCamera Pro
     caption_i18n:
-      zh: reCamera Pro 官方硬件图：33 点 INT8 运动学分析与双重视角临床度量
-  - type: image
-    src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/live-demo-abdc6cbb.gif
-    src_i18n:
-      zh: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/live-demo-zh-734bccc4.gif
-    caption: Live video stream analysis on edge device — continuous joint ROM, repetition
-      tracking, and debounced compensation alert
-    caption_i18n:
-      zh: 边缘端真实视频流实时运动学分析：连续关节 ROM 度量、动作时相跃迁计数与病理代偿实时预警
+      zh: reCamera Pro
   output_interfaces:
   - type: websocket
     port: 8080
     endpoint: /ws
-    description: Live WebSocket stream carrying 33 skeleton keypoints and real-time
-      rehabilitation metrics.
+    description: Skeleton drawing primitives and one event per frame with exercise,
+      repetitions, phase, angle and hints.
     description_i18n:
-      zh: 实时 WebSocket 数据流，包含 33 个骨骼关键点与康复评估指标。
+      zh: 骨架图元，以及每帧一条事件：动作、次数、阶段、角度和动作提示。
   - type: http
     port: 8080
     endpoint: /appcenter
-    description: Interactive web application console for real-time visualization and
-      parameter tuning.
+    description: Web page for the live view and settings.
     description_i18n:
-      zh: 交互式 Web 控制台，用于实时视频叠加可视化与康复代偿阈值在线调节。
+      zh: 查看实时画面和修改设置的 Web 页面。
   - type: rtsp
     port: 8554
     endpoint: /live0
-    description: H.264 camera video stream with optional hardware OSD metrics burned
-      in.
+    description: H.264 camera video stream.
     description_i18n:
-      zh: H.264 摄像头实时视频流，支持硬件 OSD 关键指标直接烧录。
+      zh: H.264 摄像头视频流。
   input_requirements:
   - type: camera
-    description: Built-in camera module with 2.0-3.5m full-body standing/sitting field
-      of view.
+    description: Built-in camera, 2.0-3.5 m from the person, head and whole body in
+      view.
     description_i18n:
-      zh: 内置摄像头模组，需保证 2.0-3.5m 距离覆盖患者全身站立或坐姿视野。
+      zh: 内置摄像头，距锻炼者 2.0-3.5 米，头和全身都在画面内。
   device_catalog:
     recamera_pro:
-      description: Smart edge camera with 3 TOPS NPU, running YOLO11n-Pose 33kpt INT8
-        RKNN with Result Hub v2 geometry overlay.
+      description: AI camera with a 3 TOPS NPU, running MediaPipe Pose (33 landmarks).
       description_i18n:
-        zh: 内置 3 TOPS NPU 的智能边缘相机，运行 33 点 INT8 RKNN 姿态模型与 Result Hub v2 矢量叠加。
+        zh: 带 3 TOPS NPU 的 AI 相机，运行 MediaPipe Pose（33 个关键点）。
   presets:
   - id: ai_camera
     name: Smart AI Camera
     name_i18n:
       zh: 边缘 AI 摄像头
-    description: All-in-one rehabilitation kinematics camera on reCamera Pro (RV1126B RKNN INT8 33-point skeleton overlay and interactive HUD dashboard).
+    description: reCamera Pro counts repetitions and shows the skeleton, angles and movement hints on its web page.
     description_i18n:
-      zh: 一体化边缘康复姿态监测相机，运行于 reCamera Pro（RV1126B RKNN INT8 硬件加速、33 点矢量骨架与交互式 HUD 看板）。
+      zh: reCamera Pro 完成动作计次，并在相机 Web 页面显示骨架、角度和动作提示。
     device_groups:
     - id: camera
       name: AI Camera
@@ -102,9 +90,9 @@ intro:
       required: true
       options:
       - device_ref: recamera_pro
-        label: reCamera Pro (RKNN INT8 + HUD)
+        label: reCamera Pro
         label_i18n:
-          zh: reCamera Pro（RKNN INT8 + 交互看板）
+          zh: reCamera Pro
       default: recamera_pro
       # reCamera 2002 option withheld until rep counting and compensation alerts
       # are ported to SG2002 (the shipped 2002 binary shows elbow/knee angles only).

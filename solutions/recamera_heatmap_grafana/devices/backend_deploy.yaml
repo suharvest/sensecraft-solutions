@@ -37,6 +37,19 @@ docker:
       required: true
 
 user_inputs:
+  - id: site_timezone
+    name: Site Time Zone (optional)
+    type: text
+    required: false
+    placeholder: "Asia/Shanghai"
+    description: Decides when "Entries Today" starts. Leave empty to use the time zone of the machine the dashboard runs on; fill it in if that machine is set to UTC
+    validation:
+      pattern: "^$|^[A-Za-z]+(/[A-Za-z0-9_+-]+)*$"
+      message: Use a name such as Asia/Shanghai or Europe/Berlin
+    name_i18n:
+      zh: 现场时区（选填）
+    description_i18n:
+      zh: 决定「Entries Today」从几点开始算。留空则用看板所在机器的时区；那台机器是 UTC 时请填写
   - id: camera_urls
     name: Camera RTSP URLs (optional)
     type: text
@@ -63,6 +76,37 @@ pre_checks:
     description: At least 2GB for InfluxDB + Grafana + Heatmap images
 
 actions:
+  after_upload:
+    - name: Set the site time zone
+      # Before the stack starts, because compose reads .env then. A machine left on
+      # UTC says nothing about where the store is, so that counts as unknown.
+      env:
+        INPUT_TIMEZONE: "{{site_timezone}}"
+      run: |
+        COMPOSE_DIR="$PWD/docker"
+        if [ ! -f "$COMPOSE_DIR/docker-compose.yml" ]; then
+          echo "docker/docker-compose.yml not found in $PWD" >&2
+          exit 1
+        fi
+        TZ_NAME="$INPUT_TIMEZONE"
+        [ -n "$TZ_NAME" ] || TZ_NAME=$(timedatectl show -p Timezone --value 2>/dev/null || true)
+        [ -n "$TZ_NAME" ] || TZ_NAME=$(cat /etc/timezone 2>/dev/null || true)
+        [ -n "$TZ_NAME" ] || TZ_NAME=$(readlink /etc/localtime 2>/dev/null | sed -n 's#.*/zoneinfo/##p')
+        if [ -z "$INPUT_TIMEZONE" ]; then
+          case "$TZ_NAME" in ""|UTC|Etc/*|Universal|Zulu) TZ_NAME="" ;; esac
+        fi
+        if [ -z "$TZ_NAME" ]; then
+          echo "WARNING: this machine has no local time zone set. \"Entries Today\" will start at midnight of whoever opens the dashboard. Fill in Site Time Zone (for example Asia/Shanghai) and deploy again to fix it."
+          echo "警告：这台机器没有设置当地时区，「Entries Today」会按打开看板的人所在时区从零点开始算。请填写「现场时区」（如 Asia/Shanghai）后重新部署。"
+          TZ_NAME=browser
+        fi
+        touch "$COMPOSE_DIR/.env"
+        grep -v '^SITE_TIMEZONE=' "$COMPOSE_DIR/.env" > "$COMPOSE_DIR/.env.new" || true
+        echo "SITE_TIMEZONE=$TZ_NAME" >> "$COMPOSE_DIR/.env.new"
+        mv "$COMPOSE_DIR/.env.new" "$COMPOSE_DIR/.env"
+        echo "Site time zone: $TZ_NAME"
+      name_i18n:
+        zh: 设置现场时区
   after:
     - name: Find the cameras
       # go2rtc is both the gateway and an ONVIF client: GET /api/onvif runs a
@@ -161,6 +205,39 @@ remote_overrides:
   # under the SSH user's home. A full copy, because remote_overrides.actions
   # replaces the base actions wholesale.
   actions:
+    after_upload:
+      - name: Set the site time zone
+        # Before the stack starts, because compose reads .env then. A machine left on
+        # UTC says nothing about where the store is, so that counts as unknown.
+        env:
+          INPUT_TIMEZONE: "{{site_timezone}}"
+        run: |
+          ROOT="/home/{{username}}/recamera-heatmap"
+          COMPOSE=$(find "$ROOT" -maxdepth 3 -name 'docker-compose.yml' -print -quit 2>/dev/null || true)
+          if [ -z "$COMPOSE" ]; then
+            echo "docker-compose.yml not found under $ROOT" >&2
+            exit 1
+          fi
+          COMPOSE_DIR="$(dirname "$COMPOSE")"
+          TZ_NAME="$INPUT_TIMEZONE"
+          [ -n "$TZ_NAME" ] || TZ_NAME=$(timedatectl show -p Timezone --value 2>/dev/null || true)
+          [ -n "$TZ_NAME" ] || TZ_NAME=$(cat /etc/timezone 2>/dev/null || true)
+          [ -n "$TZ_NAME" ] || TZ_NAME=$(readlink /etc/localtime 2>/dev/null | sed -n 's#.*/zoneinfo/##p')
+          if [ -z "$INPUT_TIMEZONE" ]; then
+            case "$TZ_NAME" in ""|UTC|Etc/*|Universal|Zulu) TZ_NAME="" ;; esac
+          fi
+          if [ -z "$TZ_NAME" ]; then
+            echo "WARNING: this machine has no local time zone set. \"Entries Today\" will start at midnight of whoever opens the dashboard. Fill in Site Time Zone (for example Asia/Shanghai) and deploy again to fix it."
+            echo "警告：这台机器没有设置当地时区，「Entries Today」会按打开看板的人所在时区从零点开始算。请填写「现场时区」（如 Asia/Shanghai）后重新部署。"
+            TZ_NAME=browser
+          fi
+          touch "$COMPOSE_DIR/.env"
+          grep -v '^SITE_TIMEZONE=' "$COMPOSE_DIR/.env" > "$COMPOSE_DIR/.env.new" || true
+          echo "SITE_TIMEZONE=$TZ_NAME" >> "$COMPOSE_DIR/.env.new"
+          mv "$COMPOSE_DIR/.env.new" "$COMPOSE_DIR/.env"
+          echo "Site time zone: $TZ_NAME"
+        name_i18n:
+          zh: 设置现场时区
     after:
       - name: Find the cameras
         # go2rtc is both the gateway and an ONVIF client: GET /api/onvif runs a
@@ -273,6 +350,19 @@ remote_overrides:
     open_browser: true
     url: "http://{{host}}:3000"
   user_inputs:
+    - id: site_timezone
+      name: Site Time Zone (optional)
+      type: text
+      required: false
+      placeholder: "Asia/Shanghai"
+      description: Decides when "Entries Today" starts. Leave empty to use the time zone of the machine the dashboard runs on; fill it in if that machine is set to UTC
+      validation:
+        pattern: "^$|^[A-Za-z]+(/[A-Za-z0-9_+-]+)*$"
+        message: Use a name such as Asia/Shanghai or Europe/Berlin
+      name_i18n:
+        zh: 现场时区（选填）
+      description_i18n:
+        zh: 决定「Entries Today」从几点开始算。留空则用看板所在机器的时区；那台机器是 UTC 时请填写
     - id: camera_urls
       name: Camera RTSP URLs (optional)
       type: text

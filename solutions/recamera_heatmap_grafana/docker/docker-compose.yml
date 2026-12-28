@@ -38,6 +38,9 @@ services:
       - GF_SECURITY_ALLOW_EMBEDDING=true
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      # "Entries Today" starts at midnight in this zone. The deploy step writes
+      # SITE_TIMEZONE to .env; `browser` follows whoever is looking.
+      - GF_DATE_FORMATS_DEFAULT_TIMEZONE=${SITE_TIMEZONE:-browser}
     depends_on:
       influxdb:
         condition: service_healthy

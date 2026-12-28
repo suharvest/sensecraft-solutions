@@ -16,28 +16,38 @@ Choose the target that matches your edge AI host and deployment location.
 
 ### Prerequisites
 
-- Docker and `docker compose` installed on the target host.
-- **RK3576 / RK3588**: Host `/usr/lib/librknnrt.so` (`2.3.2`) matching the kernel NPU driver available for bind-mount.
-- **reComputer J40 / J30**: JetPack 6.x with NVIDIA container runtime and `trtexec` available on host.
+- Docker and `docker compose` v2 installed on the target host.
+- **Host ports & security**: The compose stack uses `network_mode: host`, so host ports `8082` (Web Monitor) and `1883` (local Mosquitto broker) must be free (stop any conflicting host Mosquitto service before deploying). Note that the bundled `mosquitto.conf` sets `allow_anonymous true` for PoC convenience — bind to loopback or enable ACL/TLS credentials in production.
+- **SSH username**: The form defaults to `recomputer`; adjust to your host's actual SSH user (for example `nvidia` on stock Jetson images) if different.
+- **IP camera stream**: If using a live RTSP camera (for example Uniview cameras that default to Ultra 265 / H.265), switch the stream codec to **H.264** and test the URL in VLC first.
+- **reComputer RK3576 / RK3588**: Host `/usr/lib/librknnrt.so` (`2.3.2`) matching the kernel NPU driver available for read-only bind-mount. Keep only the target `.rknn` file in `./models` on RK3588.
+- **reComputer J40 / J30**: JetPack 6.x (L4T R36.x) with NVIDIA container runtime (`runtime: nvidia`), host CUDA (`/usr/local/cuda` including `libcudart.so.12` and `libcudla.so.1` from `libcudla-12-6`), TensorRT 10.3 shared libraries (`libnvinfer10`: `libnvinfer.so.10`, `libnvinfer_plugin.so.10`, `libnvonnxparser.so.10`), and Python bindings (`python3-libnvinfer` at `/usr/lib/python3.10/dist-packages/tensorrt`). First boot compiles `fire_smoke_yolo11n.engine` (FP16) automatically in-process from `.onnx` — allow **~3 minutes** without interrupting startup (174 s measured on reComputer J40; warm restarts reuse the cached `.engine` in ~12 s).
 
 ### Deployment Complete
 
 #### Quick verification
 
-1. Open `http://<host>:8082/?lang=en` to view the live SenseCraft Web Monitor.
-2. Subscribe to `vision/fire-smoke/#` on MQTT port `1883` to verify `fire_smoke.alert/1` payloads.
+1. **Choose video source (`rtsp_url`)**:
+   - **Built-in demo fallback**: Leaving `rtsp_url` empty automatically plays the bundled looping demo clips (`fire_smoke_alert.mp4` and `normal_scene.mp4`).
+   - **Live RTSP mode**: Fill in `rtsp_url` in the deployment form, or set/update it at runtime in the Web Monitor (`POST /api/rtsp`), which persists to `./data/rtsp_source.json` across container restarts via `./data:/app/data`.
+2. Open `http://<host>:8082/?lang=en` to view the live SenseCraft Web Monitor.
+3. Subscribe to `vision/fire-smoke/#` on MQTT port `1883` to verify 1 Hz `fire_smoke.alert/1` payloads.
 
 #### Next steps
 
-- Connect your RTSP camera URL and adjust `conf_threshold` and `min_hits` in `config.yaml` for your camera angle.
+- Set or update your live camera `RTSP_URL` in the Web Monitor (persisted under `./data/rtsp_source.json`), and tune `conf_threshold`, `min_hits`, or `device_id` in `config/config.yaml` (followed by `docker compose restart`) for your camera angle and multi-host MQTT topics.
 
 ### Troubleshooting
 
 | Issue | Solution |
 |---|---|
-| `librknnrt.so` not found or mismatch (RK3576 / RK3588) | Verify host kernel NPU driver and `/usr/lib/librknnrt.so` (`2.3.2`) bind-mount path |
-| Container cannot reach camera | Ensure `network_mode: host` and test RTSP URL reachability |
-| CUDA error 999 inside container (Jetson) | Verify `NVIDIA_VISIBLE_DEVICES=all` and `runtime: nvidia` |
+| `librknnrt.so` not found or mismatch (reComputer RK3576 / RK3588) | Verify host kernel NPU driver and `/usr/lib/librknnrt.so` (`2.3.2`) bind-mount path. |
+| Port `8082` or `1883` already in use | Run `ss -tulpn \| grep -E '8082\|1883'` and stop any conflicting local service (such as an existing host Mosquitto broker). |
+| Container cannot reach camera or fails to decode RTSP | Ensure `network_mode: host`, test the RTSP URL in VLC from the host LAN, and switch Ultra 265 / H.265 streams to **H.264**. |
+| `eclipse-mosquitto:2.0` pull fails on rate-limited mirrors in Mainland China | Some third-party mirrors (e.g. `docker.xuanyuan.me`) rate-limit anonymous pulls; deploy via the SenseCraft deployment tool (auto-rewrites to `docker.m.daocloud.io`) or put `https://docker.m.daocloud.io` first in `/etc/docker/daemon.json`. |
+| CUDA error 999 or missing `libnvinfer.so.10` / `tensorrt` (Jetson) | Verify `NVIDIA_VISIBLE_DEVICES=all`, `runtime: nvidia`, and JetPack 6 packages `libnvinfer10` + `python3-libnvinfer`. |
+| `libcudla.so.1` empty-directory / `Is a directory` error (Jetson) | A previous broken bind-mount may have created an unowned empty directory at `/usr/lib/aarch64-linux-gnu/nvidia/libcudla.so.1` (`libcudla.so.1` actually lives in `/usr/local/cuda/targets/aarch64-linux/lib/`). Verify with `ls -ld` and `dpkg -S`, then remove the empty directory with `sudo rmdir /usr/lib/aarch64-linux-gnu/nvidia/libcudla.so.1`. |
+| TensorRT `.engine` fails to deserialize after board swap or JetPack upgrade | Delete `./models/fire_smoke_yolo11n.engine` and restart the container to rebuild from `fire_smoke_yolo11n.onnx`. |
 
 ### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_fire_smoke.yaml default=true}
 
@@ -86,7 +96,7 @@ Confirm live video detections and debounced alerts in the SenseCraft Web Monitor
 
 Run fire & smoke detection with temporal debouncing (`vb.config/1` + `temporal_debounce` + `fire_smoke_v1`) directly on a **reCamera Pro** (`vision-generic` 0.1.1, RV1126B NPU) or **reCamera 2002** (`vision-edge`, SG2002 TPU) without an external compute host.
 
-**Important**: This deployable solution is not a certified life-safety or fire-alarm system. Hardware end-to-end verification on reCamera Pro and reCamera 2002 is pending.
+**Important**: This deployable solution is not a certified life-safety or fire-alarm system. Hardware end-to-end verification on reCamera Pro is pending; reCamera 2002 is tagged `verified: [hardware]`.
 
 ## Step 1: Deploy Fire & Smoke Runtime on AI Camera {#deploy_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_fire_smoke.yaml}
 

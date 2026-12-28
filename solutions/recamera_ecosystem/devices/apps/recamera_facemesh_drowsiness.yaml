@@ -21,13 +21,13 @@ ssh:
 binary:
   # .deb 包安装（包含 init 脚本 S92facemesh-reader）
   deb_package:
-    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/facemesh-reader_0.4.0_riscv64.deb
+    path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/facemesh-reader_0.4.2_riscv64.deb
     name: facemesh-reader
     includes_init_script: true
 
   # 模型文件部署（人脸检测 + FaceMesh 地标）
     checksum:
-      sha256: 02107a7fdcb270097a0daece7edbe76b1fc861bfa4e181bdb9922a967049b92e
+      sha256: 6f0442ea57a4525606fc483c150563384ca7a86b8f241c28020a424e7ffb3e8b
   models:
     - path: https://sensecraft-statics.seeed.cc/solution-app/recamera_ecosystem/packages/yolov8n_face_cv181x_int8.cvimodel
       target_path: /userdata/local/models

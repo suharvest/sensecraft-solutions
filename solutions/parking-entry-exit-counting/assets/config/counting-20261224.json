@@ -12,7 +12,8 @@
     "nms_threshold": 0.45,
     "input": {"color_order": "bgr", "divide": 1.0},
     "options": {},
-    "decoder": {"type": "yolox", "num_classes": 80, "strides": [8, 16, 32], "grid_center_activation": "none"}
+    "decoder": {"type": "yolox", "num_classes": 80, "strides": [8, 16, 32], "grid_center_activation": "none",
+      "class_groups": [[2, 5, 7]]}
   },
   "runtime": {"workers": 1, "max_streams_per_worker": 0, "contexts_per_worker": 2, "publishers_per_process": 1,
     "publish_queue": 256, "max_streams": 16, "open_timeout_s": 8.0, "reconnect_delay_s": 1.0, "restart_backoff_s": 5.0},

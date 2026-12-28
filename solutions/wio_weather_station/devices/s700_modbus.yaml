@@ -1,0 +1,27 @@
+version: "1.0"
+id: s700_modbus
+name: "Read the S700 from Your Own Host"
+name_i18n:
+  zh: "用自有主站读取 S700"
+type: manual
+
+# Physical work or a vendor desktop tool; nothing here can run as an automated step.
+# Based on the official manuals linked in the guide. NOT VERIFIED ON HARDWARE.
+
+steps:
+  - id: serial
+    name: "Set the serial parameters"
+    name_i18n:
+      zh: "设置串口参数"
+    description: "Use 9600 8N1, device address 20 and function code 04."
+    description_i18n:
+      zh: "使用 9600 8N1、设备地址 20、功能码 04。"
+    optional: false
+  - id: read
+    name: "Read the air temperature"
+    name_i18n:
+      zh: "读取气温"
+    description: "Read two registers from 0x0000 as a signed 32-bit integer and divide by 1000."
+    description_i18n:
+      zh: "从 0x0000 读取两个寄存器，按有符号 32 位整数解析后除以 1000。"
+    optional: false

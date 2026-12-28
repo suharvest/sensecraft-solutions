@@ -1,0 +1,78 @@
+version: "1.0"
+id: display_service_deploy
+name: Display Service
+name_i18n:
+  zh: 投屏服务
+type: docker_deploy
+
+# The published image is linux/arm64 only, and the service hands its own LAN IP
+# to the Watcher so the Watcher can dial back. Both rule out x86 hosts and
+# Docker Desktop.
+detection:
+  method: local
+  requirements:
+    - docker_installed
+    - docker_running
+
+docker:
+  compose_file: assets/docker/docker-compose.yml
+  remote_path: /home/{{username}}/xiaozhi_display
+
+  environment:
+    TZ: Asia/Shanghai
+    RD_LOCAL_IP: "{{local_ip}}"
+
+  options:
+    project_name: xiaozhi_display
+    remove_orphans: true
+
+  services:
+    - name: xiaozhi-display
+      port: 8765
+      health_check_endpoint: /
+      required: true
+
+ssh:
+  port: 22
+  default_user: recomputer
+
+user_inputs:
+  - id: local_ip
+    name: Host LAN IP (optional)
+    name_i18n:
+      zh: 主机局域网 IP（可选）
+    type: text
+    default: ""
+    required: false
+    placeholder: "192.168.1.50"
+    description: Leave empty for automatic detection. Fill it in when the host runs a VPN or proxy, or has more than one network connection.
+    description_i18n:
+      zh: 留空则自动获取。主机开着 VPN 或代理、或同时连着多个网络时，填 Watcher 能访问到的那个 IP。
+
+pre_checks:
+  - type: docker_version
+    min_version: "20.0"
+    description: Check Docker version
+  - type: disk_space
+    min_gb: 1
+    description: At least 1 GB free for the display service image
+
+post_deployment:
+  open_browser: true
+  url: "http://localhost:8765"
+
+remote_overrides:
+  compose_dir: assets/docker
+  detection:
+    method: network_scan
+    manual_entry: true
+    requirements:
+      - docker_installed
+      - docker_running
+  pre_checks:
+    - type: docker_version
+      min_version: "20.0"
+      description: Check Docker version
+  post_deployment:
+    open_browser: true
+    url: "http://{{host}}:8765"
