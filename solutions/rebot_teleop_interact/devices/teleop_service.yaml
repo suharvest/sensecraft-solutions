@@ -62,17 +62,17 @@ user_inputs:
     description_i18n:
       zh: 留空自动扫描 HDSC CDC / CH343 USB-CAN 串口；如需固定物理口可填具体路径（如 /dev/rebot-slave）。
   - id: master_port
-    name: Leader Arm Serial Port (Optional)
+    name: Star Arm 102 Leader Serial Port (Optional)
     name_i18n:
-      zh: 主臂串口路径（可选）
+      zh: Star Arm 102 主臂串口路径（可选）
     type: text
     required: false
     reconfigurable: true
     default: ""
     placeholder: "/dev/ttyUSB0"
-    description: Leave blank to auto-probe CH340 ports safely (read-only handshake at 1 Mbps / 115200 bps). Only needed when attaching a physical leader arm.
+    description: Leave blank to auto-probe CH340 ports safely (read-only handshake at 1 Mbps / 115200 bps). Only needed when attaching a physical Star Arm 102 leader arm.
     description_i18n:
-      zh: 留空则对 CH340 端口执行只读握手自动识别（依次探测 1 Mbps / 115200 bps）；仅在接物理主臂时需要。
+      zh: 留空则对 CH340 端口执行只读握手自动识别（依次探测 1 Mbps / 115200 bps）；仅在接入 Star Arm 102 物理主臂时需要。
   - id: gripper_force
     name: Gripper Force Limit
     name_i18n:

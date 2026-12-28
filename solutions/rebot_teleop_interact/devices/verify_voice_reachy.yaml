@@ -1,0 +1,16 @@
+version: "1.0"
+id: verify_voice_reachy
+name: Verify Workbench, Voice & Reachy Mini
+name_i18n:
+  zh: 验证控制台、语音与 Reachy Mini 联动
+type: web_dashboard
+inherit_host_from: deploy_voice_reachy
+
+web_dashboard:
+  url: "http://{{deploy.host}}:5000/"
+  title: reBot B601-DM & Reachy Mini Workbench
+  title_i18n:
+    zh: reBot B601-DM 与 Reachy Mini 联动控制台
+  description: Confirm the follower arm is in Standby, wake the voice director, and verify that triggering an arm motion makes Reachy Mini look toward the arm and return to center afterward.
+  description_i18n:
+    zh: 确认从臂进入待机就绪，唤醒语音调度服务后触发动作，检查 Reachy Mini 是否在动作期间转向机械臂并在结束后回正。

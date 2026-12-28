@@ -1,0 +1,192 @@
+# rebot-teleop-interact Voice & Reachy Showcase — reComputer RK3588 (16 GB)
+#
+# Services:
+#   rebot-teleop-interact (:5000) — 7-axis arm workbench, built-in/recorded actions & /api/catalog
+#   speech                (:8621) — OpenVoiceStream RKNN NPU ASR + Matcha TTS (rk3588-default)
+#   director              (:18000) — Deterministic bilingual voice & button showroom director
+#   reachy-daemon         (:8000, profile: reachy) — Wired Reachy Mini Lite controller
+
+services:
+  rebot-teleop-interact:
+    image: ${REBOT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/rebot-teleop-interact:v0.6.0}
+    container_name: rebot-teleop-interact
+    restart: unless-stopped
+    stop_grace_period: 30s
+    cap_add:
+      - SYS_NICE
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${REBOT_PORT:-5000}:8000"
+    command:
+      - nice
+      - -n
+      - "-10"
+      - uv
+      - run
+      - --no-sync
+      - --no-dev
+      - uvicorn
+      - backend.app:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      SLAVE_PORT: "${SLAVE_PORT:-}"
+      MASTER_PORT: "${MASTER_PORT:-none}"
+      MASTER_BAUDRATE: "${MASTER_BAUDRATE:-}"
+      REBOT_GRIPPER_FORCE: "${REBOT_GRIPPER_FORCE:-350}"
+      REBOT_RETURN_TIME: "${REBOT_RETURN_TIME:-2.0}"
+      REBOT_TRANSITION_TIME: "${REBOT_TRANSITION_TIME:-0.6}"
+      REBOT_FOLLOW_TRANSITION_TIME: "${REBOT_FOLLOW_TRANSITION_TIME:-1.5}"
+      REBOT_TRANSITION_MAX_VEL: "${REBOT_TRANSITION_MAX_VEL:-0.9}"
+      REBOT_SAFETY_DEFAULT: "1"
+      REBOT_DISABLE_AUTO_PLAY: "1"
+      REBOT_AUTO_PLAY_ACTION: ""
+      REBOT_REQUIRE_AUTH: "1"
+      REBOT_ADMIN_TOKEN: "${REBOT_ADMIN_TOKEN:-rebot-admin-local-token}"
+      REBOT_TRIGGER_TOKEN: "${REBOT_TRIGGER_TOKEN:-rebot-trigger-local-token}"
+      REBOT_MOCK: "${REBOT_MOCK:-0}"
+    volumes:
+      - /dev:/dev
+      - rebot-recordings:/app/recordings
+    device_cgroup_rules:
+      - "c 188:* rmw"
+      - "c 166:* rmw"
+      - "c 170:* rmw"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  speech:
+    image: ${SPEECH_IMAGE:-sensecraft-missionpack.seeed.cn/solution/openvoicestream:rk-20261024-ttsnum}
+    container_name: rebot-showroom-speech
+    privileged: true
+    init: true
+    network_mode: host
+    command:
+      - python3
+      - -m
+      - uvicorn
+      - server.main:app
+      - --host
+      - "${OVS_SPEECH_BIND:-127.0.0.1}"
+      - --port
+      - "8621"
+    mem_limit: 10g
+    memswap_limit: 10g
+    volumes:
+      - /dev:/dev
+      - rk-asr-models:/opt/asr/models
+      - rk-tts-models:/opt/tts/models
+      - showroom-voice-data:/opt/seeed-local-voice/data
+    environment:
+      OVS_PROFILE: rk3588-default
+      OVS_PROFILE_DEFAULT: rk3588-default
+      SEEED_LOCAL_VOICE_PROFILE: rk3588-default
+      HF_ENDPOINT: "${HF_ENDPOINT:-https://hf-mirror.com}"
+      RK_ARTIFACT_AUTO_DOWNLOAD: "${RK_ARTIFACT_AUTO_DOWNLOAD:-1}"
+      OVS_V2V_VAD_ENDPOINT_SILENCE_MS: "0"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8621/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 1800s
+
+  reachy-daemon:
+    profiles: ["reachy"]
+    image: ${REACHY_IMAGE:-sensecraft-missionpack.seeed.cn/solution/reachy-daemon:v1.0}
+    container_name: rebot-reachy-daemon
+    restart: unless-stopped
+    network_mode: host
+    privileged: true
+    command: >-
+      reachy-mini-daemon
+      --serialport ${REACHY_SERIAL_PORT:-auto}
+      --fastapi-port 8000
+      ${REACHY_DAEMON_EXTRA_ARGS:---no-media --no-nfc}
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/daemon/status', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  director:
+    image: ${AGENT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/ovs-agent:showroom-director}
+    container_name: rebot-showroom-director
+    init: true
+    network_mode: host
+    restart: unless-stopped
+    command:
+      - ovs-agent
+      - run
+      - showroom_director
+      - --config
+      - "/opt/voice/config/${SHOWROOM_CONFIG:-mode-a.yaml}"
+    depends_on:
+      speech:
+        condition: service_healthy
+      rebot-teleop-interact:
+        condition: service_healthy
+    device_cgroup_rules:
+      - "c 116:* rwm"
+    group_add: ["29"]
+    volumes:
+      - /dev/snd:/dev/snd
+      - ./showroom:/opt/voice/config:ro
+      - showroom-agent-state:/var/lib/ovs-agent
+    environment:
+      ASR_LANGUAGE: "${ASR_LANGUAGE:-auto}"
+      TTS_LANGUAGE: "${TTS_LANGUAGE:-auto}"
+      SHOWROOM_PRIMARY_LANGUAGE: "${SHOWROOM_PRIMARY_LANGUAGE:-en}"
+      OVS_SLV_URL: "ws://127.0.0.1:8621/v2v/stream"
+      OVS_AGENT_SERVER_LOOP: "0"
+      OVS_DEBUG_DASHBOARD_BIND: "${OVS_DEBUG_DASHBOARD_BIND:-127.0.0.1}"
+      OVS_CONTROL_API_KEY: "${OVS_CONTROL_API_KEY:-rebot-director-local-key}"
+      REBOT_BASE_URL: "http://127.0.0.1:${REBOT_PORT:-5000}"
+      REBOT_TRIGGER_TOKEN: "${REBOT_TRIGGER_TOKEN:-rebot-trigger-local-token}"
+      REACHY_BASE_URL: "http://127.0.0.1:8000"
+      ARM_AZIMUTH_DEG: "${ARM_AZIMUTH_DEG:-30}"
+      AUDIO_INPUT_DEVICE: "${AUDIO_INPUT_DEVICE:-auto}"
+      AUDIO_OUTPUT_DEVICE: "${AUDIO_OUTPUT_DEVICE:-auto}"
+      MIC_MAKEUP_GAIN: "${MIC_MAKEUP_GAIN:-1.0}"
+      PIPELINE_MODE: "${PIPELINE_MODE:-wake_word}"
+      SLEEP_TIMEOUT_S: "${SLEEP_TIMEOUT_S:-90}"
+      WAKEWORD_BACKEND: sherpa_onnx
+      WAKEWORD_PHRASE: "${WAKEWORD_PHRASE:-HELLO ROBOT}"
+      WAKEWORD_PHRASE_2: "${WAKEWORD_PHRASE_2:-你好小智}"
+      WAKEWORD_THRESHOLD: "${WAKEWORD_THRESHOLD:-0.25}"
+      DIALOGUE_ENABLED: "false"
+      LLM_BACKEND: noop
+      LLM_BASE_URL: ""
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:18000/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  rebot-recordings:
+    name: rebot-teleop-recordings
+  rk-asr-models:
+    name: rebot-rk-asr-models
+  rk-tts-models:
+    name: rebot-rk-tts-models
+  showroom-voice-data:
+    name: rebot-showroom-voice-data
+  showroom-agent-state:
+    name: rebot-showroom-agent-state
