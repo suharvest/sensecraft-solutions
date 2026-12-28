@@ -132,14 +132,13 @@ Deploy directly on this reComputer RK3588 (16 GB).
 
 ## Step 2: Verify Workbench & Voice Control {#verify_voice_respeaker type=web_dashboard verify=true required=true config=devices/verify_voice_respeaker.yaml}
 
-Open the arm console, confirm built-in motions are loaded, and test voice wake, trigger, and stop with E-Stop in reach.
+Open the console, confirm built-in motions are loaded, and test voice wake, trigger, and stop.
 
 ### What to check
 
-1. Confirm the console at `http://<device-ip>:5000` shows **Standby** and lists the five built-in safe actions (`wave`, `nod`, `dance`, `clap`, `lift`).
-2. Wait until all three containers (`rebot-teleop-interact`, `rebot-showroom-speech`, `rebot-showroom-director`) report healthy (`docker ps` on the host).
-3. With the workspace clear and physical E-Stop at hand, say **`Hello robot`** (or your configured secondary wake word), wait for the confirmation chime, then say **`wave`**.
-4. During a longer action such as **`dance`**, say **`stop`** and verify the arm halts and holds position immediately.
+1. Confirm `http://<device-ip>:5000` shows **Standby** with the 5 built-in actions (`wave`, `nod`, `dance`, `clap`, `lift`).
+2. Confirm all 3 stack containers report healthy (`docker ps`).
+3. With the area clear and physical E-Stop at hand, say **`Hello robot`** then **`wave`**, and test **`stop`** mid-motion on **`dance`**.
 
 ### Troubleshooting
 
@@ -222,14 +221,13 @@ Deploy directly on this reComputer RK3588 (16 GB).
 
 ## Step 2: Verify Workbench, Voice & Reachy Mini {#verify_voice_reachy type=web_dashboard verify=true required=true config=devices/verify_voice_reachy.yaml}
 
-Open the arm console, confirm all four services are healthy, and test a full voice-triggered arm and Reachy Mini interaction.
+Open the console, confirm all four services are healthy, and test a voice-triggered arm and Reachy Mini interaction.
 
 ### What to check
 
-1. Confirm `http://<device-ip>:5000` shows **Standby** with the five built-in motions loaded.
-2. Confirm all four containers (`rebot-teleop-interact`, `rebot-showroom-speech`, `rebot-reachy-daemon`, `rebot-showroom-director`) report healthy (`docker ps` on the host).
-3. With the workspace clear and physical E-Stop at hand, say **`Hello robot`** (or your configured secondary wake word), then say **`wave`** or **`dance`**.
-4. Verify that the arm performs the motion smoothly, Reachy Mini turns toward the arm during execution and centers afterward, and saying **`stop`** halts the arm immediately.
+1. Confirm `http://<device-ip>:5000` shows **Standby** with the 5 built-in actions loaded and all 4 stack containers healthy (`docker ps`).
+2. With the area clear and physical E-Stop at hand, say **`Hello robot`** then **`wave`** or **`dance`**.
+3. Verify Reachy Mini turns toward the arm and centers afterward, and **`stop`** halts the arm immediately.
 
 ### Troubleshooting
 

@@ -132,14 +132,13 @@
 
 ## 步骤 2: 验证控制台与语音控臂 {#verify_voice_respeaker type=web_dashboard verify=true required=true config=devices/verify_voice_respeaker.yaml}
 
-打开控制台确认内置动作已就绪，并在急停触手可及的状态下测试语音唤醒、触发与喊停。
+打开控制台确认内置动作就绪，并测试语音唤醒、触发与喊停。
 
 ### 检查内容
 
-1. 访问 `http://<device-ip>:5000` 确认顶部显示「待机就绪」，且动作库已加载 5 条内置安全动作（`wave`、`nod`、`dance`、`clap`、`lift`）。
-2. 确认主机上三个服务容器（`rebot-teleop-interact`、`rebot-showroom-speech`、`rebot-showroom-director`）均已进入健康状态（可在主机执行 `docker ps` 查看）。
-3. 确认清场并守在物理急停旁，对着 reSpeaker 说 **`Hello robot`**（或 **`你好小智`**），听到提示音后说 **`打个招呼`**（或 **`wave`**）。
-4. 触发较长动作（如 **`跳个舞`**）途中喊 **`停`**（或 **`stop`**），确认机械臂立即停下并保持当前姿态。
+1. 访问 `http://<device-ip>:5000` 确认处于「待机就绪」，已加载 5 条内置动作（`wave`、`nod`、`dance`、`clap`、`lift`），且 3 个服务容器均健康（`docker ps`）。
+2. 确认清场并守在物理急停旁，说 **`Hello robot`**（或 **`你好小智`**）后说 **`打个招呼`**（或 **`wave`**）。
+3. 播放 **`跳个舞`** 途中喊 **`停`**（或 **`stop`**），确认机械臂立即锁停。
 
 ### 故障排查
 
@@ -220,14 +219,13 @@ reBot B601-DM 语音控臂演示已就绪。观众互动期间请始终保持独
 
 ## 步骤 2: 验证控制台、语音与 Reachy Mini 联动 {#verify_voice_reachy type=web_dashboard verify=true required=true config=devices/verify_voice_reachy.yaml}
 
-打开控制台确认四项服务健康，并完成一次完整的语音触发机械臂与 Reachy Mini 转头联动测试。
+打开控制台确认四项服务健康，并完成一次语音触发机械臂与 Reachy Mini 联动测试。
 
 ### 检查内容
 
-1. 访问 `http://<device-ip>:5000` 确认机械臂处于「待机就绪」并已加载 5 条内置动作。
-2. 确认主机上四个服务容器（`rebot-teleop-interact`、`rebot-showroom-speech`、`rebot-reachy-daemon`、`rebot-showroom-director`）均已进入健康状态（可在主机执行 `docker ps` 查看）。
-3. 确认清场并守在物理急停旁，说 **`Hello robot`**（或 **`你好小智`**），再说 **`打个招呼`** 或 **`跳个舞`**。
-4. 观察机械臂流畅执行动作、Reachy Mini 同步转向机械臂并在动作结束后回正，且中途喊 **`停`** 或 **`stop`** 能立即锁停机械臂。
+1. 访问 `http://<device-ip>:5000` 确认「待机就绪」并已加载 5 条内置动作，且主机上 4 个服务容器均健康（`docker ps`）。
+2. 确认清场并守在物理急停旁，说 **`Hello robot`**（或 **`你好小智`**），再说 **`打个招呼`** 或 **`跳个舞`**。
+3. 确认机械臂流畅演出、Reachy Mini 同步转向机械臂并在结束后回正，且中途喊 **`停`** 或 **`stop`** 可立即锁停。
 
 ### 故障排查
 
