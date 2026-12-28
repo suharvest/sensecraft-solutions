@@ -5,7 +5,7 @@
 | 设备 | 用途 |
 |---|---|
 | reBot B601-DM | 七轴从动机械臂（24 V 直流供电 + USB-CAN），执行内置与自录动作 |
-| Star Arm 102 / reBot Arm 102（可选） | 物理主臂（CH340 USB），接入后解锁手把手实时遥操与动作录制 |
+| Star Arm 102 / reBot Arm 102 | 物理主臂（CH340 USB），用于手把手实时遥操与动作录制 |
 | Linux 主机（reComputer J40 / reComputer RK3588 或通用 Linux） | 运行单容器控制台服务并提供局域网浏览器访问 |
 
 ## 步骤 1: 部署遥操服务 {#teleop_service type=docker_deploy required=true config=devices/teleop_service.yaml}
@@ -22,9 +22,9 @@
 
 1. 清理机械臂工作半径内的杂物，为 reBot B601-DM 接通带独立物理急停开关的 24 V 直流电源。
 2. 将从臂的 USB-CAN 数据线接入 Linux 主机。
-3. 如需现场实时遥操或录制新动作，再给 Star Arm 102 主臂通电并插上 USB 数据线。
+3. 为 Star Arm 102 主臂通电并插上 USB 数据线，用于现场实时遥操与动作录制。
 
-> 仅回放内置或已有动作时无需连接 Star Arm 102，后续随时插上主臂即可自动识别上线。
+> 若仅临时演示内置或已有动作，拔掉主臂后从臂仍可独立安全回放，随时插回即自动识别上线。
 
 ### 部署目标 {#local type=local config=devices/teleop_service.yaml}
 
@@ -81,8 +81,8 @@
 | 设备 | 用途 |
 |---|---|
 | reBot B601-DM | 七轴从动机械臂，执行内置与自录动作 |
+| Star Arm 102 / reBot Arm 102 | 物理主臂，用于手把手示教与录制自定义动作 |
 | reSpeaker XVF3800 或 reSpeaker Flex + 音箱 | 硬件回声消除远场麦克风阵列与语音播报音箱 |
-| Star Arm 102 / reBot Arm 102（可选） | 可选物理主臂，用于现场录制新动作 |
 | reComputer J40（16 GB，JetPack 6.2）或 reComputer RK3588（16 GB） | 单机运行机械臂控制台、本地语音识别合成与调度服务 |
 
 ## 步骤 1: 部署语音与机械臂服务栈 {#deploy_voice_respeaker type=docker_deploy required=true config=devices/voice_respeaker_j40.yaml}
@@ -102,7 +102,7 @@
 1. 在 reBot B601-DM 的 24 V 电源回路串联触手可及的独立物理急停开关，并清空机械臂活动范围。
 2. 将 reBot B601-DM 的 USB-CAN 线接入边缘主机（建议使用 `/dev/serial/by-id/...` 固定串口）。
 3. 将 reSpeaker XVF3800 或 reSpeaker Flex 及音箱接入同一主机（音箱优先接在 reSpeaker 的 3.5 mm 音频口，便于硬件回声消除获取参考信号）。
-4. 仅在需要现场录制新动作时接入 Star Arm 102 主臂。
+4. 将 Star Arm 102 主臂通电并接入主机 USB（录制新动作时在配置中将「Star Arm 102 主臂接入模式」切为自动识别，正式面向观众展出时可切回关闭以防误碰）。
 
 ### 部署目标 {#voice_respeaker_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/voice_respeaker_j40.yaml default=true}
 
@@ -168,9 +168,8 @@ reBot B601-DM 语音控臂演示已就绪。观众互动期间请始终保持独
 | 设备 | 用途 |
 |---|---|
 | reBot B601-DM | 七轴从动机械臂，执行内置与自录表演动作 |
-| Reachy Mini Lite | 有线 USB 桌面互动机器人，自带 XVF3800 麦与喇叭并提供转头及天线呼应 |
-| reSpeaker XVF3800 或 reSpeaker Flex（可选） | 仅在需要保留 Reachy 摄像头与人脸追踪管线时外接的独立 AEC 麦与音箱 |
-| Star Arm 102 / reBot Arm 102（可选） | 可选物理主臂，用于现场录制新动作 |
+| Star Arm 102 / reBot Arm 102 | 物理主臂，用于手把手示教与录制自定义表演动作 |
+| Reachy Mini Lite | 有线 USB 桌面互动机器人，自带 XVF3800 麦与喇叭并提供转头及天线呼应（无需另接独立 reSpeaker） |
 | reComputer J40（16 GB，JetPack 6.2）或 reComputer RK3588（16 GB） | 单机运行机械臂控制台、语音引擎、Reachy 守护服务与展厅调度 |
 
 ## 步骤 1: 部署语音、机械臂与 Reachy Mini 服务栈 {#deploy_voice_reachy type=docker_deploy required=true config=devices/voice_reachy_j40.yaml}
@@ -189,8 +188,8 @@ reBot B601-DM 语音控臂演示已就绪。观众互动期间请始终保持独
 
 1. 在 reBot B601-DM 的 24 V 供电回路串联触手可及的独立物理急停开关，并清空机械臂运动半径。
 2. 将 reBot B601-DM 的 USB-CAN 线与有线 Reachy Mini Lite 的 USB 线接入主机，并记下各自稳定的 `/dev/serial/by-id/...` 路径以防串口冲突。
-3. 默认直接复用 Reachy Mini 内置麦克风与喇叭（「音频采集与播报接法」保持默认）；仅在需要保留 Reachy 摄像头管线时切换为外接模式并接入独立 reSpeaker 与音箱。
-4. 仅在需要录制新动作时接入 Star Arm 102 主臂。
+3. 直接使用 Reachy Mini Lite 内置的 XVF3800 麦克风与喇叭进行拾音与播报，无需额外连接独立 reSpeaker 或音箱。
+4. 将 Star Arm 102 主臂通电并接入主机 USB（录制新动作时将「Star Arm 102 主臂接入模式」切为自动识别，面向观众展出时可切回关闭以防误碰）。
 
 ### 部署目标 {#voice_reachy_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/voice_reachy_j40.yaml default=true}
 
@@ -212,7 +211,7 @@ reBot B601-DM 语音控臂演示已就绪。观众互动期间请始终保持独
 
 | 现象 | 处理建议 |
 |---|---|
-| 提示 Reachy Mini 声卡被占用 | 确认「音频采集与播报接法」选为使用 Reachy 内置麦与喇叭（`--no-media --no-nfc`），将 `Reachy Mini Audio` 让给语音调度服务。 |
+| 提示 Reachy Mini 声卡被占用 | 确认宿主机没有其他进程或宿主机版 `reachy-mini-daemon` 占用 `Reachy Mini Audio`；本方案容器已默认以 `--no-media --no-nfc` 启动，将内置声卡让给语音调度服务。 |
 | 机械臂与 Reachy Mini 抢占错串口 | 将「从臂串口路径」和「Reachy Mini 串口路径」均固定为 `/dev/serial/by-id/...` 路径后执行 `cd ~/rebot-teleop-interact-voice && docker compose up -d`。 |
 | 机械臂运动时 Reachy 转头方向不对 | 调整「机械臂相对 Reachy 的方位角（度）」（左正右负）并执行 `cd ~/rebot-teleop-interact-voice && docker compose up -d director`。 |
 | reComputer J40 启动容器报 `iptables -t raw: Table does not exist` | Ubuntu 22.04 若安装了 `docker.io` 28+/29.x，因 Jetson L4T 5.15 内核缺少 `iptable_raw` 模块会导致桥接网络创建失败。请为 `docker.service` 配置 systemd drop-in 添加 `Environment="DOCKER_INSECURE_NO_IPTABLES_RAW=1"`，再执行 `sudo systemctl daemon-reload && sudo systemctl restart docker`。 |

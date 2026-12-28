@@ -5,7 +5,7 @@ Deploy the lightweight browser workbench on a Linux host for physical teleoperat
 | Device | Role |
 |---|---|
 | reBot B601-DM | 7-axis follower arm (24 V DC + USB-CAN) for executing built-in and recorded motions |
-| Star Arm 102 / reBot Arm 102 (Optional) | Physical leader arm (CH340 USB) that unlocks hands-on teleoperation and recording |
+| Star Arm 102 / reBot Arm 102 | Physical leader arm (CH340 USB) for hands-on live teleoperation and motion recording |
 | Linux Host (reComputer J40 / reComputer RK3588 / generic Linux) | Runs the single-container workbench and serves the LAN browser UI |
 
 ## Step 1: Deploy Teleop Service {#teleop_service type=docker_deploy required=true config=devices/teleop_service.yaml}
@@ -22,9 +22,9 @@ Start the single-container arm workbench on your Linux host, serving the web UI 
 
 1. Clear the workspace around the arm and connect the 24 V DC power supply (with an accessible physical E-Stop switch) to the reBot B601-DM.
 2. Plug the follower arm USB-CAN cable into the Linux host.
-3. If you want live teleoperation or motion recording, power on the Star Arm 102 leader arm and plug its USB cable into the host as well.
+3. Power on the Star Arm 102 leader arm and connect its USB cable to the host for live teleoperation and custom motion recording.
 
-> You can skip Star Arm 102 when only replaying built-in or saved motions, and plug it in later at any time for automatic detection.
+> If you unplug Star Arm 102 temporarily during unattended playback, the follower arm continues to replay built-in and saved motions and auto-detects the leader again once reconnected.
 
 ### Target {#local type=local config=devices/teleop_service.yaml}
 
@@ -81,8 +81,8 @@ Deploy the arm workbench alongside local bilingual streaming ASR/TTS and the det
 | Device | Role |
 |---|---|
 | reBot B601-DM | 7-axis follower arm executing built-in and recorded motions |
+| Star Arm 102 / reBot Arm 102 | Physical leader arm for hands-on teaching and recording custom motions |
 | reSpeaker XVF3800 or reSpeaker Flex + Speaker | Far-field hardware-AEC microphone array and speaker for voice commands and replies |
-| Star Arm 102 / reBot Arm 102 (Optional) | Optional physical leader arm for recording custom motions |
 | reComputer J40 (16 GB, JetPack 6.2) or reComputer RK3588 (16 GB) | Runs the arm console, local speech engine, and voice director on one box |
 
 ## Step 1: Deploy Voice & Arm Stack {#deploy_voice_respeaker type=docker_deploy required=true config=devices/voice_respeaker_j40.yaml}
@@ -102,7 +102,7 @@ Start the arm console, local speech service, and voice director on reComputer J4
 1. Wire an accessible physical 24 V emergency stop switch in series with the reBot B601-DM power supply and clear the workspace.
 2. Connect the reBot B601-DM USB-CAN cable to the edge host (pinning `/dev/serial/by-id/...` is recommended).
 3. Connect the reSpeaker XVF3800 or reSpeaker Flex USB microphone array and a speaker to the same host (plug the speaker into reSpeaker's 3.5 mm output when available so hardware AEC receives the playback reference).
-4. Optionally connect Star Arm 102 only when recording new motions.
+4. Power on and connect the Star Arm 102 leader arm over USB (switch **Star Arm 102 Leader Mode** to Auto-detect when recording new motions, and switch back to Disabled during public demos to prevent accidental bumps).
 
 ### Target {#voice_respeaker_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/voice_respeaker_j40.yaml default=true}
 
@@ -170,9 +170,8 @@ Deploy the full interactive booth stack pairing reBot B601-DM with a wired Reach
 | Device | Role |
 |---|---|
 | reBot B601-DM | 7-axis follower arm executing built-in and recorded performances |
-| Reachy Mini Lite | Wired USB desktop robot providing built-in XVF3800 audio and synchronized head/antenna motions |
-| reSpeaker XVF3800 or reSpeaker Flex (Optional) | Optional external AEC mic + speaker when keeping Reachy's camera/media pipeline active |
-| Star Arm 102 / reBot Arm 102 (Optional) | Optional physical leader arm for recording custom motions |
+| Star Arm 102 / reBot Arm 102 | Physical leader arm for hands-on teaching and recording custom performances |
+| Reachy Mini Lite | Wired USB desktop robot with built-in XVF3800 audio and synchronized head/antenna motions (no external reSpeaker needed) |
 | reComputer J40 (16 GB, JetPack 6.2) or reComputer RK3588 (16 GB) | Runs the arm console, speech service, Reachy daemon, and voice director on one box |
 
 ## Step 1: Deploy Voice, Arm & Reachy Mini Stack {#deploy_voice_reachy type=docker_deploy required=true config=devices/voice_reachy_j40.yaml}
@@ -191,8 +190,8 @@ Start the arm workbench, local speech service, Reachy Mini daemon, and voice dir
 
 1. Wire an accessible physical 24 V emergency stop switch in series with the reBot B601-DM supply and clear the full motion envelope.
 2. Connect the reBot B601-DM USB-CAN cable and the wired Reachy Mini Lite USB cable to the edge host, and record their stable `/dev/serial/by-id/...` paths to prevent serial port collisions.
-3. For the simplest wiring, use Reachy Mini's built-in microphone and speaker (`Audio Wiring Mode = Use Reachy Mini built-in mic & speaker`, default). Only connect an external reSpeaker + speaker if you switch to external audio mode to keep Reachy's camera pipeline active.
-4. Optionally connect Star Arm 102 only when recording new motions.
+3. Voice capture and replies use Reachy Mini Lite's built-in XVF3800 microphone and speaker directly—no separate reSpeaker or external speaker is needed.
+4. Power on and connect the Star Arm 102 leader arm over USB (switch **Star Arm 102 Leader Mode** to Auto-detect when recording new motions, and switch back to Disabled during public demos to prevent accidental bumps).
 
 ### Target {#voice_reachy_j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/voice_reachy_j40.yaml default=true}
 
@@ -214,7 +213,7 @@ Deploy directly on this reComputer RK3588 (16 GB).
 
 | Issue | Action |
 |---|---|
-| Audio device busy on Reachy Mini | Confirm **Audio Wiring Mode** is set to built-in audio (`--no-media --no-nfc`) so `reachy-daemon` releases `Reachy Mini Audio` to the voice director. |
+| Audio device busy on Reachy Mini | Ensure no host process or host-installed `reachy-mini-daemon` is holding `Reachy Mini Audio`; this stack launches the container with `--no-media --no-nfc` automatically so the voice director owns the built-in audio card. |
 | Reachy Mini and follower arm grab the wrong serial port | Pin both **Follower Arm Serial Port** and **Reachy Mini Serial Port** to their `/dev/serial/by-id/...` paths and run `cd ~/rebot-teleop-interact-voice && docker compose up -d`. |
 | Reachy turns the wrong direction during arm motion | Adjust **Arm Direction Relative to Reachy (deg)** (positive = left, negative = right) and apply with `cd ~/rebot-teleop-interact-voice && docker compose up -d director`. |
 | `iptables -t raw: Table does not exist` when starting containers on reComputer J40 | Ubuntu 22.04 with `docker.io` 28+/29.x hits missing `iptable_raw` on Jetson L4T 5.15 kernels. Add `Environment="DOCKER_INSECURE_NO_IPTABLES_RAW=1"` in a systemd drop-in for `docker.service`, then run `sudo systemctl daemon-reload && sudo systemctl restart docker`. |

@@ -70,9 +70,9 @@ user_inputs:
     reconfigurable: true
     default: ""
     placeholder: "/dev/ttyUSB0"
-    description: Leave blank to auto-probe CH340 ports safely (read-only handshake at 1 Mbps / 115200 bps). Only needed when attaching a physical Star Arm 102 leader arm.
+    description: Leave blank to auto-probe the Star Arm 102 CH340 USB port safely (read-only handshake at 1 Mbps / 115200 bps), or pin a fixed serial path.
     description_i18n:
-      zh: 留空则对 CH340 端口执行只读握手自动识别（依次探测 1 Mbps / 115200 bps）；仅在接入 Star Arm 102 物理主臂时需要。
+      zh: 留空则对 Star Arm 102 的 CH340 端口执行只读握手自动识别（依次探测 1 Mbps / 115200 bps），也可填写固定串口路径。
   - id: gripper_force
     name: Gripper Force Limit
     name_i18n:

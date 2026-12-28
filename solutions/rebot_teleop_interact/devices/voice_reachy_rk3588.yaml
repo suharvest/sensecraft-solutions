@@ -24,7 +24,7 @@ docker:
     SLAVE_PORT: "{{slave_port}}"
     MASTER_PORT: "{{master_port}}"
     REACHY_SERIAL_PORT: "{{reachy_serial_port}}"
-    REACHY_DAEMON_EXTRA_ARGS: "{{reachy_audio_mode}}"
+    REACHY_DAEMON_EXTRA_ARGS: "--no-media --no-nfc"
     ARM_AZIMUTH_DEG: "{{arm_azimuth_deg}}"
     ASR_LANGUAGE: "{{asr_language}}"
     TTS_LANGUAGE: "{{tts_language}}"
@@ -99,26 +99,6 @@ user_inputs:
     description: Pin the wired Reachy Mini Lite serial port via /dev/serial/by-id/..., or keep auto when only one CH343 Reachy port is present.
     description_i18n:
       zh: 建议通过 /dev/serial/by-id/... 固定有线 Reachy Mini Lite 串口；仅接单个 Reachy 串口时可保持 auto。
-  - id: reachy_audio_mode
-    name: Audio Wiring Mode
-    name_i18n:
-      zh: 音频采集与播报接法
-    type: select
-    required: false
-    reconfigurable: true
-    default: "--no-media --no-nfc"
-    options:
-      - value: "--no-media --no-nfc"
-        label: Use Reachy Mini built-in mic & speaker (recommended, simplest wiring)
-        label_i18n:
-          zh: 使用 Reachy Mini 内置麦与喇叭（推荐，免外接麦）
-      - value: "--no-nfc"
-        label: Use external reSpeaker + speaker (keep Reachy camera/media pipeline active)
-        label_i18n:
-          zh: 使用独立 reSpeaker + 音箱（保留 Reachy 媒体管线与人脸追踪）
-    description: Choose whether the voice director uses Reachy Mini's built-in XVF3800 audio card (--no-media) or an independent USB reSpeaker array.
-    description_i18n:
-      zh: 选择由语音服务接管 Reachy Mini 内置 XVF3800 声卡，还是外接独立 reSpeaker 阵列以保留 Reachy 媒体管线。
   - id: arm_azimuth_deg
     name: Arm Direction Relative to Reachy (deg)
     name_i18n:
@@ -216,9 +196,9 @@ user_inputs:
     required: false
     reconfigurable: true
     default: "Reachy Mini Audio"
-    description: Keep "Reachy Mini Audio" for built-in audio, or enter your external reSpeaker device name when using an external mic.
+    description: Reachy Mini Lite built-in XVF3800 microphone device name (keep "Reachy Mini Audio").
     description_i18n:
-      zh: 使用 Reachy 内置声卡时保持 "Reachy Mini Audio"；外接 reSpeaker 时改为对应声卡名。
+      zh: Reachy Mini Lite 内置 XVF3800 麦克风声卡名（保持默认 "Reachy Mini Audio" 即可）。
   - id: audio_output_device
     name: Speaker Audio Device
     name_i18n:
@@ -227,9 +207,9 @@ user_inputs:
     required: false
     reconfigurable: true
     default: "Reachy Mini Audio"
-    description: Keep "Reachy Mini Audio" for built-in audio, or enter your external speaker device name.
+    description: Reachy Mini Lite built-in speaker device name (keep "Reachy Mini Audio").
     description_i18n:
-      zh: 使用 Reachy 内置声卡时保持 "Reachy Mini Audio"；外接音箱时改为对应播放设备名。
+      zh: Reachy Mini Lite 内置扬声器声卡名（保持默认 "Reachy Mini Audio" 即可）。
   - id: rebot_trigger_token
     name: Shared Arm Trigger Token
     name_i18n:

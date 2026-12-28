@@ -18,9 +18,9 @@ The slide-over **Device & Settings** drawer keeps routine maintenance and exhibi
 
 ## Key Benefits
 
-### Teach by Hand in Minutes, or Start Immediately with Built-In Actions
+### Teach by Hand in Minutes, Plus Built-In Ready-to-Run Actions
 
-Plug in the optional **Star Arm 102** leader arm, press `T` to drive the follower in real time, or press `R` to record and `Space` to finish. Even without a leader arm on site, five safe built-in actions (`wave`, `nod`, `dance`, `clap`, and `lift`) let you demonstrate the arm right after deployment.
+Every preset pairs **reBot B601-DM** with the **Star Arm 102** physical leader arm: press `T` to drive the follower in real time, or press `R` to record and `Space` to finish. Five safe built-in actions (`wave`, `nod`, `dance`, `clap`, and `lift`) are also included so you can demonstrate the arm right after deployment.
 
 ### Speak to Trigger Actions—Completely Local, Zero Cloud Latency
 
@@ -46,9 +46,9 @@ Add a new motion or edit trigger phrases in the browser console and the voice di
 
 | Item | Details |
 |---|---|
-| Robotic arms | Requires one 24 V DC **reBot B601-DM** follower arm connected over USB. Add the optional **Star Arm 102** (reBot Arm 102) leader arm whenever you want live teleoperation or new motion recordings. |
+| Robotic arms | All three presets require one 24 V DC **reBot B601-DM** follower arm (USB) and one **Star Arm 102** (reBot Arm 102) physical leader arm for hands-on teleoperation and custom motion recording. |
 | Host requirements | Pure teleop runs on any Docker-capable Linux host. Voice presets require **reComputer J40** (16 GB: Super, Industrial, Mini, or Rugged running **JetPack 6.2**) or **reComputer RK3588** (16 GB with NPU driver `/dev/rknpu`), plus at least 10 GB free disk space for first-boot speech models (~3–4 GB download). Check whether your J40 kit includes a power adapter. |
-| Audio and Reachy Mini wiring | The Voice Control preset accepts either **reSpeaker XVF3800** or **reSpeaker Flex** (USB version, no MCU) plus a speaker. In the Reachy Mini preset, Reachy's built-in microphone and speaker are used by default for the simplest wiring; add an external reSpeaker only if you also want Reachy's camera pipeline active. |
+| Audio and Reachy Mini wiring | The Voice Control preset pairs with either **reSpeaker XVF3800** or **reSpeaker Flex** (USB version, no MCU) plus a speaker. The Reachy Mini preset uses **Reachy Mini Lite**'s built-in XVF3800 microphone and speaker directly—no separate reSpeaker is needed. |
 | Physical safety boundary | Always wire an accessible physical 24 V emergency stop switch in series with the arm supply. Voice stop and browser buttons are convenience controls only. Keep Reachy Mini, signage, and spectators outside the arm's reach envelope. |
 | Local network ports | Port `5000` serves the web console and motion catalog; voice presets add local speech (`8621`), voice/button director (`18000`), and Reachy control (`8000` in the Reachy preset). |
 
@@ -56,8 +56,10 @@ Add a new motion or edit trigger phrases in the browser console and the voice di
 
 All three presets share the same browser workbench and motion library on port 5000—pick the one that matches your booth hardware.
 
+![Three-preset deployment architecture: physical teleop, reSpeaker voice control, and Reachy Mini interaction](gallery/architecture.png)
+
 | Preset | Interaction Experience | Required Hardware | Supported Hosts |
 |---|---|---|---|
-| **Physical Teleop & Motion Demo** | Browser console, hands-on teaching, looped playlists, unattended boot auto-play | reBot B601-DM (+ optional Star Arm 102) | reComputer J40, reComputer RK3588, or generic Linux host |
-| **Voice Control with reSpeaker** | Local bilingual wake-word, voice action triggers, and voice stop | reBot B601-DM + reSpeaker XVF3800 or reSpeaker Flex + speaker (+ optional Star Arm 102) | reComputer J40 (16 GB, JetPack 6.2) or reComputer RK3588 (16 GB) |
-| **Voice & Motion Interaction with Reachy Mini** | Local voice triggering with synchronized Reachy Mini head-turning and replies | reBot B601-DM + Reachy Mini Lite (+ optional Star Arm 102 and optional external reSpeaker) | reComputer J40 (16 GB, JetPack 6.2) or reComputer RK3588 (16 GB) |
+| **Physical Teleop & Motion Demo** | Browser console, hands-on teaching, looped playlists, unattended boot auto-play | reBot B601-DM + Star Arm 102 | reComputer J40, reComputer RK3588, or generic Linux host |
+| **Voice Control with reSpeaker** | Local bilingual wake-word, voice action triggers, and voice stop | reBot B601-DM + Star Arm 102 + reSpeaker XVF3800 or reSpeaker Flex + speaker | reComputer J40 (16 GB, JetPack 6.2) or reComputer RK3588 (16 GB) |
+| **Voice & Motion Interaction with Reachy Mini** | Local voice triggering with synchronized Reachy Mini head-turning and replies | reBot B601-DM + Star Arm 102 + Reachy Mini Lite (built-in audio) | reComputer J40 (16 GB, JetPack 6.2) or reComputer RK3588 (16 GB) |

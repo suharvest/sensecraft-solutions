@@ -18,9 +18,9 @@
 
 ## 核心优势
 
-### 手把手几分钟教会新动作，不接主臂也能开箱演示
+### 手把手几分钟教会新动作，开箱即带安全示范库
 
-接上可选的 **Star Arm 102** 主臂后，按 `T` 即可实时主从跟随，按 `R` 录制、按空格保存，录完立即试播确认。即使现场不带主臂，方案也内置 5 套上半球安全示范动作（打招呼 `wave`、点头致意 `nod`、跳舞 `dance`、夹爪鼓掌 `clap`、舒展举高 `lift`），部署完直接就能演。
+三个套餐均标配 **Star Arm 102** 物理主臂：按 `T` 即可实时主从跟随，按 `R` 录制、按空格保存，录完立即试播确认。同时内置 5 套上半球安全示范动作（打招呼 `wave`、点头致意 `nod`、跳舞 `dance`、夹爪鼓掌 `clap`、舒展举高 `lift`），部署完立刻就能演。
 
 ### 开口就能控臂，全本地响应不断网
 
@@ -46,9 +46,9 @@
 
 | 项目 | 说明 |
 |---|---|
-| 机械臂准备 | 必选一台 24 V 直流供电的 **reBot B601-DM** 从臂（USB 连接）。需要现场实时遥操或录制新动作时，再接入可选的 **Star Arm 102**（reBot Arm 102）主臂。 |
+| 机械臂准备 | 三个套餐均需一台 24 V 直流供电的 **reBot B601-DM** 从臂（USB 连接）及一台 **Star Arm 102**（reBot Arm 102）物理主臂，用于手把手示教、动作录制与实时遥操。 |
 | 主机与系统要求 | 纯遥操套餐支持任意装有 Docker 的 Linux 主机。语音套餐需使用 **reComputer J40**（16 GB，Super / Industrial / Mini / Rugged 系列，系统须为 **JetPack 6.2**）或 **reComputer RK3588**（16 GB，已加载 NPU 驱动 `/dev/rknpu`），预留至少 10 GB 可用空间用于首次下载本地语音模型（约 3–4 GB）。选购无电源版本主机时请另配适配电源。 |
-| 麦克风与 Reachy 接法 | reSpeaker 语音套餐兼容 **reSpeaker XVF3800** 与 **reSpeaker Flex**（均选 USB 无主控版本）及音箱。Reachy Mini 套餐默认直接复用 Reachy 内置麦与喇叭，接线最简；仅需保留 Reachy 摄像头与人脸追踪时，再外接独立 reSpeaker 与音箱。 |
+| 麦克风与 Reachy 接法 | reSpeaker 语音套餐搭配 **reSpeaker XVF3800** 或 **reSpeaker Flex**（均选 USB 无主控版本）及音箱。Reachy Mini 套餐直接使用 **Reachy Mini Lite** 内置的 XVF3800 麦克风与喇叭完成拾音和播报，无需再额外配备独立 reSpeaker。 |
 | 现场安全与物理急停 | 必须在机械臂 24 V 电源回路串联触手可及的独立物理急停开关；语音喊停与网页急停仅作操作便利手段。摆放设备时确保 Reachy Mini、立牌与观众处于机械臂活动半径之外。 |
 | 本地服务端口 | `5000` 端口提供机械臂控制台与动作目录；语音套餐额外使用 `8621`（本地语音）、`18000`（语音与按钮调度），Reachy 套餐额外使用 `8000`（Reachy 控制服务）。 |
 
@@ -56,8 +56,10 @@
 
 三个套餐共用同一套 5000 端口机械臂控制台与动作库，按现场硬件形态选择即可。
 
+![三套餐部署架构：纯机械臂遥操、reSpeaker 语音控臂与 Reachy Mini 动作联动](gallery/architecture_zh.png)
+
 | 套餐 | 互动体验 | 所需硬件 | 支持主机 |
 |---|---|---|---|
-| **机械臂遥操与动作演示** | 网页控制台、手把手录放、串联循环、开机自动巡展 | reBot B601-DM（可选 Star Arm 102） | reComputer J40、reComputer RK3588 或通用 Linux 主机 |
-| **语音控制机械臂（reSpeaker）** | 全本地中英文唤醒、语音口令触发动作与语音喊停 | reBot B601-DM + reSpeaker XVF3800 或 reSpeaker Flex + 音箱（可选 Star Arm 102） | reComputer J40（16 GB，JetPack 6.2）或 reComputer RK3588（16 GB） |
-| **语音与 Reachy Mini 动作联动** | 本地语音触发机械臂演出，Reachy Mini 转头注视并呼应 | reBot B601-DM + Reachy Mini Lite（可选 Star Arm 102 及独立 reSpeaker） | reComputer J40（16 GB，JetPack 6.2）或 reComputer RK3588（16 GB） |
+| **机械臂遥操与动作演示** | 网页控制台、手把手录放、串联循环、开机自动巡展 | reBot B601-DM + Star Arm 102 | reComputer J40、reComputer RK3588 或通用 Linux 主机 |
+| **语音控制机械臂（reSpeaker）** | 全本地中英文唤醒、语音口令触发动作与语音喊停 | reBot B601-DM + Star Arm 102 + reSpeaker XVF3800 或 reSpeaker Flex + 音箱 | reComputer J40（16 GB，JetPack 6.2）或 reComputer RK3588（16 GB） |
+| **语音与 Reachy Mini 动作联动** | 本地语音触发机械臂演出，Reachy Mini 转头注视并呼应 | reBot B601-DM + Star Arm 102 + Reachy Mini Lite（内置麦与喇叭） | reComputer J40（16 GB，JetPack 6.2）或 reComputer RK3588（16 GB） |
