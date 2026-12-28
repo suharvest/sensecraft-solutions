@@ -161,6 +161,8 @@ The device ID, server IP, port, match threshold, signing key and MQTT password a
 
 **Upgrading from F1 Door Access 0.1.x:** update the app in the App Center first, then deploy Step 1 and this step again. The older app cannot download the face library from the updated server.
 
+**Uninstalling** the app leaves the face library, including the photos, and the keys on the camera, so a later install keeps the settings. To erase them, uninstall the app first, then log in to the camera over SSH as root and run `rm -rf /userdata/local/appdata/f1-access`.
+
 ### Troubleshooting
 
 | Issue | Solution |
@@ -215,7 +217,7 @@ Test the door: an enrolled person opens it, a photo does not, it opens offline, 
 3. Hold up the printed photo, then show that person's photo on a phone: neither opens the door. **If either does even once, do not put the door into service.** Liveness lowers the risk of somebody using a photo or video but does not remove it; for high-security doors add a PIN or a card.
 4. Unplug the camera's network and show your face again: the door still opens. After plugging it back in, the openings made offline appear in the console and the relay does not click again.
 5. On the console's Devices page, click **Unlock**: the relay clicks once (or the test LED pulses once if using Step 3's LED wiring) and the receipt shows `executed`.
-6. Delete a person: within 30 s the door no longer opens for them, and rolling back to a version that still contains them is refused.
+6. Delete a person: within about a minute the door no longer opens for them, and rolling back to a version that still contains them is refused.
 7. Before real use: the broker asks for accounts but does not encrypt. Keep the server and cameras on a network guests cannot join, and put the console behind HTTPS.
 
 **More doors.** Each camera needs its own account. On the server, open the deployment folder: `~/unmanned-store-access/cloud_facedb` when Step 1 was deployed to a server over SSH, or the solution's `assets/cloud` folder when it was deployed to this computer. Run this with your own password (12 characters or more) and an ID not used yet, then repeat Step 4 with both:

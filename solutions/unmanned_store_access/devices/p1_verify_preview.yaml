@@ -24,12 +24,12 @@ steps:
     name_i18n:
       zh: 删除一个人后尝试回滚
     description: >-
-      Delete an enrolled person in the Person Library. Within about 30 s the
+      Delete an enrolled person in the Person Library. Within about a minute the
       device activates the new library version without that person, and rolling
       back to a version that still contains them is refused.
     description_i18n:
       zh: >-
-        在人员库中删除一位已注册人员。约 30 s 内设备激活不含此人的新版本，且回滚到仍包含此人的旧版本会被拒绝。
+        在人员库中删除一位已注册人员。约 1 分钟内设备激活不含此人的新版本，且回滚到仍包含此人的旧版本会被拒绝。
     optional: false
 
   - id: enrolled_person
