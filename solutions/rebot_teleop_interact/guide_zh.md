@@ -95,7 +95,7 @@
 - **reComputer J40**：系统须为 **JetPack 6.2（L4T R36）** 并已安装 `nvidia-container-toolkit`。
 - **reComputer RK3588**：须为 16 GB 内存版本并已加载 RKNN NPU 驱动（`/dev/rknpu`）。
 - 中国大陆网络环境保持默认 `HF_ENDPOINT=https://hf-mirror.com`；海外环境可改为 `https://huggingface.co`。
-- 处于公用局域网时，建议将默认令牌（`REBOT_TRIGGER_TOKEN`、`REBOT_ADMIN_TOKEN`、`OVS_CONTROL_API_KEY`）改为随机高强度字符串。
+- 管理员令牌保持留空即可：首次打开机械臂控制台（`:5000`）与语音控制台（`:18000`）时直接在网页设置管理员密码，无需命令行生成 Token；单机合装开箱即连，展厅或跨机部署可在网页内随时轮换或重新配对。
 
 ### 接线
 
@@ -132,13 +132,12 @@
 
 ## 步骤 2: 验证控制台与语音控臂 {#verify_voice_respeaker type=web_dashboard verify=true required=true config=devices/verify_voice_respeaker.yaml}
 
-打开控制台确认内置动作就绪，并测试语音唤醒、触发与喊停。
+首次打开 `:5000` 与 `:18000` 网页设密，确认内置动作就绪并测试语音控臂。
 
 ### 检查内容
 
-1. 访问 `http://<device-ip>:5000` 确认处于「待机就绪」，已加载 5 条内置动作（`wave`、`nod`、`dance`、`clap`、`lift`），且 3 个服务容器均健康（`docker ps`）。
-2. 确认清场并守在物理急停旁，说 **`Hello robot`**（或 **`你好小智`**）后说 **`打个招呼`**（或 **`wave`**）。
-3. 播放 **`跳个舞`** 途中喊 **`停`**（或 **`stop`**），确认机械臂立即锁停。
+1. 打开 `http://<device-ip>:5000` 与 `http://<device-ip>:18000` 首次在网页设置管理员密码，确认机械臂「待机就绪」且已加载 5 条内置动作（`wave`、`nod`、`dance`、`clap`、`lift`）。
+2. 清场并守在物理急停旁，说 **`Hello robot`**（或 **`你好小智`**）后说 **`打个招呼`**，在 `:18000` 实时查看唤醒、ASR 原文、路由与触发状态，并测试 **`跳个舞`** 途中喊 **`停`** 立即锁停。
 
 ### 故障排查
 
@@ -146,6 +145,8 @@
 |---|---|
 | 语音已识别但机械臂不执行 | 检查该动作在网页中填写的开场白是否误包含了触发词或停止词（系统会防自触发拦截），修正后等待 10 秒自动同步。 |
 | 需要在现场新增语音动作 | 将「Star Arm 102 主臂接入模式」切为自动识别，录完动作并填写唯一 `key` 与中英口令，展出前再切回关闭。 |
+| 忘记 `:5000` 或 `:18000` 管理员密码 | 可一键 CLI 热重置，无需重启容器：机械臂执行 `docker exec rebot-teleop-interact python -m backend.auth_cli reset`，语音端执行 `docker exec rebot-showroom-director python -m ovs_agent.apps.showroom_director.auth_cli reset`，刷新页面即可重新设密。 |
+| 独立部署或跨机重新配对机械臂 | 在 `:5000` 打开「外部接入」生成接入码，粘贴到 `:18000`「机械臂配对」点击测试并保存即可，全程免命令行。 |
 
 ### 部署完成
 
@@ -183,6 +184,7 @@ reBot B601-DM 语音控臂演示已就绪。观众互动期间请始终保持独
 - **reComputer RK3588**：须为 16 GB 内存版本并已加载 `/dev/rknpu`。
 - 将 Reachy Mini Lite 摆放在 reBot B601-DM 运动包络安全距离外，并记录机械臂相对 Reachy 的水平角度（`ARM_AZIMUTH_DEG`，左侧为正，右侧为负）。
 - 中国大陆网络环境保持默认 `HF_ENDPOINT=https://hf-mirror.com`，海外可改为 `https://huggingface.co`。
+- 管理员令牌保持留空即可：首次打开 `:5000` 与 `:18000` 时直接在网页设置管理员密码，单机合装开箱即连，也可在网页内随时轮换配对码或跨机配对。
 
 ### 接线
 
@@ -218,13 +220,12 @@ reBot B601-DM 语音控臂演示已就绪。观众互动期间请始终保持独
 
 ## 步骤 2: 验证控制台、语音与 Reachy Mini 联动 {#verify_voice_reachy type=web_dashboard verify=true required=true config=devices/verify_voice_reachy.yaml}
 
-打开控制台确认四项服务健康，并完成一次语音触发机械臂与 Reachy Mini 联动测试。
+首次打开 `:5000` 与 `:18000` 网页设密，并完成一次语音触发机械臂与 Reachy Mini 联动测试。
 
 ### 检查内容
 
-1. 访问 `http://<device-ip>:5000` 确认「待机就绪」并已加载 5 条内置动作，且主机上 4 个服务容器均健康（`docker ps`）。
-2. 确认清场并守在物理急停旁，说 **`Hello robot`**（或 **`你好小智`**），再说 **`打个招呼`** 或 **`跳个舞`**。
-3. 确认机械臂流畅演出、Reachy Mini 同步转向机械臂并在结束后回正，且中途喊 **`停`** 或 **`stop`** 可立即锁停。
+1. 打开 `http://<device-ip>:5000` 与 `http://<device-ip>:18000` 首次在网页设置管理员密码，确认机械臂「待机就绪」、已加载 5 条内置动作且 4 个容器均健康（`docker ps`）。
+2. 清场并守在物理急停旁，说 **`Hello robot`**（或 **`你好小智`**）后说 **`打个招呼`** 或 **`跳个舞`**，在 `:18000` 查看唤醒、ASR 与触发状态，确认 Reachy 同步转向并回正、喊 **`停`** 立即锁停。
 
 ### 故障排查
 
@@ -232,6 +233,8 @@ reBot B601-DM 语音控臂演示已就绪。观众互动期间请始终保持独
 |---|---|
 | 机械臂动了但 Reachy Mini 没反应 | 执行 `cd ~/rebot-teleop-interact-voice && docker compose logs reachy-daemon` 检查串口路径与电机使能状态。 |
 | 新录动作无法用语音触发 | 确认开场白未包含任何触发词或停止词，保存后等待 10 秒自动同步生效。 |
+| 忘记 `:5000` 或 `:18000` 管理员密码 | 可一键 CLI 热重置，无需重启容器：机械臂执行 `docker exec rebot-teleop-interact python -m backend.auth_cli reset`，语音端执行 `docker exec rebot-showroom-director python -m ovs_agent.apps.showroom_director.auth_cli reset`，刷新页面即可重新设密。 |
+| 独立部署或跨机重新配对机械臂 | 在 `:5000` 打开「外部接入」生成接入码，粘贴到 `:18000`「机械臂配对」点击测试并保存即可，全程免命令行。 |
 
 ### 部署完成
 

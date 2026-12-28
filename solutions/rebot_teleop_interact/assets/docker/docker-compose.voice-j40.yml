@@ -46,7 +46,7 @@ services:
       REBOT_DISABLE_AUTO_PLAY: "1"
       REBOT_AUTO_PLAY_ACTION: ""
       REBOT_REQUIRE_AUTH: "1"
-      REBOT_ADMIN_TOKEN: "${REBOT_ADMIN_TOKEN:-rebot-admin-local-token}"
+      REBOT_ADMIN_TOKEN: "${REBOT_ADMIN_TOKEN:-}"
       REBOT_TRIGGER_TOKEN: "${REBOT_TRIGGER_TOKEN:-rebot-trigger-local-token}"
       REBOT_MOCK: "${REBOT_MOCK:-0}"
     volumes:
@@ -145,8 +145,6 @@ services:
     depends_on:
       speech:
         condition: service_healthy
-      rebot-teleop-interact:
-        condition: service_healthy
     device_cgroup_rules:
       - "c 116:* rwm"
     group_add: ["29"]
@@ -160,9 +158,9 @@ services:
       SHOWROOM_PRIMARY_LANGUAGE: "${SHOWROOM_PRIMARY_LANGUAGE:-en}"
       OVS_SLV_URL: "ws://127.0.0.1:8621/v2v/stream"
       OVS_AGENT_SERVER_LOOP: "0"
-      OVS_DEBUG_DASHBOARD_BIND: "${OVS_DEBUG_DASHBOARD_BIND:-127.0.0.1}"
-      OVS_CONTROL_API_KEY: "${OVS_CONTROL_API_KEY:-rebot-director-local-key}"
-      REBOT_BASE_URL: "http://127.0.0.1:${REBOT_PORT:-5000}"
+      OVS_DEBUG_DASHBOARD_BIND: "${OVS_DEBUG_DASHBOARD_BIND:-0.0.0.0}"
+      OVS_CONTROL_API_KEY: "${OVS_CONTROL_API_KEY:-}"
+      REBOT_BASE_URL: "${REBOT_BASE_URL:-http://127.0.0.1:${REBOT_PORT:-5000}}"
       REBOT_TRIGGER_TOKEN: "${REBOT_TRIGGER_TOKEN:-rebot-trigger-local-token}"
       REACHY_BASE_URL: "http://127.0.0.1:8000"
       ARM_AZIMUTH_DEG: "${ARM_AZIMUTH_DEG:-30}"
