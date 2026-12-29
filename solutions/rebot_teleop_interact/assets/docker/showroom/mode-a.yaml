@@ -42,9 +42,11 @@ audio_input_sample_rate: 16000
 audio_output_sample_rate: 24000
 
 pipeline_mode: "${PIPELINE_MODE:-wake_word}"
-sleep_timeout_s: "${SLEEP_TIMEOUT_S:-90}"
+sleep_timeout_s: "${SLEEP_TIMEOUT_S:-20}"
+energy_gate_enabled: "${ENERGY_GATE_ENABLED:-true}"
+energy_gate_open_rms: "${ENERGY_GATE_OPEN_RMS:-0.055}"
 wake_sources: []
-wake_mic_skip_ms: 120
+wake_mic_skip_ms: "${WAKEWORD_MIC_SKIP_MS:-120}"
 wake_phrases:
   - "${WAKEWORD_PHRASE:-HELLO ROBOT}"
   - "${WAKEWORD_PHRASE_2:-你好小智}"
@@ -54,17 +56,27 @@ log_level: INFO
 
 metadata:
   dashboard_port: 18000
+  client_vad_max_speech_s: "${CLIENT_VAD_MAX_SPEECH_S:-8.0}"
+  doa_lock:
+    enabled: "${DOA_LOCK_ENABLED:-true}"
+    tolerance_deg: "${DOA_LOCK_TOLERANCE_DEG:-25}"
+    lock_duration_s: "${DOA_LOCK_DURATION_S:-15}"
+    agc_max_gain: "${XVF3800_AGC_MAX_GAIN:-8.0}"
   wake_tone:
     hz: 880
     ms: 130
     mic_suppress_tail_ms: 120
   wakeword:
-    backend: "${WAKEWORD_BACKEND:-sherpa_onnx}"
-    state_path: /var/lib/ovs-agent/wakeword.json
+    backend: "${WAKEWORD_BACKEND:-asr}"
+    model_name: "${WAKEWORD_MODEL_NAME:-Qwen3-ASR-0.6B}"
+    state_path: "${WAKEWORD_STATE_PATH:-/var/lib/ovs-agent/wakeword.json}"
     phrases:
       - "${WAKEWORD_PHRASE:-HELLO ROBOT}"
       - "${WAKEWORD_PHRASE_2:-你好小智}"
-    cooldown_s: 2.0
+    min_rms: "${WAKEWORD_MIN_RMS:-0.055}"
+    silence_ms: "${WAKEWORD_SILENCE_MS:-450}"
+    max_speech_ms: "${WAKEWORD_MAX_SPEECH_MS:-3000}"
+    cooldown_s: "${WAKEWORD_COOLDOWN_S:-2.0}"
   showroom:
     primary_language: "${SHOWROOM_PRIMARY_LANGUAGE:-en}"
     dialogue_enabled: "${DIALOGUE_ENABLED:-false}"
