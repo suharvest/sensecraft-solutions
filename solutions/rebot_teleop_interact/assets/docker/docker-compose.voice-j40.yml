@@ -68,7 +68,7 @@ services:
       start_period: 15s
 
   speech:
-    image: ${SPEECH_IMAGE:-sensecraft-missionpack.seeed.cn/solution/seeed-local-voice:jetson-jp62-trt103-edgellm-v091-vox080a0-7330af9}
+    image: ${SPEECH_IMAGE:-sensecraft-missionpack.seeed.cn/solution/seeed-local-voice:jetson-v091-vox015a5}
     container_name: rebot-showroom-speech
     runtime: nvidia
     ipc: host
@@ -91,6 +91,7 @@ services:
       OVS_V2V_VAD_ENDPOINT_SILENCE_MS: "0"
       TTS_PROVIDER: cuda
       STREAMING_ASR_PROVIDER: cuda
+      OVS_ASR_FORCE_ACCUMULATE: "${OVS_ASR_FORCE_ACCUMULATE:-1}"
       CUDA_MODULE_LOADING: LAZY
     volumes:
       - showroom-speech-models:/opt/models
@@ -131,7 +132,7 @@ services:
       start_period: 15s
 
   director:
-    image: ${AGENT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/ovs-agent:showroom-director}
+    image: ${AGENT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/ovs-agent:showroom-director-1058647}
     container_name: rebot-showroom-director
     init: true
     network_mode: host
@@ -150,6 +151,8 @@ services:
     group_add: ["29"]
     volumes:
       - /dev/snd:/dev/snd
+      - /dev/bus/usb:/dev/bus/usb
+      - /sys/bus/usb:/sys/bus/usb:ro
       - ./showroom:/opt/voice/config:ro
       - showroom-agent-state:/var/lib/ovs-agent
     environment:
@@ -168,11 +171,19 @@ services:
       AUDIO_OUTPUT_DEVICE: "${AUDIO_OUTPUT_DEVICE:-auto}"
       MIC_MAKEUP_GAIN: "${MIC_MAKEUP_GAIN:-1.0}"
       PIPELINE_MODE: "${PIPELINE_MODE:-wake_word}"
-      SLEEP_TIMEOUT_S: "${SLEEP_TIMEOUT_S:-90}"
-      WAKEWORD_BACKEND: sherpa_onnx
+      SLEEP_TIMEOUT_S: "${SLEEP_TIMEOUT_S:-20}"
+      ENERGY_GATE_ENABLED: "${ENERGY_GATE_ENABLED:-true}"
+      ENERGY_GATE_OPEN_RMS: "${ENERGY_GATE_OPEN_RMS:-0.055}"
+      CLIENT_VAD_MAX_SPEECH_S: "${CLIENT_VAD_MAX_SPEECH_S:-8.0}"
+      DOA_LOCK_ENABLED: "${DOA_LOCK_ENABLED:-true}"
+      DOA_LOCK_TOLERANCE_DEG: "${DOA_LOCK_TOLERANCE_DEG:-25}"
+      DOA_LOCK_DURATION_S: "${DOA_LOCK_DURATION_S:-15}"
+      XVF3800_AGC_MAX_GAIN: "${XVF3800_AGC_MAX_GAIN:-8.0}"
+      WAKEWORD_BACKEND: "${WAKEWORD_BACKEND:-asr}"
+      WAKEWORD_MODEL_NAME: "${WAKEWORD_MODEL_NAME:-Qwen3-ASR-0.6B}"
       WAKEWORD_PHRASE: "${WAKEWORD_PHRASE:-HELLO ROBOT}"
       WAKEWORD_PHRASE_2: "${WAKEWORD_PHRASE_2:-你好小智}"
-      WAKEWORD_THRESHOLD: "${WAKEWORD_THRESHOLD:-0.25}"
+      WAKEWORD_MIN_RMS: "${WAKEWORD_MIN_RMS:-0.055}"
       DIALOGUE_ENABLED: "false"
       LLM_BACKEND: noop
       LLM_BASE_URL: ""

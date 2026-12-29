@@ -121,6 +121,9 @@ user_inputs:
         label: Chinese
         label_i18n:
           zh: 仅中文
+    description: Speech recognition language (use en for short English commands or zh for Chinese-only booths to maximize accuracy).
+    description_i18n:
+      zh: 语音识别语言（短英文口令推荐选仅英文 en，中文展厅推荐选仅中文 zh，可显著提升识别准确率）。
   - id: tts_language
     name: Voice Reply Language
     name_i18n:
