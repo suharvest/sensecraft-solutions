@@ -1,13 +1,13 @@
 version: "1.0"
 id: rebot_teleop_interact
-name: "reBot B601-DM Physical Teleop & Motion Demo"
+name: "reBot B601-DM Teleop, Playback & Voice Showcase"
 name_i18n:
-  zh: "reBot B601-DM 机械臂遥操与动作演示"
+  zh: "reBot B601-DM 机械臂遥操与语音互动演示"
 
 intro:
-  summary: Guide a reBot B601-DM arm by hand to record motions, then replay single clips, looped playlists, or unattended boot-up booth demos from any browser on a Linux host.
+  summary: Teach a reBot B601-DM arm by hand with Star Arm 102, replay built-in or recorded motions from any browser, and extend into fully local voice triggering with reSpeaker or interactive motion pairing with Reachy Mini Lite on reComputer J40 or reComputer RK3588.
   summary_i18n:
-    zh: 手把手引导主臂录制动作，在手机、平板或电脑浏览器中一键回放、串联循环或设定开机自动巡展，让 reBot B601-DM 机械臂插电接 USB 即可投入演示。
+    zh: 使用 Star Arm 102 主臂手把手示教 reBot B601-DM 从臂，在浏览器中一键回放内置或自录动作，并可扩展至基于 reComputer J40 或 reComputer RK3588 的本地语音控臂（reSpeaker）及 Reachy Mini Lite 动作联动演示。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -19,6 +19,9 @@ intro:
     - robot-arm
     - teleoperation
     - motion-playback
+    - voice-control
+    - respeaker
+    - reachy-mini
     - lerobot
     - usb-can
     - docker
@@ -27,9 +30,16 @@ intro:
   gallery:
     - type: image
       src: gallery/cover.png
-      caption: reBot B601-DM physical teleoperation, motion recording, and exhibition playback solution overview
+      caption: reBot B601-DM physical teleoperation, motion recording, and interactive showroom showcase overview
       caption_i18n:
-        zh: reBot B601-DM 机械臂遥操、动作录制与展台循环演示方案总览
+        zh: reBot B601-DM 机械臂遥操、动作录制与展厅互动演示方案总览
+    - type: image
+      src: gallery/architecture.png
+      src_i18n:
+        zh: gallery/architecture_zh.png
+      caption: Three-preset deployment architecture — standalone physical teleop and playback, local voice control with reSpeaker, and synchronized voice-and-motion interaction with Reachy Mini Lite on reComputer J40 or reComputer RK3588
+      caption_i18n:
+        zh: 三套餐部署架构：纯机械臂遥操与动作演示、reSpeaker 本地语音控臂，以及基于 reComputer J40 或 reComputer RK3588 的 Reachy Mini Lite 声动联动展台
     - type: image
       src: gallery/workbench-standby.png
       caption: Standby workbench showing live 7-axis telemetry, leader-follower alignment delta, teleop controls, and a chained motion queue
@@ -56,10 +66,10 @@ intro:
       port: 5000
       endpoint: /
       method: GET
-      description: Responsive web workbench for 7-axis teleop, recording, looped playlist playback, E-Stop recovery, and external-mode switching
+      description: Responsive web workbench for 7-axis teleop, recording, voice phrase editing, looped playlist playback, E-Stop recovery, and external-mode switching
       schema_type: html
       description_i18n:
-        zh: 响应式网页控制台，提供七轴遥操、动作录制、循环队列播放、急停复位与外挂模式切换
+        zh: 响应式网页控制台，提供七轴遥操、动作录制、语音口令编辑、循环队列播放、急停复位与外挂模式切换
     - type: http
       port: 5000
       endpoint: /api/state
@@ -80,10 +90,28 @@ intro:
       port: 5000
       endpoint: /api/actions
       method: GET
-      description: Recorded motion library metadata; supports triggering single/queued playback (/api/actions/{id}/play, /api/actions/play) and atomic hardware serial handoff (/api/hardware/release, /api/external-modes)
+      description: Recorded and built-in motion library metadata; pairs with /api/catalog for automatic voice-phrase synchronization and /api/hardware/release for serial handoff
       schema_type: json
       description_i18n:
-        zh: 已录制动作库元数据接口，配套支持触发单动作/串联回放及原子级串口让权交接
+        zh: 内置与自录动作库元数据接口，配套 /api/catalog 自动同步语音口令及 /api/hardware/release 串口让权交接
+    - type: http
+      port: 8621
+      endpoint: /health
+      method: GET
+      description: Local streaming ASR and TTS speech service health endpoint (enabled in the voice presets)
+      schema_type: json
+      payload_example: '{"asr":true,"tts":true,"streaming_asr":true}'
+      description_i18n:
+        zh: 本地流式语音识别与合成服务健康检查接口（语音套餐启用）
+    - type: http
+      port: 18000
+      endpoint: /api/showroom/action
+      method: POST
+      description: Deterministic showroom voice and button director endpoint for triggering keyed arm actions and immediate stop (/api/showroom/stop)
+      schema_type: json
+      payload_example: '{"action":"wave"}'
+      description_i18n:
+        zh: 展厅语音与按钮调度接口，支持按动作键名触发机械臂动作及立即停止（/api/showroom/stop）
 
   input_requirements:
     - type: usb
@@ -92,10 +120,25 @@ intro:
       description_i18n:
         zh: reBot B601-DM 七轴从动机械臂（24 V 直流供电），通过 USB-CAN 适配器连接主机（通常为 /dev/ttyACM0 或 /dev/ttyCH343USB0）
     - type: usb
-      required: false
-      description: Optional physical leader arm (reBot Arm 102 / PiPER Mate) connected via CH340 USB serial (/dev/ttyUSB*) to unlock live master-slave teleoperation and recording
+      required: true
+      description: Star Arm 102 (reBot Arm 102) physical leader arm over CH340 USB serial (/dev/ttyUSB*) for live master-slave teleoperation and custom motion recording
       description_i18n:
-        zh: 可选：物理主臂（reBot Arm 102 / PiPER Mate）通过 CH340 USB 串口（/dev/ttyUSB*）接入，热插拔解锁实时主从遥操与动作录制
+        zh: Star Arm 102（reBot Arm 102）物理主臂，通过 CH340 USB 串口（/dev/ttyUSB*）接入，用于实时主从遥操与现场动作录制
+    - type: audio
+      required: false
+      description: reSpeaker XVF3800 or reSpeaker Flex USB microphone array plus speaker for hardware AEC voice pickup (required for the Voice Control preset)
+      description_i18n:
+        zh: reSpeaker XVF3800 或 reSpeaker Flex USB 麦克风阵列及音箱，用于硬件回声消除远场拾音（reSpeaker 语音套餐必选）
+    - type: usb
+      required: false
+      description: Reachy Mini Lite desktop robot connected via USB with built-in XVF3800 audio for voice pickup, replies, and synchronized head-turning (required for the Reachy Mini preset)
+      description_i18n:
+        zh: Reachy Mini Lite 有线桌面机器人（USB 连接），自带 XVF3800 麦克风与喇叭，在语音唤醒与机械臂执行动作时提供拾音播报与转头呼应（Reachy Mini 套餐必选）
+    - type: network
+      required: false
+      description: Internet access on first boot to pull container images and download local speech models (~3-4 GB for voice presets); runtime voice recognition and motion playback run fully offline
+      description_i18n:
+        zh: 首次启动需联网拉取容器镜像并下载本地语音模型（语音套餐约 3–4 GB）；缓存完成后语音识别与机械臂演示完全离线运行
 
   device_catalog:
     rebot_arm_b601:
@@ -105,46 +148,56 @@ intro:
       purchase:
         require:
           actuator: [dm]
-    external_rebot_arm_102:
-      name: reBot Arm 102 / PiPER Mate Leader Arm (Optional)
+    external_star_arm_102:
+      name: Star Arm 102 / reBot Arm 102 Leader Arm
       name_i18n:
-        zh: reBot Arm 102 / PiPER Mate 物理主臂（可选）
-      description: Optional UART leader arm over CH340 USB serial for physical master-slave teleoperation and action recording; not required for standalone action playback
+        zh: Star Arm 102（reBot Arm 102）物理主臂
+      description: FashionStar UART physical leader arm over CH340 USB serial for live master-slave teleoperation and hands-on action recording across all presets
       description_i18n:
-        zh: 可选的 CH340 UART 物理主臂，用于物理主从遥操与示教录制；仅播放已有动作时无需连接
+        zh: CH340 UART 物理主臂，全套餐标配，用于手把手实时主从遥操与自定义动作录制
+    respeaker_xvf3800:
+      description: 4-mic circular USB array with XMOS XVF3800 hardware AEC and beamforming for far-field voice triggers
+      description_i18n:
+        zh: 四麦圆形 USB 阵列，内置 XMOS XVF3800 硬件回声消除与波束成形，用于远场语音口令拾音
+      purchase:
+        require:
+          mcu: [none]
+    respeaker_flex:
+      description: Modular XMOS XVF3800 4-mic USB array with flexible placement and hardware AEC
+      description_i18n:
+        zh: 模块化 XMOS XVF3800 四麦 USB 阵列，支持灵活布局与硬件回声消除
+      purchase:
+        require:
+          mcu: [none]
+    reachy_mini:
+      description: Wired desktop companion robot with built-in XVF3800 audio, motorized head, and antennas for interactive motion responses
+      description_i18n:
+        zh: 有线版桌面互动机器人，内置 XVF3800 麦克风喇叭与可动头部天线，与机械臂动作同步互动
+      purchase:
+        require:
+          version: [lite]
     recomputer_j40:
-      description: NVIDIA Jetson Orin NX edge host running the teleop workbench container
+      description: NVIDIA Jetson Orin NX 16GB edge AI host (JetPack 6.2 required for GPU-accelerated local voice presets)
       description_i18n:
-        zh: NVIDIA Jetson Orin NX 边缘主机，运行遥操工作台容器
+        zh: NVIDIA Jetson Orin NX 16GB 边缘主机（语音套餐需 JetPack 6.2，GPU 加速本地语音识别与合成）
       purchase:
         require:
-          module: [orin_nx_16, orin_nx_8]
-    recomputer_j30:
-      description: NVIDIA Jetson Orin Nano edge host running the teleop workbench container
-      description_i18n:
-        zh: NVIDIA Jetson Orin Nano 边缘主机，运行遥操工作台容器
-      purchase:
-        require:
-          module: [orin_nano_8]
+          module: [orin_nx_16]
+          form: [super, industrial, mini, rugged]
     recomputer_rk3588:
-      description: Rockchip RK3588 Linux edge host running the teleop workbench container
+      description: Rockchip RK3588 16GB Linux edge host running the teleop console and NPU-accelerated local voice stack
       description_i18n:
-        zh: 瑞芯微 RK3588 边缘主机，运行遥操工作台容器
-    recomputer_rk3576:
-      description: Rockchip RK3576 Linux edge host running the teleop workbench container
-      description_i18n:
-        zh: 瑞芯微 RK3576 边缘主机，运行遥操工作台容器
-    recomputer_r11:
-      description: Compact ARM64 Linux edge gateway running the lightweight teleop container
-      description_i18n:
-        zh: 紧凑型 ARM64 Linux 边缘网关，可轻量运行遥操工作台容器
+        zh: 瑞芯微 RK3588 16GB 边缘主机，运行遥操控制台及 NPU 加速本地语音链路
+      purchase:
+        require:
+          ram_gb: [16]
     generic_linux_host:
       name: Generic x86_64 / ARM64 Linux Host
       name_i18n:
         zh: 通用 x86_64 / ARM64 Linux 主机
-      description: Any x86_64 or ARM64 Linux machine with Docker and USB ports for the arm serial bridges
+      description: Any x86_64 or ARM64 Linux machine with Docker and USB ports for the standalone teleop workbench preset
       description_i18n:
-        zh: 任意安装 Docker 并带 USB 接口的 x86_64 或 ARM64 Linux 主机
+        zh: 任意安装 Docker 并带 USB 接口的 x86_64 或 ARM64 Linux 主机，适用于纯遥操与巡展套餐
 
   presets:
     - id: default
@@ -166,15 +219,15 @@ intro:
             - device_ref: rebot_arm_b601
           default: rebot_arm_b601
         - id: leader_arm
-          name: Leader Arm (Optional)
+          name: Leader Arm
           name_i18n:
-            zh: 物理主臂（可选）
+            zh: 物理主臂
           role: accessory
           type: single
-          required: false
+          required: true
           options:
-            - device_ref: external_rebot_arm_102
-          default: external_rebot_arm_102
+            - device_ref: external_star_arm_102
+          default: external_star_arm_102
         - id: compute
           name: Linux Host
           name_i18n:
@@ -184,19 +237,117 @@ intro:
           required: true
           options:
             - device_ref: recomputer_j40
-            - device_ref: recomputer_j30
             - device_ref: recomputer_rk3588
-            - device_ref: recomputer_rk3576
-            - device_ref: recomputer_r11
             - device_ref: generic_linux_host
+          default: recomputer_j40
+
+    - id: voice_respeaker
+      name: "Voice Control with reSpeaker"
+      name_i18n:
+        zh: "语音控制机械臂（reSpeaker）"
+      description: Trigger built-in or recorded reBot Arm B601 motions with fully local bilingual voice commands using a reSpeaker XVF3800 or Flex microphone array.
+      description_i18n:
+        zh: 搭配 reSpeaker XVF3800 或 Flex 麦克风阵列，通过全本地中英文语音口令唤醒、触发与叫停 reBot Arm B601 机械臂动作。
+      device_groups:
+        - id: arm
+          name: Follower Robotic Arm
+          name_i18n:
+            zh: 从动机械臂
+          role: accessory
+          type: single
+          required: true
+          options:
+            - device_ref: rebot_arm_b601
+          default: rebot_arm_b601
+        - id: leader_arm
+          name: Leader Arm
+          name_i18n:
+            zh: 物理主臂
+          role: accessory
+          type: single
+          required: true
+          options:
+            - device_ref: external_star_arm_102
+          default: external_star_arm_102
+        - id: microphone
+          name: AEC Microphone Array
+          name_i18n:
+            zh: AEC 麦克风阵列
+          role: sensor
+          type: single
+          required: true
+          options:
+            - device_ref: respeaker_xvf3800
+            - device_ref: respeaker_flex
+          default: respeaker_xvf3800
+        - id: compute
+          name: Edge AI Host
+          name_i18n:
+            zh: 边缘计算主机
+          role: primary_host
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+            - device_ref: recomputer_rk3588
+          default: recomputer_j40
+
+    - id: voice_reachy
+      name: "Voice & Motion Interaction with Reachy Mini"
+      name_i18n:
+        zh: "语音与 Reachy Mini 动作联动"
+      description: Pair reBot Arm B601 with a wired Reachy Mini Lite so local voice commands trigger robotic arm performances while Reachy looks toward the arm and reacts expressively.
+      description_i18n:
+        zh: 将 reBot Arm B601 与有线 Reachy Mini Lite 联动：本地语音口令触发机械臂演出，同时 Reachy Mini 转头注视机械臂并做出动作呼应。
+      device_groups:
+        - id: arm
+          name: Follower Robotic Arm
+          name_i18n:
+            zh: 从动机械臂
+          role: accessory
+          type: single
+          required: true
+          options:
+            - device_ref: rebot_arm_b601
+          default: rebot_arm_b601
+        - id: leader_arm
+          name: Leader Arm
+          name_i18n:
+            zh: 物理主臂
+          role: accessory
+          type: single
+          required: true
+          options:
+            - device_ref: external_star_arm_102
+          default: external_star_arm_102
+        - id: companion_robot
+          name: Interactive Desktop Robot
+          name_i18n:
+            zh: 桌面互动机器人
+          role: accessory
+          type: single
+          required: true
+          options:
+            - device_ref: reachy_mini
+          default: reachy_mini
+        - id: compute
+          name: Edge AI Host
+          name_i18n:
+            zh: 边缘计算主机
+          role: primary_host
+          type: single
+          required: true
+          options:
+            - device_ref: recomputer_j40
+            - device_ref: recomputer_rk3588
           default: recomputer_j40
 
   stats:
     difficulty: beginner
-    estimated_time: 5min
+    estimated_time: 15min
 
   links:
-    github: https://github.com/Love4yzp/rebot-teleop-interact
+    github: https://github.com/Seeed-Solution/openvoicestream
 
 deployment:
   guide_file: guide.md

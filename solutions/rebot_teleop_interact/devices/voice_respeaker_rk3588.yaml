@@ -1,0 +1,273 @@
+version: "1.0"
+id: voice_respeaker_rk3588
+name: Voice Control Stack on reComputer RK3588
+name_i18n:
+  zh: reComputer RK3588 语音控臂服务栈
+type: docker_deploy
+device_class: rk3588
+deploy_timeout: 2400
+
+detection:
+  method: local
+  requirements:
+    - docker_installed
+    - docker_running
+    - docker_compose_installed
+
+docker:
+  compose_file: assets/docker/docker-compose.voice-rk3588.yml
+  remote_path: /home/{{username}}/rebot-teleop-interact-voice
+  environment:
+    COMPOSE_PROFILES: ""
+    SHOWROOM_CONFIG: "mode-a.yaml"
+    REBOT_PORT: "{{rebot_port}}"
+    SLAVE_PORT: "{{slave_port}}"
+    MASTER_PORT: "{{master_port}}"
+    ASR_LANGUAGE: "{{asr_language}}"
+    TTS_LANGUAGE: "{{tts_language}}"
+    WAKEWORD_PHRASE: "{{wakeword_phrase}}"
+    WAKEWORD_PHRASE_2: "{{wakeword_phrase_2}}"
+    AUDIO_INPUT_DEVICE: "{{audio_input_device}}"
+    AUDIO_OUTPUT_DEVICE: "{{audio_output_device}}"
+    REBOT_TRIGGER_TOKEN: "{{rebot_trigger_token}}"
+    REBOT_ADMIN_TOKEN: "{{rebot_admin_token}}"
+    OVS_CONTROL_API_KEY: "{{ovs_control_api_key}}"
+    HF_ENDPOINT: "{{hf_endpoint}}"
+  options:
+    project_name: rebot-teleop-voice
+    remove_orphans: true
+  services:
+    - name: rebot-teleop-interact
+      port: 5000
+      health_check_endpoint: "/api/health"
+      required: true
+    - name: speech
+      port: 8621
+      health_check_endpoint: "/health"
+      required: true
+    - name: director
+      port: 18000
+      health_check_endpoint: "/healthz"
+      required: true
+
+ssh:
+  port: 22
+  default_user: recomputer
+  auth_methods:
+    - password
+
+user_inputs:
+  - id: rebot_port
+    name: Web Console Port
+    name_i18n:
+      zh: Web 控制台端口
+    type: text
+    required: false
+    reconfigurable: true
+    default: "5000"
+    description: Host TCP port serving the arm workbench UI and API (default 5000).
+    description_i18n:
+      zh: 宿主机对外开放的机械臂网页控制台与 API 端口（默认 5000）。
+  - id: slave_port
+    name: Follower Arm Serial Port (Optional)
+    name_i18n:
+      zh: 从臂串口路径（可选）
+    type: text
+    required: false
+    reconfigurable: true
+    default: ""
+    placeholder: "/dev/serial/by-id/usb-..."
+    description: Pin the reBot B601-DM USB-CAN serial path (recommended via /dev/serial/by-id/...), or leave blank for auto-detection.
+    description_i18n:
+      zh: 建议填写 /dev/serial/by-id/... 固定 reBot B601-DM 从臂串口，留空则自动扫描识别。
+  - id: master_port
+    name: Star Arm 102 Leader Mode
+    name_i18n:
+      zh: Star Arm 102 主臂接入模式
+    type: select
+    required: false
+    reconfigurable: true
+    default: "none"
+    options:
+      - value: "none"
+        label: Disabled (Showroom playback & voice only)
+        label_i18n:
+          zh: 关闭（展厅纯语音与回放模式，防误触）
+      - value: ""
+        label: Auto-detect (Enable Star Arm 102 recording)
+        label_i18n:
+          zh: 自动识别（接上 Star Arm 102 录制新动作）
+    description: Keep Disabled during public demos; switch to Auto-detect whenever you attach Star Arm 102 to record new motions.
+    description_i18n:
+      zh: 正式展出建议关闭以防误碰；需接入 Star Arm 102 录制新动作时切换为自动识别。
+  - id: asr_language
+    name: Speech Recognition Language
+    name_i18n:
+      zh: 语音识别语言
+    type: select
+    required: false
+    reconfigurable: true
+    default: "auto"
+    options:
+      - value: "auto"
+        label: Auto (Chinese & English)
+        label_i18n:
+          zh: 自动识别（中英双语）
+      - value: "en"
+        label: English
+        label_i18n:
+          zh: 仅英文
+      - value: "zh"
+        label: Chinese
+        label_i18n:
+          zh: 仅中文
+  - id: tts_language
+    name: Voice Reply Language
+    name_i18n:
+      zh: 语音播报语言
+    type: select
+    required: false
+    reconfigurable: true
+    default: "auto"
+    options:
+      - value: "auto"
+        label: Auto (Match spoken language)
+        label_i18n:
+          zh: 自动跟随提问语言
+      - value: "en"
+        label: English
+        label_i18n:
+          zh: 英文
+      - value: "zh"
+        label: Chinese
+        label_i18n:
+          zh: 中文
+  - id: wakeword_phrase
+    name: Primary Wake Word
+    name_i18n:
+      zh: 主唤醒词
+    type: text
+    required: false
+    reconfigurable: true
+    default: "HELLO ROBOT"
+    description: Primary English or Chinese wake word compiled locally at startup (e.g. HELLO ROBOT).
+    description_i18n:
+      zh: 首选唤醒词，启动时本地编译生效（如 HELLO ROBOT）。
+  - id: wakeword_phrase_2
+    name: Secondary Wake Word (Optional)
+    name_i18n:
+      zh: 第二唤醒词（可选）
+    type: text
+    required: false
+    reconfigurable: true
+    default: "你好小智"
+    description: Optional second wake word for bilingual booths; leave blank to disable.
+    description_i18n:
+      zh: 可选的第二唤醒词，便于双语展台使用；留空则仅启用主唤醒词。
+  - id: audio_input_device
+    name: Microphone Audio Device
+    name_i18n:
+      zh: 麦克风声卡名称
+    type: text
+    required: false
+    reconfigurable: true
+    default: "auto"
+    placeholder: "reSpeaker XVF3800"
+    description: PortAudio capture device name for your reSpeaker XVF3800 or Flex array (leave auto for automatic selection).
+    description_i18n:
+      zh: reSpeaker XVF3800 或 Flex 阵列对应的录音设备名（默认 auto 自动匹配）。
+  - id: audio_output_device
+    name: Speaker Audio Device
+    name_i18n:
+      zh: 扬声器声卡名称
+    type: text
+    required: false
+    reconfigurable: true
+    default: "auto"
+    description: Playback speaker device name; use the same sound card as the microphone when available so hardware AEC has a reference signal.
+    description_i18n:
+      zh: 语音播报输出设备名；优先与麦克风使用同一声卡，以便硬件回声消除获得参考信号。
+  - id: rebot_trigger_token
+    name: Shared Arm Trigger Token
+    name_i18n:
+      zh: 机械臂内部触发配对码
+    type: password
+    required: false
+    reconfigurable: true
+    default: "rebot-trigger-local-token"
+    description: Shared pairing token between the voice director and arm workbench for single-box quickstart; rotate or re-pair anytime in the web UI on ports 5000 and 18000.
+    description_i18n:
+      zh: 单机合装开箱即连的内部配对码；展厅或跨机独立部署可在 5000 / 18000 网页内随时轮换或重新配对。
+  - id: rebot_admin_token
+    name: Workbench Admin Token (Optional)
+    name_i18n:
+      zh: 机械臂控制台管理令牌（可选）
+    type: password
+    required: false
+    reconfigurable: true
+    default: ""
+    description: Leave blank to register the admin password in your browser on first visit to port 5000.
+    description_i18n:
+      zh: 保持留空，首次打开 5000 端口网页时直接在浏览器设置管理员密码。
+  - id: ovs_control_api_key
+    name: Director Control API Key (Optional)
+    name_i18n:
+      zh: 语音控制台访问密钥（可选）
+    type: password
+    required: false
+    reconfigurable: true
+    default: ""
+    description: Leave blank to register the admin password in your browser on first visit to port 18000.
+    description_i18n:
+      zh: 保持留空，首次打开 18000 端口网页时直接在浏览器设置管理员密码。
+  - id: hf_endpoint
+    name: Model Download Mirror (Optional)
+    name_i18n:
+      zh: 模型下载镜像源（可选）
+    type: text
+    required: false
+    reconfigurable: true
+    default: "https://hf-mirror.com"
+    description: HuggingFace mirror URL for first-boot RKNN speech model downloads (set to https://huggingface.co outside mainland China).
+    description_i18n:
+      zh: 首次启动下载 RKNN 本地语音模型使用的镜像地址（中国大陆默认 https://hf-mirror.com，海外可改回 https://huggingface.co）。
+
+pre_checks:
+  - type: docker_version
+    min_version: "20.0"
+    description: Check Docker version
+  - type: docker_compose_version
+    min_version: "2.0"
+    description: Check Docker Compose version
+  - type: disk_space
+    min_gb: 10
+    description: At least 10 GB free space for container images and RKNN speech models
+
+post_deployment:
+  message: "Voice control stack is running on port {{rebot_port}}. Open Step 2 to verify the arm and test voice triggers."
+  message_i18n:
+    zh: "语音控臂服务栈已启动（控制台端口 {{rebot_port}}），请在步骤 2 打开控制台并验证语音触发。"
+
+remote_overrides:
+  remote_path: /home/{{username}}/rebot-teleop-interact-voice
+  compose_dir: assets/docker
+  detection:
+    method: network_scan
+    manual_entry: true
+    requirements:
+      - docker_installed
+      - docker_running
+  pre_checks:
+    - type: docker_version
+      min_version: "20.0"
+      description: Check Docker version
+    - type: docker_compose_version
+      min_version: "2.0"
+      description: Check Docker Compose version
+    - type: disk_space
+      min_gb: 10
+      description: At least 10 GB free space for container images and RKNN speech models
+  post_deployment:
+    message: "Voice control stack is running on {{host}}:{{rebot_port}}. Open Step 2 to verify the arm and test voice triggers."
+    message_i18n:
+      zh: "语音控臂服务栈已在 {{host}}:{{rebot_port}} 启动，请在步骤 2 打开控制台并验证语音触发。"

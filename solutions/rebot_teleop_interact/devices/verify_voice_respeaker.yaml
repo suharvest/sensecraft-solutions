@@ -1,0 +1,16 @@
+version: "1.0"
+id: verify_voice_respeaker
+name: Verify Workbench & Voice Control
+name_i18n:
+  zh: 验证控制台与语音控臂
+type: web_dashboard
+inherit_host_from: deploy_voice_respeaker
+
+web_dashboard:
+  url: "http://{{deploy.host}}:5000/"
+  title: reBot B601-DM Voice Showcase Workbench
+  title_i18n:
+    zh: reBot B601-DM 语音互动控制台
+  description: Verify that the follower arm is in Standby with built-in motions loaded, speak the wake word into reSpeaker, and confirm voice triggering and voice stop respond reliably.
+  description_i18n:
+    zh: 确认从臂处于待机就绪并已加载内置动作，对 reSpeaker 喊出唤醒词并验证语音触发动作与喊停响应正常。

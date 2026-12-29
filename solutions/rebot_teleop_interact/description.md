@@ -1,12 +1,10 @@
 ## Overview
 
-This solution provides a ready-to-run browser console for physical teleoperation, motion recording, and looped exhibition playback on the reBot B601-DM robotic arm. Connect power and USB to a Linux host, open the page on a phone, tablet, or laptop, and start operating right away without writing code.
-
-When paired with a physical leader arm, guiding the leader by hand drives the follower arm in real time and saves trajectories to the motion library. After recording, the leader arm is no longer needed. Operators can replay single motions, chain multiple clips into a loop, or enable unattended boot auto-play straight from the browser.
+Guide a **Star Arm 102** leader arm by hand once, and the **reBot B601-DM** follower arm learns the motion immediately—ready to replay, loop, or run unattended at a booth from any browser. When you want voice-driven booth interaction, add a **reSpeaker** microphone array or a wired **Reachy Mini Lite** on **reComputer J40** or **reComputer RK3588** so visitors can speak to trigger performances, call stop at any moment, and watch Reachy turn toward the arm in sync—completely offline with no cloud dependency.
 
 ### Interactive Walkthrough
 
-The standby workbench brings 7-axis joint angles, leader-follower alignment delta, teleop controls, and the motion library into one screen. Checking multiple actions builds a playlist queue with total runtime and one-click single or looped playback.
+The standby workbench brings live 7-axis joint angles, leader-follower alignment delta, teleop controls, and the motion library into one screen. Checking multiple actions builds a playlist queue with total runtime and one-click single or looped playback.
 
 ![Standby workbench with 7-axis joint telemetry, leader-follower delta preview, and chained playlist queue](gallery/workbench-standby.png)
 
@@ -20,35 +18,48 @@ The slide-over **Device & Settings** drawer keeps routine maintenance and exhibi
 
 ## Key Benefits
 
-### Hands-On Teaching in Minutes
+### Teach by Hand in Minutes, Plus Built-In Ready-to-Run Actions
 
-Attach the optional reBot Arm 102 (PiPER Mate) leader arm, press `T` to enter live following, or press `R` to record and `Space` to finish. Large angle differences between leader and follower align smoothly before motion starts, and every new take can be previewed immediately or discarded on the spot.
+Every preset pairs **reBot B601-DM** with the **Star Arm 102** physical leader arm: press `T` to drive the follower in real time, or press `R` to record and `Space` to finish. Five safe built-in actions (`wave`, `nod`, `dance`, `clap`, and `lift`) are also included so you can demonstrate the arm right after deployment.
 
-### Follower-Only Booth Loops from Any Browser
+### Speak to Trigger Actions—Completely Local, Zero Cloud Latency
 
-At an exhibition or showroom, only the follower arm and edge host need to be on site. Configure an ordered boot auto-play list with a startup countdown so the arm begins looping automatically after power-up. Any phone, tablet, or laptop on the same network stays in sync for live status monitoring and quick action switching.
+In the voice presets, speech recognition and voice replies run locally on **reComputer J40** or **reComputer RK3588**. Say `"Hello robot, wave"` to greet visitors, `"dance"` to start a performance, or `"stop"` mid-motion to halt the arm immediately—no internet connection or cloud AI subscription needed during the show.
 
-### Always-Visible E-Stop and Built-In Guardrails
+### Synchronized Reachy Mini Reactions for Crowded Booths
 
-A red E-Stop button stays pinned to the top bar alongside the `Esc` shortcut to lock the arm in place at any moment. Seven-axis soft limits and sudden-jump protection remain active across all motion modes, and one-click slow homing relaxes the motors cleanly when wrapping up.
+Pair the arm with a wired **Reachy Mini Lite** to turn a single robot arm into a two-robot interactive stage. Reachy listens through its built-in far-field microphone array, responds verbally, turns toward the arm while it performs, and centers cleanly once the gesture finishes.
 
-### Open Local Interfaces for Custom Integration
+### Live Phrase Editing and Built-In Safety Guardrails
 
-Port 5000 serves the web console alongside live JSON state queries, a 10 Hz WebSocket stream, and action trigger endpoints. When another application needs direct access to the arm, operators or scripts can release the hardware connection cleanly and reclaim it afterward.
+Add a new motion or edit trigger phrases in the browser console and the voice director syncs automatically within 10 seconds with no restart required. Every motion enforces 7-axis soft limits, sudden-jump protection, and clean homing before and after voice runs, alongside a pinned red E-Stop button (`Esc`).
 
 ## Typical Scenarios
 
 | Scenario | How It Works |
 |---|---|
-| Trade shows and showrooms | Record greetings, nods, and hand-off motions ahead of time, enable boot auto-play, and bring only the follower arm on site while staff switch gestures from a tablet. |
-| Education and rapid motion teaching | Guide the leader arm by hand to capture reusable motion clips in minutes while viewing live 7-axis joint angles and limit margins on screen. |
-| Custom robotics integration | Poll live joint positions, trigger saved sequences over HTTP or WebSocket, and hand off control cleanly to external robotics workflows on the same host. |
+| Trade show and showroom booths | Visitors say `"Hello robot, wave"` or `"dance"`; the arm performs built-in or custom motions while Reachy Mini turns in sync and staff supervise from a tablet. |
+| Hands-on robotics teaching | Guide the Star Arm 102 leader arm by hand to capture new 7-axis motions in minutes and inspect live joint angles and limit margins on screen. |
+| System integration | Read live joint telemetry on port 5000, trigger keyed actions over HTTP on port 18000, or release the arm USB port cleanly to external workloads. |
 
 ## Usage Notes
 
 | Item | Details |
 |---|---|
-| Hardware requirements | One reBot B601-DM follower arm (24 V DC power) and a Linux host with Docker, including reComputer J40, reComputer J30, reComputer RK3588, reComputer RK3576, reComputer R11, or a generic Linux host. Add the optional reBot Arm 102 (PiPER Mate) leader arm for live teleoperation and motion recording. |
-| Power sequence | Turn on the 24 V arm power supply before operating. If only USB is connected without main power, the console stays offline and will not move the arm. |
-| Workspace safety | Keep people and obstacles clear of the arm reach before starting teleoperation, playback, or homing, and keep E-Stop within reach. |
-| Ports and APIs | Port 5000 serves the browser workbench, live state JSON, 10 Hz WebSocket updates, and motion trigger endpoints by default, and can be changed during deployment. |
+| Robotic arms | All three presets require one 24 V DC **reBot B601-DM** follower arm (USB) and one **Star Arm 102** (reBot Arm 102) physical leader arm for hands-on teleoperation and custom motion recording. |
+| Host requirements | Pure teleop runs on any Docker-capable Linux host. Voice presets require **reComputer J40** (16 GB: Super, Industrial, Mini, or Rugged running **JetPack 6.2**) or **reComputer RK3588** (16 GB with NPU driver `/dev/rknpu`), plus at least 10 GB free disk space for first-boot speech models (~3–4 GB download). Check whether your J40 kit includes a power adapter. |
+| Audio and Reachy Mini wiring | The Voice Control preset pairs with either **reSpeaker XVF3800** or **reSpeaker Flex** (USB version, no MCU) plus a speaker. The Reachy Mini preset uses **Reachy Mini Lite**'s built-in XVF3800 microphone and speaker directly—no separate reSpeaker is needed. |
+| Physical safety boundary | Always wire an accessible physical 24 V emergency stop switch in series with the arm supply. Voice stop and browser buttons are convenience controls only. Keep Reachy Mini, signage, and spectators outside the arm's reach envelope. |
+| Local network ports | Port `5000` serves the web console and motion catalog; voice presets add local speech (`8621`), voice/button director (`18000`), and Reachy control (`8000` in the Reachy preset). |
+
+## Deployment Comparison
+
+All three presets share the same browser workbench and motion library on port 5000—pick the one that matches your booth hardware.
+
+![Three-preset deployment architecture: physical teleop, reSpeaker voice control, and Reachy Mini interaction](gallery/architecture.png)
+
+| Preset | Interaction Experience | Required Hardware | Supported Hosts |
+|---|---|---|---|
+| **Physical Teleop & Motion Demo** | Browser console, hands-on teaching, looped playlists, unattended boot auto-play | reBot B601-DM + Star Arm 102 | reComputer J40, reComputer RK3588, or generic Linux host |
+| **Voice Control with reSpeaker** | Local bilingual wake-word, voice action triggers, and voice stop | reBot B601-DM + Star Arm 102 + reSpeaker XVF3800 or reSpeaker Flex + speaker | reComputer J40 (16 GB, JetPack 6.2) or reComputer RK3588 (16 GB) |
+| **Voice & Motion Interaction with Reachy Mini** | Local voice triggering with synchronized Reachy Mini head-turning and replies | reBot B601-DM + Star Arm 102 + Reachy Mini Lite (built-in audio) | reComputer J40 (16 GB, JetPack 6.2) or reComputer RK3588 (16 GB) |

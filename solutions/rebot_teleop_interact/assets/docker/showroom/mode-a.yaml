@@ -1,0 +1,111 @@
+# Voice Control preset (Mode A): reBot B601-DM + reSpeaker XVF3800 / Flex + Speaker (no Reachy Mini).
+slv_url: "${OVS_SLV_URL:-ws://127.0.0.1:8621/v2v/stream}"
+
+slv_config:
+  asr_language: "${ASR_LANGUAGE:-auto}"
+  tts_language: "${TTS_LANGUAGE:-auto}"
+  tts_speaker_id: null
+  tts_speed: 1.0
+  sample_rate: 16000
+  vad: none
+  multi_utterance: true
+
+client_vad_backend: silero
+client_vad_threshold: null
+client_vad_speech_min_ms: 200
+client_vad_silence_ms: 600
+client_vad_drive_eos: true
+
+barge_in_enabled: false
+barge_in_min_chars: 2
+barge_in_min_speaking_ms: 500
+exit_words: []
+playback_drain_enabled: true
+playback_drain_timeout_s: 15.0
+
+server_loop: false
+tools_enabled: false
+
+llm_backend: "${LLM_BACKEND:-noop}"
+llm_base_url: "${LLM_BASE_URL:-}"
+llm_api_key: "${LLM_API_KEY:-EMPTY}"
+llm_model: "${LLM_MODEL:-}"
+llm_enable_thinking: false
+llm_availability_enabled: false
+
+audio_input_device: "${AUDIO_INPUT_DEVICE:-auto}"
+audio_output_device: "${AUDIO_OUTPUT_DEVICE:-auto}"
+mic_channels: auto
+mic_makeup_gain: "${MIC_MAKEUP_GAIN:-1.0}"
+mic_channel_select: auto
+audio_input_sample_rate: 16000
+audio_output_sample_rate: 24000
+
+pipeline_mode: "${PIPELINE_MODE:-wake_word}"
+sleep_timeout_s: "${SLEEP_TIMEOUT_S:-90}"
+wake_sources: []
+wake_mic_skip_ms: 120
+wake_phrases:
+  - "${WAKEWORD_PHRASE:-HELLO ROBOT}"
+  - "${WAKEWORD_PHRASE_2:-你好小智}"
+default_mode: showroom
+realtime_protocol_version: 1
+log_level: INFO
+
+metadata:
+  dashboard_port: 18000
+  wake_tone:
+    hz: 880
+    ms: 130
+    mic_suppress_tail_ms: 120
+  wakeword:
+    backend: "${WAKEWORD_BACKEND:-sherpa_onnx}"
+    state_path: /var/lib/ovs-agent/wakeword.json
+    phrases:
+      - "${WAKEWORD_PHRASE:-HELLO ROBOT}"
+      - "${WAKEWORD_PHRASE_2:-你好小智}"
+    cooldown_s: 2.0
+  showroom:
+    primary_language: "${SHOWROOM_PRIMARY_LANGUAGE:-en}"
+    dialogue_enabled: "${DIALOGUE_ENABLED:-false}"
+    arm:
+      base_url: "${REBOT_BASE_URL:-http://127.0.0.1:5000}"
+      token_env: REBOT_TRIGGER_TOKEN
+      connect_timeout_s: 1.0
+      request_timeout_s: 3.0
+      azimuth_deg: "${ARM_AZIMUTH_DEG:-30}"
+      catalog_sync: true
+      catalog_poll_s: 10
+    actions:
+      wave:
+        phrases: [打个招呼, 打招呼, 挥挥手, wave, say hello, wave hello]
+        start: "Nice to meet you!"
+      nod:
+        phrases: [点点头, 鞠个躬, 敬个礼, nod, take a bow]
+        start: "Right away!"
+      dance:
+        phrases: [跳个舞, 跳舞, 来段舞, dance, dance for me]
+        start: "Watch me go!"
+      clap:
+        phrases: [鼓个掌, 拍拍手, 庆祝一下, clap, applause, cheer up]
+        start: "Bravo!"
+      lift:
+        phrases: [举高高, 抬起来, 伸个懒腰, lift up, stretch, reach up]
+        start: "Here we go!"
+    stop_phrases: [别跳了, 不要动了]
+    replies:
+      ARM_BUSY: "The arm is busy right now. Please try again shortly."
+      ARM_IN_TELEOP: "The arm is in teleoperation mode. Switch back to standby first."
+      ARM_OFFLINE: "The arm is offline right now and cannot run demos."
+      ARM_ESTOP: "The arm is locked. Please have staff check safety before unlocking."
+      action_only_hint: "To see a demo, try one of the phrases on the sign."
+      unknown: "The arm did not begin that motion. Please try again later."
+    replies_zh:
+      ARM_BUSY: "机械臂正在忙，请稍等一下。"
+      ARM_IN_TELEOP: "机械臂正在遥操作模式中，请先切回待机。"
+      ARM_OFFLINE: "机械臂目前离线，暂时无法演示。"
+      ARM_ESTOP: "机械臂已锁定，请工作人员现场确认安全后再解除。"
+      action_only_hint: "想看表演，请照着提示牌上的话跟我说。"
+      unknown: "机械臂暂时没有开始动作，请稍后再试。"
+    reachy:
+      enabled: false
