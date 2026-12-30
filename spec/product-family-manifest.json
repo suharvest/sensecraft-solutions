@@ -2941,6 +2941,17 @@
         "zh-hans": "Sonoff SNZB Zigbee 传感器"
       }
     },
+    "star_arm_102": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Star Arm 102 Leader Arm",
+        "ja": "Star Arm 102 リーダーアーム",
+        "zh-hans": "Star Arm 102 主动示教臂"
+      }
+    },
     "starai_arm": {
       "axes": {
         "config": {
@@ -3735,6 +3746,6 @@
       }
     }
   },
-  "family_count": 125,
+  "family_count": 126,
   "schema_version": 1
 }
