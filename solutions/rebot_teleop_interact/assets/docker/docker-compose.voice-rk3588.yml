@@ -68,6 +68,11 @@ services:
       start_period: 15s
 
   speech:
+    # Provenance: openvoicestream main 8271afba (PR #130) + voxedge 0.0.15a4
+    # (Matcha TTS Chinese number normalization; rk3588-default uses Qwen3-ASR
+    # W8A8 on RKNN/RKLLM, not SenseVoice).
+    #   index:       sha256:0030846210c84cfef112c13966370f962d150942f099263977cf7737ba5f3d50
+    #   linux/arm64: sha256:4629a129edb7bd8d505c4773ad9e6e577e45f991694e0fe46d70af5db4a41d5c
     image: ${SPEECH_IMAGE:-sensecraft-missionpack.seeed.cn/solution/openvoicestream:rk-20261024-ttsnum}
     container_name: rebot-showroom-speech
     privileged: true
@@ -171,15 +176,16 @@ services:
       DOA_LOCK_ENABLED: "${DOA_LOCK_ENABLED:-true}"
       DOA_LOCK_TOLERANCE_DEG: "${DOA_LOCK_TOLERANCE_DEG:-25}"
       DOA_LOCK_DURATION_S: "${DOA_LOCK_DURATION_S:-15}"
-      XVF3800_AGC_MAX_GAIN: "${XVF3800_AGC_MAX_GAIN:-8.0}"
+      XVF3800_AGC_MAX_GAIN: "${XVF3800_AGC_MAX_GAIN:-12.0}"
       WAKEWORD_BACKEND: "${WAKEWORD_BACKEND:-asr}"
       WAKEWORD_MODEL_NAME: "${WAKEWORD_MODEL_NAME:-Qwen3-ASR-0.6B}"
       WAKEWORD_PHRASE: "${WAKEWORD_PHRASE:-HELLO ROBOT}"
       WAKEWORD_PHRASE_2: "${WAKEWORD_PHRASE_2:-你好小智}"
       WAKEWORD_MIN_RMS: "${WAKEWORD_MIN_RMS:-0.038}"
-      DIALOGUE_ENABLED: "false"
-      LLM_BACKEND: noop
-      LLM_BASE_URL: ""
+      DIALOGUE_ENABLED: "${DIALOGUE_ENABLED:-false}"
+      LLM_BACKEND: "${LLM_BACKEND:-noop}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:18000/healthz"]
       interval: 15s

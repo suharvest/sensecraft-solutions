@@ -18,7 +18,7 @@ docker:
   compose_file: assets/docker/docker-compose.voice-j40.yml
   remote_path: /home/{{username}}/rebot-teleop-interact-voice
   environment:
-    COMPOSE_PROFILES: ""
+    COMPOSE_PROFILES: "{{local_llm_mode}}"
     SHOWROOM_CONFIG: "mode-a.yaml"
     REBOT_PORT: "{{rebot_port}}"
     SLAVE_PORT: "{{slave_port}}"
@@ -220,9 +220,29 @@ user_inputs:
     required: false
     reconfigurable: true
     default: ""
-    description: Leave blank to register the admin password in your browser on first visit to port 18000.
+    description: Optional bearer key for port 18000 write APIs; leave blank for passwordless LAN backend access.
     description_i18n:
-      zh: 保持留空，首次打开 18000 端口网页时直接在浏览器设置管理员密码。
+      zh: 可选的 18000 端口写入接口密钥；留空即免密直进局域网语音控制台。
+  - id: local_llm_mode
+    name: Local AI Dialogue (Optional Qwen3.5-4B)
+    name_i18n:
+      zh: 本地 AI 对话大模型（可选 Qwen3.5-4B）
+    type: select
+    required: false
+    reconfigurable: true
+    default: ""
+    options:
+      - value: ""
+        label: Action-Only (No local LLM, saves ~4 GB RAM)
+        label_i18n:
+          zh: 纯动作控臂（不启动本地大模型，省约 4 GB 内存）
+      - value: "local-llm"
+        label: Action + Local AI Dialogue (Pulls & runs Qwen3.5-4B on :8622)
+        label_i18n:
+          zh: 动作控臂 + 本地 AI 对话（自动下载并启动 Qwen3.5-4B，端口 8622）
+    description: Optionally start the local TensorRT-Edge-LLM service (Qwen/Qwen3.5-4B) on port 8622 for offline visitor Q&A alongside deterministic arm motions.
+    description_i18n:
+      zh: 可选在 8622 端口拉起本地 TensorRT-Edge-LLM（Qwen/Qwen3.5-4B），与确定性机械臂动作并行支持离线问答聊天。
   - id: hf_endpoint
     name: Model Download Mirror (Optional)
     name_i18n:
@@ -231,9 +251,9 @@ user_inputs:
     required: false
     reconfigurable: true
     default: "https://hf-mirror.com"
-    description: HuggingFace mirror URL for first-boot speech model downloads (set to https://huggingface.co outside mainland China).
+    description: HuggingFace mirror URL for first-boot speech models and optional local-llm Qwen3.5-4B engine downloads (set to https://huggingface.co outside mainland China).
     description_i18n:
-      zh: 首次启动下载本地语音模型使用的镜像地址（中国大陆默认 https://hf-mirror.com，海外可改回 https://huggingface.co）。
+      zh: 首次启动下载本地语音模型及可选 local-llm（Qwen3.5-4B）引擎使用的镜像地址（中国大陆默认 https://hf-mirror.com，海外可改回 https://huggingface.co）。
 
 pre_checks:
   - type: docker_version
@@ -244,7 +264,7 @@ pre_checks:
     description: Check Docker Compose version
   - type: disk_space
     min_gb: 10
-    description: At least 10 GB free space for container images and local speech models
+    description: At least 10 GB free for action-only mode (~3–4 GB speech models); 20+ GB recommended when enabling local-llm (Qwen3.5-4B)
 
 post_deployment:
   message: "Voice control stack is running on port {{rebot_port}}. Open Step 2 to verify the arm and test voice triggers."
@@ -269,7 +289,7 @@ remote_overrides:
       description: Check Docker Compose version
     - type: disk_space
       min_gb: 10
-      description: At least 10 GB free space for container images and local speech models
+      description: At least 10 GB free for action-only mode (~3–4 GB speech models); 20+ GB recommended when enabling local-llm (Qwen3.5-4B)
   post_deployment:
     message: "Voice control stack is running on {{host}}:{{rebot_port}}. Open Step 2 to verify the arm and test voice triggers."
     message_i18n:

@@ -22,9 +22,13 @@ The slide-over **Device & Settings** drawer keeps routine maintenance and exhibi
 
 Every preset pairs **reBot B601-DM** with the **Star Arm 102** physical leader arm: press `T` to drive the follower in real time, or press `R` to record and `Space` to finish. Five safe built-in actions (`wave`, `nod`, `dance`, `clap`, and `lift`) are also included so you can demonstrate the arm right after deployment.
 
-### Speak to Trigger Actions—Completely Local, Zero Cloud Latency
+### Speak to Trigger Actions—With Optional Dual-Track AI Dialogue
 
-In the voice presets, speech recognition and voice replies run locally on **reComputer J40** or **reComputer RK3588**. Say `"Hello robot, wave"` to greet visitors, `"dance"` to start a performance, or `"stop"` mid-motion to halt the arm immediately—no internet connection or cloud AI subscription needed during the show.
+In the voice presets, speech recognition and voice replies run locally on **reComputer J40** or **reComputer RK3588**. Say `"Hello robot, wave"` to greet visitors, `"dance"` to start a performance, or `"stop"` mid-motion to halt the arm immediately—action-only mode is enabled by default with zero cloud dependency. When visitors also ask open-ended questions, optionally enable the **J40 local `Qwen3.5-4B` LLM profile (`:8622`)** or hot-configure an **external OpenAI-compatible API** right inside the `:18000` console: deterministic arm commands stay strictly separated from chat replies so dialogue never overrides motion safety.
+
+### Modern Voice Console on Port 18000
+
+The `:18000` LAN voice console opens without a password by default (optional `OVS_CONTROL_API_KEY` bearer key for write APIs) and provides light/dark themes, bilingual Chinese/English UI switching, wake-word pill editing, speaker volume control with live sound-card hot-switching, three-tier acoustic noise presets (**Quiet / Normal / Noisy**), **XVF3800 DOA direction lock**, and a hot-configurable **AI Dialogue** card.
 
 ### Synchronized Reachy Mini Reactions for Crowded Booths
 
@@ -47,10 +51,10 @@ Add a new motion or edit trigger phrases in the browser console and the voice di
 | Item | Details |
 |---|---|
 | Robotic arms | All three presets require one 24 V DC **reBot B601-DM** follower arm (USB) and one **Star Arm 102** (reBot Arm 102) physical leader arm for hands-on teleoperation and custom motion recording. |
-| Host requirements | Pure teleop runs on any Docker-capable Linux host. Voice presets require **reComputer J40** (16 GB: Super, Industrial, Mini, or Rugged running **JetPack 6.2**) or **reComputer RK3588** (16 GB with NPU driver `/dev/rknpu`), plus at least 10 GB free disk space for first-boot speech models (~3–4 GB download). Check whether your J40 kit includes a power adapter. |
+| Host requirements | Pure teleop runs on any Docker-capable Linux host. Voice presets require **reComputer J40** (16 GB: Super, Industrial, Mini, or Rugged running **JetPack 6.2**) or **reComputer RK3588** (16 GB with NPU driver `/dev/rknpu`), plus at least 10 GB free disk space for first-boot speech models (~3–4 GB download); reserve 20+ GB when enabling the optional J40 `local-llm` (`Qwen3.5-4B`) profile. Check whether your J40 kit includes a power adapter. |
 | Audio and Reachy Mini wiring | The Voice Control preset pairs with either **reSpeaker XVF3800** or **reSpeaker Flex** (USB version, no MCU) plus a speaker. The Reachy Mini preset uses **Reachy Mini Lite**'s built-in XVF3800 microphone and speaker directly—no separate reSpeaker is needed. |
 | Physical safety boundary | Always wire an accessible physical 24 V emergency stop switch in series with the arm supply. Voice stop and browser buttons are convenience controls only. Keep Reachy Mini, signage, and spectators outside the arm's reach envelope. |
-| Local network ports | Port `5000` serves the web console and motion catalog; voice presets add local speech (`8621`), voice/button director (`18000`), and Reachy control (`8000` in the Reachy preset). |
+| Local network ports | Port `5000` serves the web console and motion catalog; voice presets add local speech (`8621`), the passwordless LAN voice/button console (`18000`, optional `OVS_CONTROL_API_KEY`), Reachy control (`8000` in the Reachy preset), and optional local `Qwen3.5-4B` LLM (`8622`, loopback only, J40 `local-llm` profile). |
 
 ## Deployment Comparison
 

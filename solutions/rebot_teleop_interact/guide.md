@@ -91,11 +91,11 @@ Start the arm console, local speech service, and voice director on reComputer J4
 
 ### Prerequisites
 
-- Docker and Docker Compose v2 installed with at least 10 GB free disk space (first boot downloads ~3–4 GB of local speech models; takes ~10–15 minutes).
+- Docker and Docker Compose v2 installed with at least 10 GB free disk space for action-only mode (first boot downloads ~3–4 GB of local speech models; takes ~10–15 minutes). When enabling the optional J40 **Local AI Dialogue (`local-llm`, `Qwen3.5-4B` on `:8622`)**, reserve at least 20 GB free disk space and expect up to ~15 minutes for the first engine download (`mem_limit: 6g`, verified with ~2.9 GiB host headroom alongside speech, director, and arm services).
 - **reComputer J40**: requires **JetPack 6.2 (L4T R36)** and `nvidia-container-toolkit`.
 - **reComputer RK3588**: requires 16 GB RAM and the RKNN NPU driver (`/dev/rknpu`).
 - Users in mainland China can keep the default `HF_ENDPOINT=https://hf-mirror.com` mirror; users outside China can set `https://huggingface.co`.
-- Leave the admin token fields blank—on first visit to `:5000` (arm console) and `:18000` (voice console), you will set each admin password directly in the browser. Single-box pairing works out of the box and can be rotated or re-paired in the web UI anytime.
+- Leave `REBOT_ADMIN_TOKEN` blank to set the `:5000` arm workbench admin password directly in your browser on first visit. Leave `OVS_CONTROL_API_KEY` blank for passwordless LAN access to the `:18000` voice console (set a key only if you want Bearer auth on `:18000` write APIs). Single-box pairing works out of the box and can be rotated or re-paired in the web UI anytime.
 
 ### Wiring
 
@@ -132,12 +132,13 @@ Deploy directly on this reComputer RK3588 (16 GB).
 
 ## Step 2: Verify Workbench & Voice Control {#verify_voice_respeaker type=web_dashboard verify=true required=true config=devices/verify_voice_respeaker.yaml}
 
-Set admin passwords on `:5000` and `:18000`, confirm built-in motions load, and test voice triggers.
+Set the `:5000` arm admin password, open the passwordless `:18000` voice console, confirm built-in motions load, and test voice triggers.
 
 ### What to check
 
-1. Open `http://<device-ip>:5000` and `http://<device-ip>:18000`, set your admin passwords on first visit, and confirm **Standby** with 5 built-in actions (`wave`, `nod`, `dance`, `clap`, `lift`).
-2. With the area clear and physical E-Stop at hand, say **`Hello robot`** then **`wave`**, watch live wake/ASR/routing events on `:18000`, and test **`stop`** mid-motion on **`dance`**.
+1. Open `http://<device-ip>:5000`, set your arm admin password on first visit, and confirm **Standby** with 5 built-in actions (`wave`, `nod`, `dance`, `clap`, `lift`).
+2. Open `http://<device-ip>:18000` (passwordless on LAN by default) to confirm light/dark theme, zh/en switch, wake-word pill editor, speaker volume & sound-card selector, 3-tier noise presets (**Quiet / Normal / Noisy**), XVF3800 DOA lock, and optional **AI Dialogue** hot-config card. If J40 `local-llm` is enabled, wait until `curl -fsS http://127.0.0.1:8622/health` returns OK on the host before testing chat replies.
+3. With the area clear and physical E-Stop at hand, say **`Hello robot`** then **`wave`**, watch live wake/ASR/routing events on `:18000`, and test **`stop`** mid-motion on **`dance`**.
 
 ### Troubleshooting
 
@@ -145,7 +146,7 @@ Set admin passwords on `:5000` and `:18000`, confirm built-in motions load, and 
 |---|---|
 | Spoken command is recognized but the arm does not move | Confirm the opening line in the workbench does not contain any trigger or stop word, and wait 10 seconds for automatic catalog sync. |
 | Want to record a new voice-triggered motion | Switch **Star Arm 102 Leader Mode** to Auto-detect, record the action in the workbench, assign a unique `key` and trigger phrases, then switch leader mode back to Disabled for exhibition. |
-| Forgot the `:5000` or `:18000` admin password | Hot-reset without restarting containers: `docker exec rebot-teleop-interact python -m backend.auth_cli reset` (arm) or `docker exec rebot-showroom-director python -m ovs_agent.apps.showroom_director.auth_cli reset` (voice), then refresh the page to set a new password. |
+| Forgot the `:5000` admin password (or rotating `:18000` API key) | Reset `:5000` without restarting: `docker exec rebot-teleop-interact python -m backend.auth_cli reset`, then refresh `:5000` to set a new password. Port `:18000` has no local browser password; if you set `OVS_CONTROL_API_KEY`, update it in your deploy config or `.env` and run `docker compose up -d director`. |
 | Re-pairing or connecting a standalone / remote arm | On `:5000`, open **External Access** to generate an access code, then paste it into **Arm Pairing** on `:18000` to test and save—no CLI editing required. |
 
 ### Deployment Complete
@@ -181,12 +182,12 @@ Start the arm workbench, local speech service, Reachy Mini daemon, and voice dir
 
 ### Prerequisites
 
-- Docker and Docker Compose v2 installed with at least 10 GB free disk space (first boot downloads ~3–4 GB of local speech models; takes ~10–15 minutes).
+- Docker and Docker Compose v2 installed with at least 10 GB free disk space for action-only mode (first boot downloads ~3–4 GB of local speech models; takes ~10–15 minutes). When enabling the optional J40 **Local AI Dialogue (`local-llm`, `Qwen3.5-4B` on `:8622`)**, reserve at least 20 GB free disk space and allow up to ~15 minutes for the first engine download (`mem_limit: 6g`).
 - **reComputer J40**: requires **JetPack 6.2 (L4T R36)** and `nvidia-container-toolkit`.
 - **reComputer RK3588**: requires 16 GB RAM and `/dev/rknpu`.
 - Place Reachy Mini Lite cleanly outside the reBot B601-DM reach envelope and measure the horizontal angle (`ARM_AZIMUTH_DEG`, positive = left of Reachy, negative = right).
 - Keep the default `HF_ENDPOINT=https://hf-mirror.com` in mainland China, or change to `https://huggingface.co` outside China.
-- Leave the admin token fields blank—set each admin password in the browser on first visit to `:5000` and `:18000`. Single-box pairing works out of the box and can be rotated or re-paired in the web UI anytime.
+- Leave `REBOT_ADMIN_TOKEN` blank to set the `:5000` arm workbench admin password in your browser on first visit. Leave `OVS_CONTROL_API_KEY` blank for passwordless LAN access to the `:18000` voice console (optional Bearer key only). Single-box pairing works out of the box and can be rotated or re-paired in the web UI anytime.
 
 ### Wiring
 
@@ -222,12 +223,13 @@ Deploy directly on this reComputer RK3588 (16 GB).
 
 ## Step 2: Verify Workbench, Voice & Reachy Mini {#verify_voice_reachy type=web_dashboard verify=true required=true config=devices/verify_voice_reachy.yaml}
 
-Set admin passwords on `:5000` and `:18000` and test a voice-triggered arm and Reachy Mini interaction.
+Set the `:5000` arm admin password, open the passwordless `:18000` voice console, and test a voice-triggered arm and Reachy Mini interaction.
 
 ### What to check
 
-1. Open `http://<device-ip>:5000` and `http://<device-ip>:18000`, set your admin passwords on first visit, and confirm **Standby** with 5 built-in actions and all 4 containers healthy (`docker ps`).
-2. With the area clear and physical E-Stop at hand, say **`Hello robot`** then **`wave`** or **`dance`**, watch live status on `:18000`, confirm Reachy turns and centers, and verify **`stop`** halts immediately.
+1. Open `http://<device-ip>:5000` (set arm admin password on first visit) and confirm **Standby** with 5 built-in actions and all core containers healthy (`docker ps`: 4 containers, or 5 with J40 `local-llm`).
+2. Open `http://<device-ip>:18000` (passwordless on LAN by default) to confirm theme/language controls, wake-word pill editor, volume/sound-card switch, 3-tier noise presets, XVF3800 DOA lock, and optional **AI Dialogue** hot-config card. If J40 `local-llm` is enabled, wait until `curl -fsS http://127.0.0.1:8622/health` returns OK on the host before testing chat replies.
+3. With the area clear and physical E-Stop at hand, say **`Hello robot`** then **`wave`** or **`dance`**, watch live status on `:18000`, confirm Reachy turns and centers, and verify **`stop`** halts immediately.
 
 ### Troubleshooting
 
@@ -235,7 +237,7 @@ Set admin passwords on `:5000` and `:18000` and test a voice-triggered arm and R
 |---|---|
 | Reachy Mini stays idle while the arm moves | Check `cd ~/rebot-teleop-interact-voice && docker compose logs reachy-daemon` to verify the USB serial port and motor enable state. |
 | Voice commands do not match after adding a custom motion | Ensure the new action's opening line contains no trigger or stop phrase and wait 10 seconds for catalog sync. |
-| Forgot the `:5000` or `:18000` admin password | Hot-reset without restarting containers: `docker exec rebot-teleop-interact python -m backend.auth_cli reset` (arm) or `docker exec rebot-showroom-director python -m ovs_agent.apps.showroom_director.auth_cli reset` (voice), then refresh the page to set a new password. |
+| Forgot the `:5000` admin password (or rotating `:18000` API key) | Reset `:5000` without restarting: `docker exec rebot-teleop-interact python -m backend.auth_cli reset`, then refresh `:5000` to set a new password. Port `:18000` has no local browser password; if you set `OVS_CONTROL_API_KEY`, update it in your deploy config or `.env` and run `docker compose up -d director`. |
 | Re-pairing or connecting a standalone / remote arm | On `:5000`, open **External Access** to generate an access code, then paste it into **Arm Pairing** on `:18000` to test and save—no CLI editing required. |
 
 ### Deployment Complete

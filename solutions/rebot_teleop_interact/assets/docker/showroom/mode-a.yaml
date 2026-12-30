@@ -29,9 +29,11 @@ tools_enabled: false
 llm_backend: "${LLM_BACKEND:-noop}"
 llm_base_url: "${LLM_BASE_URL:-}"
 llm_api_key: "${LLM_API_KEY:-EMPTY}"
-llm_model: "${LLM_MODEL:-}"
+llm_model: "${LLM_MODEL:-Qwen/Qwen3.5-4B}"
 llm_enable_thinking: false
 llm_availability_enabled: false
+
+system_prompt: "${SYSTEM_PROMPT:-你是展厅语音助手。回答简短自然，一两句话即可，不要使用列表或Markdown。不要宣称你已经触发了机械臂动作。}"
 
 audio_input_device: "${AUDIO_INPUT_DEVICE:-auto}"
 audio_output_device: "${AUDIO_OUTPUT_DEVICE:-auto}"
@@ -44,7 +46,7 @@ audio_output_sample_rate: 24000
 pipeline_mode: "${PIPELINE_MODE:-wake_word}"
 sleep_timeout_s: "${SLEEP_TIMEOUT_S:-20}"
 energy_gate_enabled: "${ENERGY_GATE_ENABLED:-true}"
-energy_gate_open_rms: "${ENERGY_GATE_OPEN_RMS:-0.055}"
+energy_gate_open_rms: "${ENERGY_GATE_OPEN_RMS:-0.038}"
 wake_sources: []
 wake_mic_skip_ms: "${WAKEWORD_MIC_SKIP_MS:-120}"
 wake_phrases:
@@ -61,7 +63,7 @@ metadata:
     enabled: "${DOA_LOCK_ENABLED:-true}"
     tolerance_deg: "${DOA_LOCK_TOLERANCE_DEG:-25}"
     lock_duration_s: "${DOA_LOCK_DURATION_S:-15}"
-    agc_max_gain: "${XVF3800_AGC_MAX_GAIN:-8.0}"
+    agc_max_gain: "${XVF3800_AGC_MAX_GAIN:-12.0}"
   wake_tone:
     hz: 880
     ms: 130
@@ -73,7 +75,7 @@ metadata:
     phrases:
       - "${WAKEWORD_PHRASE:-HELLO ROBOT}"
       - "${WAKEWORD_PHRASE_2:-你好小智}"
-    min_rms: "${WAKEWORD_MIN_RMS:-0.055}"
+    min_rms: "${WAKEWORD_MIN_RMS:-0.038}"
     silence_ms: "${WAKEWORD_SILENCE_MS:-450}"
     max_speech_ms: "${WAKEWORD_MAX_SPEECH_MS:-3000}"
     cooldown_s: "${WAKEWORD_COOLDOWN_S:-2.0}"

@@ -5,9 +5,9 @@ name_i18n:
   zh: "reBot B601-DM 机械臂遥操与语音互动演示"
 
 intro:
-  summary: Teach a reBot B601-DM arm by hand with Star Arm 102, replay built-in or recorded motions from any browser, and extend into fully local voice triggering with reSpeaker or interactive motion pairing with Reachy Mini Lite on reComputer J40 or reComputer RK3588.
+  summary: Teach a reBot B601-DM arm by hand with Star Arm 102, replay built-in or recorded motions from any browser, and extend into fully local voice triggering with reSpeaker or interactive motion pairing with Reachy Mini Lite on reComputer J40 or reComputer RK3588—with optional dual-track AI dialogue via local Qwen3.5-4B or an OpenAI-compatible API.
   summary_i18n:
-    zh: 使用 Star Arm 102 主臂手把手示教 reBot B601-DM 从臂，在浏览器中一键回放内置或自录动作，并可扩展至基于 reComputer J40 或 reComputer RK3588 的本地语音控臂（reSpeaker）及 Reachy Mini Lite 动作联动演示。
+    zh: 使用 Star Arm 102 主臂手把手示教 reBot B601-DM 从臂，在浏览器中一键回放内置或自录动作，并可扩展至基于 reComputer J40 或 reComputer RK3588 的本地语音控臂（reSpeaker）及 Reachy Mini Lite 动作联动演示，按需开启 J40 本地 Qwen3.5-4B 或外部 OpenAI 兼容 API 双轨 AI 对话。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -105,6 +105,14 @@ intro:
         zh: 本地流式语音识别与合成服务健康检查接口（语音套餐启用）
     - type: http
       port: 18000
+      endpoint: /
+      method: GET
+      description: Passwordless LAN voice console (optional OVS_CONTROL_API_KEY) with light/dark theme, zh/en UI, wake-word pill editor, volume and sound-card hot-switch, 3-tier acoustic noise presets, XVF3800 DOA lock, and hot-configurable AI dialogue card
+      schema_type: html
+      description_i18n:
+        zh: 默认免密直进的局域网语音控制台（可选 OVS_CONTROL_API_KEY），支持浅/深双主题、中英双语、唤醒词胶囊编辑、音量与热切声卡、安静/标准/嘈杂三档环境降噪、XVF3800 DOA 锁向及 AI 对话热配
+    - type: http
+      port: 18000
       endpoint: /api/showroom/action
       method: POST
       description: Deterministic showroom voice and button director endpoint for triggering keyed arm actions and immediate stop (/api/showroom/stop)
@@ -112,6 +120,14 @@ intro:
       payload_example: '{"action":"wave"}'
       description_i18n:
         zh: 展厅语音与按钮调度接口，支持按动作键名触发机械臂动作及立即停止（/api/showroom/stop）
+    - type: http
+      port: 8622
+      endpoint: /health
+      method: GET
+      description: Optional local TensorRT-Edge-LLM (Qwen/Qwen3.5-4B) chat health endpoint on host loopback (enabled with the J40 local-llm profile)
+      schema_type: json
+      description_i18n:
+        zh: 可选本地 TensorRT-Edge-LLM（Qwen/Qwen3.5-4B）对话服务健康检查接口，仅本机回环（J40 启用 local-llm profile 时运行）
 
   input_requirements:
     - type: usb
