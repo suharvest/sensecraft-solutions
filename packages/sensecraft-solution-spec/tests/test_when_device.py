@@ -1,14 +1,22 @@
 """Unit tests for when_device and when_device_required parsing and EN/ZH parity."""
 
+import pytest
 from sensecraft_solution_spec import markdown_parser as mp
 
 
-def _seed_types():
-    mp.register_step_type_provider(lambda: {"manual", "esp32_usb", "web_dashboard", "docker_deploy"})
+@pytest.fixture(autouse=True)
+def _restore_step_type_provider():
+    prev = mp._STEP_TYPE_PROVIDER
+    mp.register_step_type_provider(
+        lambda: {"manual", "esp32_usb", "web_dashboard", "docker_deploy"}
+    )
+    try:
+        yield
+    finally:
+        mp.register_step_type_provider(prev)
 
 
 def test_parses_single_multi_quoted_dedup_and_unicode_ws():
-    _seed_types()
     md = (
         "## Preset: P {#p}\n\n"
         "## Step 1: Single {#s1 type=manual when_device=sensecap_watcher}\n\nBody.\n\n"
@@ -33,7 +41,6 @@ def test_parses_single_multi_quoted_dedup_and_unicode_ws():
 
 
 def test_rejects_malformed_when_device_syntax():
-    _seed_types()
     cases = [
         "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device=}\n\nB.\n",
         '## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device=""}\n\nB.\n',
@@ -57,7 +64,6 @@ def test_rejects_malformed_when_device_syntax():
 
 
 def test_multilang_union_parity():
-    _seed_types()
     en_ok = (
         "## Preset: P {#p}\n\n"
         "## Step 1: A {#a type=manual when_device=a,b when_device_required=true}\n\nBody.\n"

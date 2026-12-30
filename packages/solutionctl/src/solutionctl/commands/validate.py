@@ -241,11 +241,14 @@ def _quantity_is_active(group: dict) -> bool:
         s = _strip_rust_ws(raw)
         if not _ASCII_INT_RE.match(s):
             return True
-        # Bound digit length before int() to avoid ValueError on >4300-digit strings
+        # Convert only normalized significant digits to avoid ValueError on >4300-digit zero-padded strings
+        sign = -1 if s.startswith("-") else 1
         digits = s.lstrip("+-").lstrip("0")
+        if not digits:
+            return False
         if len(digits) > 19:
             return True
-        val = int(s, 10)
+        val = sign * int(digits, 10)
         if _I64_MIN <= val <= _I64_MAX:
             return val > 0
         return True

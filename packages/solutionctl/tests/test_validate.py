@@ -2495,6 +2495,9 @@ def test_quantity_is_active_matches_rust_i64_semantics():
     assert validate._quantity_is_active({"default_count": "0_0"}) is True
     assert validate._quantity_is_active({"default_count": "\x1f0"}) is True
     assert validate._quantity_is_active({"default_count": "9" * 4301}) is True
+    assert validate._quantity_is_active({"default_count": "0" * 4301}) is False
+    assert validate._quantity_is_active({"default_count": "-" + "0" * 4301 + "1"}) is False
+    assert validate._quantity_is_active({"default_count": "+" + "0" * 4301 + "1"}) is True
     assert validate._quantity_is_active({"default_count": False}) is True
 
 
