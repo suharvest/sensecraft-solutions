@@ -400,6 +400,7 @@ def extract_when_device_attrs(
 
         unclosed_quote = False
         trailing_junk = False
+        trailing_slice = ""
         if i < n and attr_string[i] == '"':
             i += 1
             val_start = i
@@ -413,13 +414,25 @@ def extract_when_device_attrs(
                 i += 1  # skip closing '"'
                 if i < n and not _is_rust_whitespace(attr_string[i]):
                     trailing_junk = True
+                    junk_start = i
                     while i < n and not _is_rust_whitespace(attr_string[i]):
                         i += 1
+                    trailing_slice = attr_string[junk_start:i]
         else:
             val_start = i
             while i < n and not _is_rust_whitespace(attr_string[i]):
                 i += 1
             raw_val = attr_string[val_start:i]
+
+        if trailing_junk and key not in ("when_device", "when_device_required"):
+            if re.search(
+                r"(?:^|[^A-Za-z0-9_])when_device(?:_required)?(?![A-Za-z0-9_])",
+                trailing_slice,
+            ):
+                push_err(
+                    f"Step '{step_id}' has conditional attribute concatenated directly onto preceding quoted attribute '{key}'",
+                    "Separate attributes with whitespace after the closing quote",
+                )
 
         if key == "when_device":
             if seen_when_device:

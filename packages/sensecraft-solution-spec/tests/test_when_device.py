@@ -57,6 +57,8 @@ def test_rejects_malformed_when_device_syntax():
         "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device_required=true}\n\nB.\n",
         "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device=a when_device_required=yes}\n\nB.\n",
         '## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device=a when_device_required="true"junk}\n\nB.\n',
+        '## Preset: P {#p}\n\n## Step 1: A {#a type=manual verify="true"when_device=dev_a}\n\nB.\n',
+        '## Preset: P {#p}\n\n## Step 1: A {#a type=manual verify="true"when_device_required=true}\n\nB.\n',
     ]
     for md in cases:
         res = mp.parse_single_language_guide(md, "en")

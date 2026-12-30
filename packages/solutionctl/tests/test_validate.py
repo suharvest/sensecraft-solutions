@@ -2616,3 +2616,20 @@ def test_validate_recursive_and_shared_yaml_aliases_in_inherit_scan(tmp_path):
     )
     refs = validate._read_static_inherit_host_from_all(tmp_path, "devices/cyclic.yaml")
     assert refs == ["host_a"]
+
+
+def test_validate_rejects_concatenated_when_device_after_quoted_verify(tmp_path, capsys):
+    base = tmp_path / "concat_verify_when_device"
+    _write_conditional_solution(
+        base,
+        _COND_BASE_YAML,
+        guide_en=(
+            "## Preset: Main {#main}\n\n"
+            '## Step 1: Verify A {#v type=manual verify="true"when_device=dev_a}\n\n'
+            "Missing whitespace between verify and when_device must fail validation.\n"
+        ),
+    )
+    rc = validate.run(str(base), spec_dir=str(SPEC_DIR))
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "concatenated directly onto preceding quoted attribute" in err
