@@ -91,11 +91,11 @@
 
 ### 前置条件
 
-- 已安装 Docker 与 Docker Compose v2，预留至少 10 GB 可用磁盘（首次启动需下载约 3–4 GB 本地语音模型，预计耗时 10–15 分钟）。
+- 已安装 Docker 与 Docker Compose v2，纯动作模式预留至少 10 GB 可用磁盘（首次启动需下载约 3–4 GB 本地语音模型，预计耗时 10–15 分钟）；若启用 J40 可选**本地 AI 对话（`local-llm`，`:8622` 运行 `Qwen3.5-4B`）**，请预留至少 20 GB 可用磁盘，首次拉取引擎约需等待最长 15 分钟（`mem_limit: 6g`，实测与语音、调度及机械臂全栈并跑时整机仍余约 2.9 GiB 内存）。
 - **reComputer J40**：系统须为 **JetPack 6.2（L4T R36）** 并已安装 `nvidia-container-toolkit`。
 - **reComputer RK3588**：须为 16 GB 内存版本并已加载 RKNN NPU 驱动（`/dev/rknpu`）。
 - 中国大陆网络环境保持默认 `HF_ENDPOINT=https://hf-mirror.com`；海外环境可改为 `https://huggingface.co`。
-- 管理员令牌保持留空即可：首次打开机械臂控制台（`:5000`）与语音控制台（`:18000`）时直接在网页设置管理员密码，无需命令行生成 Token；单机合装开箱即连，展厅或跨机部署可在网页内随时轮换或重新配对。
+- `REBOT_ADMIN_TOKEN` 保持留空即可：首次打开机械臂控制台（`:5000`）时直接在网页设置管理员密码；`OVS_CONTROL_API_KEY` 保持留空时，语音控制台（`:18000`）**默认免密直进局域网后台**（仅在填写密钥后对 `:18000` 写入接口启用 Bearer 鉴权）。单机合装开箱即连，展厅或跨机部署可在网页内随时轮换或重新配对。
 
 ### 接线
 
@@ -132,20 +132,22 @@
 
 ## 步骤 2: 验证控制台与语音控臂 {#verify_voice_respeaker type=web_dashboard verify=true required=true config=devices/verify_voice_respeaker.yaml}
 
-首次打开 `:5000` 与 `:18000` 网页设密，确认内置动作就绪并测试语音控臂。
+首次打开 `:5000` 设置机械臂管理员密码，进入默认免密的 `:18000` 语音控制台，确认内置动作就绪并测试语音控臂。
 
 ### 检查内容
 
-1. 打开 `http://<device-ip>:5000` 与 `http://<device-ip>:18000` 首次在网页设置管理员密码，确认机械臂「待机就绪」且已加载 5 条内置动作（`wave`、`nod`、`dance`、`clap`、`lift`）。
-2. 清场并守在物理急停旁，说 **`Hello robot`**（或 **`你好小智`**）后说 **`打个招呼`**，在 `:18000` 实时查看唤醒、ASR 原文、路由与触发状态，并测试 **`跳个舞`** 途中喊 **`停`** 立即锁停。
+1. 打开 `http://<device-ip>:5000` 首次设置机械臂管理员密码，确认「待机就绪」且已加载 5 条内置动作。
+2. 打开 `http://<device-ip>:18000`（默认免密直进）确认信号链路面板、唤醒词、三档环境降噪、DOA 锁向与可选 **AI 对话**。
+3. 清场并守在物理急停旁，说 **`Hello robot`** 后说 **`打个招呼`**，并测试 **`跳个舞`** 途中喊 **`停`** 立即锁停。
 
 ### 故障排查
 
 | 现象 | 处理建议 |
 |---|---|
+| J40 启用 `local-llm` 后暂未回复对话 | 首次启动需下载 `Qwen3.5-4B`（约 15 分钟），先在主机确认 `curl -fsS http://127.0.0.1:8622/health` 返回正常后再在 `:18000` 测试 AI 对话。 |
 | 语音已识别但机械臂不执行 | 检查该动作在网页中填写的开场白是否误包含了触发词或停止词（系统会防自触发拦截），修正后等待 10 秒自动同步。 |
 | 需要在现场新增语音动作 | 将「Star Arm 102 主臂接入模式」切为自动识别，录完动作并填写唯一 `key` 与中英口令，展出前再切回关闭。 |
-| 忘记 `:5000` 或 `:18000` 管理员密码 | 可一键 CLI 热重置，无需重启容器：机械臂执行 `docker exec rebot-teleop-interact python -m backend.auth_cli reset`，语音端执行 `docker exec rebot-showroom-director python -m ovs_agent.apps.showroom_director.auth_cli reset`，刷新页面即可重新设密。 |
+| 忘记 `:5000` 管理员密码（或更换 `:18000` 访问密钥） | `:5000` 可一键热重置（无需重启容器）：`docker exec rebot-teleop-interact python -m backend.auth_cli reset`，刷新 `:5000` 即可重新设密。`:18000` 无本地浏览器密码；若启用了可选 `OVS_CONTROL_API_KEY`，在部署配置或 `.env` 中修改后执行 `docker compose up -d director` 即可。 |
 | 独立部署或跨机重新配对机械臂 | 在 `:5000` 打开「外部接入」生成接入码，粘贴到 `:18000`「机械臂配对」点击测试并保存即可，全程免命令行。 |
 
 ### 部署完成
@@ -179,12 +181,12 @@ reBot B601-DM 语音控臂演示已就绪。观众互动期间请始终保持独
 
 ### 前置条件
 
-- 已安装 Docker 与 Docker Compose v2，预留至少 10 GB 可用磁盘（首次启动需下载约 3–4 GB 本地语音模型，预计耗时 10–15 分钟）。
+- 已安装 Docker 与 Docker Compose v2，纯动作模式预留至少 10 GB 可用磁盘（首次启动需下载约 3–4 GB 本地语音模型，预计耗时 10–15 分钟）；若启用 J40 可选**本地 AI 对话（`local-llm`，`:8622` 运行 `Qwen3.5-4B`）**，请预留至少 20 GB 可用磁盘，首次拉取引擎最长约需 15 分钟（`mem_limit: 6g`）。
 - **reComputer J40**：系统须为 **JetPack 6.2（L4T R36）** 并已安装 `nvidia-container-toolkit`。
 - **reComputer RK3588**：须为 16 GB 内存版本并已加载 `/dev/rknpu`。
 - 将 Reachy Mini Lite 摆放在 reBot B601-DM 运动包络安全距离外，并记录机械臂相对 Reachy 的水平角度（`ARM_AZIMUTH_DEG`，左侧为正，右侧为负）。
 - 中国大陆网络环境保持默认 `HF_ENDPOINT=https://hf-mirror.com`，海外可改为 `https://huggingface.co`。
-- 管理员令牌保持留空即可：首次打开 `:5000` 与 `:18000` 时直接在网页设置管理员密码，单机合装开箱即连，也可在网页内随时轮换配对码或跨机配对。
+- `REBOT_ADMIN_TOKEN` 保持留空即可：首次打开 `:5000` 时直接在网页设置机械臂管理员密码；`OVS_CONTROL_API_KEY` 保持留空时，`:18000` 语音控制台**默认免密直进**（仅可选启用 Bearer 鉴权）。单机合装开箱即连，也可在网页内随时轮换配对码或跨机配对。
 
 ### 接线
 
@@ -220,20 +222,22 @@ reBot B601-DM 语音控臂演示已就绪。观众互动期间请始终保持独
 
 ## 步骤 2: 验证控制台、语音与 Reachy Mini 联动 {#verify_voice_reachy type=web_dashboard verify=true required=true config=devices/verify_voice_reachy.yaml}
 
-首次打开 `:5000` 与 `:18000` 网页设密，并完成一次语音触发机械臂与 Reachy Mini 联动测试。
+首次打开 `:5000` 设置机械臂管理员密码，进入默认免密的 `:18000` 语音控制台，并完成一次语音触发机械臂与 Reachy Mini 联动测试。
 
 ### 检查内容
 
-1. 打开 `http://<device-ip>:5000` 与 `http://<device-ip>:18000` 首次在网页设置管理员密码，确认机械臂「待机就绪」、已加载 5 条内置动作且 4 个容器均健康（`docker ps`）。
-2. 清场并守在物理急停旁，说 **`Hello robot`**（或 **`你好小智`**）后说 **`打个招呼`** 或 **`跳个舞`**，在 `:18000` 查看唤醒、ASR 与触发状态，确认 Reachy 同步转向并回正、喊 **`停`** 立即锁停。
+1. 打开 `http://<device-ip>:5000` 首次设置机械臂密码，确认「待机就绪」、已加载 5 条动作且容器均健康（4 个，含 `local-llm` 为 5 个）。
+2. 打开 `http://<device-ip>:18000`（默认免密直进）确认信号链路面板、唤醒词、三档环境降噪、DOA 锁向与可选 **AI 对话**。
+3. 清场并守在物理急停旁，说 **`Hello robot`** 后说 **`打个招呼`**，确认 Reachy 同步转向并回正，喊 **`停`** 立即锁停。
 
 ### 故障排查
 
 | 现象 | 处理建议 |
 |---|---|
+| J40 启用 `local-llm` 后暂未回复对话 | 首次启动需下载 `Qwen3.5-4B`（约 15 分钟），先在主机确认 `curl -fsS http://127.0.0.1:8622/health` 返回正常后再在 `:18000` 测试 AI 对话。 |
 | 机械臂动了但 Reachy Mini 没反应 | 执行 `cd ~/rebot-teleop-interact-voice && docker compose logs reachy-daemon` 检查串口路径与电机使能状态。 |
 | 新录动作无法用语音触发 | 确认开场白未包含任何触发词或停止词，保存后等待 10 秒自动同步生效。 |
-| 忘记 `:5000` 或 `:18000` 管理员密码 | 可一键 CLI 热重置，无需重启容器：机械臂执行 `docker exec rebot-teleop-interact python -m backend.auth_cli reset`，语音端执行 `docker exec rebot-showroom-director python -m ovs_agent.apps.showroom_director.auth_cli reset`，刷新页面即可重新设密。 |
+| 忘记 `:5000` 管理员密码（或更换 `:18000` 访问密钥） | `:5000` 可一键热重置（无需重启容器）：`docker exec rebot-teleop-interact python -m backend.auth_cli reset`，刷新 `:5000` 即可重新设密。`:18000` 无本地浏览器密码；若启用了可选 `OVS_CONTROL_API_KEY`，在部署配置或 `.env` 中修改后执行 `docker compose up -d director` 即可。 |
 | 独立部署或跨机重新配对机械臂 | 在 `:5000` 打开「外部接入」生成接入码，粘贴到 `:18000`「机械臂配对」点击测试并保存即可，全程免命令行。 |
 
 ### 部署完成

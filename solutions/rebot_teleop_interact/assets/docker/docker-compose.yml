@@ -2,7 +2,7 @@
 # published on Seeed Registry so x86_64 and ARM64 Linux hosts start in seconds.
 services:
   rebot-teleop-interact:
-    image: sensecraft-missionpack.seeed.cn/solution/rebot-teleop-interact:v0.5.0
+    image: sensecraft-missionpack.seeed.cn/solution/rebot-teleop-interact:v0.6.1
     container_name: rebot-teleop-interact
     restart: unless-stopped
     stop_grace_period: 30s

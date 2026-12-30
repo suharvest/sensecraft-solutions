@@ -8,7 +8,7 @@
 
 services:
   rebot-teleop-interact:
-    image: ${REBOT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/rebot-teleop-interact:v0.6.0}
+    image: ${REBOT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/rebot-teleop-interact:v0.6.1}
     container_name: rebot-teleop-interact
     restart: unless-stopped
     stop_grace_period: 30s
@@ -68,6 +68,11 @@ services:
       start_period: 15s
 
   speech:
+    # Provenance: openvoicestream main 8271afba (PR #130) + voxedge 0.0.15a4
+    # (Matcha TTS Chinese number normalization; rk3588-default uses Qwen3-ASR
+    # W8A8 on RKNN/RKLLM, not SenseVoice).
+    #   index:       sha256:0030846210c84cfef112c13966370f962d150942f099263977cf7737ba5f3d50
+    #   linux/arm64: sha256:4629a129edb7bd8d505c4773ad9e6e577e45f991694e0fe46d70af5db4a41d5c
     image: ${SPEECH_IMAGE:-sensecraft-missionpack.seeed.cn/solution/openvoicestream:rk-20261024-ttsnum}
     container_name: rebot-showroom-speech
     privileged: true
@@ -125,7 +130,9 @@ services:
       start_period: 15s
 
   director:
-    image: ${AGENT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/ovs-agent:showroom-director-1058647}
+    # Multi-arch OCI index (amd64 + arm64): sha256:59038c0259c0f4b6339df8f52d20dded8cf1b22a4b875aee1b89dde6c1adce1e
+    # Built from Seeed-Solution/openvoicestream@d9cb0258 (deploy/docker/Dockerfile.rk.agent).
+    image: ${AGENT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/ovs-agent:showroom-director-d9cb025}
     container_name: rebot-showroom-director
     init: true
     network_mode: host
@@ -166,20 +173,21 @@ services:
       PIPELINE_MODE: "${PIPELINE_MODE:-wake_word}"
       SLEEP_TIMEOUT_S: "${SLEEP_TIMEOUT_S:-20}"
       ENERGY_GATE_ENABLED: "${ENERGY_GATE_ENABLED:-true}"
-      ENERGY_GATE_OPEN_RMS: "${ENERGY_GATE_OPEN_RMS:-0.055}"
+      ENERGY_GATE_OPEN_RMS: "${ENERGY_GATE_OPEN_RMS:-0.038}"
       CLIENT_VAD_MAX_SPEECH_S: "${CLIENT_VAD_MAX_SPEECH_S:-8.0}"
       DOA_LOCK_ENABLED: "${DOA_LOCK_ENABLED:-true}"
       DOA_LOCK_TOLERANCE_DEG: "${DOA_LOCK_TOLERANCE_DEG:-25}"
-      DOA_LOCK_DURATION_S: "${DOA_LOCK_DURATION_S:-15}"
-      XVF3800_AGC_MAX_GAIN: "${XVF3800_AGC_MAX_GAIN:-8.0}"
+      DOA_LOCK_DURATION_S: "${DOA_LOCK_DURATION_S:-22}"
+      XVF3800_AGC_MAX_GAIN: "${XVF3800_AGC_MAX_GAIN:-12.0}"
       WAKEWORD_BACKEND: "${WAKEWORD_BACKEND:-asr}"
       WAKEWORD_MODEL_NAME: "${WAKEWORD_MODEL_NAME:-Qwen3-ASR-0.6B}"
       WAKEWORD_PHRASE: "${WAKEWORD_PHRASE:-HELLO ROBOT}"
       WAKEWORD_PHRASE_2: "${WAKEWORD_PHRASE_2:-你好小智}"
-      WAKEWORD_MIN_RMS: "${WAKEWORD_MIN_RMS:-0.055}"
-      DIALOGUE_ENABLED: "false"
-      LLM_BACKEND: noop
-      LLM_BASE_URL: ""
+      WAKEWORD_MIN_RMS: "${WAKEWORD_MIN_RMS:-0.038}"
+      DIALOGUE_ENABLED: "${DIALOGUE_ENABLED:-false}"
+      LLM_BACKEND: "${LLM_BACKEND:-noop}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:18000/healthz"]
       interval: 15s

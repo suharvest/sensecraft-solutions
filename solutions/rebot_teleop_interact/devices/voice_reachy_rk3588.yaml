@@ -243,9 +243,9 @@ user_inputs:
     required: false
     reconfigurable: true
     default: ""
-    description: Leave blank to register the admin password in your browser on first visit to port 18000.
+    description: Optional bearer key for port 18000 write APIs; leave blank for passwordless LAN backend access.
     description_i18n:
-      zh: 保持留空，首次打开 18000 端口网页时直接在浏览器设置管理员密码。
+      zh: 可选的 18000 端口写入接口密钥；留空即免密直进局域网语音控制台。
   - id: hf_endpoint
     name: Model Download Mirror (Optional)
     name_i18n:
