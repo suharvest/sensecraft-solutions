@@ -132,18 +132,19 @@ Deploy directly on this reComputer RK3588 (16 GB).
 
 ## Step 2: Verify Workbench & Voice Control {#verify_voice_respeaker type=web_dashboard verify=true required=true config=devices/verify_voice_respeaker.yaml}
 
-Set the `:5000` arm admin password, open the passwordless `:18000` voice console, confirm built-in motions load, and test voice triggers.
+Confirm `:5000` built-in actions, `:18000` voice console, and voice-triggered motion.
 
 ### What to check
 
-1. Open `http://<device-ip>:5000`, set your arm admin password on first visit, and confirm **Standby** with 5 built-in actions (`wave`, `nod`, `dance`, `clap`, `lift`).
-2. Open `http://<device-ip>:18000` (passwordless on LAN by default) to confirm light/dark theme, zh/en switch, wake-word pill editor, speaker volume & sound-card selector, 3-tier noise presets (**Quiet / Normal / Noisy**), XVF3800 DOA lock, and optional **AI Dialogue** hot-config card. If J40 `local-llm` is enabled, wait until `curl -fsS http://127.0.0.1:8622/health` returns OK on the host before testing chat replies.
-3. With the area clear and physical E-Stop at hand, say **`Hello robot`** then **`wave`**, watch live wake/ASR/routing events on `:18000`, and test **`stop`** mid-motion on **`dance`**.
+1. Open `http://<device-ip>:5000`, set the arm password, and confirm **Standby** with 5 actions.
+2. Open `http://<device-ip>:18000` (passwordless on LAN) to verify the voice pipeline, noise presets, DOA lock, and optional **AI Dialogue**.
+3. Clear the area with E-Stop ready, say **`Hello robot`** then **`wave`**, and test **`stop`** mid-`dance`.
 
 ### Troubleshooting
 
 | Issue | Action |
 |---|---|
+| J40 `local-llm` chat does not reply yet | Wait until `curl -fsS http://127.0.0.1:8622/health` returns OK on the host (first boot downloads `Qwen3.5-4B`, ~15 min), then test **AI Dialogue** on `:18000`. |
 | Spoken command is recognized but the arm does not move | Confirm the opening line in the workbench does not contain any trigger or stop word, and wait 10 seconds for automatic catalog sync. |
 | Want to record a new voice-triggered motion | Switch **Star Arm 102 Leader Mode** to Auto-detect, record the action in the workbench, assign a unique `key` and trigger phrases, then switch leader mode back to Disabled for exhibition. |
 | Forgot the `:5000` admin password (or rotating `:18000` API key) | Reset `:5000` without restarting: `docker exec rebot-teleop-interact python -m backend.auth_cli reset`, then refresh `:5000` to set a new password. Port `:18000` has no local browser password; if you set `OVS_CONTROL_API_KEY`, update it in your deploy config or `.env` and run `docker compose up -d director`. |
@@ -223,18 +224,19 @@ Deploy directly on this reComputer RK3588 (16 GB).
 
 ## Step 2: Verify Workbench, Voice & Reachy Mini {#verify_voice_reachy type=web_dashboard verify=true required=true config=devices/verify_voice_reachy.yaml}
 
-Set the `:5000` arm admin password, open the passwordless `:18000` voice console, and test a voice-triggered arm and Reachy Mini interaction.
+Confirm `:5000` actions, `:18000` voice console, and voice-triggered arm + Reachy motion.
 
 ### What to check
 
-1. Open `http://<device-ip>:5000` (set arm admin password on first visit) and confirm **Standby** with 5 built-in actions and all core containers healthy (`docker ps`: 4 containers, or 5 with J40 `local-llm`).
-2. Open `http://<device-ip>:18000` (passwordless on LAN by default) to confirm theme/language controls, wake-word pill editor, volume/sound-card switch, 3-tier noise presets, XVF3800 DOA lock, and optional **AI Dialogue** hot-config card. If J40 `local-llm` is enabled, wait until `curl -fsS http://127.0.0.1:8622/health` returns OK on the host before testing chat replies.
-3. With the area clear and physical E-Stop at hand, say **`Hello robot`** then **`wave`** or **`dance`**, watch live status on `:18000`, confirm Reachy turns and centers, and verify **`stop`** halts immediately.
+1. Open `http://<device-ip>:5000`, set the arm password, and confirm **Standby** with 5 actions (`docker ps`: 4 containers, or 5 with `local-llm`).
+2. Open `http://<device-ip>:18000` (passwordless on LAN) to check the voice pipeline, noise presets, DOA lock, and **AI Dialogue**.
+3. With E-Stop ready, say **`Hello robot`** then **`wave`**, confirm Reachy tracks, and test **`stop`**.
 
 ### Troubleshooting
 
 | Issue | Action |
 |---|---|
+| J40 `local-llm` chat does not reply yet | Wait until `curl -fsS http://127.0.0.1:8622/health` returns OK on the host (first boot downloads `Qwen3.5-4B`, ~15 min), then test **AI Dialogue** on `:18000`. |
 | Reachy Mini stays idle while the arm moves | Check `cd ~/rebot-teleop-interact-voice && docker compose logs reachy-daemon` to verify the USB serial port and motor enable state. |
 | Voice commands do not match after adding a custom motion | Ensure the new action's opening line contains no trigger or stop phrase and wait 10 seconds for catalog sync. |
 | Forgot the `:5000` admin password (or rotating `:18000` API key) | Reset `:5000` without restarting: `docker exec rebot-teleop-interact python -m backend.auth_cli reset`, then refresh `:5000` to set a new password. Port `:18000` has no local browser password; if you set `OVS_CONTROL_API_KEY`, update it in your deploy config or `.env` and run `docker compose up -d director`. |
