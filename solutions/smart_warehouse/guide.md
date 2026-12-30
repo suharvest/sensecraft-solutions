@@ -135,7 +135,7 @@ Write the voice assistant program to the Watcher to enable voice interaction.
 
 ### Prerequisites
 
-**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up](https://wiki.seeedstudio.com/build_watcher_development_environment/) and [restore](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) factory data first.
+**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up factory data](https://wiki.seeedstudio.com/build_watcher_development_environment/) before flashing, and [restore it](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) only if you switch back.
 
 ### Wiring
 
@@ -427,7 +427,7 @@ Write the voice assistant program to the Watcher to enable voice interaction.
 
 ### Prerequisites
 
-**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up](https://wiki.seeedstudio.com/build_watcher_development_environment/) and [restore](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) factory data first.
+**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up factory data](https://wiki.seeedstudio.com/build_watcher_development_environment/) before flashing, and [restore it](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) only if you switch back.
 
 ### Wiring
 
@@ -733,7 +733,7 @@ Write the voice assistant program to the Watcher to enable voice interaction. In
 
 ### Prerequisites
 
-**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up](https://wiki.seeedstudio.com/build_watcher_development_environment/) and [restore](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) factory data first.
+**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up factory data](https://wiki.seeedstudio.com/build_watcher_development_environment/) before flashing, and [restore it](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) only if you switch back.
 
 ### Wiring
 
@@ -1100,7 +1100,7 @@ Write the voice assistant program to the Watcher to enable voice interaction. In
 
 ### Prerequisites
 
-**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up](https://wiki.seeedstudio.com/build_watcher_development_environment/) and [restore](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) factory data first.
+**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up factory data](https://wiki.seeedstudio.com/build_watcher_development_environment/) before flashing, and [restore it](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) only if you switch back.
 
 ### Wiring
 
