@@ -337,6 +337,13 @@ ORDERED_LIST_PATTERN = re.compile(r"^\d+\.\s+(.+)$")
 
 _BOOLEAN_STEP_ATTRS = frozenset({"required", "default", "verify"})
 _DEVICE_REF_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+# Rust `char::is_whitespace()` matches the Unicode White_Space property,
+# which excludes C0 control separators U+001C..U+001F that Python str.isspace() accepts.
+_NON_RUST_WHITESPACE = frozenset("\x1c\x1d\x1e\x1f")
+
+
+def _is_rust_whitespace(ch: str) -> bool:
+    return ch.isspace() and ch not in _NON_RUST_WHITESPACE
 
 
 def extract_when_device_attrs(
@@ -368,7 +375,7 @@ def extract_when_device_attrs(
         )
 
     while i < n:
-        while i < n and attr_string[i].isspace():
+        while i < n and _is_rust_whitespace(attr_string[i]):
             i += 1
         if i >= n:
             break
@@ -386,7 +393,7 @@ def extract_when_device_attrs(
                     f"Step '{step_id}' has malformed '{key}' attribute (expected '{key}=<value>' without space before '=')",
                     f"Use '{key}=<value>' with no spaces around '='",
                 )
-            while i < n and not attr_string[i].isspace():
+            while i < n and not _is_rust_whitespace(attr_string[i]):
                 i += 1
             continue
         i += 1  # skip '='
@@ -404,13 +411,13 @@ def extract_when_device_attrs(
             else:
                 raw_val = attr_string[val_start:i]
                 i += 1  # skip closing '"'
-                if i < n and not attr_string[i].isspace():
+                if i < n and not _is_rust_whitespace(attr_string[i]):
                     trailing_junk = True
-                    while i < n and not attr_string[i].isspace():
+                    while i < n and not _is_rust_whitespace(attr_string[i]):
                         i += 1
         else:
             val_start = i
-            while i < n and not attr_string[i].isspace():
+            while i < n and not _is_rust_whitespace(attr_string[i]):
                 i += 1
             raw_val = attr_string[val_start:i]
 

@@ -122,7 +122,7 @@ Try saying "Stock in 10 boxes of apples" to test voice inventory management.
 
 > 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
 
-Voice AI runs on the [SenseCraft](https://sensecraft.seeed.cc/ai/) cloud service; you deploy only the warehouse system and connect your voice terminal (SenseCAP Watcher or reTerminal D1001) to the cloud service.
+Voice AI runs in the cloud ([SenseCraft](https://sensecraft.seeed.cc/ai/) for Watcher, or the Xiaozhi cloud service for reTerminal D1001); you deploy only the warehouse system and connect your voice terminal to the cloud service.
 
 - **Peripherals:** SenseCAP Watcher or reTerminal D1001 (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
 - **Network:** internet access; during setup the voice terminal, warehouse server and this computer are on the same LAN.
@@ -401,7 +401,7 @@ Your voice-controlled warehouse system is ready!
 
 **Access points:**
 - Warehouse System: http://\<server-ip\>:2125
-- SenseCraft Platform: [sensecraft.seeed.cc](https://sensecraft.seeed.cc/ai/)
+- Cloud Voice Console: [SenseCraft](https://sensecraft.seeed.cc/ai/) (for SenseCAP Watcher) or your Xiaozhi service console (for reTerminal D1001)
 
 #### Acceptance checklist
 
@@ -418,7 +418,7 @@ Try saying "Stock in 10 boxes of apples" to test voice inventory management.
 
 > 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
 
-Tier 1 plus local high-accuracy face recognition (with liveness detection): voice AI runs on the [SenseCraft](https://sensecraft.seeed.cc/ai/) cloud service, while face recognition inference runs on your local device — inventory and face data stay on your network.
+Tier 1 plus local high-accuracy face recognition (with liveness detection): voice AI runs in the cloud ([SenseCraft](https://sensecraft.seeed.cc/ai/) for Watcher, or the Xiaozhi cloud service for reTerminal D1001), while face recognition inference runs on your local device — inventory and face data stay on your network.
 
 - **Peripherals:** SenseCAP Watcher or reTerminal D1001 (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
 - **Network:** internet access; the voice terminal, warehouse server and this computer are on the same LAN.
@@ -685,6 +685,8 @@ Configure face recognition in the warehouse system and verify it works (this tie
 3. Make sure you've said "Enable face recognition mode" to the Watcher (during Watcher setup)
 4. Face the Watcher camera - successful recognitions appear in the warehouse system records; holding up a photo should be rejected by liveness detection
 
+**Acceptance check:** After enrolling a face, facing the Watcher camera creates a recognition record in the warehouse system while a held-up photo is rejected by liveness detection.
+
 ### Troubleshooting
 
 | Symptom | Action |
@@ -719,7 +721,6 @@ Inventory and face data stay on your network. Try saying "How many apples left?"
 1. **Both health endpoints respond** — `curl -f http://<server-ip>:2125/health` and `curl -f http://<server-ip>:8001/health` both return success.
 2. **Voice stock-in echoes back** — say "Stock in 10 boxes of apples" to your voice terminal (SenseCAP Watcher or reTerminal D1001; wake D1001 with "Xiaozhi Xiaozhi"); it replies confirming the item and new total and the dashboard count rises by 10.
 3. **A query works** — say "How many apples left?" and the reply matches the warehouse dashboard.
-4. **Face recognition fires (SenseCAP Watcher)** — after enrolling a face in the Test Face Recognition step, face the Watcher camera and confirm a recognition record appears in the warehouse system.
 
 ---
 

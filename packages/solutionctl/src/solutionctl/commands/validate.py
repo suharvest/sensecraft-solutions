@@ -211,17 +211,31 @@ def _target_name_text(raw_name, lang: str) -> str:
     return ""
 
 
+_I64_MIN = -(1 << 63)
+_I64_MAX = (1 << 63) - 1
+_ASCII_INT_RE = re.compile(r"^[+-]?[0-9]+$")
+
+
 def _quantity_is_active(group: dict) -> bool:
-    """Unified quantity-group activity predicate (matches Rust quantity_is_active):
-    nonpositive default_count is inactive; omitted default_count defaults to 1 (active).
+    """Unified quantity-group activity predicate (matches Rust quantity_is_active / i64::parse):
+    nonpositive default_count is inactive; omitted or unparseable default_count defaults to active.
     """
     raw = group.get("default_count")
     if raw is None or isinstance(raw, bool):
         return True
-    try:
-        return int(str(raw).strip()) > 0
-    except (ValueError, TypeError):
+    if isinstance(raw, int):
+        if _I64_MIN <= raw <= _I64_MAX:
+            return raw > 0
         return True
+    if isinstance(raw, str):
+        s = raw.strip()
+        if not _ASCII_INT_RE.match(s):
+            return True
+        val = int(s, 10)
+        if _I64_MIN <= val <= _I64_MAX:
+            return val > 0
+        return True
+    return True
 
 
 def _find_missing_verify_counterexample(
@@ -338,7 +352,7 @@ def _collect_inherit_host_from_recursive(node, out: list[str]) -> None:
             _collect_inherit_host_from_recursive(item, out)
 
 
-def _read_static_inherit_host_from_all(sol_path: Path, config_rel: str) -> list[str]:
+def _read_yaml_safe(sol_path: Path, config_rel: str) -> dict | None:
     import yaml
 
     try:
@@ -346,16 +360,36 @@ def _read_static_inherit_host_from_all(sol_path: Path, config_rel: str) -> list[
         candidate = (base / config_rel).resolve()
         candidate.relative_to(base)
     except (OSError, ValueError):
-        return []
+        return None
     if not candidate.is_file():
-        return []
+        return None
     try:
         data = yaml.safe_load(candidate.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _read_static_inherit_host_from_all(sol_path: Path, config_rel: str) -> list[str]:
+    data = _read_yaml_safe(sol_path, config_rel)
+    if data is None:
         return []
     out: list[str] = []
     _collect_inherit_host_from_recursive(data, out)
     return out
+
+
+def _step_config_files(step) -> list[str]:
+    config_files: list[str] = []
+    if step.config_file:
+        config_files.append(step.config_file)
+    for m in step.modes or []:
+        if m.config_file and m.config_file not in config_files:
+            config_files.append(m.config_file)
+    for t in step.targets or []:
+        if t.config_file and t.config_file not in config_files:
+            config_files.append(t.config_file)
+    return config_files
 
 
 def _check_when_device_rules(
@@ -411,9 +445,14 @@ def _check_when_device_rules(
                     )
 
     # 2. target_inherit_from & static inherit_host_from subset constraint
+    #    Resolves exact step IDs as well as earlier steps' device YAML `id` aliases
+    #    (matching `_resolve_inherit_host_from`).
     for preset in result.presets:
         by_id = {s.id: s for s in preset.steps}
+        prior_steps: list = []
+        prior_yaml_ids: dict[str, set[str]] = {}
         for step in preset.steps:
+            step_cfgs = _step_config_files(step)
             upstream_refs: list[tuple[str, str]] = []
             seen_refs: set[tuple[str, str]] = set()
             tif = getattr(step, "target_inherit_from", None)
@@ -422,38 +461,55 @@ def _check_when_device_rules(
                 if pair not in seen_refs:
                     seen_refs.add(pair)
                     upstream_refs.append(pair)
-            config_files: list[str] = []
-            if step.config_file:
-                config_files.append(step.config_file)
-            for m in step.modes or []:
-                if m.config_file and m.config_file not in config_files:
-                    config_files.append(m.config_file)
-            for t in step.targets or []:
-                if t.config_file and t.config_file not in config_files:
-                    config_files.append(t.config_file)
-            for cf in config_files:
+            for cf in step_cfgs:
                 for host_ref in _read_static_inherit_host_from_all(sol_path, cf):
                     pair = ("inherit_host_from", host_ref)
                     if pair not in seen_refs:
                         seen_refs.add(pair)
                         upstream_refs.append(pair)
+
+            child_wd = getattr(step, "when_device", None)
             for attr_name, upstream_id in upstream_refs:
-                upstream = by_id.get(upstream_id)
-                if upstream is None:
-                    continue
-                up_wd = getattr(upstream, "when_device", None)
-                if not up_wd:
-                    continue
-                up_set = set(up_wd)
-                child_wd = getattr(step, "when_device", None)
-                valid_subset = bool(child_wd) and all(r in up_set for r in child_wd)
-                if not valid_subset:
-                    errors.append(
-                        f"{fname}: step '{sol_id}/{preset.id}/{step.id}' declares "
-                        f"{attr_name}='{upstream_id}', but upstream step is gated by "
-                        f"when_device={up_wd}; downstream step must declare when_device "
-                        f"as a subset of upstream's when_device."
-                    )
+                resolved_upstreams: list = []
+                if upstream_id in by_id:
+                    resolved_upstreams = [by_id[upstream_id]]
+                elif attr_name == "inherit_host_from":
+                    alias_hits = [
+                        ps for ps in prior_steps if upstream_id in prior_yaml_ids.get(ps.id, ())
+                    ]
+                    if len(alias_hits) == 1:
+                        resolved_upstreams = alias_hits
+                    elif len(alias_hits) > 1:
+                        conditional_hits = [ps.id for ps in alias_hits if getattr(ps, "when_device", None)]
+                        if conditional_hits:
+                            errors.append(
+                                f"{fname}: step '{sol_id}/{preset.id}/{step.id}' declares "
+                                f"{attr_name}='{upstream_id}', which ambiguously matches multiple "
+                                f"earlier steps {[ps.id for ps in alias_hits]} including conditional "
+                                f"step(s) {conditional_hits}; use the explicit guide step id instead."
+                            )
+                        continue
+                for upstream in resolved_upstreams:
+                    up_wd = getattr(upstream, "when_device", None)
+                    if not up_wd:
+                        continue
+                    up_set = set(up_wd)
+                    valid_subset = bool(child_wd) and all(r in up_set for r in child_wd)
+                    if not valid_subset:
+                        errors.append(
+                            f"{fname}: step '{sol_id}/{preset.id}/{step.id}' declares "
+                            f"{attr_name}='{upstream_id}' (resolved to '{upstream.id}'), "
+                            f"but upstream step is gated by when_device={up_wd}; downstream "
+                            f"step must declare when_device as a subset of upstream's when_device."
+                        )
+
+            yaml_ids: set[str] = set()
+            for cf in step_cfgs:
+                ydata = _read_yaml_safe(sol_path, cf)
+                if ydata and isinstance(ydata.get("id"), str) and ydata["id"].strip():
+                    yaml_ids.add(ydata["id"].strip())
+            prior_steps.append(step)
+            prior_yaml_ids[step.id] = yaml_ids
 
     return errors
 

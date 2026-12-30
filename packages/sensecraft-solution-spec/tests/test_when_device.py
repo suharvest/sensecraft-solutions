@@ -23,6 +23,12 @@ def test_parses_single_multi_quoted_dedup_and_unicode_ws():
     assert steps[1].when_device == ["dev_b", "dev_a"]
     assert steps[1].when_device_required is True
     assert steps[2].when_device == ["dev_a"]
+    # C0 control separator U+001F is NOT Rust char::is_whitespace() and must NOT split attributes
+    res_ctrl = mp.parse_single_language_guide(
+        "## Preset: P {#p}\n\n## Step 1: Ctrl {#s4 type=manual\x1fwhen_device=dev_a}\n\nBody.\n",
+        "en",
+    )
+    assert res_ctrl.presets[0].steps[0].when_device is None
     assert steps[2].when_device_required is False
 
 

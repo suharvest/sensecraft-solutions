@@ -122,7 +122,7 @@ SenseCraft 体验版已就绪！
 
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
 
-使用 [SenseCraft](https://sensecraft.seeed.cc/ai/) 云服务提供语音 AI 能力，只需部署仓库系统并将语音终端（SenseCAP Watcher 或 reTerminal D1001）连接到云端平台。
+语音 AI 使用云服务（Watcher 使用 [SenseCraft](https://sensecraft.seeed.cc/ai/)，reTerminal D1001 使用小智云服务），只需部署仓库系统并将语音终端连接到云端平台。
 
 - **外设：** SenseCAP Watcher 或 reTerminal D1001（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
 - **网络：** 需要联网；配置期间语音终端、仓库服务器与本机在同一局域网。
@@ -403,7 +403,7 @@ D1001 直接在触摸屏上配网，不走手机热点。在小智服务控制�
 
 **访问入口：**
 - 仓库系统：http://\<服务器IP\>:2125
-- SenseCraft 平台：[sensecraft.seeed.cc](https://sensecraft.seeed.cc/ai/)
+- 云端语音控制台：[SenseCraft 平台](https://sensecraft.seeed.cc/ai/)（SenseCAP Watcher）或小智服务控制台（reTerminal D1001）
 
 试着说「入库 10 箱苹果」测试语音库存管理。
 
@@ -420,7 +420,7 @@ D1001 直接在触摸屏上配网，不走手机热点。在小智服务控制�
 
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
 
-在套餐一的基础上增加本地高精度人脸识别（含活体检测）：语音 AI 使用 [SenseCraft](https://sensecraft.seeed.cc/ai/) 云服务，人脸识别在本地设备上推理，库存与人脸数据留在自己网络内。
+在套餐一的基础上增加本地高精度人脸识别（含活体检测）：语音 AI 使用云服务（Watcher 使用 [SenseCraft](https://sensecraft.seeed.cc/ai/)，reTerminal D1001 使用小智云服务），人脸识别在本地设备上推理，库存与人脸数据留在自己网络内。
 
 - **外设：** SenseCAP Watcher 或 reTerminal D1001（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
 - **网络：** 需要联网；语音终端、仓库服务器与本机在同一局域网。
@@ -689,6 +689,8 @@ D1001 直接在触摸屏上配网，不走手机热点。在小智服务控制�
 3. 确认已对 Watcher 说过「开启人脸识别模式」（见配置 Watcher 步骤）
 4. 面对 Watcher 摄像头，识别成功后可在仓管系统中查看识别记录；用照片对着摄像头应被活体检测拒绝
 
+**验收确认：** 录入人脸后，面对 Watcher 摄像头应在仓库系统中出现识别记录，用照片对着摄像头应被活体检测拒绝。
+
 ### 故障排除
 
 | 现象 | 处理 |
@@ -723,7 +725,6 @@ D1001 直接在触摸屏上配网，不走手机热点。在小智服务控制�
 1. **两个健康检查都通过**——`curl -f http://<服务器IP>:2125/health` 与 `curl -f http://<服务器IP>:8001/health` 均返回成功。
 2. **语音入库有回声**——对语音终端（SenseCAP Watcher 或 reTerminal D1001；D1001 先说「小智小智」唤醒）说「入库 10 箱苹果」，应回复确认品名和新总量，面板库存增加 10。
 3. **查询正常**——说「苹果还有多少」，回复应与仓库面板一致。
-4. **人脸识别触发（SenseCAP Watcher）**——按测试人脸识别步骤录入人脸后，对着 Watcher 摄像头，确认仓库系统里出现识别记录。
 
 ---
 

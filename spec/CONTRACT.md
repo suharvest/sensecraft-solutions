@@ -266,8 +266,11 @@ attributes are mapped onto the `DeploymentStep` at `:795-804`:
   step reuses instead of redeclaring it (`:803`).
 - **`when_device=`** — optional comma-separated list of `device_ref` IDs from
   the preset's `device_groups` (e.g. `when_device=sensecap_watcher` or
-  `when_device=dev_a,dev_b`). Parsed by a dedicated raw-slice scanner matching
-  Rust `sc-spec`; empty values, duplicate `when_device=` attribute keys on the
+  `when_device=dev_a,dev_b`). Only valid on steps inside a preset that declares
+  `device_groups` (top-level steps outside any preset may not declare
+  `when_device=`). Parsed by a dedicated raw-slice scanner matching
+  Rust `sc-spec` (Unicode `White_Space` boundaries excluding U+001C–U+001F);
+  empty values, duplicate `when_device=` attribute keys on the
   same step, boolean-literal tokens, or malformed syntax produce
   `ParseErrorType.INVALID_WHEN_DEVICE`. Duplicate device references within a
   single attribute value (e.g. `when_device=a,b,a`) are deduplicated preserving

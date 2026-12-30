@@ -2328,37 +2328,141 @@ deployment:
     assert "already used in preset" in err
 
 
-def test_validate_when_device_inherit_mismatch_in_nested_config_fails(tmp_path, capsys):
-    base = tmp_path / "cond_inherit"
+def test_validate_when_device_inherit_mismatch_exact_mode_target_and_aliases(tmp_path, capsys):
+    # 1. Otherwise-valid fixture with mode config nested inherit_host_from -> exact step id
+    base_mode = tmp_path / "cond_inherit_mode"
     _write_conditional_solution(
-        base,
+        base_mode,
         _COND_BASE_YAML,
         guide_en=(
             "## Preset: Main {#main}\n\n"
-            "## Step 1: Host {#host type=docker_deploy required=true config=devices/host.yaml when_device=dev_a}\n\n"
+            "## Step 1: Host {#host type=docker_deploy required=true config=devices/host_local.yaml when_device=dev_a}\n\n"
             "Host.\n\n"
-            "## Step 2: ModeChild {#child type=docker_deploy required=true config=devices/child.yaml}\n\n"
-            "Child.\n\n"
-            "### Mode: Remote {#m1 config=devices/mode_inherit.yaml default=true}\n\n"
-            "Nested inherit.\n\n"
+            "### Target {#host_local type=local config=devices/host_local.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#host_remote type=remote config=devices/host_remote.yaml}\n\nRemote.\n\n"
+            "## Step 2: Dashboard {#dash type=web_dashboard required=true config=devices/dash.yaml}\n\n"
+            "Dashboard.\n\n"
+            "### Mode: Remote View {#m1 config=devices/dash_mode.yaml default=true}\n\n"
+            "Mode inherits from conditional host.\n"
+        ),
+        device_files={
+            "host_local.yaml": "id: host_local\nname: Host Local\ntype: docker_local\n",
+            "host_remote.yaml": "id: host_remote\nname: Host Remote\ntype: docker_remote\n",
+            "dash.yaml": "id: dash\nname: Dash\ntype: web_dashboard\n",
+            "dash_mode.yaml": (
+                "id: dash_mode\nname: Dash Mode\ntype: web_dashboard\n"
+                "ssh:\n  inherit_host_from: host\n"
+            ),
+        },
+    )
+    rc = validate.run(str(base_mode), spec_dir=str(SPEC_DIR))
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "1 error(s)" in err, err
+    assert "inherit_host_from='host' (resolved to 'host')" in err
+    assert "is gated by when_device=['dev_a']" in err
+
+    # 2. Unique device YAML `id` alias (guide step is #install, YAML id is `host_alias`)
+    base_alias = tmp_path / "cond_inherit_alias"
+    _write_conditional_solution(
+        base_alias,
+        _COND_BASE_YAML,
+        guide_en=(
+            "## Preset: Main {#main}\n\n"
+            "## Step 1: Install {#install type=docker_deploy required=true config=devices/host_alias.yaml when_device=dev_a}\n\n"
+            "Install.\n\n"
+            "### Target {#inst_local type=local config=devices/host_alias.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#inst_remote type=remote config=devices/host_alias_r.yaml}\n\nRemote.\n\n"
+            "## Step 2: Verify {#dash type=web_dashboard required=true config=devices/dash.yaml}\n\n"
+            "Open.\n"
+        ),
+        device_files={
+            "host_alias.yaml": "id: host_alias\nname: Host Alias\ntype: docker_local\n",
+            "host_alias_r.yaml": "id: host_alias_r\nname: Host Alias R\ntype: docker_remote\n",
+            "dash.yaml": "id: dash\nname: Dash\ntype: web_dashboard\ninherit_host_from: host_alias\n",
+        },
+    )
+    rc = validate.run(str(base_alias), spec_dir=str(SPEC_DIR))
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "1 error(s)" in err, err
+    assert "inherit_host_from='host_alias' (resolved to 'install')" in err
+    assert "is gated by when_device=['dev_a']" in err
+
+    # 3. Target-level nested inherit_host_from on an otherwise-valid docker_deploy step
+    base_target = tmp_path / "cond_inherit_target"
+    _write_conditional_solution(
+        base_target,
+        _COND_BASE_YAML,
+        guide_en=(
+            "## Preset: Main {#main}\n\n"
+            "## Step 1: Host {#host type=docker_deploy required=true config=devices/host_l.yaml when_device=dev_a}\n\n"
+            "Host.\n\n"
+            "### Target {#hl type=local config=devices/host_l.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#hr type=remote config=devices/host_r.yaml}\n\nRemote.\n\n"
+            "## Step 2: App {#app type=docker_deploy required=true config=devices/app_l.yaml}\n\n"
+            "App.\n\n"
+            "### Target {#al type=local config=devices/app_l.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#ar type=remote config=devices/app_r.yaml}\n\nRemote.\n\n"
             "## Step 3: Verify {#dash type=web_dashboard required=true config=devices/dash.yaml}\n\n"
             "Open.\n"
         ),
         device_files={
-            "host.yaml": "id: host\nname: Host\ntype: docker_local\n",
-            "child.yaml": "id: child\nname: Child\ntype: docker_local\n",
-            "mode_inherit.yaml": (
-                "id: m1\nname: M1\ntype: docker_remote\n"
-                "ssh:\n  inherit_host_from: host\n"
-            ),
+            "host_l.yaml": "id: host_l\nname: Host L\ntype: docker_local\n",
+            "host_r.yaml": "id: host_r\nname: Host R\ntype: docker_remote\n",
+            "app_l.yaml": "id: app_l\nname: App L\ntype: docker_local\n",
+            "app_r.yaml": "id: app_r\nname: App R\ntype: docker_remote\nssh:\n  inherit_host_from: host\n",
             "dash.yaml": "id: dash\nname: Dash\ntype: web_dashboard\n",
         },
     )
-    rc = validate.run(str(base), spec_dir=str(SPEC_DIR))
+    rc = validate.run(str(base_target), spec_dir=str(SPEC_DIR))
     err = capsys.readouterr().err
     assert rc == 1
-    assert "inherit" in err.lower()
-    assert "host" in err
+    assert "1 error(s)" in err, err
+    assert "inherit_host_from='host' (resolved to 'host')" in err
+    assert "is gated by when_device=['dev_a']" in err
+
+    # 4. Ambiguous YAML `id` alias matching two earlier steps where one is conditional
+    base_ambig = tmp_path / "cond_inherit_ambig"
+    _write_conditional_solution(
+        base_ambig,
+        _COND_BASE_YAML,
+        guide_en=(
+            "## Preset: Main {#main}\n\n"
+            "## Step 1: First {#first type=docker_deploy required=true config=devices/shared_id.yaml when_device=dev_a}\n\n"
+            "First.\n\n"
+            "### Target {#f_l type=local config=devices/shared_id.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#f_r type=remote config=devices/shared_id_r.yaml}\n\nRemote.\n\n"
+            "## Step 2: Second {#second type=docker_deploy required=true config=devices/shared_id.yaml}\n\n"
+            "Second.\n\n"
+            "### Target {#s_l type=local config=devices/shared_id.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#s_r type=remote config=devices/shared_id_r.yaml}\n\nRemote.\n\n"
+            "## Step 3: Verify {#dash type=web_dashboard required=true config=devices/dash.yaml}\n\n"
+            "Open.\n"
+        ),
+        device_files={
+            "shared_id.yaml": "id: shared_host\nname: Shared\ntype: docker_local\n",
+            "shared_id_r.yaml": "id: shared_host_r\nname: Shared R\ntype: docker_remote\n",
+            "dash.yaml": "id: dash\nname: Dash\ntype: web_dashboard\ninherit_host_from: shared_host\n",
+        },
+    )
+    rc = validate.run(str(base_ambig), spec_dir=str(SPEC_DIR))
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "ambiguously matches multiple earlier steps" in err
+    assert "['first', 'second']" in err
+
+
+def test_quantity_is_active_matches_rust_i64_semantics():
+    assert validate._quantity_is_active({}) is True
+    assert validate._quantity_is_active({"default_count": 0}) is False
+    assert validate._quantity_is_active({"default_count": -2}) is False
+    assert validate._quantity_is_active({"default_count": "0"}) is False
+    assert validate._quantity_is_active({"default_count": "3"}) is True
+    # Full-width zero and underscore-separated ints fail Rust i64::parse -> default active
+    assert validate._quantity_is_active({"default_count": "０"}) is True
+    assert validate._quantity_is_active({"default_count": "0_0"}) is True
+    assert validate._quantity_is_active({"default_count": False}) is True
 
 
 def test_validate_when_device_missing_verify_counterexample_with_inactive_quantity(tmp_path, capsys):
@@ -2409,5 +2513,4 @@ deployment:
     assert rc == 1
     assert "no verify step" in err
     assert "multi=[]" in err
-
 
