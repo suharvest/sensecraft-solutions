@@ -1,14 +1,14 @@
 services:
   warehouse:
-    # 按 digest 固定。`latest` 会随每次发布漂走，同一份方案在不同时间部署会拿到
-    # 不同的后端。2026-09-08 发布 warehouse_system 630e1f7（API Key 功能），
-    # tag `20260908-apikey-warehouse`（amd64 + arm64 manifest list）：
-    #   docker manifest inspect sensecraft-missionpack.seeed.cn/solution/warehouse:20260908-apikey-warehouse
-    #   index digest:  sha256:6b3346b8c1178fa6af4f9c259e0b6d7fad9c4337026f34e7e159dc324b529195
-    #   amd64 digest:  sha256:88dafb2b1108c0f5826495b31833a9918031b926d2b1e7183d9cffb8f12aba7c
-    #   arm64 digest:  sha256:1821b940dba8336692bf2b57c6a6435cd039ea2f445cb4c778f549622d794585
-    # 按 index digest 引用（tag 存在但仍按 digest 固定，防止后续同 tag 覆盖漂走）。发新版时改这一行。
-    image: sensecraft-missionpack.seeed.cn/solution/warehouse@sha256:5712d2e058e970f6b9fcda5c9fec62355ace243b47d8752b0d1f549ff090bc5d  # tag: 20260917-we2sim-warehouse
+    # 按 tag + index digest 固定，避免 `latest` 或同名 tag 覆盖导致部署漂移。
+    # 2026-12-30 基于 warehouse_system main（72acef7，PR #30 已合入）采用 Dockerfile.prod 构建
+    # （Debian python:3.12-slim + we2-sim extra，保留本地人脸录入/下发依赖），
+    # 包含 PR #21/#25/#26/#27/#28/#29 及新 SKU Excel 导入批次号透传与校验修复：
+    #   index digest:  sha256:ba3844ea9be94b679a6cb689c3326a97ffb46514db1e977d1722e482fcc700ef
+    #   amd64 digest:  sha256:47dc57c3a38fab2a30ea5cfed94288ca2e215d6927963ca47ec6df4bbc989bca
+    #   arm64 digest:  sha256:e26971456c5e16f973ee2bae692be2d5549442e225df41ce5d8b929f2d8910ad
+    # 发新版时更新此行 tag 与 index digest。
+    image: sensecraft-missionpack.seeed.cn/solution/warehouse:72acef7@sha256:ba3844ea9be94b679a6cb689c3326a97ffb46514db1e977d1722e482fcc700ef
     container_name: mcp_warehouse
     ports:
       - "2125:2125"
