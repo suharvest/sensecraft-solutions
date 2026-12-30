@@ -2552,15 +2552,26 @@ deployment:
 
 
 def test_validate_malformed_device_groups_collections_do_not_crash(tmp_path):
+    from sensecraft_solution_spec import markdown_parser as mp
+
     guide_en = (
         "## Preset: Main {#main}\n\n"
         "## Step 1: Verify {#v type=web_dashboard required=true config=devices/dash.yaml when_device=dev_a}\n\n"
         "Open.\n"
     )
-    parsed = parse_single_language_guide(guide_en, "en")
+    prev_provider = mp._STEP_TYPE_PROVIDER
+    mp.register_step_type_provider(lambda: {"web_dashboard", "docker_deploy", "manual"})
+    try:
+        parsed = parse_single_language_guide(guide_en, "en")
+    finally:
+        mp.register_step_type_provider(prev_provider)
+    assert parsed.errors == [], parsed.errors
+
     for sol_data in (
         {"intro": 1},
         {"intro": {"device_catalog": 1, "presets": 1}},
+        {"intro": {"device_catalog": {"dev_a": {"description": "A"}}, "presets": [{"id": ["main"]}]}},
+        {"intro": {"device_catalog": {"dev_a": {"description": "A"}}, "presets": [{"id": {"x": 1}}]}},
         {
             "intro": {
                 "device_catalog": {"dev_a": {"description": "A"}},
@@ -2586,3 +2597,22 @@ def test_validate_malformed_device_groups_collections_do_not_crash(tmp_path):
             parsed, "malformed", "guide.md", "en", frozenset({"web_dashboard"}), frozenset(), sol_data
         )
         assert any("no verify step" in e for e in verify_errs), verify_errs
+
+
+def test_validate_recursive_and_shared_yaml_aliases_in_inherit_scan(tmp_path):
+    devices = tmp_path / "devices"
+    devices.mkdir(parents=True)
+    # Cyclic YAML anchor + shared anchor referencing inherit_host_from must not raise RecursionError
+    (devices / "cyclic.yaml").write_text(
+        "id: dash\n"
+        "name: Dashboard\n"
+        "type: web_dashboard\n"
+        "shared: &s\n"
+        "  inherit_host_from: host_a\n"
+        "copy_ref: *s\n"
+        "config: &cfg\n"
+        "  nested: *cfg\n",
+        encoding="utf-8",
+    )
+    refs = validate._read_static_inherit_host_from_all(tmp_path, "devices/cyclic.yaml")
+    assert refs == ["host_a"]

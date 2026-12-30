@@ -312,6 +312,33 @@ def _find_missing_verify_counterexample(
     return ", ".join(counterexample) if counterexample else "default selection"
 
 
+def _safe_intro(sol_data) -> dict:
+    raw = sol_data.get("intro") if isinstance(sol_data, dict) else None
+    return raw if isinstance(raw, dict) else {}
+
+
+def _safe_catalog_keys(sol_data) -> set[str]:
+    raw = _safe_intro(sol_data).get("device_catalog")
+    if not isinstance(raw, dict):
+        return set()
+    return {k for k in raw.keys() if isinstance(k, str)}
+
+
+def _safe_presets_list(sol_data) -> list[dict]:
+    raw = _safe_intro(sol_data).get("presets")
+    if not isinstance(raw, list):
+        return []
+    return [p for p in raw if isinstance(p, dict)]
+
+
+def _safe_presets_map(sol_data) -> dict[str, dict]:
+    return {
+        p["id"]: p
+        for p in _safe_presets_list(sol_data)
+        if isinstance(p.get("id"), str) and p["id"]
+    }
+
+
 def _check_verify_and_target_naming(
     result,
     sol_id: str,
@@ -324,14 +351,7 @@ def _check_verify_and_target_naming(
     """Verify-step presence per preset (including conditional-branch coverage)
     + non-direction-word target names.
     """
-    raw_intro = sol_data.get("intro") if isinstance(sol_data, dict) else None
-    intro_dict = raw_intro if isinstance(raw_intro, dict) else {}
-    raw_presets = intro_dict.get("presets")
-    presets_yaml = {
-        p["id"]: p
-        for p in (raw_presets if isinstance(raw_presets, list) else [])
-        if isinstance(p, dict) and p.get("id")
-    }
+    presets_yaml = _safe_presets_map(sol_data)
     errors: list[str] = []
     for preset in result.presets:
         # Verify step presence (O(N) exact check across conditional branches).
@@ -360,8 +380,16 @@ def _check_verify_and_target_naming(
     return errors
 
 
-def _collect_inherit_host_from_recursive(node, out: list[str]) -> None:
+def _collect_inherit_host_from_recursive(
+    node, out: list[str], seen: set[int] | None = None
+) -> None:
+    if seen is None:
+        seen = set()
     if isinstance(node, dict):
+        nid = id(node)
+        if nid in seen:
+            return
+        seen.add(nid)
         val = node.get("inherit_host_from")
         if isinstance(val, str) and val.strip():
             s = val.strip()
@@ -369,10 +397,14 @@ def _collect_inherit_host_from_recursive(node, out: list[str]) -> None:
                 out.append(s)
         for k, v in node.items():
             if k != "inherit_host_from":
-                _collect_inherit_host_from_recursive(v, out)
+                _collect_inherit_host_from_recursive(v, out, seen)
     elif isinstance(node, list):
+        nid = id(node)
+        if nid in seen:
+            return
+        seen.add(nid)
         for item in node:
-            _collect_inherit_host_from_recursive(item, out)
+            _collect_inherit_host_from_recursive(item, out, seen)
 
 
 def _read_yaml_safe(sol_path: Path, config_rel: str) -> dict | None:
@@ -424,16 +456,8 @@ def _check_when_device_rules(
 ) -> list[str]:
     """Validate ``when_device`` catalog/group membership and inheritance subset constraints."""
     errors: list[str] = []
-    raw_intro = sol_data.get("intro") if isinstance(sol_data, dict) else None
-    intro = raw_intro if isinstance(raw_intro, dict) else {}
-    raw_catalog = intro.get("device_catalog")
-    catalog = set(raw_catalog.keys()) if isinstance(raw_catalog, dict) else set()
-    raw_presets = intro.get("presets")
-    presets_yaml = {
-        p["id"]: p
-        for p in (raw_presets if isinstance(raw_presets, list) else [])
-        if isinstance(p, dict) and p.get("id")
-    }
+    catalog = _safe_catalog_keys(sol_data)
+    presets_yaml = _safe_presets_map(sol_data)
 
     # 1. Unknown device_ref (must exist in intro.device_catalog AND enclosing preset's device_groups)
     for step in getattr(result, "steps", None) or []:
@@ -910,7 +934,7 @@ def _check_target_device_in_catalog(
     solutions stay green while every new/edited target or mode must align directly
     to its ``device_catalog`` key (``device_ref``).
     """
-    catalog = set((((sol_data or {}).get("intro") or {}).get("device_catalog") or {}).keys())
+    catalog = _safe_catalog_keys(sol_data)
     errors: list[str] = []
     for preset in result.presets:
         for step in preset.steps:
@@ -2078,14 +2102,15 @@ def run(
         # Presets that opt out of the verify-step rule via solution.yaml.
         verify_exempt = frozenset(
             p["id"]
-            for p in ((sol_data or {}).get("intro") or {}).get("presets") or []
-            if isinstance(p, dict) and p.get("verify_exempt") is True and p.get("id")
+            for p in _safe_presets_list(sol_data)
+            if p.get("verify_exempt") is True and isinstance(p.get("id"), str) and p["id"]
         )
         # Plugin ids declared in the solution's minimal lockfile.
+        raw_req_plugins = sol_data.get("requires_plugins") if isinstance(sol_data, dict) else None
         required_plugin_ids = {
             r["id"]
-            for r in ((sol_data or {}).get("requires_plugins") or [])
-            if isinstance(r, dict) and r.get("id")
+            for r in (raw_req_plugins if isinstance(raw_req_plugins, list) else [])
+            if isinstance(r, dict) and isinstance(r.get("id"), str) and r["id"]
         }
         any_guide = False
         parsed: dict[str, object] = {}
