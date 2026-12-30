@@ -418,13 +418,25 @@
     },
     "grove_bmp280": {
       "axes": {},
-      "sku_attrs": [],
-      "title": {}
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Grove BMP280",
+        "ja": "Grove BMP280 気圧・温度センサー",
+        "zh-hans": "Grove BMP280 气压温度传感器"
+      }
     },
     "grove_dht11": {
       "axes": {},
-      "sku_attrs": [],
-      "title": {}
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Grove DHT11",
+        "ja": "Grove DHT11 温湿度センサー",
+        "zh-hans": "Grove DHT11 温湿度传感器"
+      }
     },
     "grove_relay": {
       "axes": {
@@ -1135,10 +1147,10 @@
       },
       "sku_attrs": [
         {
-          "ram_gb": 8
+          "ram_gb": 4
         },
         {
-          "ram_gb": 4
+          "ram_gb": 8
         }
       ],
       "title": {
@@ -2580,11 +2592,15 @@
           "type": "enum",
           "values": [
             "lorawan",
+            "meshcore",
             "meshtastic"
           ]
         }
       },
       "sku_attrs": [
+        {
+          "firmware": "meshcore"
+        },
         {
           "firmware": "meshtastic"
         },
@@ -2925,6 +2941,17 @@
         "zh-hans": "Sonoff SNZB Zigbee 传感器"
       }
     },
+    "star_arm_102": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Star Arm 102 Leader Arm",
+        "ja": "Star Arm 102 リーダーアーム",
+        "zh-hans": "Star Arm 102 主动示教臂"
+      }
+    },
     "starai_arm": {
       "axes": {
         "config": {
@@ -2963,8 +2990,14 @@
     },
     "wio_terminal": {
       "axes": {},
-      "sku_attrs": [],
-      "title": {}
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Wio Terminal",
+        "ja": "Wio Terminal",
+        "zh-hans": "Wio Terminal"
+      }
     },
     "wio_tracker_l1": {
       "axes": {
@@ -3713,6 +3746,6 @@
       }
     }
   },
-  "family_count": 125,
+  "family_count": 126,
   "schema_version": 1
 }
