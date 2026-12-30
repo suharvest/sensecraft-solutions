@@ -676,16 +676,13 @@ Check the warehouse web interface to see inventory changes after speaking.
 
 ## Step 10: Test Face Recognition (SenseCAP Watcher) {#face_test_2a type=manual required=false when_device=sensecap_watcher}
 
-> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
+> Applies to **SenseCAP Watcher** only (skip if using **reTerminal D1001**).
 
-Configure face recognition in the warehouse system and verify it works (this tier is high-accuracy, with liveness detection):
+Enroll faces and verify high-accuracy recognition with liveness detection:
 
-1. Open your browser and visit `http://server-ip:2125`, go to "System Settings" → "Face Recognition"
-2. Follow the on-page instructions to enroll the faces you want to recognize
-3. Make sure you've said "Enable face recognition mode" to the Watcher (during Watcher setup)
-4. Face the Watcher camera - successful recognitions appear in the warehouse system records; holding up a photo should be rejected by liveness detection
-
-**Acceptance check:** After enrolling a face, facing the Watcher camera creates a recognition record in the warehouse system while a held-up photo is rejected by liveness detection.
+1. Open `http://server-ip:2125` → **System Settings → Face Recognition** and enroll target faces.
+2. Confirm you said `"Enable face recognition mode"` to the Watcher (during setup).
+3. **Acceptance check:** face the Watcher camera to confirm a recognition record appears, and hold up a photo to confirm liveness rejects it.
 
 ### Troubleshooting
 
