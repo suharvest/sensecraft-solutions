@@ -12,42 +12,7 @@ Flash the Xiaozhi voice controller firmware onto Watcher.
 
 ### Prerequisites
 
-**If you may ever go back to the original SenseCAP firmware, back up the factory data before you click the flash button.** Flashing erases the factory data stored in Watcher: its serial number, device ID (EUI) and keys. Xiaozhi firmware does not use this data, so you can skip the backup if you will stay on Xiaozhi. The original SenseCAP firmware needs it to connect to the SenseCraft cloud, and we have no way to recover it without a backup.
-
-A Watcher that has been flashed with Xiaozhi before may have lost its factory data already. Checking the backup file, as shown below, tells you.
-
-**Install esptool.** Install [Python](https://www.python.org/downloads/) 3.10 or later and open a terminal. On Windows:
-
-`py -m pip install esptool`
-
-On macOS or Linux:
-
-`python3 -m venv ~/esptool-env && . ~/esptool-env/bin/activate && python -m pip install esptool`
-
-In the commands below, type `py` instead of `python` on Windows.
-
-**Find the port.** Connect Watcher over USB-C and list the serial ports. On Windows, use the port whose name contains **SERIAL-B**; on macOS or Linux, use the higher-numbered of the two Watcher ports.
-
-`python -m serial.tools.list_ports -v`
-
-**Back up.** Replace `PORT` with that port, for example `COM5` or `/dev/ttyACM1`.
-
-`python -m esptool --chip esp32s3 --port PORT --baud 2000000 --no-stub read_flash 0x9000 204800 nvsfactory-watcher01.bin`
-
-**Check the backup file.**
-
-`python -c "d=open('nvsfactory-watcher01.bin','rb').read(); print('BLANK' if not d.strip(bytes([255])) else 'FACTORY DATA FOUND' if b'EUI_SK' in d else 'NO FACTORY DATA')"`
-
-- `FACTORY DATA FOUND`: the backup is usable.
-- `BLANK` (every byte is 0xFF) or `NO FACTORY DATA`: this Watcher has no factory data left to save.
-
-**Store it safely.** Use a different file name for each Watcher. Do not share the files: they contain the device keys.
-
-**To go back later,** flash the [original SenseCAP firmware](https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher/blob/main/Firmware/README.md), then write the backup to the same Watcher it came from:
-
-`python -m esptool --chip esp32s3 --port PORT write_flash 0x9000 nvsfactory-watcher01.bin`
-
-Official references: [backing up the factory data](https://wiki.seeedstudio.com/build_watcher_development_environment/), [writing it back](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/).
+**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up](https://wiki.seeedstudio.com/build_watcher_development_environment/) and [restore](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) factory data first.
 
 ### Wiring
 
@@ -179,42 +144,7 @@ Face database embeddings are stored in ESP32-S3 local NVS flash:
 
 ### Prerequisites
 
-**If you may ever go back to the original SenseCAP firmware, back up the factory data before you click the flash button.** Flashing erases the factory data stored in Watcher: its serial number, device ID (EUI) and keys. Xiaozhi firmware does not use this data, so you can skip the backup if you will stay on Xiaozhi. The original SenseCAP firmware needs it to connect to the SenseCraft cloud, and we have no way to recover it without a backup.
-
-A Watcher that has been flashed with Xiaozhi before may have lost its factory data already. Checking the backup file, as shown below, tells you.
-
-**Install esptool.** Install [Python](https://www.python.org/downloads/) 3.10 or later and open a terminal. On Windows:
-
-`py -m pip install esptool`
-
-On macOS or Linux:
-
-`python3 -m venv ~/esptool-env && . ~/esptool-env/bin/activate && python -m pip install esptool`
-
-In the commands below, type `py` instead of `python` on Windows.
-
-**Find the port.** Connect Watcher over USB-C and list the serial ports. On Windows, use the port whose name contains **SERIAL-B**; on macOS or Linux, use the higher-numbered of the two Watcher ports.
-
-`python -m serial.tools.list_ports -v`
-
-**Back up.** Replace `PORT` with that port, for example `COM5` or `/dev/ttyACM1`.
-
-`python -m esptool --chip esp32s3 --port PORT --baud 2000000 --no-stub read_flash 0x9000 204800 nvsfactory-watcher01.bin`
-
-**Check the backup file.**
-
-`python -c "d=open('nvsfactory-watcher01.bin','rb').read(); print('BLANK' if not d.strip(bytes([255])) else 'FACTORY DATA FOUND' if b'EUI_SK' in d else 'NO FACTORY DATA')"`
-
-- `FACTORY DATA FOUND`: the backup is usable.
-- `BLANK` (every byte is 0xFF) or `NO FACTORY DATA`: this Watcher has no factory data left to save.
-
-**Store it safely.** Use a different file name for each Watcher. Do not share the files: they contain the device keys.
-
-**To go back later,** flash the [original SenseCAP firmware](https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher/blob/main/Firmware/README.md), then write the backup to the same Watcher it came from:
-
-`python -m esptool --chip esp32s3 --port PORT write_flash 0x9000 nvsfactory-watcher01.bin`
-
-Official references: [backing up the factory data](https://wiki.seeedstudio.com/build_watcher_development_environment/), [writing it back](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/).
+**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up](https://wiki.seeedstudio.com/build_watcher_development_environment/) and [restore](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) factory data first.
 
 ### Troubleshooting
 
@@ -333,42 +263,7 @@ Display cast is built into the same firmware as the voice and face recognition p
 
 ### Prerequisites
 
-**If you may ever go back to the original SenseCAP firmware, back up the factory data before you click the flash button.** Flashing erases the factory data stored in Watcher: its serial number, device ID (EUI) and keys. Xiaozhi firmware does not use this data, so you can skip the backup if you will stay on Xiaozhi. The original SenseCAP firmware needs it to connect to the SenseCraft cloud, and we have no way to recover it without a backup.
-
-A Watcher that has been flashed with Xiaozhi before may have lost its factory data already. Checking the backup file, as shown below, tells you.
-
-**Install esptool.** Install [Python](https://www.python.org/downloads/) 3.10 or later and open a terminal. On Windows:
-
-`py -m pip install esptool`
-
-On macOS or Linux:
-
-`python3 -m venv ~/esptool-env && . ~/esptool-env/bin/activate && python -m pip install esptool`
-
-In the commands below, type `py` instead of `python` on Windows.
-
-**Find the port.** Connect Watcher over USB-C and list the serial ports. On Windows, use the port whose name contains **SERIAL-B**; on macOS or Linux, use the higher-numbered of the two Watcher ports.
-
-`python -m serial.tools.list_ports -v`
-
-**Back up.** Replace `PORT` with that port, for example `COM5` or `/dev/ttyACM1`.
-
-`python -m esptool --chip esp32s3 --port PORT --baud 2000000 --no-stub read_flash 0x9000 204800 nvsfactory-watcher01.bin`
-
-**Check the backup file.**
-
-`python -c "d=open('nvsfactory-watcher01.bin','rb').read(); print('BLANK' if not d.strip(bytes([255])) else 'FACTORY DATA FOUND' if b'EUI_SK' in d else 'NO FACTORY DATA')"`
-
-- `FACTORY DATA FOUND`: the backup is usable.
-- `BLANK` (every byte is 0xFF) or `NO FACTORY DATA`: this Watcher has no factory data left to save.
-
-**Store it safely.** Use a different file name for each Watcher. Do not share the files: they contain the device keys.
-
-**To go back later,** flash the [original SenseCAP firmware](https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher/blob/main/Firmware/README.md), then write the backup to the same Watcher it came from:
-
-`python -m esptool --chip esp32s3 --port PORT write_flash 0x9000 nvsfactory-watcher01.bin`
-
-Official references: [backing up the factory data](https://wiki.seeedstudio.com/build_watcher_development_environment/), [writing it back](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/).
+**Note for legacy SenseCAP firmware**: Current Watchers ship with Xiaozhi firmware and can be flashed directly. If your unit runs the earlier **SenseCAP factory firmware** and you may switch back later, flashing erases its factory credentials—see the official docs to [back up](https://wiki.seeedstudio.com/build_watcher_development_environment/) and [restore](https://wiki.seeedstudio.com/sensecap_watcher_for_muse/) factory data first.
 
 ### Wiring
 
