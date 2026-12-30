@@ -164,10 +164,7 @@ intro:
       purchase:
         require:
           actuator: [dm]
-    external_star_arm_102:
-      name: Star Arm 102 / reBot Arm 102 Leader Arm
-      name_i18n:
-        zh: Star Arm 102（reBot Arm 102）物理主臂
+    star_arm_102:
       description: FashionStar UART physical leader arm over CH340 USB serial for live master-slave teleoperation and hands-on action recording across all presets
       description_i18n:
         zh: CH340 UART 物理主臂，全套餐标配，用于手把手实时主从遥操与自定义动作录制
@@ -242,8 +239,8 @@ intro:
           type: single
           required: true
           options:
-            - device_ref: external_star_arm_102
-          default: external_star_arm_102
+            - device_ref: star_arm_102
+          default: star_arm_102
         - id: compute
           name: Linux Host
           name_i18n:
@@ -283,8 +280,8 @@ intro:
           type: single
           required: true
           options:
-            - device_ref: external_star_arm_102
-          default: external_star_arm_102
+            - device_ref: star_arm_102
+          default: star_arm_102
         - id: microphone
           name: AEC Microphone Array
           name_i18n:
@@ -334,8 +331,8 @@ intro:
           type: single
           required: true
           options:
-            - device_ref: external_star_arm_102
-          default: external_star_arm_102
+            - device_ref: star_arm_102
+          default: star_arm_102
         - id: companion_robot
           name: Interactive Desktop Robot
           name_i18n:
