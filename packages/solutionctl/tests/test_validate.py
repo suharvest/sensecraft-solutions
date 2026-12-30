@@ -2452,6 +2452,36 @@ def test_validate_when_device_inherit_mismatch_exact_mode_target_and_aliases(tmp
     assert "ambiguously matches multiple earlier steps" in err
     assert "['first', 'second']" in err
 
+    # 5. Later unconditional step ID matching an earlier conditional step's YAML alias
+    #    must NOT shadow the earlier conditional upstream step.
+    base_shadow = tmp_path / "cond_inherit_later_shadow"
+    _write_conditional_solution(
+        base_shadow,
+        _COND_BASE_YAML,
+        guide_en=(
+            "## Preset: Main {#main}\n\n"
+            "## Step 1: Install {#install type=docker_deploy required=true config=devices/host_alias.yaml when_device=dev_a}\n\n"
+            "Install.\n\n"
+            "### Target {#inst_l type=local config=devices/host_alias.yaml default=true}\n\nLocal.\n\n"
+            "### Target {#inst_r type=remote config=devices/host_alias_r.yaml}\n\nRemote.\n\n"
+            "## Step 2: Verify {#dash type=web_dashboard required=true config=devices/dash.yaml}\n\n"
+            "Open.\n\n"
+            "## Step 3: Later Step {#host_alias type=manual required=false}\n\n"
+            "Subsequent step sharing the alias id.\n"
+        ),
+        device_files={
+            "host_alias.yaml": "id: host_alias\nname: Host Alias\ntype: docker_local\n",
+            "host_alias_r.yaml": "id: host_alias_r\nname: Host Alias R\ntype: docker_remote\n",
+            "dash.yaml": "id: dash\nname: Dash\ntype: web_dashboard\ninherit_host_from: host_alias\n",
+        },
+    )
+    rc = validate.run(str(base_shadow), spec_dir=str(SPEC_DIR))
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "1 error(s)" in err, err
+    assert "inherit_host_from='host_alias' (resolved to 'install')" in err
+    assert "is gated by when_device=['dev_a']" in err
+
 
 def test_quantity_is_active_matches_rust_i64_semantics():
     assert validate._quantity_is_active({}) is True
@@ -2459,9 +2489,12 @@ def test_quantity_is_active_matches_rust_i64_semantics():
     assert validate._quantity_is_active({"default_count": -2}) is False
     assert validate._quantity_is_active({"default_count": "0"}) is False
     assert validate._quantity_is_active({"default_count": "3"}) is True
-    # Full-width zero and underscore-separated ints fail Rust i64::parse -> default active
+    # Full-width zero, underscores, C0 control separators, and >4300-digit strings
+    # all fail Rust i64::parse -> default active without raising ValueError
     assert validate._quantity_is_active({"default_count": "０"}) is True
     assert validate._quantity_is_active({"default_count": "0_0"}) is True
+    assert validate._quantity_is_active({"default_count": "\x1f0"}) is True
+    assert validate._quantity_is_active({"default_count": "9" * 4301}) is True
     assert validate._quantity_is_active({"default_count": False}) is True
 
 
@@ -2513,4 +2546,3 @@ deployment:
     assert rc == 1
     assert "no verify step" in err
     assert "multi=[]" in err
-

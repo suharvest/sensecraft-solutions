@@ -216,6 +216,16 @@ _I64_MAX = (1 << 63) - 1
 _ASCII_INT_RE = re.compile(r"^[+-]?[0-9]+$")
 
 
+def _strip_rust_ws(s: str) -> str:
+    start = 0
+    end = len(s)
+    while start < end and s[start].isspace() and s[start] not in "\x1c\x1d\x1e\x1f":
+        start += 1
+    while end > start and s[end - 1].isspace() and s[end - 1] not in "\x1c\x1d\x1e\x1f":
+        end -= 1
+    return s[start:end]
+
+
 def _quantity_is_active(group: dict) -> bool:
     """Unified quantity-group activity predicate (matches Rust quantity_is_active / i64::parse):
     nonpositive default_count is inactive; omitted or unparseable default_count defaults to active.
@@ -228,8 +238,12 @@ def _quantity_is_active(group: dict) -> bool:
             return raw > 0
         return True
     if isinstance(raw, str):
-        s = raw.strip()
+        s = _strip_rust_ws(raw)
         if not _ASCII_INT_RE.match(s):
+            return True
+        # Bound digit length before int() to avoid ValueError on >4300-digit strings
+        digits = s.lstrip("+-").lstrip("0")
+        if len(digits) > 19:
             return True
         val = int(s, 10)
         if _I64_MIN <= val <= _I64_MAX:
@@ -450,6 +464,7 @@ def _check_when_device_rules(
     for preset in result.presets:
         by_id = {s.id: s for s in preset.steps}
         prior_steps: list = []
+        prior_by_id: dict = {}
         prior_yaml_ids: dict[str, set[str]] = {}
         for step in preset.steps:
             step_cfgs = _step_config_files(step)
@@ -471,24 +486,30 @@ def _check_when_device_rules(
             child_wd = getattr(step, "when_device", None)
             for attr_name, upstream_id in upstream_refs:
                 resolved_upstreams: list = []
-                if upstream_id in by_id:
-                    resolved_upstreams = [by_id[upstream_id]]
+                if attr_name == "target_inherit_from":
+                    if upstream_id in by_id:
+                        resolved_upstreams = [by_id[upstream_id]]
                 elif attr_name == "inherit_host_from":
-                    alias_hits = [
-                        ps for ps in prior_steps if upstream_id in prior_yaml_ids.get(ps.id, ())
-                    ]
-                    if len(alias_hits) == 1:
-                        resolved_upstreams = alias_hits
-                    elif len(alias_hits) > 1:
-                        conditional_hits = [ps.id for ps in alias_hits if getattr(ps, "when_device", None)]
-                        if conditional_hits:
-                            errors.append(
-                                f"{fname}: step '{sol_id}/{preset.id}/{step.id}' declares "
-                                f"{attr_name}='{upstream_id}', which ambiguously matches multiple "
-                                f"earlier steps {[ps.id for ps in alias_hits]} including conditional "
-                                f"step(s) {conditional_hits}; use the explicit guide step id instead."
-                            )
-                        continue
+                    # Match `_resolve_inherit_host_from`: resolve against earlier steps only
+                    # (exact earlier step id first, then earlier device YAML `id` alias).
+                    if upstream_id in prior_by_id:
+                        resolved_upstreams = [prior_by_id[upstream_id]]
+                    else:
+                        alias_hits = [
+                            ps for ps in prior_steps if upstream_id in prior_yaml_ids.get(ps.id, ())
+                        ]
+                        if len(alias_hits) == 1:
+                            resolved_upstreams = alias_hits
+                        elif len(alias_hits) > 1:
+                            conditional_hits = [ps.id for ps in alias_hits if getattr(ps, "when_device", None)]
+                            if conditional_hits:
+                                errors.append(
+                                    f"{fname}: step '{sol_id}/{preset.id}/{step.id}' declares "
+                                    f"{attr_name}='{upstream_id}', which ambiguously matches multiple "
+                                    f"earlier steps {[ps.id for ps in alias_hits]} including conditional "
+                                    f"step(s) {conditional_hits}; use the explicit guide step id instead."
+                                )
+                            continue
                 for upstream in resolved_upstreams:
                     up_wd = getattr(upstream, "when_device", None)
                     if not up_wd:
@@ -509,6 +530,7 @@ def _check_when_device_rules(
                 if ydata and isinstance(ydata.get("id"), str) and ydata["id"].strip():
                     yaml_ids.add(ydata["id"].strip())
             prior_steps.append(step)
+            prior_by_id[step.id] = step
             prior_yaml_ids[step.id] = yaml_ids
 
     return errors
