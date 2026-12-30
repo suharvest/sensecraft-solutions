@@ -264,6 +264,21 @@ attributes are mapped onto the `DeploymentStep` at `:795-804`:
   step is treated as a verification step (`:802`).
 - **`target_inherit_from=`** — id of another step whose Target/Mode list this
   step reuses instead of redeclaring it (`:803`).
+- **`when_device=`** — optional comma-separated list of `device_ref` IDs from
+  the preset's `device_groups` (e.g. `when_device=sensecap_watcher` or
+  `when_device=dev_a,dev_b`). Parsed by a dedicated raw-slice scanner matching
+  Rust `sc-spec`; empty values, duplicate `when_device=` attribute keys on the
+  same step, boolean-literal tokens, or malformed syntax produce
+  `ParseErrorType.INVALID_WHEN_DEVICE`. Duplicate device references within a
+  single attribute value (e.g. `when_device=a,b,a`) are deduplicated preserving
+  first-seen order. Unmatched or mismatched `when_device` /
+  `when_device_required` across EN/ZH guides produces
+  `ParseErrorType.STEP_WHEN_DEVICE_MISMATCH`.
+- **`when_device_required=`** — optional boolean (`true` / `false`), valid only
+  when `when_device=` is also declared on the same step. Overrides effective
+  `required` when the step's `when_device` matches, allowing new conditional
+  branches to keep `required=false` for backward compatibility with older
+  clients that ignore `when_device`.
 
 **Target / Mode sub-sections** — declared as `###` headings *inside* a Step's
 body and associated with the enclosing Step (canonical keyword list:

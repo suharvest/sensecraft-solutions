@@ -134,6 +134,8 @@ def _step_fingerprint(step, lang: str) -> tuple:
         step.type,
         step.required,
         step.config_file or "",
+        tuple(sorted(step.when_device)) if getattr(step, "when_device", None) else None,
+        getattr(step, "when_device_required", None),
         _localized_text(step.title, lang),
         _localized_text(sec.subtitle, lang),
         _localized_text(sec.description, lang),
@@ -209,6 +211,73 @@ def _target_name_text(raw_name, lang: str) -> str:
     return ""
 
 
+def _quantity_is_active(group: dict) -> bool:
+    """Unified quantity-group activity predicate (matches Rust quantity_is_active):
+    nonpositive default_count is inactive; omitted default_count defaults to 1 (active).
+    """
+    raw = group.get("default_count")
+    if raw is None or isinstance(raw, bool):
+        return True
+    try:
+        return int(str(raw).strip()) > 0
+    except (ValueError, TypeError):
+        return True
+
+
+def _find_missing_verify_counterexample(
+    preset_steps: list,
+    preset_yaml: dict | None,
+    verify_types: frozenset[str],
+) -> str | None:
+    """O(N) exact verify-coverage check across all legal device-group selections.
+
+    Returns ``None`` if every legal selection has ≥1 visible verify step, or a
+    human-readable counterexample description otherwise.
+    """
+    verify_steps = [
+        s
+        for s in preset_steps
+        if s.type in verify_types or getattr(s, "verify_override", False)
+    ]
+    if not verify_steps:
+        return "no verify step declared"
+    if any(not getattr(s, "when_device", None) for s in verify_steps):
+        return None
+
+    union_refs: set[str] = set()
+    for s in verify_steps:
+        union_refs.update(getattr(s, "when_device", None) or [])
+
+    groups = (preset_yaml or {}).get("device_groups") or []
+    counterexample: list[str] = []
+    for g in groups:
+        if not isinstance(g, dict):
+            continue
+        gid = str(g.get("id") or "")
+        gtype = str(g.get("type") or "single")
+        if gtype == "quantity":
+            ref = str(g.get("device_ref") or "")
+            if _quantity_is_active(g) and ref in union_refs:
+                return None  # Active quantity group always satisfies a verify step
+            counterexample.append(f"{gid}=<inactive>" if not _quantity_is_active(g) else f"{gid}={ref}")
+        elif gtype == "multiple":
+            # Explicit empty selection [] is always legal for a multiple-select group.
+            counterexample.append(f"{gid}=[]")
+        else:
+            opts = [
+                str(o.get("device_ref"))
+                for o in (g.get("options") or [])
+                if isinstance(o, dict) and o.get("device_ref")
+            ]
+            uncovered = next((r for r in opts if r not in union_refs), None)
+            if uncovered is None and opts:
+                return None  # Every legal single option triggers at least one verify step
+            if uncovered is not None:
+                counterexample.append(f"{gid}={uncovered}")
+
+    return ", ".join(counterexample) if counterexample else "default selection"
+
+
 def _check_verify_and_target_naming(
     result,
     sol_id: str,
@@ -216,29 +285,30 @@ def _check_verify_and_target_naming(
     lang: str,
     verify_types: frozenset[str],
     verify_exempt: frozenset[str],
+    sol_data: dict | None = None,
 ) -> list[str]:
-    """Verify-step presence per preset + non-direction-word target names.
-
-    ``result`` is a single-language ``ParseResult``. ``verify_types`` is the
-    set of deployer types whose ``category == "verify"`` (from capabilities.json).
-    ``verify_exempt`` is the set of preset ids flagged ``verify_exempt: true``
-    in solution.yaml.
+    """Verify-step presence per preset (including conditional-branch coverage)
+    + non-direction-word target names.
     """
+    presets_yaml = {
+        p["id"]: p
+        for p in (((sol_data or {}).get("intro") or {}).get("presets") or [])
+        if isinstance(p, dict) and p.get("id")
+    }
     errors: list[str] = []
     for preset in result.presets:
-        # Verify step presence.
-        verify_count = sum(
-            1
-            for s in preset.steps
-            if s.type in verify_types or getattr(s, "verify_override", False)
-        )
-        if verify_count == 0 and preset.id not in verify_exempt:
-            errors.append(
-                f"{fname}: preset '{preset.id}' has no verify step — every preset "
-                f"needs ≥1 verify-category step (e.g. type=web_dashboard / "
-                f"image_predict / text_chat / voice_chat) or a step marked "
-                f"verify=true, so the user can confirm the deployment worked."
+        # Verify step presence (O(N) exact check across conditional branches).
+        if preset.id not in verify_exempt:
+            ce = _find_missing_verify_counterexample(
+                preset.steps, presets_yaml.get(preset.id), verify_types
             )
+            if ce is not None:
+                errors.append(
+                    f"{fname}: preset '{preset.id}' has no verify step for selection ({ce}) — "
+                    f"every preset branch needs ≥1 verify-category step (e.g. type=web_dashboard / "
+                    f"image_predict / text_chat / voice_chat) or a step marked "
+                    f"verify=true, so the user can confirm the deployment worked."
+                )
         # Target naming.
         for step in preset.steps:
             for target in step.targets or []:
@@ -250,6 +320,141 @@ def _check_verify_and_target_naming(
                         f"label comes from i18n, so this is misleading — omit the "
                         f"name or use a descriptive fallback like 'Deploy on Pi'."
                     )
+    return errors
+
+
+def _collect_inherit_host_from_recursive(node, out: list[str]) -> None:
+    if isinstance(node, dict):
+        val = node.get("inherit_host_from")
+        if isinstance(val, str) and val.strip():
+            s = val.strip()
+            if s not in out:
+                out.append(s)
+        for k, v in node.items():
+            if k != "inherit_host_from":
+                _collect_inherit_host_from_recursive(v, out)
+    elif isinstance(node, list):
+        for item in node:
+            _collect_inherit_host_from_recursive(item, out)
+
+
+def _read_static_inherit_host_from_all(sol_path: Path, config_rel: str) -> list[str]:
+    import yaml
+
+    try:
+        base = sol_path.resolve()
+        candidate = (base / config_rel).resolve()
+        candidate.relative_to(base)
+    except (OSError, ValueError):
+        return []
+    if not candidate.is_file():
+        return []
+    try:
+        data = yaml.safe_load(candidate.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return []
+    out: list[str] = []
+    _collect_inherit_host_from_recursive(data, out)
+    return out
+
+
+def _check_when_device_rules(
+    result,
+    fname: str,
+    sol_id: str,
+    sol_data: dict | None,
+    sol_path: Path,
+) -> list[str]:
+    """Validate ``when_device`` catalog/group membership and inheritance subset constraints."""
+    errors: list[str] = []
+    intro = (sol_data or {}).get("intro") or {}
+    catalog = set((intro.get("device_catalog") or {}).keys())
+    presets_yaml = {
+        p["id"]: p
+        for p in (intro.get("presets") or [])
+        if isinstance(p, dict) and p.get("id")
+    }
+
+    # 1. Unknown device_ref (must exist in intro.device_catalog AND enclosing preset's device_groups)
+    for step in getattr(result, "steps", None) or []:
+        wd = getattr(step, "when_device", None)
+        if wd:
+            errors.append(
+                f"{fname}: top-level step '{sol_id}/{step.id}' declares when_device={wd} "
+                f"outside any preset with device_groups."
+            )
+    for preset in result.presets:
+        preset_refs: set[str] = set()
+        py = presets_yaml.get(preset.id) or {}
+        for g in py.get("device_groups") or []:
+            if not isinstance(g, dict):
+                continue
+            gtype = str(g.get("type") or "single")
+            if gtype == "quantity":
+                if _quantity_is_active(g) and g.get("device_ref"):
+                    preset_refs.add(str(g["device_ref"]))
+            else:
+                for o in g.get("options") or []:
+                    if isinstance(o, dict) and o.get("device_ref"):
+                        preset_refs.add(str(o["device_ref"]))
+        for step in preset.steps:
+            wd = getattr(step, "when_device", None)
+            if not wd:
+                continue
+            for ref in wd:
+                if ref not in catalog or ref not in preset_refs:
+                    errors.append(
+                        f"{fname}: step '{sol_id}/{preset.id}/{step.id}' declares "
+                        f"when_device ref '{ref}' which is not declared in both "
+                        f"intro.device_catalog and preset '{preset.id}' device_groups "
+                        f"(preset refs: {sorted(preset_refs)})."
+                    )
+
+    # 2. target_inherit_from & static inherit_host_from subset constraint
+    for preset in result.presets:
+        by_id = {s.id: s for s in preset.steps}
+        for step in preset.steps:
+            upstream_refs: list[tuple[str, str]] = []
+            seen_refs: set[tuple[str, str]] = set()
+            tif = getattr(step, "target_inherit_from", None)
+            if tif:
+                pair = ("target_inherit_from", str(tif))
+                if pair not in seen_refs:
+                    seen_refs.add(pair)
+                    upstream_refs.append(pair)
+            config_files: list[str] = []
+            if step.config_file:
+                config_files.append(step.config_file)
+            for m in step.modes or []:
+                if m.config_file and m.config_file not in config_files:
+                    config_files.append(m.config_file)
+            for t in step.targets or []:
+                if t.config_file and t.config_file not in config_files:
+                    config_files.append(t.config_file)
+            for cf in config_files:
+                for host_ref in _read_static_inherit_host_from_all(sol_path, cf):
+                    pair = ("inherit_host_from", host_ref)
+                    if pair not in seen_refs:
+                        seen_refs.add(pair)
+                        upstream_refs.append(pair)
+            for attr_name, upstream_id in upstream_refs:
+                upstream = by_id.get(upstream_id)
+                if upstream is None:
+                    continue
+                up_wd = getattr(upstream, "when_device", None)
+                if not up_wd:
+                    continue
+                up_set = set(up_wd)
+                child_wd = getattr(step, "when_device", None)
+                valid_subset = bool(child_wd) and all(r in up_set for r in child_wd)
+                if not valid_subset:
+                    errors.append(
+                        f"{fname}: step '{sol_id}/{preset.id}/{step.id}' declares "
+                        f"{attr_name}='{upstream_id}', but upstream step is gated by "
+                        f"when_device={up_wd}; downstream step must declare when_device "
+                        f"as a subset of upstream's when_device."
+                    )
+
     return errors
 
 
@@ -1812,8 +2017,11 @@ def run(
             referenced_configs |= cfg_refs
             errors.extend(
                 _check_verify_and_target_naming(
-                    result, sol_id, fname, lang, verify_types, verify_exempt
+                    result, sol_id, fname, lang, verify_types, verify_exempt, sol_data
                 )
+            )
+            errors.extend(
+                _check_when_device_rules(result, fname, sol_id, sol_data, sol_path)
             )
             errors.extend(_check_docker_deploy_targets(result, sol_id, fname))
             errors.extend(_check_device_aware_target_grouping(result, fname, lang))

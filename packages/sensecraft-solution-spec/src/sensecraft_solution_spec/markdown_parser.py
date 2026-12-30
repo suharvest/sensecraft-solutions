@@ -50,6 +50,8 @@ class ParseErrorType(Enum):
     STEP_REQUIRED_MISMATCH = "step_required_mismatch"
     STEP_CONFIG_MISMATCH = "step_config_mismatch"
     STEP_MODE_MISMATCH = "step_mode_mismatch"
+    INVALID_WHEN_DEVICE = "invalid_when_device"
+    STEP_WHEN_DEVICE_MISMATCH = "step_when_device_mismatch"
 
 
 @dataclass
@@ -184,6 +186,9 @@ class DeploymentStep:
     # Target/Mode heading order, used by offline exclusivity checks.
     has_target_heading: bool = False
     has_mode_heading: bool = False
+    # Device-conditional step filtering attributes (when_device / when_device_required).
+    when_device: Optional[list[str]] = None
+    when_device_required: Optional[bool] = None
 
 
 @dataclass
@@ -331,6 +336,169 @@ ORDERED_LIST_PATTERN = re.compile(r"^\d+\.\s+(.+)$")
 
 
 _BOOLEAN_STEP_ATTRS = frozenset({"required", "default", "verify"})
+_DEVICE_REF_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+
+
+def extract_when_device_attrs(
+    attr_string: str, step_id: str, line_number: int
+) -> tuple[Optional[list[str]], Optional[bool], list[ParseError]]:
+    """Dedicated raw-slice lexical scanner for ``when_device`` and
+    ``when_device_required`` matching Rust ``sc-spec`` identically.
+
+    Handles both ASCII and Unicode whitespace (e.g. U+00A0, U+3000) for
+    attribute boundaries while keeping the device_ref token grammar ASCII.
+    """
+    errors: list[ParseError] = []
+    when_device: Optional[list[str]] = None
+    seen_when_device = False
+    when_device_required: Optional[bool] = None
+    seen_when_device_required = False
+
+    n = len(attr_string)
+    i = 0
+
+    def push_err(message: str, suggestion: Optional[str] = None) -> None:
+        errors.append(
+            ParseError(
+                error_type=ParseErrorType.INVALID_WHEN_DEVICE,
+                message=message,
+                line_number=line_number,
+                suggestion=suggestion,
+            )
+        )
+
+    while i < n:
+        while i < n and attr_string[i].isspace():
+            i += 1
+        if i >= n:
+            break
+        key_start = i
+        while i < n and (attr_string[i].isascii() and (attr_string[i].isalnum() or attr_string[i] == "_")):
+            i += 1
+        key = attr_string[key_start:i]
+        if i == key_start or i >= n or attr_string[i] != "=":
+            if key in ("when_device", "when_device_required"):
+                if key == "when_device":
+                    seen_when_device = True
+                else:
+                    seen_when_device_required = True
+                push_err(
+                    f"Step '{step_id}' has malformed '{key}' attribute (expected '{key}=<value>' without space before '=')",
+                    f"Use '{key}=<value>' with no spaces around '='",
+                )
+            while i < n and not attr_string[i].isspace():
+                i += 1
+            continue
+        i += 1  # skip '='
+
+        unclosed_quote = False
+        trailing_junk = False
+        if i < n and attr_string[i] == '"':
+            i += 1
+            val_start = i
+            while i < n and attr_string[i] != '"':
+                i += 1
+            if i >= n:
+                raw_val = attr_string[val_start:n]
+                unclosed_quote = True
+            else:
+                raw_val = attr_string[val_start:i]
+                i += 1  # skip closing '"'
+                if i < n and not attr_string[i].isspace():
+                    trailing_junk = True
+                    while i < n and not attr_string[i].isspace():
+                        i += 1
+        else:
+            val_start = i
+            while i < n and not attr_string[i].isspace():
+                i += 1
+            raw_val = attr_string[val_start:i]
+
+        if key == "when_device":
+            if seen_when_device:
+                push_err(
+                    f"Step '{step_id}' declares duplicate 'when_device' attribute",
+                    "Combine multiple device refs with commas, e.g. when_device=ref1,ref2",
+                )
+                continue
+            seen_when_device = True
+            if unclosed_quote:
+                push_err(
+                    f"Step '{step_id}' has unclosed quote in 'when_device' attribute",
+                    'Close the quoted value, e.g. when_device="ref1,ref2"',
+                )
+                continue
+            if trailing_junk:
+                push_err(
+                    f"Step '{step_id}' has unexpected trailing characters after quoted 'when_device' attribute",
+                    "Separate attributes with whitespace after the closing quote",
+                )
+                continue
+            if not raw_val:
+                push_err(
+                    f"Step '{step_id}' has empty 'when_device' attribute",
+                    "Specify one or more device_ref keys, e.g. when_device=sensecap_watcher",
+                )
+                continue
+            refs: list[str] = []
+            seen_refs: set[str] = set()
+            bad = False
+            for seg in raw_val.split(","):
+                if (
+                    not seg
+                    or seg.lower() in ("true", "false")
+                    or not _DEVICE_REF_TOKEN_PATTERN.match(seg)
+                ):
+                    push_err(
+                        f"Step '{step_id}' has invalid 'when_device' token '{seg}' in '{raw_val}'",
+                        "Use comma-separated device_ref keys matching ^[A-Za-z0-9][A-Za-z0-9_-]*$ (no booleans or empty items)",
+                    )
+                    bad = True
+                    break
+                if seg not in seen_refs:
+                    seen_refs.add(seg)
+                    refs.append(seg)
+            if not bad:
+                when_device = refs
+        elif key == "when_device_required":
+            if seen_when_device_required:
+                push_err(
+                    f"Step '{step_id}' declares duplicate 'when_device_required' attribute",
+                    "Declare when_device_required=true or when_device_required=false at most once",
+                )
+                continue
+            seen_when_device_required = True
+            if unclosed_quote:
+                push_err(
+                    f"Step '{step_id}' has unclosed quote in 'when_device_required' attribute",
+                    "Use when_device_required=true or when_device_required=false",
+                )
+                continue
+            if trailing_junk:
+                push_err(
+                    f"Step '{step_id}' has unexpected trailing characters after quoted 'when_device_required' attribute",
+                    "Separate attributes with whitespace after the closing quote",
+                )
+                continue
+            low = raw_val.lower()
+            if low == "true":
+                when_device_required = True
+            elif low == "false":
+                when_device_required = False
+            else:
+                push_err(
+                    f"Step '{step_id}' has invalid 'when_device_required' value '{raw_val}' (expected true or false)",
+                    "Use when_device_required=true or when_device_required=false",
+                )
+
+    if seen_when_device_required and not seen_when_device:
+        push_err(
+            f"Step '{step_id}' declares 'when_device_required' without 'when_device'",
+            "Add when_device=<device_ref> or remove when_device_required",
+        )
+        when_device_required = None
+
+    return when_device, when_device_required, errors
 
 
 def parse_step_attributes(attr_string: str) -> dict:
@@ -814,6 +982,10 @@ def parse_deployment_step(
     step_id = match.group(2)
     attrs_str = match.group(3)
     attrs = parse_step_attributes(attrs_str)
+    when_device, when_device_required, when_device_errors = extract_when_device_attrs(
+        attrs_str, step_id, line_number
+    )
+    errors.extend(when_device_errors)
 
     # Validate type
     step_type = attrs.get("type", "")
@@ -912,6 +1084,8 @@ def parse_deployment_step(
         section=section,
         verify_override=bool(attrs.get("verify", False)),
         target_inherit_from=(attrs.get("target_inherit_from") or None),
+        when_device=when_device,
+        when_device_required=when_device_required,
     )
 
     # Detect Target / Mode headings independently via AST (order- and step-type-agnostic)
@@ -1618,6 +1792,55 @@ def validate_structure_consistency(
                                 )
                             )
 
+    # Dedicated union-based conditional parity pass across all (preset_id, step_id)
+    # pairs independent of positional checks and STEP_COUNT_MISMATCH early continues.
+    def _collect_cond(
+        res: ParseResult,
+    ) -> dict[tuple[str, str], tuple[Optional[frozenset[str]], Optional[bool]]]:
+        out: dict[tuple[str, str], tuple[Optional[frozenset[str]], Optional[bool]]] = {}
+        for st in res.steps:
+            wd_set = frozenset(st.when_device) if st.when_device else None
+            out[("", st.id)] = (wd_set, st.when_device_required)
+        for p in res.presets:
+            for st in p.steps:
+                wd_set = frozenset(st.when_device) if st.when_device else None
+                out[(p.id, st.id)] = (wd_set, st.when_device_required)
+        return out
+
+    en_cond = _collect_cond(en_result)
+    zh_cond = _collect_cond(zh_result)
+    for key in sorted(set(en_cond.keys()) | set(zh_cond.keys())):
+        pid, sid = key
+        en_val = en_cond.get(key)
+        zh_val = zh_cond.get(key)
+        en_has_cond = en_val is not None and (en_val[0] is not None or en_val[1] is not None)
+        zh_has_cond = zh_val is not None and (zh_val[0] is not None or zh_val[1] is not None)
+        if not en_has_cond and not zh_has_cond:
+            continue
+        if en_val is None or zh_val is None:
+            missing_lang = "EN" if en_val is None else "ZH"
+            validation.valid = False
+            validation.errors.append(
+                ParseError(
+                    error_type=ParseErrorType.STEP_WHEN_DEVICE_MISMATCH,
+                    message=f"Conditional step '{sid}' in preset '{pid}' is missing from {missing_lang} guide",
+                    suggestion="Ensure every preset and step declaring when_device/when_device_required exists in all guide translations",
+                )
+            )
+        elif en_val != zh_val:
+            validation.valid = False
+            validation.errors.append(
+                ParseError(
+                    error_type=ParseErrorType.STEP_WHEN_DEVICE_MISMATCH,
+                    message=(
+                        f"Conditional attributes mismatch for step '{sid}' in preset '{pid}': "
+                        f"EN has when_device={sorted(en_val[0]) if en_val[0] else None}, when_device_required={en_val[1]}; "
+                        f"ZH has when_device={sorted(zh_val[0]) if zh_val[0] else None}, when_device_required={zh_val[1]}"
+                    ),
+                    suggestion="Ensure when_device and when_device_required match across all guide translations",
+                )
+            )
+
     return validation
 
 
@@ -1709,6 +1932,8 @@ def parse_guide_multilang(
                 target_inherit_from=base_step.target_inherit_from,
                 has_target_heading=base_step.has_target_heading,
                 has_mode_heading=base_step.has_mode_heading,
+                when_device=list(base_step.when_device) if base_step.when_device is not None else None,
+                when_device_required=base_step.when_device_required,
                 section=SectionContent(
                     title=Localized(),
                     subtitle=Localized(),
