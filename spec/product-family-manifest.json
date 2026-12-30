@@ -499,6 +499,17 @@
         "zh-hans": "Grove Vision AI 模组"
       }
     },
+    "home_assistant_connect_aux": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Home Assistant Connect AUX-2",
+        "ja": "Home Assistant Connect AUX-2",
+        "zh-hans": "Home Assistant Connect AUX-2"
+      }
+    },
     "home_assistant_connect_zbt": {
       "axes": {
         "generation": {
@@ -608,6 +619,17 @@
         "zh-hans": "工业空气温湿度传感器（RS485）"
       }
     },
+    "industrial_co_sensor": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Industrial CO Sensor (RS485)",
+        "ja": "産業用一酸化炭素センサー（RS485）",
+        "zh-hans": "工业一氧化碳传感器（RS485）"
+      }
+    },
     "industrial_do_sensor": {
       "axes": {},
       "sku_attrs": [
@@ -702,6 +724,17 @@
         "zh-hans": "工业光照强度传感器（RS485）"
       }
     },
+    "industrial_liquid_level_4_20ma_sensor": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Industrial Liquid Level Sensor (4-20 mA)",
+        "ja": "産業用液位センサー（4-20 mA）",
+        "zh-hans": "工业液位传感器（4-20 mA）"
+      }
+    },
     "industrial_liquid_level_sensor": {
       "axes": {},
       "sku_attrs": [
@@ -713,6 +746,17 @@
         "zh-hans": "工业液位传感器（RS485，投入式）"
       }
     },
+    "industrial_mini_soil_mtec_sensor": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Industrial Mini Soil Moisture, Temp & EC Sensor (RS485)",
+        "ja": "産業用ミニ土壌水分・温度・ECセンサー（RS485）",
+        "zh-hans": "工业迷你土壤温湿度电导率传感器（RS485）"
+      }
+    },
     "industrial_nh3_sensor": {
       "axes": {},
       "sku_attrs": [
@@ -722,6 +766,17 @@
         "en": "Industrial NH3 Sensor (RS485)",
         "ja": "産業用NH3センサー（RS485）",
         "zh-hans": "工业氨氮传感器（RS485）"
+      }
+    },
+    "industrial_o2_sensor": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Industrial Oxygen Concentration O2 Sensor (RS485)",
+        "ja": "産業用酸素濃度センサー（RS485）",
+        "zh-hans": "工业氧气浓度传感器（RS485）"
       }
     },
     "industrial_par_sensor": {
@@ -750,6 +805,17 @@
         "en": "Industrial PAR Sensor",
         "ja": "産業用PARセンサー",
         "zh-hans": "工业光合有效辐射（PAR）传感器"
+      }
+    },
+    "industrial_ph_orp_sensor": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Industrial pH, ORP & Temperature Sensor (RS485)",
+        "ja": "産業用pH・ORP・温度センサー（RS485）",
+        "zh-hans": "工业 pH/ORP/温度传感器（RS485）"
       }
     },
     "industrial_ph_sensor": {
@@ -833,6 +899,17 @@
         "en": "Industrial Turbidity Sensor (RS485)",
         "ja": "産業用濁度センサー（RS485）",
         "zh-hans": "工业浊度传感器（RS485）"
+      }
+    },
+    "industrial_voc_nox_sensor": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Industrial VOC, NOx, Temp & Humidity Sensor (RS485)",
+        "ja": "産業用VOC・NOx・温湿度センサー（RS485）",
+        "zh-hans": "工业 VOC/NOx/温湿度传感器（RS485）"
       }
     },
     "lekiwi": {
@@ -978,6 +1055,17 @@
         "zh-hans": "光学雨量计（RG 系列）"
       }
     },
+    "orbbec_gemini_305": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "Orbbec Gemini 305 3D Camera",
+        "ja": "Orbbec Gemini 305 3Dカメラ",
+        "zh-hans": "Orbbec Gemini 305 3D 深度相机"
+      }
+    },
     "portable_monitor_156": {
       "axes": {
         "resolution": {
@@ -1048,6 +1136,17 @@
         "en": "reBot Arm B601 Series",
         "ja": "reBot Arm B601 シリーズ",
         "zh-hans": "reBot Arm B601 系列"
+      }
+    },
+    "rebot_arm_t701": {
+      "axes": {},
+      "sku_attrs": [
+        {}
+      ],
+      "title": {
+        "en": "reBot Arm T701 HT",
+        "ja": "reBot Arm T701 HT",
+        "zh-hans": "reBot Arm T701 HT 双臂机器人"
       }
     },
     "recamera_2002": {
@@ -1133,6 +1232,30 @@
         "en": "reCamera Pro",
         "ja": "reCamera Pro",
         "zh-hans": "reCamera Pro"
+      }
+    },
+    "recomputer_classic_j50": {
+      "axes": {
+        "module": {
+          "type": "enum",
+          "values": [
+            "agx_orin_32",
+            "agx_orin_64"
+          ]
+        }
+      },
+      "sku_attrs": [
+        {
+          "module": "agx_orin_64"
+        },
+        {
+          "module": "agx_orin_32"
+        }
+      ],
+      "title": {
+        "en": "reComputer Classic J50 Series (Jetson AGX Orin)",
+        "ja": "reComputer Classic J50シリーズ（Jetson AGX Orin）",
+        "zh-hans": "reComputer Classic J50 系列（Jetson AGX Orin）"
       }
     },
     "recomputer_industrial_rk3576": {
@@ -1801,6 +1924,30 @@
         "zh-hans": "reComputer RK3576 系列"
       }
     },
+    "recomputer_rk3576_devkit": {
+      "axes": {
+        "ai_accelerator": {
+          "type": "enum",
+          "values": [
+            "rk1820",
+            "standard"
+          ]
+        }
+      },
+      "sku_attrs": [
+        {
+          "ai_accelerator": "standard"
+        },
+        {
+          "ai_accelerator": "rk1820"
+        }
+      ],
+      "title": {
+        "en": "reComputer RK3576 Dev Kit",
+        "ja": "reComputer RK3576開発キット",
+        "zh-hans": "reComputer RK3576 开发套件"
+      }
+    },
     "recomputer_rk3588": {
       "axes": {
         "ram_gb": {
@@ -2087,17 +2234,62 @@
         "zh-hans": "reSpeaker XVF3800 四麦阵列"
       }
     },
+    "respeaker_xvf3800_44mm": {
+      "axes": {
+        "enclosure": {
+          "type": "enum",
+          "values": [
+            "case",
+            "none"
+          ]
+        },
+        "mcu": {
+          "type": "enum",
+          "values": [
+            "none",
+            "xiao_esp32s3_plus"
+          ]
+        }
+      },
+      "sku_attrs": [
+        {
+          "enclosure": "case",
+          "mcu": "none"
+        },
+        {
+          "enclosure": "none",
+          "mcu": "none"
+        },
+        {
+          "enclosure": "case",
+          "mcu": "xiao_esp32s3_plus"
+        },
+        {
+          "enclosure": "none",
+          "mcu": "xiao_esp32s3_plus"
+        }
+      ],
+      "title": {
+        "en": "reSpeaker XVF3800 4-Mic Array 44mm",
+        "ja": "reSpeaker XVF3800 4マイクアレイ 44mm",
+        "zh-hans": "reSpeaker XVF3800 44mm 四麦阵列"
+      }
+    },
     "reterminal": {
       "axes": {
         "cm4_module": {
           "type": "enum",
           "values": [
             "cm4104032",
-            "cm4108032"
+            "cm4108032",
+            "cm4108064"
           ]
         }
       },
       "sku_attrs": [
+        {
+          "cm4_module": "cm4108064"
+        },
         {
           "cm4_module": "cm4104032"
         },
@@ -2356,6 +2548,10 @@
         },
         {
           "cellular": "4g",
+          "frequency_band": "us915"
+        },
+        {
+          "cellular": "4g",
           "frequency_band": "eu868"
         },
         {
@@ -2371,6 +2567,30 @@
         "en": "SenseCAP M2 Multi-Platform LoRaWAN Indoor Gateway",
         "ja": "SenseCAP M2 マルチプラットフォーム LoRaWAN 室内ゲートウェイ",
         "zh-hans": "SenseCAP M2 多平台 LoRaWAN 室内网关"
+      }
+    },
+    "sensecap_meshtracker_x1": {
+      "axes": {
+        "firmware": {
+          "type": "enum",
+          "values": [
+            "meshcore",
+            "meshtastic"
+          ]
+        }
+      },
+      "sku_attrs": [
+        {
+          "firmware": "meshcore"
+        },
+        {
+          "firmware": "meshtastic"
+        }
+      ],
+      "title": {
+        "en": "SenseCAP MeshTracker X1",
+        "ja": "SenseCAP MeshTracker X1トラッカー",
+        "zh-hans": "SenseCAP MeshTracker X1 追踪器"
       }
     },
     "sensecap_outdoor_gateway": {
@@ -2417,9 +2637,22 @@
       }
     },
     "sensecap_s2100_data_logger": {
-      "axes": {},
+      "axes": {
+        "cable_option": {
+          "type": "enum",
+          "values": [
+            "rs485_cable",
+            "standard"
+          ]
+        }
+      },
       "sku_attrs": [
-        {}
+        {
+          "cable_option": "rs485_cable"
+        },
+        {
+          "cable_option": "standard"
+        }
       ],
       "title": {
         "en": "SenseCAP S2100 LoRaWAN Data Logger",
@@ -2446,6 +2679,7 @@
             "s2101",
             "s2102",
             "s2103",
+            "s2104",
             "s2105",
             "s2106",
             "s2107",
@@ -2468,6 +2702,9 @@
         },
         {
           "model": "s2103"
+        },
+        {
+          "model": "s2104"
         },
         {
           "model": "s2105"
@@ -2515,9 +2752,22 @@
       }
     },
     "sensecap_sensor_hub_4g": {
-      "axes": {},
+      "axes": {
+        "power_version": {
+          "type": "enum",
+          "values": [
+            "builtin_battery",
+            "dc_only"
+          ]
+        }
+      },
       "sku_attrs": [
-        {}
+        {
+          "power_version": "builtin_battery"
+        },
+        {
+          "power_version": "dc_only"
+        }
       ],
       "title": {
         "en": "SenseCAP Sensor Hub 4G Data Logger",
@@ -3746,6 +3996,6 @@
       }
     }
   },
-  "family_count": 126,
+  "family_count": 139,
   "schema_version": 1
 }
