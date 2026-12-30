@@ -2549,3 +2549,40 @@ deployment:
     assert rc == 1
     assert "no verify step" in err
     assert "multi=[]" in err
+
+
+def test_validate_malformed_device_groups_collections_do_not_crash(tmp_path):
+    guide_en = (
+        "## Preset: Main {#main}\n\n"
+        "## Step 1: Verify {#v type=web_dashboard required=true config=devices/dash.yaml when_device=dev_a}\n\n"
+        "Open.\n"
+    )
+    parsed = parse_single_language_guide(guide_en, "en")
+    for sol_data in (
+        {"intro": 1},
+        {"intro": {"device_catalog": 1, "presets": 1}},
+        {
+            "intro": {
+                "device_catalog": {"dev_a": {"description": "A"}},
+                "presets": [{"id": "main", "name": "Main", "device_groups": 1}],
+            }
+        },
+        {
+            "intro": {
+                "device_catalog": {"dev_a": {"description": "A"}},
+                "presets": [
+                    {
+                        "id": "main",
+                        "name": "Main",
+                        "device_groups": [{"id": "terminal", "type": "single", "options": 1}],
+                    }
+                ],
+            }
+        },
+    ):
+        errs = validate._check_when_device_rules(parsed, "guide.md", "malformed", sol_data, tmp_path)
+        assert any("dev_a" in e for e in errs), errs
+        verify_errs = validate._check_verify_and_target_naming(
+            parsed, "malformed", "guide.md", "en", frozenset({"web_dashboard"}), frozenset(), sol_data
+        )
+        assert any("no verify step" in e for e in verify_errs), verify_errs

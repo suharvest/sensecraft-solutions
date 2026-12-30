@@ -467,6 +467,20 @@ def extract_when_device_attrs(
                     refs.append(seg)
             if not bad:
                 when_device = refs
+            # Reject detached comma continuations such as `when_device=a ,b` or `when_device=a , b`
+            # that would otherwise be silently discarded as an unknown token.
+            peek = i
+            while peek < n and _is_rust_whitespace(attr_string[peek]):
+                peek += 1
+            if peek < n and attr_string[peek] == ",":
+                push_err(
+                    f"Step '{step_id}' has unexpected comma continuation after 'when_device' value",
+                    "Remove whitespace around commas, e.g. when_device=ref1,ref2",
+                )
+                when_device = None
+                i = peek
+                while i < n and not _is_rust_whitespace(attr_string[i]):
+                    i += 1
         elif key == "when_device_required":
             if seen_when_device_required:
                 push_err(

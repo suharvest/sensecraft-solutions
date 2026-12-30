@@ -279,7 +279,8 @@ def _find_missing_verify_counterexample(
     for s in verify_steps:
         union_refs.update(getattr(s, "when_device", None) or [])
 
-    groups = (preset_yaml or {}).get("device_groups") or []
+    raw_groups = (preset_yaml or {}).get("device_groups") if isinstance(preset_yaml, dict) else None
+    groups = raw_groups if isinstance(raw_groups, list) else []
     counterexample: list[str] = []
     for g in groups:
         if not isinstance(g, dict):
@@ -295,9 +296,11 @@ def _find_missing_verify_counterexample(
             # Explicit empty selection [] is always legal for a multiple-select group.
             counterexample.append(f"{gid}=[]")
         else:
+            raw_opts = g.get("options")
+            opt_list = raw_opts if isinstance(raw_opts, list) else []
             opts = [
                 str(o.get("device_ref"))
-                for o in (g.get("options") or [])
+                for o in opt_list
                 if isinstance(o, dict) and o.get("device_ref")
             ]
             uncovered = next((r for r in opts if r not in union_refs), None)
@@ -321,9 +324,12 @@ def _check_verify_and_target_naming(
     """Verify-step presence per preset (including conditional-branch coverage)
     + non-direction-word target names.
     """
+    raw_intro = sol_data.get("intro") if isinstance(sol_data, dict) else None
+    intro_dict = raw_intro if isinstance(raw_intro, dict) else {}
+    raw_presets = intro_dict.get("presets")
     presets_yaml = {
         p["id"]: p
-        for p in (((sol_data or {}).get("intro") or {}).get("presets") or [])
+        for p in (raw_presets if isinstance(raw_presets, list) else [])
         if isinstance(p, dict) and p.get("id")
     }
     errors: list[str] = []
@@ -418,11 +424,14 @@ def _check_when_device_rules(
 ) -> list[str]:
     """Validate ``when_device`` catalog/group membership and inheritance subset constraints."""
     errors: list[str] = []
-    intro = (sol_data or {}).get("intro") or {}
-    catalog = set((intro.get("device_catalog") or {}).keys())
+    raw_intro = sol_data.get("intro") if isinstance(sol_data, dict) else None
+    intro = raw_intro if isinstance(raw_intro, dict) else {}
+    raw_catalog = intro.get("device_catalog")
+    catalog = set(raw_catalog.keys()) if isinstance(raw_catalog, dict) else set()
+    raw_presets = intro.get("presets")
     presets_yaml = {
         p["id"]: p
-        for p in (intro.get("presets") or [])
+        for p in (raw_presets if isinstance(raw_presets, list) else [])
         if isinstance(p, dict) and p.get("id")
     }
 
@@ -436,8 +445,9 @@ def _check_when_device_rules(
             )
     for preset in result.presets:
         preset_refs: set[str] = set()
-        py = presets_yaml.get(preset.id) or {}
-        for g in py.get("device_groups") or []:
+        py = presets_yaml.get(preset.id)
+        raw_groups = py.get("device_groups") if isinstance(py, dict) else None
+        for g in raw_groups if isinstance(raw_groups, list) else []:
             if not isinstance(g, dict):
                 continue
             gtype = str(g.get("type") or "single")
@@ -445,7 +455,8 @@ def _check_when_device_rules(
                 if _quantity_is_active(g) and g.get("device_ref"):
                     preset_refs.add(str(g["device_ref"]))
             else:
-                for o in g.get("options") or []:
+                raw_opts = g.get("options")
+                for o in raw_opts if isinstance(raw_opts, list) else []:
                     if isinstance(o, dict) and o.get("device_ref"):
                         preset_refs.add(str(o["device_ref"]))
         for step in preset.steps:

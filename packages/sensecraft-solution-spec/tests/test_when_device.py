@@ -50,6 +50,8 @@ def test_rejects_malformed_when_device_syntax():
         "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device}\n\nB.\n",
         "## Preset: P {#p}\n\n## Step 1: A {#a type=manual\u3000when_device =watcher}\n\nB.\n",
         "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device=a,}\n\nB.\n",
+        "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device=a ,b}\n\nB.\n",
+        "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device=a , b}\n\nB.\n",
         "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device=true}\n\nB.\n",
         "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device=a when_device=b}\n\nB.\n",
         "## Preset: P {#p}\n\n## Step 1: A {#a type=manual when_device_required=true}\n\nB.\n",
