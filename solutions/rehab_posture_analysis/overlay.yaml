@@ -1,25 +1,23 @@
 name_i18n:
   ja: reCamera によるリハビリ動作・姿勢解析
 preset_i18n:
-  recamera_pro:
+  ai_camera:
     name:
-      ja: reCamera Pro (RV1126B)
+      ja: スマート AI カメラ
     description:
       ja: 33 点の姿勢推定で回数と角度を表示
 intro:
   wiki_url: https://wiki.seeedstudio.com/solutions/rehab-posture-analysis/
   summary: Counts repetitions and gives movement hints for shoulder abduction, bicep
-    curl, seated knee extension and squat (squats are counted only). MediaPipe Pose
-    runs on reCamera Pro and follows one person within about 4 m.
+    curl, seated knee extension and squat. MediaPipe Pose runs on reCamera Pro and
+    follows one person.
   summary_i18n:
-    zh: 在 reCamera Pro 上为肩外展、屈肘弯举、坐姿伸膝和深蹲计次并给出动作提示（深蹲只计次数）。MediaPipe Pose 在相机本地运行，一次跟踪约
-      4 米内的一个人。
-    ja: reCamera Pro 上で肩の外転・アームカール・膝伸展・スクワットの回数を数え、動作のヒントを表示（スクワットは回数のみ）。約 4 m 以内の
-      1 人を追跡します。
+    zh: 在 reCamera Pro 上为肩外展、屈肘弯举、坐姿伸膝和深蹲计次并给出动作提示。MediaPipe Pose 在相机本地运行，一次跟踪一个人。
+    ja: reCamera Pro 上で肩の外転・アームカール・膝伸展・スクワットの回数を数え、動作のヒントを表示。1 人を追跡します。
   seo:
     title: Exercise Rep Counting and Movement Hints on reCamera Pro
     description: Count repetitions and measure joint angles with MediaPipe Pose on
-      reCamera Pro. One person, within about 4 m, no cloud needed.
+      reCamera Pro. Follows one person, no cloud needed.
     keywords:
     - exercise repetition counting
     - pose estimation camera
@@ -31,8 +29,8 @@ intro:
       zh: reCamera Pro 动作计次与姿态提示方案
       ja: reCamera Pro 運動回数カウントと姿勢ヒント
     description_i18n:
-      zh: 用 MediaPipe Pose 在 reCamera Pro 上计次并测量关节角度，一次跟踪约 4 米内的一个人，不需要云端。
-      ja: MediaPipe Pose を reCamera Pro 上で動かし、回数と関節角度を計測。約 4 m 以内の 1 人を追跡、クラウド不要。
+      zh: 用 MediaPipe Pose 在 reCamera Pro 上计次并测量关节角度，一次跟踪一个人，不需要云端。
+      ja: MediaPipe Pose を reCamera Pro 上で動かし、回数と関節角度を計測。1 人を追跡、クラウド不要。
     keywords_i18n:
       zh:
       - 动作计次
@@ -60,8 +58,8 @@ kpi:
     label: 跟踪什么
   - value: 1 人
     label: 同时跟踪人数
-  - value: 约 4 米内
-    label: 使用距离
+  - value: 2.5–3 米
+    label: 建议站位距离
   en:
   - value: 4 exercises
     label: Supported movements
@@ -69,8 +67,8 @@ kpi:
     label: What is tracked
   - value: 1 person
     label: Tracked at a time
-  - value: Within 4 m
-    label: Working distance
+  - value: 2.5–3 m
+    label: Recommended distance
   ja:
   - value: 4 種目
     label: 対応する動作
@@ -78,8 +76,8 @@ kpi:
     label: 追跡するもの
   - value: 1 人
     label: 同時に追跡できる人数
-  - value: 約 4 m 以内
-    label: 使用距離
+  - value: 2.5〜3 m
+    label: 推奨距離
 scenario_items:
   zh:
     lead: 室内固定机位、一个人对着相机锻炼、想知道做了几次和动作幅度的地方。
@@ -90,7 +88,7 @@ scenario_items:
     - title: 居家锻炼
       description: 客厅或卧室里自己练，姿态分析在相机内完成。
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-home-rehab-f4c2cfc5.webp
-    note: 不适用：多人同时计次、距离超过 4 米、看不到头或脚、正面拍深蹲、任何医疗用途。
+    note: 不适用：多人同时计次、看不到头或脚、坐在镜头近处、任何医疗用途。
   en:
     lead: Indoor spots with a fixed camera where one person exercises and wants to
       see repetitions and range of motion.
@@ -103,8 +101,8 @@ scenario_items:
       description: Exercise alone in the living room or bedroom; pose analysis stays
         in the camera.
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-home-rehab-f4c2cfc5.webp
-    note: 'Not a fit: counting several people at once, distances beyond 4 m, head
-      or feet out of view, squats filmed from the front, any medical use.'
+    note: 'Not a fit: counting several people at once, head or feet out of view, sitting
+      close to the camera, any medical use.'
   ja:
     lead: 屋内の固定カメラの前で 1 人が運動し、回数と動作の幅を確認したい場所。
     items:
@@ -114,7 +112,7 @@ scenario_items:
     - title: 自宅での運動
       description: リビングや寝室で一人で運動。姿勢解析はカメラ内で完結。
       image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/scenario-home-rehab-f4c2cfc5.webp
-    note: 適さないケース：複数人の同時カウント、4 m を超える距離、頭や足が画面外、正面からのスクワット撮影、医療用途。
+    note: 適さないケース：複数人の同時カウント、頭や足が画面外、カメラの近くに座る使い方、医療用途。
 scenarios:
   zh: |
     室内固定机位、一个人对着相机锻炼、想知道做了几次和动作幅度的地方。
@@ -122,21 +120,21 @@ scenarios:
     - **社区活动中心**：锻炼角放一台相机，屏幕显示次数和关节角度。
     - **居家锻炼**：客厅或卧室里自己练，姿态分析在相机内完成。
 
-    **不适用**：多人同时计次、距离超过 4 米、看不到头或脚、正面拍深蹲、任何医疗用途。
+    **不适用**：多人同时计次、看不到头或脚、坐在镜头近处、任何医疗用途。
   en: |
     Indoor spots with a fixed camera where one person exercises and wants to see repetitions and range of motion.
 
     - **Community activity centers**: A camera in the exercise corner; the screen shows repetitions and joint angles.
     - **Home exercise**: Exercise alone in the living room or bedroom; pose analysis stays in the camera.
 
-    **Not a fit**: counting several people at once, distances beyond 4 m, head or feet out of view, squats filmed from the front, any medical use.
+    **Not a fit**: counting several people at once, head or feet out of view, sitting close to the camera, any medical use.
   ja: |
     屋内の固定カメラの前で 1 人が運動し、回数と動作の幅を確認したい場所。
 
     - **地域の活動センター**：運動コーナーにカメラを置き、画面に回数と関節角度を表示。
     - **自宅での運動**：リビングや寝室で一人で運動。姿勢解析はカメラ内で完結。
 
-    **適さないケース**：複数人の同時カウント、4 m を超える距離、頭や足が画面外、正面からのスクワット撮影、医療用途。
+    **適さないケース**：複数人の同時カウント、頭や足が画面外、カメラの近くに座る使い方、医療用途。
 features:
   zh:
     lead: 锻炼时在相机的 Web 页面上看到的内容。
@@ -198,50 +196,50 @@ architecture_tabs:
   - label: Pose
     body: |-
       - **Model**: MediaPipe Pose, 33 body landmarks, official weights, Apache-2.0.
-      - **Finding the person**: a detector runs only while nobody is tracked. With several people in view, the one who looks largest is followed.
+      - **Finding the person**: a detector runs only while nobody is tracked. With several people in view, the one who looks largest is followed. A new person is shown after about 2 seconds.
       - **Hidden or gone**: the count is kept while the person is briefly hidden and restarts for the next person after they leave.
   - label: Counting and hints
     body: |-
       - **Angles**: elbow, shoulder and knee angles are measured on every frame.
-      - **Counting**: a repetition counts when the joint reaches the target angle and returns.
-      - **Hints**: shrugging, leaning, elbows moving outwards and incomplete extension, confirmed over 3 frames. Squats are counted only.
+      - **Counting**: a repetition counts when the joint reaches the target angle and returns. Left and right are counted separately; both together count once. Movements made while walking, standing up or sitting down are not counted.
+      - **Hints**: shrugging, leaning, elbows moving outwards, incomplete extension and leaning too far forward in a squat, confirmed over 3 frames.
   - label: Output
     body: |-
       - **WebSocket**: skeleton primitives and one `rehab` event per frame.
       - **MQTT**: enable it in the app's output settings with your broker address; the topic is `recamera/rehab-posture-analysis/state`.
-      - **RTSP**: camera video stream.
+      - **RTSP**: camera video without the skeleton.
   zh:
   - label: 姿态
     body: |-
       - **模型**：MediaPipe Pose，33 个人体关键点，官方权重，Apache-2.0。
-      - **找人**：只在没有跟踪对象时运行人体检测；画面里有多个人时，跟踪最大的一个。
+      - **找人**：只在没有跟踪对象时运行人体检测；画面里有多个人时，跟踪最大的一个。新出现的人识别约 2 秒后才显示。
       - **被挡或离开**：短暂被挡保留次数；人离开后，下一个人从 0 开始。
   - label: 计次与提示
     body: |-
       - **角度**：每帧测量肘、肩、膝的角度。
-      - **计次**：关节到达目标角度再回到起始位置，计一次。
-      - **提示**：耸肩、侧倾、肘外展、伸膝不足等，连续 3 帧确认。深蹲只计次数。
+      - **计次**：关节到达目标角度再回到起始位置，计一次。左右分别计次，两侧一起做算一次。动作中走动、起身或坐下，这次不计。
+      - **提示**：耸肩、侧倾、肘外展、伸膝不足、深蹲前倾过大等，连续 3 帧确认。
   - label: 输出
     body: |-
       - **WebSocket**：骨架图元，以及每帧一条 `rehab` 事件。
       - **MQTT**：在应用的输出设置里启用并填写自己的服务器地址，主题为 `recamera/rehab-posture-analysis/state`。
-      - **RTSP**：摄像头视频流。
+      - **RTSP**：摄像头视频流，不含骨架。
   ja:
   - label: 姿勢
     body: |-
       - **モデル**：MediaPipe Pose、人体 33 点、公式の重み、Apache-2.0。
-      - **人の検出**：追跡中の人がいないときだけ検出器を実行。複数人のときは最も大きく映る人を追跡します。
+      - **人の検出**：追跡中の人がいないときだけ検出器を実行。複数人のときは最も大きく映る人を追跡します。新しい人は約 2 秒後に表示します。
       - **隠れた・離れた**：一時的に隠れても回数は保持。離れた後は次の人が 0 から始まります。
   - label: カウントとヒント
     body: |-
       - **角度**：肘・肩・膝の角度を毎フレーム計測。
-      - **カウント**：関節が目標角度に達して戻ると 1 回。
-      - **ヒント**：肩のすくみ、体の傾き、肘の開き、伸展不足などを 3 フレームで確認。スクワットは回数のみ。
+      - **カウント**：関節が目標角度に達して戻ると 1 回。左右は別々に数え、同時なら 1 回。動作中に歩く・立つ・座ると数えません。
+      - **ヒント**：肩のすくみ、体の傾き、肘の開き、伸展不足、スクワットでの前傾しすぎなどを 3 フレームで確認。
   - label: 出力
     body: |-
       - **WebSocket**：骨格プリミティブと、毎フレーム 1 件の `rehab` イベント。
       - **MQTT**：アプリの出力設定でブローカーのアドレスを入力して有効化。トピックは `recamera/rehab-posture-analysis/state`。
-      - **RTSP**：カメラ映像。
+      - **RTSP**：カメラ映像（骨格なし）。
 presets_intro:
   zh: |-
     | 套餐 | 画面来源 | 运行位置 | 模型 | 同时跟踪 |
@@ -265,21 +263,24 @@ selection_notes:
   zh: |-
     ### 安装前确认
 
-    - 相机固定在 **1.2–1.5 米** 高、离锻炼者 **2.0–3.5 米**，基本水平。
-    - 头和全身都在画面里，避免正对强逆光。
-    - 深蹲从侧面或斜侧面拍，其他动作可以正面拍。
+    - 相机放平，离地约 **1 米**，离锻炼者 **2.5–3 米**。
+    - **头和脚都在画面里**，膝盖和脚不要被桌子挡住，避免正对强逆光。
+    - 深蹲可以从正面、侧面、斜侧面或背面拍；弯举要正对相机。
+    - 从应用商店安装时，相机要能访问外网。部署会停掉相机上正在运行的其他应用。
   en: |-
     ### Before you install
 
-    - Fix the camera **1.2–1.5 m** high and **2.0–3.5 m** from the person, roughly level.
-    - Keep the head and whole body in view and avoid strong backlight.
-    - Film squats from the side or at an angle; the other exercises can be filmed from the front.
+    - Place the camera level, about **1 m** high and **2.5–3 m** from the person.
+    - Keep **head and feet in view**, with no table in front of the knees or feet, and avoid strong backlight.
+    - Squats can be filmed from the front, the side, at an angle or from behind. Face the camera for curls.
+    - The camera needs internet access to install from the App Store. Deploying stops any other app running on the camera.
   ja: |-
     ### 設置前の確認
 
-    - カメラは高さ **1.2〜1.5 m**、人から **2.0〜3.5 m**、ほぼ水平に固定。
-    - 頭と全身を画面に入れ、強い逆光を避けます。
-    - スクワットは横または斜めから、ほかの動作は正面から撮影できます。
+    - カメラは水平に、高さ約 **1 m**、人から **2.5〜3 m** に置きます。
+    - **頭と足を画面に入れ**、膝や足が机で隠れないようにし、強い逆光を避けます。
+    - スクワットは正面・横・斜め・背面から撮影できます。カールはカメラに正対します。
+    - アプリストアからの導入時は、カメラのインターネット接続が必要です。導入すると、動作中のほかのアプリは停止します。
 results:
   zh: |-
     计次核对：把录好的真人视频输入应用，与人工计数比较。
@@ -288,12 +289,20 @@ results:
     |---|---|---|
     | 交替哑铃弯举 | 19 | 19 |
     | 杠铃弯举，背景有其他人 | 4 | 4 |
+    | 哑铃弯举，10 个人 | 104 | 106 |
+    | 深蹲，正面 | 10 | 10 |
     | 深蹲，斜侧面，第 1 段 | 4 | 4 |
     | 深蹲，斜侧面，第 2 段 | 2 | 2 |
-    | 深蹲，侧面 | 6 | 6 |
+    | 深蹲，侧面 | 6 | 7 |
     | 深蹲，背面 | 2 | 2 |
 
-    测试方式为主机视频回放；弯举第 1 段和前三段深蹲另用 RV1126B 仿真器核对，次数相同。动作提示仅供锻炼参考，不用于医疗。
+    测试方式为主机视频回放，应用版本 0.4.1。多计的几次是拿起或放下器械。
+
+    同样的视频送入 reCamera Pro 核对：交替弯举 19 次，正面深蹲 10 次，侧面深蹲两次测试计 6 次和 7 次。
+
+    真实相机前的帧率：画面里没人时约 19 帧/秒，有人时约 15–16.5 帧/秒。计次需要约 8 帧/秒。
+
+    **没有验证：** 真人在相机前做深蹲。动作提示仅供锻炼参考，不是医疗诊断。
   en: |-
     Counting check: recorded videos of real people were fed to the app and compared with a manual count.
 
@@ -301,12 +310,20 @@ results:
     |---|---|---|
     | Alternating dumbbell curl | 19 | 19 |
     | Barbell curl, other people behind | 4 | 4 |
+    | Dumbbell curl, 10 people | 104 | 106 |
+    | Squat, front view | 10 | 10 |
     | Squat, at an angle, clip 1 | 4 | 4 |
     | Squat, at an angle, clip 2 | 2 | 2 |
-    | Squat, side view | 6 | 6 |
+    | Squat, side view | 6 | 7 |
     | Squat, rear view | 2 | 2 |
 
-    Videos were replayed on a host computer. The first curl clip and the first three squat clips were also run in the RV1126B simulator with the same counts. Movement hints are for exercise guidance only, not for medical use.
+    Videos were replayed on a host computer with app version 0.4.1. The extra counts are weights being picked up or put down.
+
+    The same videos fed to a reCamera Pro: 19 alternating curls, 10 front-view squats, and 6 and 7 side-view squats in two runs.
+
+    Frame rate with the real camera: about 19 fps with nobody in view, about 15–16.5 fps with a person. Counting needs about 8 fps.
+
+    **Not verified:** squats done by a person in front of the camera. Movement hints are for exercise guidance only, not a medical diagnosis.
   ja: |-
     カウントの確認：録画した人物の動画をアプリに入力し、手動の回数と比較しました。
 
@@ -314,37 +331,45 @@ results:
     |---|---|---|
     | 交互ダンベルカール | 19 | 19 |
     | バーベルカール（背後に他の人） | 4 | 4 |
+    | ダンベルカール・10 人 | 104 | 106 |
+    | スクワット・正面 | 10 | 10 |
     | スクワット・斜め 1 | 4 | 4 |
     | スクワット・斜め 2 | 2 | 2 |
-    | スクワット・横 | 6 | 6 |
+    | スクワット・横 | 6 | 7 |
     | スクワット・背面 | 2 | 2 |
 
-    ホスト PC での動画再生による測定。最初のカールとスクワット 3 本は RV1126B シミュレーターでも同じ回数でした。動作のヒントは運動の参考用であり、医療用ではありません。
+    ホスト PC での動画再生による測定、アプリ 0.4.1。余分な数は器具を持ち上げる・下ろす動作です。
+
+    同じ動画を reCamera Pro に入力した結果：交互カール 19 回、正面スクワット 10 回、横スクワットは 2 回の測定で 6 回と 7 回。
+
+    実カメラでのフレームレート：人がいないとき約 19 fps、人がいるとき約 15〜16.5 fps。カウントには約 8 fps が必要です。
+
+    **未確認：** カメラの前で人が行うスクワット。動作のヒントは運動の参考用であり、医療診断ではありません。
 outputs:
   zh: |-
     | 接口 | 格式 | 内容 |
     |---|---|---|
-    | `:8080/ws` | WebSocket JSON | 骨架图元，以及每帧一条 `rehab` 事件 |
-    | `:8080/appcenter` | Web 页面 | 实时画面和设置 |
-    | `:8554/live0` | RTSP H.264 | 摄像头视频流 |
+    | `wss://<相机 IP>/ws/ai/results/v2` | WebSocket JSON | 骨架图元，以及每帧一条 `rehab` 事件；需要相机网页的登录 |
+    | `https://<相机 IP>/preview` | Web 页面 | 实时画面；设置在应用中心里修改 |
+    | `rtsp://<相机 IP>:554/main` | RTSP H.264 | 摄像头视频流，不含骨架；需要用户名和密码 |
     | MQTT | JSON | 在应用输出设置中启用，主题 `recamera/rehab-posture-analysis/state` |
 
     `rehab` 事件包含动作、次数、阶段、关节角度和动作提示。
   en: |-
     | Interface | Format | Content |
     |---|---|---|
-    | `:8080/ws` | WebSocket JSON | Skeleton primitives and one `rehab` event per frame |
-    | `:8080/appcenter` | Web page | Live view and settings |
-    | `:8554/live0` | RTSP H.264 | Camera video stream |
+    | `wss://<camera-ip>/ws/ai/results/v2` | WebSocket JSON | Skeleton primitives and one `rehab` event per frame; requires the camera's web login |
+    | `https://<camera-ip>/preview` | Web page | Live view; settings are in the App Center |
+    | `rtsp://<camera-ip>:554/main` | RTSP H.264 | Camera video without the skeleton; requires a user name and password |
     | MQTT | JSON | Enable in the app output settings; topic `recamera/rehab-posture-analysis/state` |
 
     The `rehab` event carries the exercise, repetitions, phase, joint angle and movement hints.
   ja: |-
     | インターフェース | 形式 | 内容 |
     |---|---|---|
-    | `:8080/ws` | WebSocket JSON | 骨格プリミティブと毎フレーム 1 件の `rehab` イベント |
-    | `:8080/appcenter` | Web 画面 | ライブ映像と設定 |
-    | `:8554/live0` | RTSP H.264 | カメラ映像 |
+    | `wss://<カメラの IP>/ws/ai/results/v2` | WebSocket JSON | 骨格プリミティブと毎フレーム 1 件の `rehab` イベント。カメラの Web ログインが必要 |
+    | `https://<カメラの IP>/preview` | Web 画面 | ライブ映像。設定はアプリセンターで変更 |
+    | `rtsp://<カメラの IP>:554/main` | RTSP H.264 | カメラ映像（骨格なし）。ユーザー名とパスワードが必要 |
     | MQTT | JSON | アプリの出力設定で有効化。トピック `recamera/rehab-posture-analysis/state` |
 
     `rehab` イベントには動作、回数、フェーズ、関節角度、ヒントが含まれます。
@@ -400,10 +425,11 @@ faq:
   q_i18n:
     en: Can it be used for medical assessment?
     ja: 医療評価に使えますか？
-  a: 不能。次数、角度和动作提示仅供锻炼参考。
+  a: 不能。次数、角度和动作提示仅供锻炼参考，不是医疗诊断。
   a_i18n:
-    en: No. Repetitions, angles and hints are for exercise guidance only.
-    ja: 使えません。回数・角度・ヒントは運動の参考用です。
+    en: No. Repetitions, angles and hints are for exercise guidance only, not a medical
+      diagnosis.
+    ja: 使えません。回数・角度・ヒントは運動の参考用であり、医療診断ではありません。
 cover_image_i18n:
   zh: gallery/cover-zh.webp
   en: gallery/cover.webp
@@ -412,15 +438,15 @@ gallery:
   zh:
   - caption: 实时画面上的骨架、关节角度和次数
     image: gallery/cover-zh.webp
-  - caption: reCamera Pro，固定在离锻炼者 2.0–3.5 米处
+  - caption: reCamera Pro，放在离锻炼者 2.5–3 米处
     image: gallery/recamera-pro-hardware-zh.png
   en:
   - caption: Skeleton, joint angle and repetition count on the live view
     image: gallery/cover.webp
-  - caption: reCamera Pro, fixed 2.0–3.5 m from the person
+  - caption: reCamera Pro, placed 2.5–3 m from the person
     image: gallery/recamera-pro-hardware.png
   ja:
   - caption: ライブ映像上の骨格・関節角度・回数
     image: gallery/cover.webp
-  - caption: reCamera Pro。人から 2.0〜3.5 m に固定
+  - caption: reCamera Pro。人から 2.5〜3 m に設置
     image: gallery/recamera-pro-hardware.png

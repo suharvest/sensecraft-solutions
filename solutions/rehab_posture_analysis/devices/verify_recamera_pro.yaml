@@ -1,14 +1,14 @@
 version: "1.0"
 id: verify_recamera_pro
-name: View Rehab Dashboard
+name: Open the Live Preview
 name_i18n:
-  zh: 查看康复分析看板
+  zh: 打开实时预览
 type: web_dashboard
 inherit_host_from: deploy_rehab
 
 web_dashboard:
-  url: "https://{{deploy.host}}/#/apps/rehab-posture-analysis"
-  title: reCamera Pro Rehab Live Console
+  url: "https://{{deploy.host}}/preview"
+  title: reCamera Pro Live Preview
   description: Open the live view with the skeleton overlay, joint angles, repetition count and movement hints.
   description_i18n:
     zh: 打开实时画面，查看骨架叠加、关节角度、次数和动作提示。

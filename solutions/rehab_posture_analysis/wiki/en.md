@@ -15,18 +15,18 @@ image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_postur
 slug: /solutions/rehab-posture-analysis
 sidebar_position: 3
 last_update:
-  date: 12/24/2026
+  date: 12/31/2026
   author: seeed-solutions-hub
 createdAt: '2026-10-30'
-updatedAt: '2026-12-24'
+updatedAt: '2026-12-31'
 url: https://wiki.seeedstudio.com/solutions/rehab-posture-analysis/
 generated_from: sensecraft-solutions@rehab_posture_analysis
 ---
 
 :::caution[Usage Notice]
-The reCamera Pro app has not been released yet and cannot be installed for now.
+Repetitions, angles and hints are for exercise guidance only, not a medical diagnosis. One person at a time, with head and feet in view.
 
-Repetitions, angles and hints are for exercise guidance only, not for medical use. One person at a time, within about 4 m, with the head and whole body in view.
+Squat counting has been checked with videos, not with a person in front of the camera. Raising a hand while sitting close to the camera can be counted by mistake.
 :::
 
 ## What this solution does
@@ -38,7 +38,9 @@ reCamera Pro runs MediaPipe Pose locally, follows one person with 33 landmarks, 
 | Shoulder abduction | arm raised to 140° (adjustable) and lowered | shrug, trunk leaning sideways |
 | Bicep curl | elbow bent below 75° and straightened past 140° | elbow moving outwards, leaning back |
 | Seated knee extension | knee straightened, then lowered below 110° | extension stopping below 150°, leaning back |
-| Squat / sit-to-stand | knee bent to 100° and straightened past 155° | counted only |
+| Squat / sit-to-stand | knee bent to 120° and straightened past 148°, measured in 3D | leaning too far forward (front and side view) |
+
+Left and right are counted separately; both sides together count once. A movement does not count if the person walks, stands up or sits down during it.
 
 - App source: [github.com/Seeed-Studio/recamera-pro-ext-api](https://github.com/Seeed-Studio/recamera-pro-ext-api)
 - Sizing and deployment: [Reference design deployment guide](https://www.seeed.cc/solutions/reference-designs/rehab_posture_analysis/deploy)
@@ -61,11 +63,11 @@ reCamera Pro runs MediaPipe Pose locally, follows one person with 33 landmarks, 
 
 ### 1. Camera placement
 
-- **Height**: 1.2–1.5 m, roughly level; do not film down from the ceiling;
-- **Distance**: 2.0–3.5 m standing, 1.5–2.5 m seated;
-- **View**: head and whole body in frame, no strong backlight;
-- **Squats**: film from the side or at an angle. From the front the knee hardly bends in the image and the squat is not counted;
-- **Several people**: the app starts with the person who looks largest. The count is kept while that person is briefly hidden; after they leave, the next person starts from 0.
+- **Height**: about 1 m, level; do not film down from the ceiling;
+- **Distance**: 2.5–3 m;
+- **View**: head and feet in frame, no table in front of the knees or feet, no strong backlight;
+- **Direction**: squats can be filmed from the front, the side, at an angle or from behind. Face the camera for curls; the elbow hint is not reliable from the side;
+- **Several people**: the app starts with the person who looks largest. A new person is shown after about 2 seconds, and movements made in that time still count. The count is kept while that person is briefly hidden; after they leave, the next person starts from 0.
 
 ### 2. Install the app
 
@@ -82,7 +84,12 @@ solution-cli device scan
 solution-cli hub get rehab_posture_analysis --locale en
 ```
 
-Follow the [deployment guide](https://www.seeed.cc/solutions/reference-designs/rehab_posture_analysis/deploy) to select the exercise and install, then open `https://<camera_ip>/#/apps/rehab-posture-analysis` for the live view.
+Follow the [deployment guide](https://www.seeed.cc/solutions/reference-designs/rehab_posture_analysis/deploy):
+
+1. Sign in to the camera's web page and install **Rehab Posture Analysis** from **App Center → App Store**. The camera needs internet access for this.
+2. Run the deployment step to select the exercise and start the app. This stops any other app running on the camera.
+3. Click **Configure** on the app card, turn on **Browser rendering** under **Result display** and save. It is off after installation.
+4. Open `https://<camera_ip>/preview` to see the skeleton, repetitions and angles.
 
 ---
 
@@ -94,12 +101,18 @@ Recorded videos of real people were fed to the app and compared with a manual co
 |---|---|---|
 | Alternating dumbbell curl | 19 | 19 |
 | Barbell curl, other people behind | 4 | 4 |
+| Dumbbell curl, 10 people (MM-Fit) | 104 | 106 |
+| Squat, front view (MM-Fit) | 10 | 10 |
 | Squat, at an angle, clip 1 | 4 | 4 |
 | Squat, at an angle, clip 2 | 2 | 2 |
-| Squat, side view | 6 | 6 |
+| Squat, side view | 6 | 7 |
 | Squat, rear view | 2 | 2 |
 
-- Videos were replayed on a host computer. The first curl clip and the first three squat clips were also run in the RV1126B simulator with the same counts. Frame rate and latency on reCamera Pro will be added once measured.
+- Videos were replayed on a host computer with app version 0.4.1. The extra counts are weights being picked up or put down.
+- The same videos fed to a reCamera Pro (firmware V1.3.4): 19 alternating curls, 10 front-view squats, and 6 and 7 side-view squats in two runs.
+- Frame rate with the real camera: about 19 fps with nobody in view, about 15–16.5 fps with a person.
+- Not verified: squats done by a person in front of the camera.
+- The MM-Fit dataset is on [Zenodo](https://zenodo.org/records/7672767), CC BY 4.0.
 - Counting needs about 8 frames per second. Below that, set "Debounce Frames" to 2 in the app settings.
 - A slight shrug, with the shoulders tilted by less than about 25°, usually gives no hint.
 
@@ -110,6 +123,12 @@ MediaPipe Pose Landmarker (Full), official Google weights, Apache-2.0, not retra
 ---
 
 ## Data interfaces
+
+| Interface | Address | Notes |
+|---|---|---|
+| WebSocket | `wss://<camera_ip>/ws/ai/results/v2` | Requires the camera's web login |
+| RTSP | `rtsp://<camera_ip>:554/main` | Camera video without the skeleton; requires a user name and password |
+| MQTT | Your own broker | See below |
 
 The app outputs skeleton primitives and one `rehab` event per frame:
 
@@ -129,7 +148,7 @@ The app outputs skeleton primitives and one `rehab` event per frame:
 }
 ```
 
-- `phase` and `status` give the current stage and state. For squats `status` is `COUNTING`, `score` is `null` and `compensations` is empty.
+- `phase` and `status` give the current stage and state. For squats `score` is always `null`. Seen from behind, a squat is not judged: `status` is `COUNTING` and `compensations` is empty.
 - `edge` is `true` on the frame where the count or the active hints change.
 
 ### MQTT
