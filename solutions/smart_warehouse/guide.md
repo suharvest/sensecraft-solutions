@@ -122,14 +122,16 @@ Try saying "Stock in 10 boxes of apples" to test voice inventory management.
 
 > 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
 
-Voice AI runs on the [SenseCraft](https://sensecraft.seeed.cc/ai/) cloud service; you deploy only the warehouse system and connect the Watcher to the SenseCraft platform.
+Voice AI runs in the cloud ([SenseCraft](https://sensecraft.seeed.cc/ai/) for Watcher, or the Xiaozhi cloud service for reTerminal D1001); you deploy only the warehouse system and connect your voice terminal to the cloud service.
 
-- **Peripherals:** SenseCAP Watcher (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
-- **Network:** internet access; during setup the Watcher, warehouse server and this computer are on the same LAN.
-- **Account:** a [SenseCraft account](https://sensecraft.seeed.cc/ai/) (free); the warehouse admin account is created on first visit.
+- **Peripherals:** SenseCAP Watcher or reTerminal D1001 (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
+- **Network:** internet access; during setup the voice terminal, warehouse server and this computer are on the same LAN.
+- **Account:** a [SenseCraft account](https://sensecraft.seeed.cc/ai/) (free, for Watcher) or Xiaozhi service console account (for D1001); the warehouse admin account is created on first visit.
 - **Limits:** high-accuracy face recognition is not supported.
 
-## Step 1: Update Xiaozhi Firmware {#warehouse_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml}
+## Step 1: Update Xiaozhi Firmware (SenseCAP Watcher) {#warehouse_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml when_device=sensecap_watcher}
+
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
 
 Write the voice assistant program to the Watcher to enable voice interaction.
 
@@ -156,7 +158,9 @@ Write the voice assistant program to the Watcher to enable voice interaction.
 
 ---
 
-## Step 2: Update Vision Detection Firmware {#warehouse_himax type=himax_usb required=true config=devices/watcher_himax.yaml}
+## Step 2: Update Vision Detection Firmware (SenseCAP Watcher) {#warehouse_himax type=himax_usb required=true config=devices/watcher_himax.yaml when_device=sensecap_watcher}
+
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
 
 Write the vision detection program to the Watcher's AI chip.
 
@@ -180,11 +184,13 @@ Write the vision detection program to the Watcher's AI chip.
 
 ---
 
-## Step 3: Configure Watcher Device {#watcher_setup type=manual required=true}
+## Step 3: Configure Watcher Device (SenseCAP Watcher) {#watcher_setup type=manual required=true when_device=sensecap_watcher}
+
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
 
 ![Agent Setup](gallery/configure_agent.webp)
 
-Pair the Watcher over WiFi, bind it to SenseCraft cloud, then create an "Inventory Manager" agent and copy its MCP endpoint URL (you'll need it in Step 6).
+Pair the Watcher over WiFi, bind it to SenseCraft cloud, then create an "Inventory Manager" agent and copy its MCP endpoint URL (you'll paste it in the "Connect to Agent" step).
 
 ### Wiring
 
@@ -208,7 +214,48 @@ Pair the Watcher over WiFi, bind it to SenseCraft cloud, then create an "Invento
 
 ---
 
-## Step 4: Warehouse System {#warehouse type=docker_deploy required=true config=devices/warehouse_deploy.yaml}
+## Step 4: Flash reTerminal D1001 (reTerminal D1001) {#d1001_flash_sensecraft_cloud type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml when_device=reterminal_d1001 when_device_required=true}
+
+> Applies to **reTerminal D1001** only. Skip this step if you selected **SenseCAP Watcher**. The D1001 carries its camera on the same chip and needs no separate vision firmware.
+
+### Wiring
+
+1. Connect the D1001 to your computer with a USB-C data cable
+2. The port is picked automatically (ESP32-P4 native USB, `usbmodem*` / `ttyACM*`)
+3. Click Flash and wait for all six segments to finish
+
+### Troubleshooting
+
+| Symptom | Action |
+|-------|----------|
+| Serial port not found | Use a data-capable USB-C cable, try another USB port |
+| Flash failed midway | Reconnect the cable and retry; avoid USB hubs |
+
+---
+
+## Step 5: Configure reTerminal D1001 (reTerminal D1001) {#d1001_setup_sensecraft_cloud type=manual required=false when_device=reterminal_d1001 when_device_required=true}
+
+> Applies to **reTerminal D1001** only. Skip this step if you selected **SenseCAP Watcher**.
+
+Wi-Fi is set on the D1001's touch screen, not through a phone hotspot. Bind the D1001 to the Xiaozhi service console and copy its MCP endpoint URL (you'll paste it in the "Connect to Agent" step).
+
+### Wiring
+
+1. Power on the D1001 and tap the network icon in the status bar
+2. Pick a **2.4GHz** network, enter the password on screen, and wait for the IP address to appear
+3. Once online, the device displays an activation code. Bind it in the console of the Xiaozhi service the firmware points at (`https://api.tenclass.net/xiaozhi/ota/` by default — the SenseCraft "Watcher Agent" binding form is Watcher-only), and assign its agent the "Inventory Manager" role
+4. Copy that agent's MCP endpoint URL so you can link it to the warehouse system later
+
+### Troubleshooting
+
+| Symptom | Action |
+|-------|----------|
+| WiFi connection failed | 2.4GHz only; re-enter the password on the screen |
+| No activation code | Wait for the boot to finish, or restart the device |
+
+---
+
+## Step 6: Warehouse System {#warehouse type=docker_deploy required=true config=devices/warehouse_deploy.yaml}
 
 Deploy the inventory management service with voice control and web dashboard.
 
@@ -254,7 +301,7 @@ Deploy to a reComputer R1100 series device (4 GB memory and up). Needs at least 
 
 ---
 
-## Step 5: Configure Warehouse System {#warehouse_config type=manual required=true}
+## Step 7: Configure Warehouse System {#warehouse_config type=manual required=true}
 
 ![Setup Demo](gallery/setup_warehous.webp)
 
@@ -274,34 +321,34 @@ After deployment, open the warehouse system to complete initial setup:
 
 ---
 
-## Step 6: Connect to Agent {#mcp_bridge type=manual required=true}
+## Step 8: Connect to Agent {#mcp_bridge type=manual required=true}
 
 ![MCP Endpoint](gallery/mcp-endpoint.png)
 
-Add an agent in the warehouse system to let Watcher control inventory:
+Add an agent in the warehouse system so your voice terminal (SenseCAP Watcher or reTerminal D1001) can control inventory:
 
 1. Go to "Agent Configuration" on the left sidebar, click "Add Agent", fill in the name
-2. Paste the endpoint URL copied from MCP Setting in Step 3
+2. Paste the MCP endpoint URL copied during your voice terminal setup (from SenseCraft "MCP Setting" for Watcher, or from the Xiaozhi service console for D1001)
 3. Click "Save and Start"
-4. Click "MCP Endpoint" on the agent card, refresh status - "Connected" means success
+4. Click "MCP Endpoint" on the agent card, refresh status — **Connected** means success
 
 ### Troubleshooting
 
 | Symptom | Action |
 |-------|----------|
 | Connection failed | Check endpoint URL is copied completely, no extra spaces |
-| Status stays Disconnected | Confirm Watcher is properly bound to SenseCraft platform |
+| Status stays Disconnected | Confirm the endpoint URL was copied in full with no stray spaces, and verify your voice terminal is bound (SenseCraft for Watcher, or Xiaozhi console for D1001) |
 
 ---
 
-## Step 7: Demo & Testing {#voice_demo_test type=manual required=false}
+## Step 9: Demo & Testing {#voice_demo_test type=manual required=false}
 
 ![Voice Stock-in Demo](gallery/xiaozhi-stock-in.webp)
 
-Try these voice commands:
+Try these voice commands on your voice terminal (on reTerminal D1001, say `"Xiaozhi Xiaozhi"` first to wake it):
 
-| Say this | Watcher will |
-|----------|--------------|
+| Say this | Voice Terminal will |
+|----------|---------------------|
 | "How many apples left?" | Query apple inventory count |
 | "Stock in 10 boxes of apples" | Add 10 boxes of apples to inventory |
 | "Stock out 5 boxes of bananas" | Remove 5 boxes of bananas from inventory |
@@ -313,19 +360,21 @@ Check the warehouse web interface to see inventory changes after speaking.
 
 | Symptom | Action |
 |-------|----------|
-| Watcher not responding | Ensure agent is connected (status shows Connected) |
+| Voice terminal not responding | Ensure agent is connected (status shows Connected) |
 | Inventory not updated | Refresh the web page to see latest data |
-| Stock-in/stock-out fails while the network or service is down | Requests made during the outage are not replayed; repeat them after recovery. Keep the server and Watchers on the same wired LAN where possible, and put the server on UPS power |
+| Stock-in/stock-out fails while the network or service is down | Requests made during the outage are not replayed; repeat them after recovery. Keep the server and voice terminals on the same wired LAN where possible, and put the server on UPS power |
 
 ---
 
-## Step 8: Test Face Recognition {#face_test type=manual required=false}
+## Step 10: Test Face Recognition (SenseCAP Watcher) {#face_test type=manual required=false when_device=sensecap_watcher}
+
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
 
 Configure face recognition in the warehouse system and verify it works:
 
 1. Open your browser and visit `http://server-ip:2125`, go to "System Settings" → "Face Recognition"
 2. Follow the on-page instructions to enroll the faces you want to recognize
-3. Make sure you've said "Enable face recognition mode" to the Watcher (see Step 3)
+3. Make sure you've said "Enable face recognition mode" to the Watcher (during Watcher setup)
 4. Face the Watcher camera - successful recognitions appear in the warehouse system records
 
 ### Troubleshooting
@@ -335,7 +384,7 @@ Configure face recognition in the warehouse system and verify it works:
 | Face not detected | Confirm the vision detection firmware is flashed and face recognition mode is enabled |
 | Inaccurate recognition | Re-enroll well-lit, front-facing photos in "System Settings → Face Recognition" |
 
-## Step 9: Open Dashboard {#dashboard type=web_dashboard required=true config=devices/dashboard.yaml}
+## Step 11: Open Dashboard {#dashboard type=web_dashboard required=true config=devices/dashboard.yaml}
 
 The warehouse management dashboard is now live. Click below to open it in your browser.
 
@@ -352,62 +401,16 @@ Your voice-controlled warehouse system is ready!
 
 **Access points:**
 - Warehouse System: http://\<server-ip\>:2125
-- SenseCraft Platform: [sensecraft.seeed.cc](https://sensecraft.seeed.cc/ai/)
+- Cloud Voice Console: [SenseCraft](https://sensecraft.seeed.cc/ai/) (for SenseCAP Watcher) or your Xiaozhi service console (for reTerminal D1001)
 
 #### Acceptance checklist
 
 1. **Health endpoint responds** — `curl -f http://<server-ip>:2125/health` returns success.
-2. **Admin login works** — log in to `http://<server-ip>:2125` with the administrator account created in Step 5.
-3. **Voice stock-in echoes back** — say "Stock in 10 boxes of apples" to the Watcher; it replies confirming the item and new total.
+2. **Admin login works** — log in to `http://<server-ip>:2125` with the administrator account created during warehouse system setup.
+3. **Voice stock-in echoes back** — say "Stock in 10 boxes of apples" to your voice terminal (SenseCAP Watcher or reTerminal D1001; wake D1001 with "Xiaozhi Xiaozhi"); it replies confirming the item and new total and the dashboard count rises by 10.
 4. **A query works** — say "How many apples left?" and the reply matches the warehouse dashboard.
 
 Try saying "Stock in 10 boxes of apples" to test voice inventory management.
-
----
-
-## Step 10: Flash the reTerminal D1001 (D1001 option) {#d1001_flash_sensecraft_cloud type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml}
-
-Only for the reTerminal D1001 voice terminal. Skip this step and the next one if you picked the SenseCAP Watcher. If you picked the D1001, skip this preset's Watcher steps instead — the Xiaozhi firmware step, the Himax vision firmware step and the Watcher setup step; the D1001 carries its camera on the same chip and needs no separate vision firmware.
-
-### Wiring
-
-1. Connect the D1001 to your computer with a USB-C data cable
-2. The port is picked automatically (ESP32-P4 native USB, `usbmodem*` / `ttyACM*`)
-3. Click Flash and wait for all six segments to finish
-
-### Troubleshooting
-
-| Symptom | Action |
-|-------|----------|
-| Serial port not found | Use a data-capable USB-C cable, try another USB port |
-| Flash failed midway | Reconnect the cable and retry; avoid USB hubs |
-
----
-
-## Step 11: Set Up the D1001 and Link It (D1001 option) {#d1001_setup_sensecraft_cloud type=manual required=false}
-
-Wi-Fi is set on the D1001's touch screen, not through a phone hotspot — that is the main difference from the Watcher. Everything after that (agent, MCP endpoint, warehouse system) is the same.
-
-### Wiring
-
-1. Power on the D1001 and tap the network icon in the status bar
-2. Pick a **2.4GHz** network, enter the password on screen, and wait for the IP address to appear
-3. Once it is online the device shows its activation code. Bind it in the console of the Xiaozhi service the firmware points at (`https://api.tenclass.net/xiaozhi/ota/` by default — the SenseCraft "Watcher Agent" binding form is Watcher-only), and give its agent the "Inventory Manager" role
-4. Copy that agent's MCP endpoint URL
-5. In the warehouse system, go to "Agent Configuration" → "Add Agent", paste the URL in the Endpoint field, then click "Save and Start"
-6. Click "MCP Endpoint" on the agent card and refresh — **Connected** means success
-
-### Verify
-
-Say "Xiaozhi Xiaozhi" to wake the device, then "Stock in 10 boxes of apples". The screen reports the stock-in and the dashboard count rises by 10.
-
-### Troubleshooting
-
-| Symptom | Action |
-|-------|----------|
-| WiFi connection failed | 2.4GHz only; re-enter the password on the screen |
-| No activation code | Wait for the boot to finish, or restart the device |
-| Status stays Disconnected | Check the endpoint URL was copied in full, with no stray spaces |
 
 ---
 
@@ -415,13 +418,15 @@ Say "Xiaozhi Xiaozhi" to wake the device, then "Stock in 10 boxes of apples". Th
 
 > 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/voice-warehouse-management/#how-to-deploy-on-site).
 
-Tier 1 plus local high-accuracy face recognition (with liveness detection): voice AI runs on the [SenseCraft](https://sensecraft.seeed.cc/ai/) cloud service, while face recognition inference runs on your local device — inventory and face data stay on your network.
+Tier 1 plus local high-accuracy face recognition (with liveness detection): voice AI runs in the cloud ([SenseCraft](https://sensecraft.seeed.cc/ai/) for Watcher, or the Xiaozhi cloud service for reTerminal D1001), while face recognition inference runs on your local device — inventory and face data stay on your network.
 
-- **Peripherals:** SenseCAP Watcher (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
-- **Network:** internet access; the Watcher, warehouse server and this computer are on the same LAN.
-- **Account:** a [SenseCraft account](https://sensecraft.seeed.cc/ai/) (free); the warehouse admin account is created on first visit.
+- **Peripherals:** SenseCAP Watcher or reTerminal D1001 (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
+- **Network:** internet access; the voice terminal, warehouse server and this computer are on the same LAN.
+- **Account:** a [SenseCraft account](https://sensecraft.seeed.cc/ai/) (free, for Watcher) or Xiaozhi service console account (for D1001); the warehouse admin account is created on first visit.
 
-## Step 1: Update Xiaozhi Firmware {#warehouse_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml}
+## Step 1: Update Xiaozhi Firmware (SenseCAP Watcher) {#warehouse_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml when_device=sensecap_watcher}
+
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
 
 Write the voice assistant program to the Watcher to enable voice interaction.
 
@@ -448,7 +453,9 @@ Write the voice assistant program to the Watcher to enable voice interaction.
 
 ---
 
-## Step 2: Update Vision Detection Firmware {#warehouse_himax type=himax_usb required=true config=devices/watcher_himax.yaml}
+## Step 2: Update Vision Detection Firmware (SenseCAP Watcher) {#warehouse_himax type=himax_usb required=true config=devices/watcher_himax.yaml when_device=sensecap_watcher}
+
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
 
 Write the vision detection program to the Watcher's AI chip.
 
@@ -472,7 +479,9 @@ Write the vision detection program to the Watcher's AI chip.
 
 ---
 
-## Step 3: Configure Watcher Device {#watcher_config type=manual required=true}
+## Step 3: Configure Watcher Device (SenseCAP Watcher) {#watcher_config type=manual required=true when_device=sensecap_watcher}
+
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
 
 ![Agent Setup](gallery/configure_agent.webp)
 
@@ -486,7 +495,7 @@ Connect your Watcher to SenseCraft cloud platform:
 6. Login to [SenseCraft AI Platform](https://sensecraft.seeed.cc/ai/device/local/37/), click "SenseCraft Watcher" in Models, select "Watcher Agent" → "Bind Device", and enter the 6-digit code to complete binding
 7. Click "Create" to make a new Agent, click the ⚙ settings icon on the Agent card, select the "Inventory Manager" role template, adjust name and language as needed, then save
 8. Say "Enable face recognition mode" to the Watcher to switch it to face recognition detection
-9. In the ⚙ settings page, scroll to the bottom, click "MCP Setting" → "Get MCP Endpoint" → "Copy Endpoint URL" (you'll need it in Step 6)
+9. In the ⚙ settings page, scroll to the bottom, click "MCP Setting" → "Get MCP Endpoint" → "Copy Endpoint URL" (you'll paste it in the "Connect to Agent" step)
 
 ### Troubleshooting
 
@@ -498,7 +507,48 @@ Connect your Watcher to SenseCraft cloud platform:
 
 ---
 
-## Step 4: Warehouse System {#warehouse_2a type=docker_deploy required=true config=devices/warehouse_face_hailo_deploy.yaml}
+## Step 4: Flash reTerminal D1001 (reTerminal D1001) {#d1001_flash_private_cloud type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml when_device=reterminal_d1001 when_device_required=true}
+
+> Applies to **reTerminal D1001** only. Skip this step if you selected **SenseCAP Watcher**. The D1001 carries its camera on the same chip and needs no separate vision firmware.
+
+### Wiring
+
+1. Connect the D1001 to your computer with a USB-C data cable
+2. The port is picked automatically (ESP32-P4 native USB, `usbmodem*` / `ttyACM*`)
+3. Click Flash and wait for all six segments to finish
+
+### Troubleshooting
+
+| Symptom | Action |
+|-------|----------|
+| Serial port not found | Use a data-capable USB-C cable, try another USB port |
+| Flash failed midway | Reconnect the cable and retry; avoid USB hubs |
+
+---
+
+## Step 5: Configure reTerminal D1001 (reTerminal D1001) {#d1001_setup_private_cloud type=manual required=false when_device=reterminal_d1001 when_device_required=true}
+
+> Applies to **reTerminal D1001** only. Skip this step if you selected **SenseCAP Watcher**.
+
+Wi-Fi is set on the D1001's touch screen, not through a phone hotspot. Bind the D1001 to the Xiaozhi service console and copy its MCP endpoint URL (you'll paste it in the "Connect to Agent" step).
+
+### Wiring
+
+1. Power on the D1001 and tap the network icon in the status bar
+2. Pick a **2.4GHz** network, enter the password on screen, and wait for the IP address to appear
+3. Once online, the device displays an activation code. Bind it in the console of the Xiaozhi service the firmware points at (`https://api.tenclass.net/xiaozhi/ota/` by default — the SenseCraft "Watcher Agent" binding form is Watcher-only), and assign its agent the "Inventory Manager" role
+4. Copy that agent's MCP endpoint URL so you can link it to the warehouse system later
+
+### Troubleshooting
+
+| Symptom | Action |
+|-------|----------|
+| WiFi connection failed | 2.4GHz only; re-enter the password on the screen |
+| No activation code | Wait for the boot to finish, or restart the device |
+
+---
+
+## Step 6: Warehouse System {#warehouse_2a type=docker_deploy required=true config=devices/warehouse_face_hailo_deploy.yaml}
 
 Deploy the warehouse system together with the high-accuracy face recognition service. The face recognition image matching the device model is pre-selected; you can also switch it manually.
 
@@ -560,7 +610,7 @@ Run directly on this machine (a Jetson device). Needs at least 4 GB of free disk
 
 ---
 
-## Step 5: Configure Warehouse System {#warehouse_config_private_cloud type=manual required=true}
+## Step 7: Configure Warehouse System {#warehouse_config_private_cloud type=manual required=true}
 
 ![Setup Demo](gallery/setup_warehous.webp)
 
@@ -580,35 +630,35 @@ After deployment, open the warehouse system to complete initial setup:
 
 ---
 
-## Step 6: Connect to Agent {#agent_config type=manual required=true}
+## Step 8: Connect to Agent {#agent_config type=manual required=true}
 
 ![MCP Endpoint](gallery/mcp-endpoint.png)
 
-Add an agent in the warehouse system to let Watcher control inventory:
+Add an agent in the warehouse system so your voice terminal (SenseCAP Watcher or reTerminal D1001) can control inventory:
 
 1. Open your browser and visit `http://server-ip:2125` (use `localhost` for local deployment)
 2. Go to "Agent Configuration" on the left sidebar, click "Add Agent", fill in the name
-3. Paste the endpoint URL copied from MCP Setting in Step 3
+3. Paste the MCP endpoint URL copied during your voice terminal setup (from SenseCraft "MCP Setting" for Watcher, or from the Xiaozhi service console for D1001)
 4. Click "Save and Start"
-5. Click "MCP Endpoint" on the agent card, refresh status - "Connected" means success
+5. Click "MCP Endpoint" on the agent card, refresh status — **Connected** means success
 
 ### Troubleshooting
 
 | Symptom | Action |
 |-------|----------|
 | Connection failed | Check endpoint URL is copied completely, no extra spaces |
-| Status stays Disconnected | Confirm Watcher is properly bound to SenseCraft platform |
+| Status stays Disconnected | Confirm the endpoint URL was copied in full with no stray spaces, and verify your voice terminal is bound (SenseCraft for Watcher, or Xiaozhi console for D1001) |
 
 ---
 
-## Step 7: Demo & Testing {#demo_private_cloud type=manual required=false}
+## Step 9: Demo & Testing {#demo_private_cloud type=manual required=false}
 
 ![Voice Stock-in Demo](gallery/xiaozhi-stock-in.webp)
 
-Try these voice commands:
+Try these voice commands on your voice terminal (on reTerminal D1001, say `"Xiaozhi Xiaozhi"` first to wake it):
 
-| Say this | Watcher will |
-|----------|--------------|
+| Say this | Voice Terminal will |
+|----------|---------------------|
 | "How many apples left?" | Query apple inventory count |
 | "Stock in 10 boxes of apples" | Add 10 boxes of apples to inventory |
 | "Stock out 5 boxes of bananas" | Remove 5 boxes of bananas from inventory |
@@ -620,18 +670,19 @@ Check the warehouse web interface to see inventory changes after speaking.
 
 | Symptom | Action |
 |-------|----------|
-| Watcher not responding | Ensure agent is connected (status shows Connected) |
+| Voice terminal not responding | Ensure agent is connected (status shows Connected) |
 | Inventory not updated | Refresh the web page to see latest data |
-| Stock-in/stock-out fails while the network or service is down | Requests made during the outage are not replayed; repeat them after recovery. Keep the server and Watchers on the same wired LAN where possible, and put the server on UPS power |
+| Stock-in/stock-out fails while the network or service is down | Requests made during the outage are not replayed; repeat them after recovery. Keep the server and voice terminals on the same wired LAN where possible, and put the server on UPS power |
 
-## Step 8: Test Face Recognition {#face_test_2a type=manual required=false}
+## Step 10: Test Face Recognition (SenseCAP Watcher) {#face_test_2a type=manual required=false when_device=sensecap_watcher}
 
-Configure face recognition in the warehouse system and verify it works (this tier is high-accuracy, with liveness detection):
+> Applies to **SenseCAP Watcher** only (skip if using **reTerminal D1001**).
 
-1. Open your browser and visit `http://server-ip:2125`, go to "System Settings" → "Face Recognition"
-2. Follow the on-page instructions to enroll the faces you want to recognize
-3. Make sure you've said "Enable face recognition mode" to the Watcher (see Step 3)
-4. Face the Watcher camera - successful recognitions appear in the warehouse system records; holding up a photo should be rejected by liveness detection
+Enroll faces and verify high-accuracy recognition with liveness detection:
+
+1. Open `http://server-ip:2125` → **System Settings → Face Recognition** and enroll target faces.
+2. Confirm you said `"Enable face recognition mode"` to the Watcher (during setup).
+3. **Acceptance check:** face the Watcher camera to confirm a recognition record appears, and hold up a photo to confirm liveness rejects it.
 
 ### Troubleshooting
 
@@ -641,7 +692,7 @@ Configure face recognition in the warehouse system and verify it works (this tie
 | Face service not responding | Check `http://server-ip:8001/health` and confirm the face-rec container started in the deploy step |
 | Inaccurate recognition | Re-enroll well-lit, front-facing photos in "System Settings → Face Recognition" |
 
-## Step 9: Open Dashboard {#dashboard_private_cloud type=web_dashboard required=true config=devices/dashboard.yaml}
+## Step 11: Open Dashboard {#dashboard_private_cloud type=web_dashboard required=true config=devices/dashboard.yaml}
 
 The warehouse management dashboard is now live. Click below to open it in your browser.
 
@@ -665,55 +716,8 @@ Inventory and face data stay on your network. Try saying "How many apples left?"
 #### Acceptance checklist
 
 1. **Both health endpoints respond** — `curl -f http://<server-ip>:2125/health` and `curl -f http://<server-ip>:8001/health` both return success.
-2. **Voice stock-in echoes back** — say "Stock in 10 boxes of apples" to the Watcher; it replies confirming the item and new total.
+2. **Voice stock-in echoes back** — say "Stock in 10 boxes of apples" to your voice terminal (SenseCAP Watcher or reTerminal D1001; wake D1001 with "Xiaozhi Xiaozhi"); it replies confirming the item and new total and the dashboard count rises by 10.
 3. **A query works** — say "How many apples left?" and the reply matches the warehouse dashboard.
-4. **Face recognition fires** — after enrolling a face (Step 8), face the Watcher camera and confirm a recognition record appears in the warehouse system.
-
----
-
-## Step 10: Flash the reTerminal D1001 (D1001 option) {#d1001_flash_private_cloud type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml}
-
-Only for the reTerminal D1001 voice terminal. Skip this step and the next one if you picked the SenseCAP Watcher. If you picked the D1001, skip this preset's Watcher steps instead — the Xiaozhi firmware step, the Himax vision firmware step and the Watcher setup step; the D1001 carries its camera on the same chip and needs no separate vision firmware.
-
-### Wiring
-
-1. Connect the D1001 to your computer with a USB-C data cable
-2. The port is picked automatically (ESP32-P4 native USB, `usbmodem*` / `ttyACM*`)
-3. Click Flash and wait for all six segments to finish
-
-### Troubleshooting
-
-| Symptom | Action |
-|-------|----------|
-| Serial port not found | Use a data-capable USB-C cable, try another USB port |
-| Flash failed midway | Reconnect the cable and retry; avoid USB hubs |
-
----
-
-## Step 11: Set Up the D1001 and Link It (D1001 option) {#d1001_setup_private_cloud type=manual required=false}
-
-Wi-Fi is set on the D1001's touch screen, not through a phone hotspot — that is the main difference from the Watcher. Everything after that (agent, MCP endpoint, warehouse system) is the same.
-
-### Wiring
-
-1. Power on the D1001 and tap the network icon in the status bar
-2. Pick a **2.4GHz** network, enter the password on screen, and wait for the IP address to appear
-3. Once it is online the device shows its activation code. Bind it in the console of the Xiaozhi service the firmware points at (`https://api.tenclass.net/xiaozhi/ota/` by default — the SenseCraft "Watcher Agent" binding form is Watcher-only), and give its agent the "Inventory Manager" role
-4. Copy that agent's MCP endpoint URL
-5. In the warehouse system, go to "Agent Configuration" → "Add Agent", paste the URL in the Endpoint field, then click "Save and Start"
-6. Click "MCP Endpoint" on the agent card and refresh — **Connected** means success
-
-### Verify
-
-Say "Xiaozhi Xiaozhi" to wake the device, then "Stock in 10 boxes of apples". The screen reports the stock-in and the dashboard count rises by 10.
-
-### Troubleshooting
-
-| Symptom | Action |
-|-------|----------|
-| WiFi connection failed | 2.4GHz only; re-enter the password on the screen |
-| No activation code | Wait for the boot to finish, or restart the device |
-| Status stays Disconnected | Check the endpoint URL was copied in full, with no stray spaces |
 
 ---
 
@@ -1090,13 +1094,15 @@ Your data stays on your network. Try saying "How many apples left?" to test.
 
 Everything runs locally, including the LLM and TTS, with face recognition supported. Suited to air-gapped sites or strict data-compliance requirements.
 
-- **Peripherals:** SenseCAP Watcher (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
+- **Peripherals:** SenseCAP Watcher or reTerminal D1001 (2.4GHz WiFi only), USB-C data cable (for flashing firmware).
 - **Network:** internet access on first deploy to pull images and models; no internet needed afterwards.
 - **API key:** not needed.
 
-## Step 1: Update Xiaozhi Firmware {#warehouse_esp32_t3 type=esp32_usb required=true config=devices/watcher_esp32.yaml}
+## Step 1: Update Xiaozhi Firmware (SenseCAP Watcher) {#warehouse_esp32_t3 type=esp32_usb required=true config=devices/watcher_esp32.yaml when_device=sensecap_watcher}
 
-Write the voice assistant program to the Watcher to enable voice interaction. In this tier all speech processing runs on your own server, so the firmware needs to point at it (you'll bind it in Step 7).
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
+
+Write the voice assistant program to the Watcher to enable voice interaction. In this tier all speech processing runs on your own server, so the firmware needs to point at it (you'll configure the local server address after deploying the Voice AI Service).
 
 ### Prerequisites
 
@@ -1121,7 +1127,9 @@ Write the voice assistant program to the Watcher to enable voice interaction. In
 
 ---
 
-## Step 2: Update Vision Detection Firmware {#warehouse_himax_t3 type=himax_usb required=true config=devices/watcher_himax.yaml}
+## Step 2: Update Vision Detection Firmware (SenseCAP Watcher) {#warehouse_himax_t3 type=himax_usb required=true config=devices/watcher_himax.yaml when_device=sensecap_watcher}
+
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
 
 Write the vision detection program to the Watcher's AI chip, used for face recognition and object detection.
 
@@ -1145,7 +1153,26 @@ Write the vision detection program to the Watcher's AI chip, used for face recog
 
 ---
 
-## Step 3: Warehouse System {#warehouse_t3 type=docker_deploy required=true config=devices/warehouse_face_hailo_deploy.yaml}
+## Step 3: Flash reTerminal D1001 (reTerminal D1001) {#d1001_flash_edge_computing type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml when_device=reterminal_d1001 when_device_required=true}
+
+> Applies to **reTerminal D1001** only. Skip this step if you selected **SenseCAP Watcher**. The D1001 carries its camera on the same chip and needs no separate vision firmware.
+
+### Wiring
+
+1. Connect the D1001 to your computer with a USB-C data cable
+2. The port is picked automatically (ESP32-P4 native USB, `usbmodem*` / `ttyACM*`)
+3. Click Flash and wait for all six segments to finish
+
+### Troubleshooting
+
+| Symptom | Action |
+|-------|----------|
+| Serial port not found | Use a data-capable USB-C cable, try another USB port |
+| Flash failed midway | Reconnect the cable and retry; avoid USB hubs |
+
+---
+
+## Step 4: Warehouse System {#warehouse_t3 type=docker_deploy required=true config=devices/warehouse_face_hailo_deploy.yaml}
 
 Deploy the inventory management service with voice control and web dashboard.
 
@@ -1187,7 +1214,7 @@ Deploy to a reComputer Industrial R21 series device (Hailo-8, 4 GB memory and up
 
 ---
 
-## Step 4: Configure Warehouse System {#warehouse_config_edge_computing type=manual required=true}
+## Step 5: Configure Warehouse System {#warehouse_config_edge_computing type=manual required=true}
 
 ![Setup Demo](gallery/setup_warehous.webp)
 
@@ -1207,7 +1234,7 @@ After deployment, open the warehouse system to complete initial setup:
 
 ---
 
-## Step 5: Voice AI Stack {#jetson_ai type=docker_deploy required=true config=devices/ovs_jetson_deploy.yaml}
+## Step 6: Voice AI Stack {#jetson_ai type=docker_deploy required=true config=devices/ovs_jetson_deploy.yaml}
 
 Deploy local speech recognition and synthesis (OpenVoiceStream) along with local conversational LLM. All services run on-device, fully offline. Supports deployment to Jetson (J50) or the RK3588 + RK1828 all-local stack.
 
@@ -1251,7 +1278,7 @@ Services come up after deployment:
 | Deploy aborts with a container-name conflict | The device already has a hand-installed voice service. `docker rm -f` the existing containers and retry |
 
 ---
-## Step 6: Voice AI Service {#voice_service_edge_computing type=docker_deploy required=true config=devices/xiaozhi_console_deploy.yaml}
+## Step 7: Voice AI Service {#voice_service_edge_computing type=docker_deploy required=true config=devices/xiaozhi_console_deploy.yaml}
 
 ![Model configuration](gallery/console-tts-list.jpg)
 
@@ -1289,7 +1316,9 @@ Deploy to the Industrial R21 series device. Needs at least 6 GB of free disk.
 
 ---
 
-## Step 7: Connect Watcher to Your Local Server {#watcher_config_edge_computing type=manual required=true}
+## Step 8: Connect Watcher to Your Local Server (SenseCAP Watcher) {#watcher_config_edge_computing type=manual required=true when_device=sensecap_watcher}
+
+> Applies to **SenseCAP Watcher** only. Skip this step if you selected **reTerminal D1001**.
 
 Put the Watcher on WiFi and point it at the local voice server you just deployed instead of the cloud.
 
@@ -1325,9 +1354,40 @@ Put the Watcher on WiFi and point it at the local voice server you just deployed
 
 ---
 
-## Step 8: Create an Agent and Link It to the Warehouse {#agent_config_edge_computing type=manual required=true}
+## Step 9: Point reTerminal D1001 at Your Local Server (reTerminal D1001) {#d1001_setup_edge_computing type=manual required=false when_device=reterminal_d1001 when_device_required=true}
 
-Create an agent in the management console, then paste its MCP endpoint into the warehouse system so voice commands can drive inventory.
+> Applies to **reTerminal D1001** only. Skip this step if you selected **SenseCAP Watcher**.
+
+The D1001 ships pointing at the public Xiaozhi service. Configure Wi-Fi and point the OTA URL to your local voice server directly on the touch screen.
+
+### Wiring
+
+1. Power on the device and tap the network icon in the top status bar to open network settings
+2. Select a **2.4GHz** Wi-Fi network and enter the password (or tap **Static IP** first if your network requires a fixed address)
+3. Scroll to the bottom of the Wi-Fi list, tap **OTA URL**, and enter the local voice server OTA address:
+
+   ```
+   http://<Voice Server IP>:18002/xiaozhi/ota/
+   ```
+
+4. Tap **Save & Reboot**; the device restarts and connects to your local voice service (tap **Reset Default** anytime to restore official cloud service)
+5. Open `http://<Voice Server IP>:18002/xiaozhi/ota/` in a browser to verify the local OTA endpoint is running
+
+> Alternative: If the touch screen is not convenient, you can click the boot button during startup to enter hotspot mode, connect your phone to `http://192.168.4.1`, and enter the OTA URL under "Advanced Options".
+
+### Troubleshooting
+
+| Symptom | Action |
+|-------|----------|
+| Wi-Fi connection failed | 2.4GHz only; re-enter the password or verify static IP, gateway, and DNS settings |
+| Nothing happens after the reboot | Ensure the OTA URL starts with `http://` and uses the **server LAN IP** (not localhost), confirm the device finished rebooting, and verify both devices share the same local network |
+| Switch back to official service | Open the on-screen "OTA URL" page, tap "Reset Default", and reboot |
+
+---
+
+## Step 10: Create an Agent and Link It to the Warehouse {#agent_config_edge_computing type=manual required=true}
+
+Create an agent in the management console, then paste its MCP endpoint into the warehouse system so your voice terminal (SenseCAP Watcher or reTerminal D1001) can drive inventory.
 > **To change the addresses entered during deployment**: edit the base URL (red box)
 > under Model Configuration → Text-to-Speech → OpenVoiceStream → Edit.
 >
@@ -1381,14 +1441,14 @@ Create an agent in the management console, then paste its MCP endpoint into the 
 
 ---
 
-## Step 9: Demo & Testing {#demo_edge_computing type=manual required=false}
+## Step 11: Demo & Testing {#demo_edge_computing type=manual required=false}
 
 ![Voice Stock-in Demo](gallery/xiaozhi-stock-in.webp)
 
-Try these voice commands:
+Try these voice commands on your voice terminal (on reTerminal D1001, say `"Xiaozhi Xiaozhi"` first to wake it):
 
-| Say this | Watcher will |
-|----------|--------------|
+| Say this | Voice Terminal will |
+|----------|---------------------|
 | "How many apples left?" | Query apple inventory count |
 | "Stock in 10 boxes of apples" | Add 10 boxes of apples to inventory |
 | "Stock out 5 boxes of bananas" | Remove 5 boxes of bananas from inventory |
@@ -1400,11 +1460,11 @@ Check the warehouse web interface to see inventory changes after speaking.
 
 | Symptom | Action |
 |-------|----------|
-| Watcher not responding | Ensure agent is connected (status shows Connected) |
+| Voice terminal not responding | Ensure agent is connected (status shows Connected) |
 | Inventory not updated | Refresh the web page to see latest data |
-| Stock-in/stock-out fails while the network or service is down | Requests made during the outage are not replayed; repeat them after recovery. Keep the server and Watchers on the same wired LAN where possible, and put the server on UPS power |
+| Stock-in/stock-out fails while the network or service is down | Requests made during the outage are not replayed; repeat them after recovery. Keep the server and voice terminals on the same wired LAN where possible, and put the server on UPS power |
 
-## Step 10: Open Dashboard {#dashboard_edge_computing type=web_dashboard required=true config=devices/dashboard.yaml}
+## Step 12: Open Dashboard {#dashboard_edge_computing type=web_dashboard required=true config=devices/dashboard.yaml}
 
 The warehouse management dashboard is now live. Click below to open it in your browser.
 
@@ -1429,62 +1489,9 @@ Your fully offline warehouse system is ready!
 #### Acceptance checklist
 
 1. **All three health endpoints respond** — `curl -f http://<server-ip>:2125/health` (warehouse, on the Industrial R21 series device), `curl -f http://<AI-Host-IP>:8621/readyz` (speech, on the AI host: Jetson J50 or RK3588 + RK1828), and `curl -f http://<AI-Host-IP>:8000/v1/models` (LLM, on the AI host) all return success.
-2. **It survives disconnection** — unplug the internet uplink at your router or gateway (leave the Industrial R21 series device, the AI host, and the Watcher connected to each other over LAN); the Watcher must still be reachable over the local network.
-3. **Voice stock-in echoes back, offline** — with the uplink still disconnected, say "Stock in 10 boxes of apples" and confirm the Watcher replies.
+2. **It survives disconnection** — unplug the internet uplink at your router or gateway (leave the Industrial R21 series device, the AI host, and your voice terminal — SenseCAP Watcher or reTerminal D1001 — connected to each other over LAN); the voice terminal must still be reachable over the local network.
+3. **Voice stock-in echoes back, offline** — with the uplink still disconnected, say "Stock in 10 boxes of apples" (wake D1001 with "Xiaozhi Xiaozhi") and confirm the voice terminal replies and the dashboard count rises by 10.
 4. **A query works offline** — say "How many apples left?" and confirm the reply matches the dashboard, still disconnected.
-
-## Step 11: Flash the reTerminal D1001 (D1001 option) {#d1001_flash_edge_computing type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml}
-
-Only for the reTerminal D1001 voice terminal. Skip this step and the next one if you picked the SenseCAP Watcher. If you picked the D1001, skip this preset's Watcher steps instead — the Xiaozhi firmware step, the Himax vision firmware step and the Watcher setup step; the D1001 carries its camera on the same chip and needs no separate vision firmware.
-
-### Wiring
-
-1. Connect the D1001 to your computer with a USB-C data cable
-2. The port is picked automatically (ESP32-P4 native USB, `usbmodem*` / `ttyACM*`)
-3. Click Flash and wait for all six segments to finish
-
-### Troubleshooting
-
-| Symptom | Action |
-|-------|----------|
-| Serial port not found | Use a data-capable USB-C cable, try another USB port |
-| Flash failed midway | Reconnect the cable and retry; avoid USB hubs |
-
----
-
-## Step 12: Point the D1001 at Your Local Server (D1001 option) {#d1001_setup_edge_computing type=manual required=false}
-
-The D1001 ships pointing at the public Xiaozhi service. You can configure both Wi-Fi and the local OTA server address directly on the touch screen.
-
-### Wiring
-
-1. Power on the device and tap the network icon in the top status bar to open network settings
-2. Select a **2.4GHz** Wi-Fi network and enter the password (or tap **Static IP** first if your network requires a fixed address)
-3. Scroll to the bottom of the Wi-Fi list, tap **OTA URL**, and enter the voice server OTA address:
-
-   ```
-   http://<Voice Server IP>:18002/xiaozhi/ota/
-   ```
-
-4. Tap **Save & Reboot**; the device restarts and connects to your local voice service (tap **Reset Default** anytime to restore official cloud service)
-5. In the console at `http://<Voice Server IP>:18002`, create an agent from the "Warehouse Assistant" role template, then copy its MCP endpoint under "Edit Functions"
-6. In the warehouse system, go to "Agent Configuration" → "Add Agent", paste the URL in the Endpoint field, then click "Save and Start"
-7. Click "MCP Endpoint" on the agent card and refresh — **Connected** indicates success
-
-> Alternative: If the touch screen is not convenient, you can click the boot button during startup to enter hotspot mode, connect your phone to `http://192.168.4.1`, and enter the OTA URL under "Advanced Options".
-
-### Verify
-
-Say "Xiaozhi Xiaozhi" to wake the device, then "Stock in 10 boxes of apples". The screen reports the stock-in and the dashboard count rises by 10.
-
-### Troubleshooting
-
-| Symptom | Action |
-|-------|----------|
-| Wi-Fi connection failed | 2.4GHz only; re-enter the password or verify static IP, gateway, and DNS settings |
-| Nothing happens after the reboot | Ensure the OTA URL starts with `http://` and uses the **server LAN IP** (not localhost), confirm the device finished rebooting, and verify both devices share the same local network |
-| Status stays Disconnected | Check the endpoint URL was copied in full, with no stray spaces |
-| Switch back to official service | Open the on-screen "OTA URL" page, tap "Reset Default", and reboot |
 
 ---
 

@@ -122,14 +122,16 @@ SenseCraft 体验版已就绪！
 
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
 
-使用 [SenseCraft](https://sensecraft.seeed.cc/ai/) 云服务提供语音 AI 能力，只需部署仓库系统并将 Watcher 连接到 SenseCraft 平台。
+语音 AI 使用云服务（Watcher 使用 [SenseCraft](https://sensecraft.seeed.cc/ai/)，reTerminal D1001 使用小智云服务），只需部署仓库系统并将语音终端连接到云端平台。
 
-- **外设：** SenseCAP Watcher（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
-- **网络：** 需要联网；配置期间 Watcher、仓库服务器与本机在同一局域网。
-- **账号：** [SenseCraft 账号](https://sensecraft.seeed.cc/ai/)（免费注册）；仓库系统管理员账号在首次访问时创建。
+- **外设：** SenseCAP Watcher 或 reTerminal D1001（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
+- **网络：** 需要联网；配置期间语音终端、仓库服务器与本机在同一局域网。
+- **账号：** [SenseCraft 账号](https://sensecraft.seeed.cc/ai/)（免费注册，Watcher 使用）或小智服务控制台账号（D1001 使用）；仓库系统管理员账号在首次访问时创建。
 - **限制：** 不支持高精度人脸识别。
 
-## 步骤 1: 更新小智固件 {#warehouse_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml}
+## 步骤 1: 更新小智固件（SenseCAP Watcher） {#warehouse_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml when_device=sensecap_watcher}
+
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
 
 将语音助手程序写入 Watcher 以启用语音交互。
 
@@ -158,7 +160,9 @@ SenseCraft 体验版已就绪！
 
 ---
 
-## 步骤 2: 更新视觉检测固件 {#warehouse_himax type=himax_usb required=true config=devices/watcher_himax.yaml}
+## 步骤 2: 更新视觉检测固件（SenseCAP Watcher） {#warehouse_himax type=himax_usb required=true config=devices/watcher_himax.yaml when_device=sensecap_watcher}
+
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
 
 将视觉检测程序写入 Watcher 的 AI 芯片。
 
@@ -182,11 +186,13 @@ SenseCraft 体验版已就绪！
 
 ---
 
-## 步骤 3: 配置 Watcher 设备 {#watcher_setup type=manual required=true}
+## 步骤 3: 配置 Watcher 设备（SenseCAP Watcher） {#watcher_setup type=manual required=true when_device=sensecap_watcher}
+
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
 
 ![Agent 配置](gallery/configure_agent.webp)
 
-先通过 WiFi 配对 Watcher，绑定到 SenseCraft 云平台，再创建一个「库存管理员」智能体并复制其 MCP 端点地址（步骤 6 会用到）。
+先通过 WiFi 配对 Watcher，绑定到 SenseCraft 云平台，再创建一个「库存管理员」智能体并复制其 MCP 端点地址（后续「联动智能体」步骤会用到）。
 
 ### 接线
 
@@ -210,7 +216,48 @@ SenseCraft 体验版已就绪！
 
 ---
 
-## 步骤 4: 仓库管理系统 {#warehouse type=docker_deploy required=true config=devices/warehouse_deploy.yaml}
+## 步骤 4: 烧录 reTerminal D1001（reTerminal D1001） {#d1001_flash_sensecraft_cloud type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml when_device=reterminal_d1001 when_device_required=true}
+
+> 仅适用于 **reTerminal D1001**。如选择了 **SenseCAP Watcher**，请跳过本步骤。D1001 的摄像头挂在同一颗芯片上，不需要单独的视觉固件。
+
+### 接线
+
+1. 用 USB-C 数据线连接 D1001 与电脑
+2. 端口自动选中（ESP32-P4 原生 USB，`usbmodem*` / `ttyACM*`）
+3. 点击烧录，等待六个分段全部写完
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| 找不到串口 | 换用支持数据的 USB-C 线，换个 USB 口 |
+| 烧录中途失败 | 重插线缆重试，避免使用 USB Hub |
+
+---
+
+## 步骤 5: 配置 reTerminal D1001（reTerminal D1001） {#d1001_setup_sensecraft_cloud type=manual required=false when_device=reterminal_d1001 when_device_required=true}
+
+> 仅适用于 **reTerminal D1001**。如选择了 **SenseCAP Watcher**，请跳过本步骤。
+
+D1001 直接在触摸屏上配网，不走手机热点。在小智服务控制台完成绑定并复制 MCP 接入点地址（后续「联动智能体」步骤会用到）。
+
+### 接线
+
+1. 开机后点击状态栏的网络图标
+2. 选择 **2.4GHz** 网络，在屏上输入密码，等待 IP 地址出现
+3. 联网后设备屏幕显示激活码。在固件所指向的小智服务控制台完成绑定（默认 `https://api.tenclass.net/xiaozhi/ota/`；SenseCraft 的「Watcher Agent」绑定入口只适用于 Watcher），并为该智能体选择「库存管理员」角色模板
+4. 复制该智能体的 MCP 接入点地址，留待后续在仓库系统中联动
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| WiFi 连接失败 | 只支持 2.4GHz，在屏上重新输入密码 |
+| 没有激活码 | 等待开机完成，或重启设备 |
+
+---
+
+## 步骤 6: 仓库管理系统 {#warehouse type=docker_deploy required=true config=devices/warehouse_deploy.yaml}
 
 部署库存管理服务，支持语音操控和网页看板。
 
@@ -256,7 +303,7 @@ SenseCraft 体验版已就绪！
 
 ---
 
-## 步骤 5: 配置仓库系统 {#warehouse_config type=manual required=true}
+## 步骤 7: 配置仓库系统 {#warehouse_config type=manual required=true}
 
 ![配置演示](gallery/setup_warehous.webp)
 
@@ -276,33 +323,33 @@ SenseCraft 体验版已就绪！
 
 ---
 
-## 步骤 6: 联动智能体 {#mcp_bridge type=manual required=true}
+## 步骤 8: 联动智能体 {#mcp_bridge type=manual required=true}
 
 ![MCP 端点](gallery/mcp-endpoint.png)
 
-在仓库系统中添加智能体，让 Watcher 能够操作库存：
+在仓库系统中添加智能体，让语音终端（SenseCAP Watcher 或 reTerminal D1001）能够操作库存：
 
 1. 进入左侧「智能体配置」，点击「添加智能体」，填写名称
-2. 在 Endpoint 中粘贴步骤 3 从 MCP Setting 复制的端点地址
+2. 在 Endpoint 中粘贴配置语音终端时复制的 MCP 端点地址（Watcher 取自 SenseCraft「MCP Setting」，D1001 取自小智服务控制台）
 3. 点击「保存并启动」
-4. 点击智能体卡片上的「MCP 接入点」，刷新状态显示 Connected 即连接成功
+4. 点击智能体卡片上的「MCP 接入点」，刷新状态显示 **Connected** 即连接成功
 
 ### 故障排除
 
 | 现象 | 处理 |
 |------|----------|
 | 连接失败 | 检查端点地址是否完整复制，不要包含多余空格 |
-| 状态一直显示 Disconnected | 确认 Watcher 已正确绑定到 SenseCraft 平台 |
+| 状态一直显示 Disconnected | 检查地址是否完整复制且无多余空格，并确认语音终端已正确绑定（Watcher 绑定至 SenseCraft 平台，D1001 绑定至小智控制台） |
 
 ---
 
-## 步骤 7: 效果体验 {#voice_demo_test type=manual required=false}
+## 步骤 9: 效果体验 {#voice_demo_test type=manual required=false}
 
 ![语音入库演示](gallery/xiaozhi-stock-in.webp)
 
-试试这些语音指令：
+在语音终端上试试这些语音指令（如使用 reTerminal D1001，请先说「小智小智」唤醒设备）：
 
-| 说这句话 | Watcher 会做什么 |
+| 说这句话 | 语音终端会做什么 |
 |----------|------------------|
 | "苹果还有多少？" | 查询苹果的库存数量 |
 | "入库 10 箱苹果" | 添加 10 箱苹果到库存 |
@@ -315,19 +362,21 @@ SenseCraft 体验版已就绪！
 
 | 现象 | 处理 |
 |------|----------|
-| Watcher 没反应 | 确认智能体已连接（状态显示 Connected） |
+| 语音终端没反应 | 确认智能体已连接（状态显示 Connected） |
 | 库存没更新 | 刷新网页查看最新数据 |
-| 网络或服务中断期间出入库失败 | 中断期间的请求不会补发，恢复后重新操作；服务与 Watcher 尽量有线连接、同处一个局域网，服务器配 UPS 供电 |
+| 网络或服务中断期间出入库失败 | 中断期间的请求不会补发，恢复后重新操作；服务与语音终端尽量有线连接、同处一个局域网，服务器配 UPS 供电 |
 
 ---
 
-## 步骤 8: 测试人脸识别 {#face_test type=manual required=false}
+## 步骤 10: 测试人脸识别（SenseCAP Watcher） {#face_test type=manual required=false when_device=sensecap_watcher}
+
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
 
 在仓管系统中配置人脸识别并验证效果：
 
 1. 浏览器访问 `http://服务器IP:2125`，进入「系统设置」→「人脸识别」
 2. 按页面指引完成配置，录入需要识别的人员人脸
-3. 确认已对 Watcher 说过「开启人脸识别模式」（见步骤 3）
+3. 确认已对 Watcher 说过「开启人脸识别模式」（见配置 Watcher 步骤）
 4. 面对 Watcher 摄像头，识别成功后可在仓管系统中查看识别记录
 
 ### 故障排除
@@ -337,7 +386,7 @@ SenseCraft 体验版已就绪！
 | 识别不到人脸 | 确认视觉检测固件已烧录，且已对 Watcher 说「开启人脸识别模式」 |
 | 识别结果不准 | 在「系统设置 → 人脸识别」重新录入光线充足、正面清晰的人脸照片 |
 
-## 步骤 9: 打开面板 {#dashboard type=web_dashboard required=true config=devices/dashboard.yaml}
+## 步骤 11: 打开面板 {#dashboard type=web_dashboard required=true config=devices/dashboard.yaml}
 
 仓库管理面板已经运行。点击下方按钮在浏览器中打开。
 
@@ -354,62 +403,16 @@ SenseCraft 体验版已就绪！
 
 **访问入口：**
 - 仓库系统：http://\<服务器IP\>:2125
-- SenseCraft 平台：[sensecraft.seeed.cc](https://sensecraft.seeed.cc/ai/)
+- 云端语音控制台：[SenseCraft 平台](https://sensecraft.seeed.cc/ai/)（SenseCAP Watcher）或小智服务控制台（reTerminal D1001）
 
 试着说「入库 10 箱苹果」测试语音库存管理。
 
 #### 验收清单
 
 1. **健康检查通过**——`curl -f http://<服务器IP>:2125/health` 返回成功。
-2. **管理员能登录**——用步骤 5 创建的管理员账号登录 `http://<服务器IP>:2125`。
-3. **语音入库有回声**——对 Watcher 说「入库 10 箱苹果」，应回复确认品名和新总量。
+2. **管理员能登录**——用配置仓库系统时创建的管理员账号登录 `http://<服务器IP>:2125`。
+3. **语音入库有回声**——对语音终端（SenseCAP Watcher 或 reTerminal D1001；D1001 先说「小智小智」唤醒）说「入库 10 箱苹果」，应回复确认品名和新总量，面板库存增加 10。
 4. **查询正常**——说「苹果还有多少」，回复应与仓库面板一致。
-
----
-
-## 步骤 10: 烧录 reTerminal D1001（D1001 选项） {#d1001_flash_sensecraft_cloud type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml}
-
-仅在语音终端选择 reTerminal D1001 时执行。选 SenseCAP Watcher 的跳过本步和下一步；选 D1001 的则跳过本套餐的 Watcher 步骤——小智固件、Himax 视觉固件、Watcher 配置三步，D1001 的摄像头挂在同一颗芯片上，不需要单独的视觉固件。
-
-### 接线
-
-1. 用 USB-C 数据线连接 D1001 与电脑
-2. 端口自动选中（ESP32-P4 原生 USB，`usbmodem*` / `ttyACM*`）
-3. 点击烧录，等待六个分段全部写完
-
-### 故障排查
-
-| 现象 | 处理 |
-|------|----------|
-| 找不到串口 | 换用支持数据的 USB-C 线，换个 USB 口 |
-| 烧录中途失败 | 重插线缆重试，避免使用 USB Hub |
-
----
-
-## 步骤 11: 配置 D1001 并联动（D1001 选项） {#d1001_setup_sensecraft_cloud type=manual required=false}
-
-D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主要差别。之后的智能体、MCP 接入点、仓库系统配置完全一致。
-
-### 接线
-
-1. 开机后点击状态栏的网络图标
-2. 选择 **2.4GHz** 网络，在屏上输入密码，等待 IP 地址出现
-3. 联网后设备屏幕显示激活码。在固件所指向的小智服务控制台完成绑定（默认 `https://api.tenclass.net/xiaozhi/ota/`；SenseCraft 的「Watcher Agent」绑定入口只适用于 Watcher），并为该智能体选择「库存管理员」角色模板
-4. 复制该智能体的 MCP 接入点地址
-5. 在仓库系统左侧「智能体配置」→「添加智能体」，把地址粘贴到 Endpoint 字段，点击「保存并启动」
-6. 点击智能体卡片上的「MCP 接入点」刷新状态，显示 **已连接** 即成功
-
-### 验收
-
-说「小智小智」唤醒设备，再说「入库 10 箱苹果」。屏幕回报入库成功，面板库存增加 10。
-
-### 故障排查
-
-| 现象 | 处理 |
-|------|----------|
-| WiFi 连接失败 | 只支持 2.4GHz，在屏上重新输入密码 |
-| 没有激活码 | 等待开机完成，或重启设备 |
-| 状态一直是未连接 | 检查地址是否完整复制，不要有多余空格 |
 
 ---
 
@@ -417,13 +420,15 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/voice-warehouse-management/#现场怎么部署)。
 
-在套餐一的基础上增加本地高精度人脸识别（含活体检测）：语音 AI 使用 [SenseCraft](https://sensecraft.seeed.cc/ai/) 云服务，人脸识别在本地设备上推理，库存与人脸数据留在自己网络内。
+在套餐一的基础上增加本地高精度人脸识别（含活体检测）：语音 AI 使用云服务（Watcher 使用 [SenseCraft](https://sensecraft.seeed.cc/ai/)，reTerminal D1001 使用小智云服务），人脸识别在本地设备上推理，库存与人脸数据留在自己网络内。
 
-- **外设：** SenseCAP Watcher（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
-- **网络：** 需要联网；Watcher、仓库服务器与本机在同一局域网。
-- **账号：** [SenseCraft 账号](https://sensecraft.seeed.cc/ai/)（免费注册）；仓库系统管理员账号在首次访问时创建。
+- **外设：** SenseCAP Watcher 或 reTerminal D1001（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
+- **网络：** 需要联网；语音终端、仓库服务器与本机在同一局域网。
+- **账号：** [SenseCraft 账号](https://sensecraft.seeed.cc/ai/)（免费注册，Watcher 使用）或小智服务控制台账号（D1001 使用）；仓库系统管理员账号在首次访问时创建。
 
-## 步骤 1: 更新小智固件 {#warehouse_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml}
+## 步骤 1: 更新小智固件（SenseCAP Watcher） {#warehouse_esp32 type=esp32_usb required=true config=devices/watcher_esp32.yaml when_device=sensecap_watcher}
+
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
 
 将语音助手程序写入 Watcher 以启用语音交互。
 
@@ -452,7 +457,9 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 2: 更新视觉检测固件 {#warehouse_himax type=himax_usb required=true config=devices/watcher_himax.yaml}
+## 步骤 2: 更新视觉检测固件（SenseCAP Watcher） {#warehouse_himax type=himax_usb required=true config=devices/watcher_himax.yaml when_device=sensecap_watcher}
+
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
 
 将视觉检测程序写入 Watcher 的 AI 芯片。
 
@@ -476,7 +483,9 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 3: 配置 Watcher 设备 {#watcher_config type=manual required=true}
+## 步骤 3: 配置 Watcher 设备（SenseCAP Watcher） {#watcher_config type=manual required=true when_device=sensecap_watcher}
+
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
 
 ![Agent 配置](gallery/configure_agent.webp)
 
@@ -490,7 +499,7 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 6. 登录 [SenseCraft AI 平台](https://sensecraft.seeed.cc/ai/device/local/37/)，点击模型里的「SenseCraft Watcher」选择「Watcher Agent」→「Bind Device」，输入 6 位验证码完成绑定
 7. 点击「Create」新建一个 Agent，点击 Agent 卡片上的 ⚙ 设置图标，在「角色模板」中选择「库存管理员」，按需调整名称和语言后保存
 8. 对 Watcher 说「开启人脸识别模式」，让设备切换到人脸识别检测
-9. 在 ⚙ 设置页下滑到最底部，点击「MCP Setting」→「获取 MCP 端点」→「复制端点地址」（步骤 6 联动智能体会用到）
+9. 在 ⚙ 设置页下滑到最底部，点击「MCP Setting」→「获取 MCP 端点」→「复制端点地址」（后续「联动智能体」步骤会用到）
 
 ### 故障排除
 
@@ -502,7 +511,48 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 4: 仓库管理系统 {#warehouse_2a type=docker_deploy required=true config=devices/warehouse_face_hailo_deploy.yaml}
+## 步骤 4: 烧录 reTerminal D1001（reTerminal D1001） {#d1001_flash_private_cloud type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml when_device=reterminal_d1001 when_device_required=true}
+
+> 仅适用于 **reTerminal D1001**。如选择了 **SenseCAP Watcher**，请跳过本步骤。D1001 的摄像头挂在同一颗芯片上，不需要单独的视觉固件。
+
+### 接线
+
+1. 用 USB-C 数据线连接 D1001 与电脑
+2. 端口自动选中（ESP32-P4 原生 USB，`usbmodem*` / `ttyACM*`）
+3. 点击烧录，等待六个分段全部写完
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| 找不到串口 | 换用支持数据的 USB-C 线，换个 USB 口 |
+| 烧录中途失败 | 重插线缆重试，避免使用 USB Hub |
+
+---
+
+## 步骤 5: 配置 reTerminal D1001（reTerminal D1001） {#d1001_setup_private_cloud type=manual required=false when_device=reterminal_d1001 when_device_required=true}
+
+> 仅适用于 **reTerminal D1001**。如选择了 **SenseCAP Watcher**，请跳过本步骤。
+
+D1001 直接在触摸屏上配网，不走手机热点。在小智服务控制台完成绑定并复制 MCP 接入点地址（后续「联动智能体」步骤会用到）。
+
+### 接线
+
+1. 开机后点击状态栏的网络图标
+2. 选择 **2.4GHz** 网络，在屏上输入密码，等待 IP 地址出现
+3. 联网后设备屏幕显示激活码。在固件所指向的小智服务控制台完成绑定（默认 `https://api.tenclass.net/xiaozhi/ota/`；SenseCraft 的「Watcher Agent」绑定入口只适用于 Watcher），并为该智能体选择「库存管理员」角色模板
+4. 复制该智能体的 MCP 接入点地址，留待后续在仓库系统中联动
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| WiFi 连接失败 | 只支持 2.4GHz，在屏上重新输入密码 |
+| 没有激活码 | 等待开机完成，或重启设备 |
+
+---
+
+## 步骤 6: 仓库管理系统 {#warehouse_2a type=docker_deploy required=true config=devices/warehouse_face_hailo_deploy.yaml}
 
 部署仓管系统和高精度人脸识别服务。系统会按设备型号默认选中对应的人脸识别镜像，也可手动切换。
 
@@ -564,7 +614,7 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 5: 配置仓库系统 {#warehouse_config_private_cloud type=manual required=true}
+## 步骤 7: 配置仓库系统 {#warehouse_config_private_cloud type=manual required=true}
 
 ![配置演示](gallery/setup_warehous.webp)
 
@@ -584,34 +634,34 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 6: 联动智能体 {#agent_config type=manual required=true}
+## 步骤 8: 联动智能体 {#agent_config type=manual required=true}
 
 ![MCP 端点](gallery/mcp-endpoint.png)
 
-在仓库系统中添加智能体，让 Watcher 能够操作库存：
+在仓库系统中添加智能体，让语音终端（SenseCAP Watcher 或 reTerminal D1001）能够操作库存：
 
 1. 浏览器访问 `http://服务器IP:2125`（本机部署用 `localhost`）
 2. 进入左侧「智能体配置」，点击「添加智能体」，填写名称
-3. 在 Endpoint 中粘贴步骤 3 从 MCP Setting 复制的端点地址
+3. 在 Endpoint 中粘贴配置语音终端时复制的 MCP 端点地址（Watcher 取自 SenseCraft「MCP Setting」，D1001 取自小智服务控制台）
 4. 点击「保存并启动」
-5. 点击智能体卡片上的「MCP 接入点」，刷新状态显示 Connected 即连接成功
+5. 点击智能体卡片上的「MCP 接入点」，刷新状态显示 **Connected** 即连接成功
 
 ### 故障排除
 
 | 现象 | 处理 |
 |------|----------|
 | 连接失败 | 检查端点地址是否完整复制，不要包含多余空格 |
-| 状态一直显示 Disconnected | 确认 Watcher 已正确绑定到 SenseCraft 平台 |
+| 状态一直显示 Disconnected | 检查地址是否完整复制且无多余空格，并确认语音终端已正确绑定（Watcher 绑定至 SenseCraft 平台，D1001 绑定至小智控制台） |
 
 ---
 
-## 步骤 7: 效果体验 {#demo_private_cloud type=manual required=false}
+## 步骤 9: 效果体验 {#demo_private_cloud type=manual required=false}
 
 ![语音入库演示](gallery/xiaozhi-stock-in.webp)
 
-试试这些语音指令：
+在语音终端上试试这些语音指令（如使用 reTerminal D1001，请先说「小智小智」唤醒设备）：
 
-| 说这句话 | Watcher 会做什么 |
+| 说这句话 | 语音终端会做什么 |
 |----------|------------------|
 | "苹果还有多少？" | 查询苹果的库存数量 |
 | "入库 10 箱苹果" | 添加 10 箱苹果到库存 |
@@ -624,18 +674,19 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 | 现象 | 处理 |
 |------|----------|
-| Watcher 没反应 | 确认智能体已连接（状态显示 Connected） |
+| 语音终端没反应 | 确认智能体已连接（状态显示 Connected） |
 | 库存没更新 | 刷新网页查看最新数据 |
-| 网络或服务中断期间出入库失败 | 中断期间的请求不会补发，恢复后重新操作；服务与 Watcher 尽量有线连接、同处一个局域网，服务器配 UPS 供电 |
+| 网络或服务中断期间出入库失败 | 中断期间的请求不会补发，恢复后重新操作；服务与语音终端尽量有线连接、同处一个局域网，服务器配 UPS 供电 |
 
-## 步骤 8: 测试人脸识别 {#face_test_2a type=manual required=false}
+## 步骤 10: 测试人脸识别（SenseCAP Watcher） {#face_test_2a type=manual required=false when_device=sensecap_watcher}
 
-在仓管系统中配置人脸识别并验证效果（本套餐为高精度识别，含活体检测）：
+> 仅适用于 **SenseCAP Watcher**（选 **reTerminal D1001** 可跳过）。
 
-1. 浏览器访问 `http://服务器IP:2125`，进入「系统设置」→「人脸识别」
-2. 按页面指引完成配置，录入需要识别的人员人脸
-3. 确认已对 Watcher 说过「开启人脸识别模式」（见步骤 3）
-4. 面对 Watcher 摄像头，识别成功后可在仓管系统中查看识别记录；用照片对着摄像头应被活体检测拒绝
+录入人脸并验证高精度人脸识别（含活体检测）：
+
+1. 浏览器访问 `http://服务器IP:2125`，进入「系统设置 → 人脸识别」录入需要识别的人员照片。
+2. 确认已对 Watcher 说过「开启人脸识别模式」（见配置 Watcher 步骤）。
+3. **验收确认：** 面对 Watcher 摄像头，确认仓管系统出现识别记录；用照片对着摄像头应被活体检测拒绝。
 
 ### 故障排除
 
@@ -645,7 +696,7 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 | 人脸服务无响应 | 访问 `http://服务器IP:8001/health` 检查服务状态，确认部署步骤中 face-rec 容器已启动 |
 | 识别结果不准 | 在「系统设置 → 人脸识别」重新录入光线充足、正面清晰的人脸照片 |
 
-## 步骤 9: 打开面板 {#dashboard_private_cloud type=web_dashboard required=true config=devices/dashboard.yaml}
+## 步骤 11: 打开面板 {#dashboard_private_cloud type=web_dashboard required=true config=devices/dashboard.yaml}
 
 仓库管理面板已经运行。点击下方按钮在浏览器中打开。
 
@@ -669,55 +720,8 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 #### 验收清单
 
 1. **两个健康检查都通过**——`curl -f http://<服务器IP>:2125/health` 与 `curl -f http://<服务器IP>:8001/health` 均返回成功。
-2. **语音入库有回声**——对 Watcher 说「入库 10 箱苹果」，应回复确认品名和新总量。
+2. **语音入库有回声**——对语音终端（SenseCAP Watcher 或 reTerminal D1001；D1001 先说「小智小智」唤醒）说「入库 10 箱苹果」，应回复确认品名和新总量，面板库存增加 10。
 3. **查询正常**——说「苹果还有多少」，回复应与仓库面板一致。
-4. **人脸识别触发**——按步骤 8 录入人脸后，对着 Watcher 摄像头，确认仓库系统里出现识别记录。
-
----
-
-## 步骤 10: 烧录 reTerminal D1001（D1001 选项） {#d1001_flash_private_cloud type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml}
-
-仅在语音终端选择 reTerminal D1001 时执行。选 SenseCAP Watcher 的跳过本步和下一步；选 D1001 的则跳过本套餐的 Watcher 步骤——小智固件、Himax 视觉固件、Watcher 配置三步，D1001 的摄像头挂在同一颗芯片上，不需要单独的视觉固件。
-
-### 接线
-
-1. 用 USB-C 数据线连接 D1001 与电脑
-2. 端口自动选中（ESP32-P4 原生 USB，`usbmodem*` / `ttyACM*`）
-3. 点击烧录，等待六个分段全部写完
-
-### 故障排查
-
-| 现象 | 处理 |
-|------|----------|
-| 找不到串口 | 换用支持数据的 USB-C 线，换个 USB 口 |
-| 烧录中途失败 | 重插线缆重试，避免使用 USB Hub |
-
----
-
-## 步骤 11: 配置 D1001 并联动（D1001 选项） {#d1001_setup_private_cloud type=manual required=false}
-
-D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主要差别。之后的智能体、MCP 接入点、仓库系统配置完全一致。
-
-### 接线
-
-1. 开机后点击状态栏的网络图标
-2. 选择 **2.4GHz** 网络，在屏上输入密码，等待 IP 地址出现
-3. 联网后设备屏幕显示激活码。在固件所指向的小智服务控制台完成绑定（默认 `https://api.tenclass.net/xiaozhi/ota/`；SenseCraft 的「Watcher Agent」绑定入口只适用于 Watcher），并为该智能体选择「库存管理员」角色模板
-4. 复制该智能体的 MCP 接入点地址
-5. 在仓库系统左侧「智能体配置」→「添加智能体」，把地址粘贴到 Endpoint 字段，点击「保存并启动」
-6. 点击智能体卡片上的「MCP 接入点」刷新状态，显示 **已连接** 即成功
-
-### 验收
-
-说「小智小智」唤醒设备，再说「入库 10 箱苹果」。屏幕回报入库成功，面板库存增加 10。
-
-### 故障排查
-
-| 现象 | 处理 |
-|------|----------|
-| WiFi 连接失败 | 只支持 2.4GHz，在屏上重新输入密码 |
-| 没有激活码 | 等待开机完成，或重启设备 |
-| 状态一直是未连接 | 检查地址是否完整复制，不要有多余空格 |
 
 ---
 
@@ -1094,13 +1098,15 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 所有服务本地运行，包括大语言模型和语音合成，支持人脸识别。适合断网环境或对数据合规要求严格的场景。
 
-- **外设：** SenseCAP Watcher（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
+- **外设：** SenseCAP Watcher 或 reTerminal D1001（仅支持 2.4GHz WiFi）、USB-C 数据线（烧录固件）。
 - **网络：** 首次部署需要联网下载镜像和模型，部署完成后无需联网。
 - **API Key：** 不需要。
 
-## 步骤 1: 更新小智固件 {#warehouse_esp32_t3 type=esp32_usb required=true config=devices/watcher_esp32.yaml}
+## 步骤 1: 更新小智固件（SenseCAP Watcher） {#warehouse_esp32_t3 type=esp32_usb required=true config=devices/watcher_esp32.yaml when_device=sensecap_watcher}
 
-将语音助手程序写入 Watcher 以启用语音交互。本套餐的语音全部由本地服务器处理，固件需要指向自建服务器（步骤 7 会做绑定）。
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
+
+将语音助手程序写入 Watcher 以启用语音交互。本套餐的语音全部由本地服务器处理，固件需要指向自建服务器（部署语音 AI 服务后会完成本地服务器绑定）。
 
 ### 前置条件
 
@@ -1125,7 +1131,9 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 2: 更新视觉检测固件 {#warehouse_himax_t3 type=himax_usb required=true config=devices/watcher_himax.yaml}
+## 步骤 2: 更新视觉检测固件（SenseCAP Watcher） {#warehouse_himax_t3 type=himax_usb required=true config=devices/watcher_himax.yaml when_device=sensecap_watcher}
+
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
 
 将视觉检测程序写入 Watcher 的 AI 芯片，用于人脸识别和物体检测。
 
@@ -1149,7 +1157,26 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 3: 仓库管理系统 {#warehouse_t3 type=docker_deploy required=true config=devices/warehouse_face_hailo_deploy.yaml}
+## 步骤 3: 烧录 reTerminal D1001（reTerminal D1001） {#d1001_flash_edge_computing type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml when_device=reterminal_d1001 when_device_required=true}
+
+> 仅适用于 **reTerminal D1001**。如选择了 **SenseCAP Watcher**，请跳过本步骤。D1001 的摄像头挂在同一颗芯片上，不需要单独的视觉固件。
+
+### 接线
+
+1. 用 USB-C 数据线连接 D1001 与电脑
+2. 端口自动选中（ESP32-P4 原生 USB，`usbmodem*` / `ttyACM*`）
+3. 点击烧录，等待六个分段全部写完
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| 找不到串口 | 换用支持数据的 USB-C 线，换个 USB 口 |
+| 烧录中途失败 | 重插线缆重试，避免使用 USB Hub |
+
+---
+
+## 步骤 4: 仓库管理系统 {#warehouse_t3 type=docker_deploy required=true config=devices/warehouse_face_hailo_deploy.yaml}
 
 部署库存管理服务，支持语音操控和网页看板。
 
@@ -1191,7 +1218,7 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 4: 配置仓库系统 {#warehouse_config_edge_computing type=manual required=true}
+## 步骤 5: 配置仓库系统 {#warehouse_config_edge_computing type=manual required=true}
 
 ![配置演示](gallery/setup_warehous.webp)
 
@@ -1211,7 +1238,7 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 5: 语音 AI 栈 {#jetson_ai type=docker_deploy required=true config=devices/ovs_jetson_deploy.yaml}
+## 步骤 6: 语音 AI 栈 {#jetson_ai type=docker_deploy required=true config=devices/ovs_jetson_deploy.yaml}
 
 部署本地语音识别与合成（OpenVoiceStream）以及本地对话大模型。所有服务均在本地运行，完全不依赖外网。支持部署到 Jetson（J50）或 RK3588 + RK1828 全本地方案。
 
@@ -1255,7 +1282,7 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 | 部署中止，提示容器名冲突 | 设备上已有手工安装的语音服务，按提示 `docker rm -f` 原有容器后重试，模型无需重新下载 |
 
 ---
-## 步骤 6: 语音 AI 服务 {#voice_service_edge_computing type=docker_deploy required=true config=devices/xiaozhi_console_deploy.yaml}
+## 步骤 7: 语音 AI 服务 {#voice_service_edge_computing type=docker_deploy required=true config=devices/xiaozhi_console_deploy.yaml}
 
 ![模型配置](gallery/console-tts-list.jpg)
 
@@ -1293,7 +1320,9 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 7: 配置 Watcher 连接本地服务器 {#watcher_config_edge_computing type=manual required=true}
+## 步骤 8: 配置 Watcher 连接本地服务器（SenseCAP Watcher） {#watcher_config_edge_computing type=manual required=true when_device=sensecap_watcher}
+
+> 仅适用于 **SenseCAP Watcher**。如选择了 **reTerminal D1001**，请跳过本步骤。
 
 把 Watcher 配上 WiFi，并让它连到刚部署的本地语音服务器（而不是云端）。
 
@@ -1329,9 +1358,40 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 8: 创建智能体并联动仓库 {#agent_config_edge_computing type=manual required=true}
+## 步骤 9: 把 reTerminal D1001 指向本地服务器（reTerminal D1001） {#d1001_setup_edge_computing type=manual required=false when_device=reterminal_d1001 when_device_required=true}
 
-在智控台创建智能体，再把它的 MCP 接入点填进仓库系统，让语音能操作库存。
+> 仅适用于 **reTerminal D1001**。如选择了 **SenseCAP Watcher**，请跳过本步骤。
+
+D1001 出厂指向公共小智服务，需要将 OTA 地址指向本地部署的语音服务器。屏幕支持直接触控配置网络与 OTA 地址。
+
+### 接线
+
+1. 开机后点按屏幕顶部状态栏的网络图标，进入网络设置
+2. 在 Wi-Fi 列表选择 **2.4GHz** 网络输入密码连接（如现场网络需要固定 IP，可在连接前点击**静态 IP**进行配置）
+3. 滑动至 Wi-Fi 列表底部，点击 **OTA 地址**，输入本地语音服务器的 OTA 地址：
+
+   ```
+   http://<语音服务器IP>:18002/xiaozhi/ota/
+   ```
+
+4. 点击**保存并重启**，设备自动重启并连接本地语音服务（如需切回官方服务，可在此页面点击**恢复默认**）
+5. 用浏览器打开 `http://<语音服务器IP>:18002/xiaozhi/ota/` 自检，确认本地 OTA 接口运行正常
+
+> 备选方式：若触屏不便操作，也可在开机启动过程中短按 boot 键进入配网模式，手机连接配置热点后访问 `http://192.168.4.1`，在「高级选项」中填写 OTA 地址。
+
+### 故障排查
+
+| 现象 | 处理 |
+|------|----------|
+| Wi-Fi 连接失败 | 仅支持 2.4GHz Wi-Fi；若使用静态 IP 请确认网段、网关与 DNS 正确 |
+| 重启后未连上本地服务 | 确认 OTA 地址以 `http://` 开头且使用服务器局域网 IP（勿填 localhost），保存后确认设备已重启，且设备与服务器处于同一局域网 |
+| 需要恢复官方服务 | 进入屏幕「OTA 地址」设置页，点击「恢复默认」并重启 |
+
+---
+
+## 步骤 10: 创建智能体并联动仓库 {#agent_config_edge_computing type=manual required=true}
+
+在智控台创建智能体，再把它的 MCP 接入点填进仓库系统，让语音终端（SenseCAP Watcher 或 reTerminal D1001）能够操作库存。
 > **部署时填的地址如需改动**：在智控台「模型配置 → 语音合成 → OpenVoiceStream → 修改」
 > 里改红框处的基础 URL。
 >
@@ -1385,13 +1445,13 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 ---
 
-## 步骤 9: 效果体验 {#demo_edge_computing type=manual required=false}
+## 步骤 11: 效果体验 {#demo_edge_computing type=manual required=false}
 
 ![语音入库演示](gallery/xiaozhi-stock-in.webp)
 
-试试这些语音指令：
+在语音终端上试试这些语音指令（如使用 reTerminal D1001，请先说「小智小智」唤醒设备）：
 
-| 说这句话 | Watcher 会做什么 |
+| 说这句话 | 语音终端会做什么 |
 |----------|------------------|
 | "苹果还有多少？" | 查询苹果的库存数量 |
 | "入库 10 箱苹果" | 添加 10 箱苹果到库存 |
@@ -1404,11 +1464,11 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 
 | 现象 | 处理 |
 |------|----------|
-| Watcher 没反应 | 确认智能体已连接（状态显示 Connected） |
+| 语音终端没反应 | 确认智能体已连接（状态显示 Connected） |
 | 库存没更新 | 刷新网页查看最新数据 |
-| 网络或服务中断期间出入库失败 | 中断期间的请求不会补发，恢复后重新操作；服务与 Watcher 尽量有线连接、同处一个局域网，服务器配 UPS 供电 |
+| 网络或服务中断期间出入库失败 | 中断期间的请求不会补发，恢复后重新操作；服务与语音终端尽量有线连接、同处一个局域网，服务器配 UPS 供电 |
 
-## 步骤 10: 打开面板 {#dashboard_edge_computing type=web_dashboard required=true config=devices/dashboard.yaml}
+## 步骤 12: 打开面板 {#dashboard_edge_computing type=web_dashboard required=true config=devices/dashboard.yaml}
 
 仓库管理面板已经运行。点击下方按钮在浏览器中打开。
 
@@ -1433,62 +1493,9 @@ D1001 在触摸屏上配网，不走手机热点——这是与 Watcher 的主�
 #### 验收清单
 
 1. **三个健康检查都通过**——`curl -f http://<服务器IP>:2125/health`（仓库，Industrial R21 系列设备上）、`curl -f http://<AI主机IP>:8621/readyz`（语音，AI 主机：Jetson J50 或 RK3588 + RK1828）、`curl -f http://<AI主机IP>:8000/v1/models`（大模型，AI 主机上）均返回成功。
-2. **断网也能用**——在路由器/网关处拔掉联网线（Industrial R21 系列设备、AI 主机和 Watcher 之间的局域网连接保持不动），Watcher 在局域网内仍应可达。
-3. **断网状态下语音入库有回声**——保持断网，对 Watcher 说「入库 10 箱苹果」，应正常回复。
+2. **断网也能用**——在路由器/网关处拔掉联网线（Industrial R21 系列设备、AI 主机与语音终端——SenseCAP Watcher 或 reTerminal D1001——之间的局域网连接保持不动），语音终端在局域网内仍应可达。
+3. **断网状态下语音入库有回声**——保持断网，对语音终端（D1001 先说「小智小智」唤醒）说「入库 10 箱苹果」，应正常回复且面板库存增加 10。
 4. **断网状态下查询正常**——说「苹果还有多少」，回复应与面板一致，全程保持断网。
-
-## 步骤 11: 烧录 reTerminal D1001（D1001 选项） {#d1001_flash_edge_computing type=esp32_usb required=false config=devices/d1001_voice_terminal.yaml}
-
-仅在语音终端选择 reTerminal D1001 时执行。选 SenseCAP Watcher 的跳过本步和下一步；选 D1001 的则跳过本套餐的 Watcher 步骤——小智固件、Himax 视觉固件、Watcher 配置三步，D1001 的摄像头挂在同一颗芯片上，不需要单独的视觉固件。
-
-### 接线
-
-1. 用 USB-C 数据线连接 D1001 与电脑
-2. 端口自动选中（ESP32-P4 原生 USB，`usbmodem*` / `ttyACM*`）
-3. 点击烧录，等待六个分段全部写完
-
-### 故障排查
-
-| 现象 | 处理 |
-|------|----------|
-| 找不到串口 | 换用支持数据的 USB-C 线，换个 USB 口 |
-| 烧录中途失败 | 重插线缆重试，避免使用 USB Hub |
-
----
-
-## 步骤 12: 把 D1001 指向本地服务器（D1001 选项） {#d1001_setup_edge_computing type=manual required=false}
-
-D1001 出厂指向公共小智服务，需要将 OTA 地址指向本地部署的语音服务器。屏幕支持直接触控配置网络与 OTA 地址。
-
-### 接线
-
-1. 开机后点按屏幕顶部状态栏的网络图标，进入网络设置
-2. 在 Wi-Fi 列表选择 **2.4GHz** 网络输入密码连接（如现场网络需要固定 IP，可在连接前点击**静态 IP**进行配置）
-3. 滑动至 Wi-Fi 列表底部，点击 **OTA 地址**，输入上一步部署得到的语音服务地址：
-
-   ```
-   http://<语音服务器IP>:18002/xiaozhi/ota/
-   ```
-
-4. 点击**保存并重启**，设备自动重启并连接本地语音服务（如需切回官方服务，可在此页面点击**恢复默认**）
-5. 打开 `http://<语音服务器IP>:18002` 控制台，用「仓储助手」角色模板创建智能体，在「编辑功能」中复制其 MCP 接入点地址
-6. 在仓库系统左侧「智能体配置」→「添加智能体」，将地址粘贴到 Endpoint 字段，点击「保存并启动」
-7. 点击智能体卡片上的「MCP 接入点」刷新状态，显示 **已连接** 即生效
-
-> 备选方式：若触屏不便操作，也可在开机启动过程中短按 boot 键进入配网模式，手机连接配置热点后访问 `http://192.168.4.1`，在「高级选项」中填写 OTA 地址。
-
-### 验收
-
-说「小智小智」唤醒设备，再说「入库 10 箱苹果」。屏幕显示入库成功，面板库存增加 10。
-
-### 故障排查
-
-| 现象 | 处理 |
-|------|----------|
-| Wi-Fi 连接失败 | 仅支持 2.4GHz Wi-Fi；若使用静态 IP 请确认网段、网关与 DNS 正确 |
-| 重启后未连上本地服务 | 确认 OTA 地址以 `http://` 开头且使用服务器局域网 IP（勿填 localhost），保存后确认设备已重启，且设备与服务器处于同一局域网 |
-| 状态一直是未连接 | 检查 MCP Endpoint 地址是否完整复制，前后无多余空格 |
-| 需要恢复官方服务 | 进入屏幕「OTA 地址」设置页，点击「恢复默认」并重启 |
 
 ---
 
