@@ -1,0 +1,488 @@
+{
+  "schema_version": 1,
+  "audited_commit": "d663a157",
+  "description": "Monotonic shrink-only allowlist of legacy vision detection services not yet migrated to vision-base. Metadata (compose_file, category_reason, legacy_host_python_mounts) is frozen; image_ref may only stay identical or tighten to a pinned digest of the same repo:tag. Entries must be deleted in the same PR when a service migrates to vision-base.",
+  "entries": [
+    {
+      "solution": "bus_violence_detection",
+      "device_id": "jetson_violence",
+      "service": "violence-vision",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/violence-vision-jetson:0.1.0-ippfix-nosamples@sha256:b5592e605ed65ae14049074f5e56fa876c6566c5b1d49292579d590e8465c255",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+      ]
+    },
+    {
+      "solution": "bus_violence_detection",
+      "device_id": "rk3576_violence",
+      "service": "violence-vision",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/violence-vision-rk:0.1.0-ippfix-nosamples@sha256:d79f051d6d314cd4eaff050c6130ffa1b94ddbf730f6a195e102fb9a570e75e5",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "bus_violence_detection",
+      "device_id": "rk3588_violence",
+      "service": "violence-vision",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/violence-vision-rk:0.1.0-ippfix-nosamples@sha256:d79f051d6d314cd4eaff050c6130ffa1b94ddbf730f6a195e102fb9a570e75e5",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "depth_anything_v3",
+      "device_id": "jetson_deploy",
+      "service": "depth-anything-v3",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/depth-anything-v3:slim",
+      "category_reason": "legacy_jetson_detector"
+    },
+    {
+      "solution": "edge_inspection_assembly",
+      "device_id": "hailo_assembly",
+      "service": "inspection",
+      "compose_file": "assets/rpi-hailo/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.1.0-dev",
+      "category_reason": "legacy_hailo_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3/dist-packages/hailo_platform:/usr/lib/python3/dist-packages/hailo_platform"
+      ]
+    },
+    {
+      "solution": "edge_inspection_assembly",
+      "device_id": "jetson_assembly",
+      "service": "inspection",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.1.0-dev",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+      ]
+    },
+    {
+      "solution": "edge_inspection_assembly",
+      "device_id": "rk3576_assembly",
+      "service": "inspection",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "edge_inspection_assembly",
+      "device_id": "rk3588_assembly",
+      "service": "inspection",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "edge_inspection_surface",
+      "device_id": "hailo_inspection",
+      "service": "inspection",
+      "compose_file": "assets/hailo/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.1.0-dev",
+      "category_reason": "legacy_hailo_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3/dist-packages/hailo_platform:/usr/lib/python3/dist-packages/hailo_platform"
+      ]
+    },
+    {
+      "solution": "edge_inspection_surface",
+      "device_id": "jetson_inspection",
+      "service": "inspection",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.1.1-dev",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+      ]
+    },
+    {
+      "solution": "edge_inspection_surface",
+      "device_id": "rk3576_inspection",
+      "service": "inspection",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "edge_inspection_surface",
+      "device_id": "rk3588_inspection",
+      "service": "inspection",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "edge_security",
+      "device_id": "hailo_detector",
+      "service": "detector",
+      "compose_file": "assets/hailo/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-hailo:0.1.0",
+      "category_reason": "legacy_hailo_detector"
+    },
+    {
+      "solution": "edge_security",
+      "device_id": "jetson_hub_stack",
+      "service": "detector",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-jetson:0.1.0",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+      ]
+    },
+    {
+      "solution": "edge_security",
+      "device_id": "rk3576_detector",
+      "service": "detector",
+      "compose_file": "assets/rk3576/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-rknpu2:0.2.0@sha256:18af288a97db7e4b3ecdb2ad3a02ec510a496e1acb3c834995d0016d2e6ef7ba",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "edge_security",
+      "device_id": "rk3588_detector",
+      "service": "detector",
+      "compose_file": "assets/rk3588/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-rk3588:0.1.0",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "edge_waste_sorting",
+      "device_id": "hailo_waste",
+      "service": "waste",
+      "compose_file": "assets/hailo/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-hailo:0.1.2",
+      "category_reason": "legacy_hailo_detector"
+    },
+    {
+      "solution": "edge_waste_sorting",
+      "device_id": "jetson_waste",
+      "service": "waste",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-jetson:0.1.2",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+      ]
+    },
+    {
+      "solution": "edge_waste_sorting",
+      "device_id": "recomputer_rk3576_waste",
+      "service": "waste",
+      "compose_file": "assets/rk3576/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-rknn:0.1.3",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "edge_waste_sorting",
+      "device_id": "recomputer_rk3588_waste",
+      "service": "waste",
+      "compose_file": "assets/rk3588/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-rknn:0.1.3",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "fall_detection",
+      "device_id": "hailo_fall",
+      "service": "fall-detection",
+      "compose_file": "assets/hailo/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rpi-hailo:0.1.0-rc3",
+      "category_reason": "legacy_hailo_detector"
+    },
+    {
+      "solution": "fall_detection",
+      "device_id": "jetson_fall",
+      "service": "fall-detection",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-jetson:0.1.0-rc2",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages:/host-python"
+      ]
+    },
+    {
+      "solution": "fall_detection",
+      "device_id": "rk3576_fall",
+      "service": "fall-detection",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rknn:0.1.0-rc7",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "fall_detection",
+      "device_id": "rk3588_fall",
+      "service": "fall-detection",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rknn:0.1.0-rc7",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "fall_detection",
+      "device_id": "rk_auto_fall",
+      "service": "fall-detection",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rknn:0.1.0-rc7",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "fire_smoke_detection",
+      "device_id": "jetson_fire_smoke",
+      "service": "fire-smoke-vision",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson:0.1.0-ippfix@sha256:336b5566f13c95781c8b2aec0355173b410cfacb5ad1918face5878d1014c74f",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+      ]
+    },
+    {
+      "solution": "fire_smoke_detection",
+      "device_id": "rk3576_fire_smoke",
+      "service": "fire-smoke-vision",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-ippfix@sha256:8d6aebcd593e11bb9cc3ced304df97c0e5f8fedfe9a6cffbfece066b4235347a",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "fire_smoke_detection",
+      "device_id": "rk3588_fire_smoke",
+      "service": "fire-smoke-vision",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-ippfix@sha256:8d6aebcd593e11bb9cc3ced304df97c0e5f8fedfe9a6cffbfece066b4235347a",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "gun_detection_frigate",
+      "device_id": "jetson_deploy",
+      "service": "frigate",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "ghcr.io/blakeblackshear/frigate:0.16.0-beta4-tensorrt-jp6",
+      "category_reason": "legacy_frigate_nvr"
+    },
+    {
+      "solution": "gun_detection_frigate",
+      "device_id": "r2000_hailo_deploy",
+      "service": "frigate-hailo",
+      "compose_file": "assets/r2000-hailo/docker-compose.yml",
+      "image_ref": "ghcr.io/blakeblackshear/frigate:0.16.0-standard-arm64",
+      "category_reason": "legacy_hailo_detector"
+    },
+    {
+      "solution": "gun_detection_frigate",
+      "device_id": "rk3576_deploy",
+      "service": "frigate",
+      "compose_file": "assets/rk3576/docker-compose.yml",
+      "image_ref": "ghcr.io/blakeblackshear/frigate:0.16.0-rk",
+      "category_reason": "legacy_frigate_nvr"
+    },
+    {
+      "solution": "gun_detection_frigate",
+      "device_id": "rk3588_deploy",
+      "service": "frigate",
+      "compose_file": "assets/rk3588/docker-compose.yml",
+      "image_ref": "ghcr.io/blakeblackshear/frigate:0.16.0-rk",
+      "category_reason": "legacy_frigate_nvr"
+    },
+    {
+      "solution": "mall_customer_flow",
+      "device_id": "jetson",
+      "service": "mallflow",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:jetson-v1.0.3@sha256:3c27e4305272d7f4318b848ee09eaf253a9e095b231046c06af06b058d29ee37",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt",
+        "/usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch",
+        "/usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean"
+      ]
+    },
+    {
+      "solution": "mall_customer_flow",
+      "device_id": "rk3576",
+      "service": "mallflow",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:rk-v1.0.3@sha256:5da9a68004a57540676c21bb350529fe28ddf6ceec44b66d6f51ba5b89200170",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "mall_customer_flow",
+      "device_id": "rk3588",
+      "service": "mallflow",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:rk-v1.0.3@sha256:5da9a68004a57540676c21bb350529fe28ddf6ceec44b66d6f51ba5b89200170",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "recamera_drowsiness_detection",
+      "device_id": "jetson_drowsiness",
+      "service": "drowsiness",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0@sha256:75aa1815786c8a79d8ed56fe80c11d1d39470d202bfb12ecbbd79735a2a01449",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+      ]
+    },
+    {
+      "solution": "recamera_drowsiness_detection",
+      "device_id": "rk3576_drowsiness",
+      "service": "drowsiness",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "recamera_drowsiness_detection",
+      "device_id": "rk3588_drowsiness",
+      "service": "drowsiness",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "recamera_face_analysis",
+      "device_id": "jetson_face_analysis",
+      "service": "face-analysis",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0@sha256:75aa1815786c8a79d8ed56fe80c11d1d39470d202bfb12ecbbd79735a2a01449",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+      ]
+    },
+    {
+      "solution": "recamera_face_analysis",
+      "device_id": "rk3576_face_analysis",
+      "service": "face-analysis",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "recamera_face_analysis",
+      "device_id": "rk3588_face_analysis",
+      "service": "face-analysis",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "recamera_heatmap_grafana",
+      "device_id": "hailo_deploy",
+      "service": "retail-vision",
+      "compose_file": "docker/docker-compose.hailo.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/retail-vision-hailo:0.2.0",
+      "category_reason": "legacy_hailo_detector"
+    },
+    {
+      "solution": "recamera_heatmap_grafana",
+      "device_id": "jetson_deploy",
+      "service": "retail-vision",
+      "compose_file": "docker/docker-compose.jetson.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.3.0",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt",
+        "/usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch",
+        "/usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean"
+      ]
+    },
+    {
+      "solution": "recamera_heatmap_grafana",
+      "device_id": "rk_deploy",
+      "service": "retail-vision",
+      "compose_file": "docker/docker-compose.rknn.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/retail-vision-rknn:0.2.0",
+      "category_reason": "legacy_rknn_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3/dist-packages/psutil:/usr/local/lib/python3.11/site-packages/psutil",
+        "/usr/lib/python3/dist-packages/rknnlite:/usr/local/lib/python3.11/site-packages/rknnlite",
+        "/usr/lib/python3/dist-packages/ruamel:/usr/local/lib/python3.11/site-packages/ruamel"
+      ]
+    },
+    {
+      "solution": "recamera_ocr_reader",
+      "device_id": "jetson_ocr",
+      "service": "ocr",
+      "compose_file": "assets/jetson/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.3.0@sha256:cbc7676760fb57d3f4b8395cdf0a6ba43938847180a880131958a29d16a41d86",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+      ]
+    },
+    {
+      "solution": "recamera_ocr_reader",
+      "device_id": "rk3576_ocr",
+      "service": "ocr",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0@sha256:330e15702690dfa0105bc5c7d63b16c22cbb0c0e203a4aca49d6848155c2337a",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "recamera_ocr_reader",
+      "device_id": "rk3588_ocr",
+      "service": "ocr",
+      "compose_file": "assets/rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0@sha256:330e15702690dfa0105bc5c7d63b16c22cbb0c0e203a4aca49d6848155c2337a",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "soarm_screw_inspection",
+      "device_id": "jetson_station",
+      "service": "station",
+      "compose_file": "assets/docker/docker-compose.yml",
+      "image_ref": "chenduola6/soarm-screw-inspection:0.1.0-rc1-r36.4.3@sha256:22ea11d2c789b0b45f7f9fff2964d6466cdd0c5a1f5efe18f3d926756d05cbc3",
+      "category_reason": "legacy_jetson_detector"
+    },
+    {
+      "solution": "unmanned_store_access",
+      "device_id": "cloud_facedb",
+      "service": "face-service",
+      "compose_file": "assets/cloud/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0@sha256:e3c5f8abcb053daae3a497f3e5f15700fe0ab9cfe6ddf834f0ceeab5dc443548",
+      "category_reason": "legacy_cpu_detector"
+    },
+    {
+      "solution": "unmanned_store_access",
+      "device_id": "p2_j20",
+      "service": "face-rec-api",
+      "compose_file": "assets/edge/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson@sha256:94ee6f4cfbc4a6937153bac8c2779d9a3a3d04b86dbd31c20d80cd3b13e5acaa",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+      ]
+    },
+    {
+      "solution": "unmanned_store_access",
+      "device_id": "p2_rk3576",
+      "service": "face-rec-api",
+      "compose_file": "assets/edge-rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "unmanned_store_access",
+      "device_id": "p2_rk3588",
+      "service": "face-rec-api",
+      "compose_file": "assets/edge-rk/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d",
+      "category_reason": "legacy_rknn_detector"
+    },
+    {
+      "solution": "unmanned_store_access",
+      "device_id": "p3_mqtt_relay",
+      "service": "face-rec-api",
+      "compose_file": "assets/edge/docker-compose.yml",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson@sha256:94ee6f4cfbc4a6937153bac8c2779d9a3a3d04b86dbd31c20d80cd3b13e5acaa",
+      "category_reason": "legacy_jetson_detector",
+      "legacy_host_python_mounts": [
+        "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+      ]
+    }
+  ]
+}

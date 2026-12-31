@@ -1,0 +1,16 @@
+# Protected CI gate, policy baselines, and solution repo checker.
+# Repository Settings prerequisite (applied by admin after PR-B merge):
+#   - Branch protection on `main`
+#   - Required status check: `vision-base-gate`
+#   - Require branches to be up to date / merge_group enabled
+#   - Require review from Code Owners
+#   - Dismiss stale pull request approvals when new commits are pushed
+
+/.github/CODEOWNERS @suharvest
+/.github/workflows/guard.yml @suharvest
+/scripts/ci/check_vision_base_gate.py @suharvest
+/scripts/ci/run_vision_base_gate_ci.sh @suharvest
+/scripts/ci/vision_base_auxiliary_services.json @suharvest
+/scripts/ci/vision_base_compliant_registry.json @suharvest
+/scripts/ci/vision_base_legacy_allowlist.json @suharvest
+/skills/extend-vision-solution/scripts/check_solution_repo.py @suharvest
