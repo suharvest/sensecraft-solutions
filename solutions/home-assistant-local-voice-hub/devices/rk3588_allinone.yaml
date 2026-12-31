@@ -95,13 +95,17 @@ actions:
           echo "MEMORY_CHECK_FAILED: cannot read $MEMINFO to verify 16 GB RAM requirement for the single-host preset" >&2
           exit 1
         fi
-        MEM_KB=$(awk '/^MemTotal:/ {print $2; exit}' "$MEMINFO" || true)
+        MEM_KB=$(awk '$1 == "MemTotal:" { if (NF == 3 && $2 ~ /^[0-9]+$/ && $3 == "kB" && length($2) <= 12) print $2; exit }' "$MEMINFO" || true)
         case "$MEM_KB" in
           ''|*[!0-9]*)
-            echo "MEMORY_CHECK_FAILED: invalid or missing MemTotal in $MEMINFO ('$MEM_KB'); cannot verify 16 GB RAM requirement" >&2
+            echo "MEMORY_CHECK_FAILED: invalid or missing MemTotal kB record in $MEMINFO; cannot verify 16 GB RAM requirement" >&2
             exit 1
             ;;
         esac
+        if [ "${#MEM_KB}" -gt 12 ]; then
+          echo "MEMORY_CHECK_FAILED: out-of-range MemTotal '$MEM_KB' in $MEMINFO" >&2
+          exit 1
+        fi
         # Require >= 14,000,000 kB (~13.35 GiB usable): rejects 8 GB and 12 GB boards
         # while allowing ~2.6 GiB of RK3588 kernel/CMA/NPU reserved memory on 16 GB boards.
         if [ "$MEM_KB" -lt 14000000 ]; then
@@ -173,12 +177,21 @@ actions:
         if [ "$(id -u)" -ne 0 ] && sudo -n true 2>/dev/null; then AS="sudo -n"; fi
         port_listening() {
           if command -v ss >/dev/null 2>&1; then
-            if ss -ltnH 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$1$"; then return 0; fi; return 1
-          elif command -v netstat >/dev/null 2>&1; then
-            if netstat -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$1$"; then return 0; fi; return 1
-          elif [ -r /proc/net/tcp ]; then
+            if SS_OUT=$(ss -ltnH 2>/dev/null); then
+              if printf '%s\n' "$SS_OUT" | awk '{print $4}' | grep -Eq "[:.]$1$"; then return 0; fi
+              return 1
+            fi
+          fi
+          if command -v netstat >/dev/null 2>&1; then
+            if NS_OUT=$(netstat -ltn 2>/dev/null); then
+              if printf '%s\n' "$NS_OUT" | awk '{print $4}' | grep -Eq "[:.]$1$"; then return 0; fi
+              return 1
+            fi
+          fi
+          if [ -r /proc/net/tcp ]; then
             HEX=$(printf '%04X' "$1")
-            if cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$4 == "0A" {print $2}' | grep -Eq ":$HEX$"; then return 0; fi; return 1
+            if cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$4 == "0A" {print $2}' | grep -Eq ":$HEX$"; then return 0; fi
+            return 1
           fi
           return 2
         }
@@ -318,13 +331,17 @@ remote_overrides:
             echo "MEMORY_CHECK_FAILED: cannot read $MEMINFO to verify 16 GB RAM requirement for the single-host preset" >&2
             exit 1
           fi
-          MEM_KB=$(awk '/^MemTotal:/ {print $2; exit}' "$MEMINFO" || true)
+          MEM_KB=$(awk '$1 == "MemTotal:" { if (NF == 3 && $2 ~ /^[0-9]+$/ && $3 == "kB" && length($2) <= 12) print $2; exit }' "$MEMINFO" || true)
           case "$MEM_KB" in
             ''|*[!0-9]*)
-              echo "MEMORY_CHECK_FAILED: invalid or missing MemTotal in $MEMINFO ('$MEM_KB'); cannot verify 16 GB RAM requirement" >&2
+              echo "MEMORY_CHECK_FAILED: invalid or missing MemTotal kB record in $MEMINFO; cannot verify 16 GB RAM requirement" >&2
               exit 1
               ;;
           esac
+          if [ "${#MEM_KB}" -gt 12 ]; then
+            echo "MEMORY_CHECK_FAILED: out-of-range MemTotal '$MEM_KB' in $MEMINFO" >&2
+            exit 1
+          fi
           if [ "$MEM_KB" -lt 14000000 ]; then
             MEM_GB=$((MEM_KB / 1048576))
             echo "INSUFFICIENT_RAM_FOR_ALLINONE: detected ~${MEM_GB} GiB usable RAM (${MEM_KB} kB); the single-host preset requires a 16 GB reComputer RK3588 (do not combine Home Assistant and local voice on an 8 GB board such as RK3576; use the split-host preset instead)" >&2
@@ -400,12 +417,21 @@ remote_overrides:
           if [ "$(id -u)" -ne 0 ] && sudo -n true 2>/dev/null; then AS="sudo -n"; fi
           port_listening() {
             if command -v ss >/dev/null 2>&1; then
-              if ss -ltnH 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$1$"; then return 0; fi; return 1
-            elif command -v netstat >/dev/null 2>&1; then
-              if netstat -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$1$"; then return 0; fi; return 1
-            elif [ -r /proc/net/tcp ]; then
+              if SS_OUT=$(ss -ltnH 2>/dev/null); then
+                if printf '%s\n' "$SS_OUT" | awk '{print $4}' | grep -Eq "[:.]$1$"; then return 0; fi
+                return 1
+              fi
+            fi
+            if command -v netstat >/dev/null 2>&1; then
+              if NS_OUT=$(netstat -ltn 2>/dev/null); then
+                if printf '%s\n' "$NS_OUT" | awk '{print $4}' | grep -Eq "[:.]$1$"; then return 0; fi
+                return 1
+              fi
+            fi
+            if [ -r /proc/net/tcp ]; then
               HEX=$(printf '%04X' "$1")
-              if cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$4 == "0A" {print $2}' | grep -Eq ":$HEX$"; then return 0; fi; return 1
+              if cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$4 == "0A" {print $2}' | grep -Eq ":$HEX$"; then return 0; fi
+              return 1
             fi
             return 2
           }

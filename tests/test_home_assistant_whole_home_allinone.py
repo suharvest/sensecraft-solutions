@@ -82,6 +82,8 @@ def _action_scripts(action_name_substr: str) -> list[tuple[str, str]]:
         for action in section.get("before") or []:
             if action_name_substr in action["name"]:
                 found.append((scope, action["run"]))
+    scopes = [scope for scope, _ in found]
+    assert scopes == ["local", "remote"], f"Expected exactly one local and one remote '{action_name_substr}' action, got {scopes}"
     return found
 
 
@@ -138,8 +140,13 @@ def test_memory_guard_boundaries_local_and_remote(scope, script, tmp_path):
     cases = [
         ("8gb", "MemTotal:        8192000 kB\n", 1, "INSUFFICIENT_RAM_FOR_ALLINONE"),
         ("12gb", "MemTotal:       12582912 kB\n", 1, "INSUFFICIENT_RAM_FOR_ALLINONE"),
+        ("just_below", "MemTotal:       13999999 kB\n", 1, "INSUFFICIENT_RAM_FOR_ALLINONE"),
+        ("boundary", "MemTotal:       14000000 kB\n", 0, "Host memory check OK"),
         ("16gb_rk3588", "MemTotal:       16252928 kB\n", 0, "Host memory check OK"),
         ("malformed", "MemTotal:       not-a-number kB\n", 1, "MEMORY_CHECK_FAILED"),
+        ("missing_unit", "MemTotal:       16252928\n", 1, "MEMORY_CHECK_FAILED"),
+        ("wrong_unit", "MemTotal:       16252928 bytes\n", 1, "MEMORY_CHECK_FAILED"),
+        ("overflow", "MemTotal:       9999999999999999999999999 kB\n", 1, "MEMORY_CHECK_FAILED"),
         ("empty", "", 1, "MEMORY_CHECK_FAILED"),
     ]
     for label, content, expected_rc, expected_text in cases:
@@ -247,6 +254,18 @@ def test_port_guard_behavior_local_and_remote(scope, script, tmp_path):
     r_own = subprocess.run([SH, "-c", _substitute(script, base_ctx)], env=env, capture_output=True, text=True)
     assert r_own.returncode == 0, r_own.stderr
     assert "PORT_HELD_BY_THIS_STACK" in r_own.stderr
+
+    # 6. Failing `ss` falls through to `netstat` rather than silently succeeding.
+    (stub_dir / "ss").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    (stub_dir / "ss").chmod(0o755)
+    (stub_dir / "netstat").write_text(
+        "#!/bin/sh\necho 'tcp 0 0 0.0.0.0:8123 0.0.0.0:* LISTEN'\n",
+        encoding="utf-8",
+    )
+    (stub_dir / "netstat").chmod(0o755)
+    r_fallback = subprocess.run([SH, "-c", _substitute(script, base_ctx)], env=env, capture_output=True, text=True)
+    assert r_fallback.returncode == 1
+    assert "PORT_OWNER_UNKNOWN" in r_fallback.stderr or "PORT_IN_USE" in r_fallback.stderr
 
 
 def test_allinone_connect_uses_loopback_and_isolates_secrets():
@@ -566,6 +585,30 @@ def test_install_respeaker_udev_applies_immediately_and_reports_mixer_status(tmp
     )
     assert r_fail.returncode == 1
     assert "failed to set reSpeaker mixer level" in r_fail.stderr
+
+    # scontrols failure after PCM,0 succeeds must still exit 1 (never silently return 0).
+    amixer_scontrols_fail = tmp_path / "amixer_scontrols_fail"
+    amixer_scontrols_fail.write_text(
+        "#!/bin/sh\n"
+        'if echo "$*" | grep -Fq scontrols; then exit 1; fi\n'
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    amixer_scontrols_fail.chmod(0o755)
+    r_sc_fail = subprocess.run(
+        [BASH, str(vol_script)],
+        env={
+            "PATH": "/usr/bin:/bin",
+            "ASOUND_CARDS_FILE": str(cards_present),
+            "AMIXER_BIN": str(amixer_scontrols_fail),
+            "RESPEAKER_WAIT_SECONDS": "0",
+            "RESPEAKER_SETTLE_SECONDS": "0",
+        },
+        capture_output=True,
+        text=True,
+    )
+    assert r_sc_fail.returncode == 1
+    assert "failed to set reSpeaker mixer level" in r_sc_fail.stderr
 
 
 def test_esphome_respeaker_44mm_template_parses_and_satisfies_structure():

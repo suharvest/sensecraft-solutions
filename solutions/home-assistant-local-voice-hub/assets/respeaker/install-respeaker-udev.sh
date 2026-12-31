@@ -113,8 +113,10 @@ card_present() {
 
 apply_to() {
     "$AMIXER" -q -D "hw:$1" sset "PCM",0 "$LEVEL" unmute >/dev/null 2>&1 || return 1
-    # Some firmware revisions expose only PCM,0; apply PCM,1 if present.
-    if "$AMIXER" -D "hw:$1" scontrols 2>/dev/null | grep -Fq "'PCM',1"; then
+    # Query available mixer controls explicitly; fail if scontrols itself fails.
+    local controls
+    controls="$("$AMIXER" -D "hw:$1" scontrols 2>/dev/null)" || return 1
+    if printf '%s\n' "$controls" | grep -Fq "'PCM',1"; then
         "$AMIXER" -q -D "hw:$1" sset "PCM",1 "$LEVEL" unmute >/dev/null 2>&1 || return 1
     fi
     return 0

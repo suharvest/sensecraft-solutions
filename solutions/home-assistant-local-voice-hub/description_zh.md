@@ -28,7 +28,7 @@
 | 设备 | 说明 | 必需 |
 |------|------|------|
 | ARM64 Linux 主机（64 位系统，8GB 内存） | 分机套餐中运行 Home Assistant（选用 RK3588 16GB 单机套餐时不需要） | 可选（分机套餐必选） |
-| 语音主机：reComputer RK3588（16GB，支持单机合并或分机）、reComputer J40（Orin NX 16GB）、J30（Orin Nano 8GB）或 RK3576（8GB，仅分机） | 运行本地语音识别和语音合成；reComputer RK3588（16GB）可在同机合并运行 Home Assistant；J40 和装有 RK1828 加速卡的 RK3588（16GB）同时运行本地大模型 | ✓ 必选 |
+| 语音主机：reComputer RK3588（单机合并或配 RK1828 需 16GB；分机云端大模型支持 8GB 或 16GB）、reComputer J40（Orin NX 16GB）、J30（Orin Nano 8GB）或 RK3576（8GB，仅分机） | 运行本地语音识别和语音合成；reComputer RK3588（16GB）可在同机合并运行 Home Assistant；J40 和装有 RK1828 加速卡的 RK3588（16GB）同时运行本地大模型 | ✓ 必选 |
 | 语音终端：reSpeaker XVF3800 44mm 四麦阵列（有线 USB 或无线 XIAO ESP32-S3 Plus）+ 5W 扬声器扩展底座，或 Home Assistant Voice 预览版 | 放在房间里负责唤醒、拾音和播报回复 | ✓ 必选 |
 | Home Assistant Connect ZBT-2 | 插在 Home Assistant 主机的 USB 口，接入 Zigbee 设备 | 可选 |
 | SONOFF SNZB Zigbee 传感器 | 采集房间温湿度等状态 | 可选 |
