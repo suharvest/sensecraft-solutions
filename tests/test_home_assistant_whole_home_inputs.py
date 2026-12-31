@@ -21,7 +21,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PKG = ROOT / "solutions" / "home-assistant-local-voice-hub"
-DEVICE_FILES = sorted((PKG / "devices").glob("*_voice.yaml"))
+DEVICE_FILES = sorted(
+    list((PKG / "devices").glob("*_voice.yaml"))
+    + [PKG / "devices" / "rk3588_allinone.yaml"]
+)
 ALL_DEVICE_FILES = sorted((PKG / "devices").glob("*.yaml"))
 # Filled in by the engine from the SSH connection form, not a package input;
 # its pattern has to be enforced by the engine (app_collaboration).
@@ -80,6 +83,9 @@ def terminator_payloads(marker: Path) -> list[str]:
 
 
 VALID = {
+    "ha_port": "8123",
+    "zbt_device": "",
+    "mic_profile": "",
     "voice_port": "8623",
     "wyoming_stt_port": "10300",
     "wyoming_tts_port": "10200",
