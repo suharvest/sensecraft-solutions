@@ -90,21 +90,26 @@ actions:
       name_i18n: {zh: 检查单机合并运行所需内存}
       run: |
         set -eu
-        if [ -r /proc/meminfo ]; then
-          MEM_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo || true)
-          case "$MEM_KB" in
-            ''|*[!0-9]*) ;;
-            *)
-              # Require >= 12 GiB nominal (16 GB RK3588 reports ~15.4-16.0 GiB).
-              if [ "$MEM_KB" -lt 12000000 ]; then
-                MEM_GB=$((MEM_KB / 1048576))
-                echo "INSUFFICIENT_RAM_FOR_ALLINONE: detected ~${MEM_GB} GB RAM; the single-host preset requires a 16 GB reComputer RK3588 (do not combine Home Assistant and local voice on an 8 GB board; use the split-host preset instead)" >&2
-                exit 1
-              fi
-              echo "Host memory check OK: ${MEM_KB} kB"
-              ;;
-          esac
+        MEMINFO="${MEMINFO_FILE:-/proc/meminfo}"
+        if [ ! -r "$MEMINFO" ]; then
+          echo "MEMORY_CHECK_FAILED: cannot read $MEMINFO to verify 16 GB RAM requirement for the single-host preset" >&2
+          exit 1
         fi
+        MEM_KB=$(awk '/^MemTotal:/ {print $2; exit}' "$MEMINFO" || true)
+        case "$MEM_KB" in
+          ''|*[!0-9]*)
+            echo "MEMORY_CHECK_FAILED: invalid or missing MemTotal in $MEMINFO ('$MEM_KB'); cannot verify 16 GB RAM requirement" >&2
+            exit 1
+            ;;
+        esac
+        # Require >= 14,000,000 kB (~13.35 GiB usable): rejects 8 GB and 12 GB boards
+        # while allowing ~2.6 GiB of RK3588 kernel/CMA/NPU reserved memory on 16 GB boards.
+        if [ "$MEM_KB" -lt 14000000 ]; then
+          MEM_GB=$((MEM_KB / 1048576))
+          echo "INSUFFICIENT_RAM_FOR_ALLINONE: detected ~${MEM_GB} GiB usable RAM (${MEM_KB} kB); the single-host preset requires a 16 GB reComputer RK3588 (do not combine Home Assistant and local voice on an 8 GB board such as RK3576; use the split-host preset instead)" >&2
+          exit 1
+        fi
+        echo "Host memory check OK: ${MEM_KB} kB"
     - name: Check service ports
       name_i18n: {zh: 检查服务端口}
       sudo: true
@@ -308,20 +313,24 @@ remote_overrides:
         name_i18n: {zh: 检查单机合并运行所需内存}
         run: |
           set -eu
-          if [ -r /proc/meminfo ]; then
-            MEM_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo || true)
-            case "$MEM_KB" in
-              ''|*[!0-9]*) ;;
-              *)
-                if [ "$MEM_KB" -lt 12000000 ]; then
-                  MEM_GB=$((MEM_KB / 1048576))
-                  echo "INSUFFICIENT_RAM_FOR_ALLINONE: detected ~${MEM_GB} GB RAM; the single-host preset requires a 16 GB reComputer RK3588 (do not combine Home Assistant and local voice on an 8 GB board; use the split-host preset instead)" >&2
-                  exit 1
-                fi
-                echo "Host memory check OK: ${MEM_KB} kB"
-                ;;
-            esac
+          MEMINFO="${MEMINFO_FILE:-/proc/meminfo}"
+          if [ ! -r "$MEMINFO" ]; then
+            echo "MEMORY_CHECK_FAILED: cannot read $MEMINFO to verify 16 GB RAM requirement for the single-host preset" >&2
+            exit 1
           fi
+          MEM_KB=$(awk '/^MemTotal:/ {print $2; exit}' "$MEMINFO" || true)
+          case "$MEM_KB" in
+            ''|*[!0-9]*)
+              echo "MEMORY_CHECK_FAILED: invalid or missing MemTotal in $MEMINFO ('$MEM_KB'); cannot verify 16 GB RAM requirement" >&2
+              exit 1
+              ;;
+          esac
+          if [ "$MEM_KB" -lt 14000000 ]; then
+            MEM_GB=$((MEM_KB / 1048576))
+            echo "INSUFFICIENT_RAM_FOR_ALLINONE: detected ~${MEM_GB} GiB usable RAM (${MEM_KB} kB); the single-host preset requires a 16 GB reComputer RK3588 (do not combine Home Assistant and local voice on an 8 GB board such as RK3576; use the split-host preset instead)" >&2
+            exit 1
+          fi
+          echo "Host memory check OK: ${MEM_KB} kB"
       - name: Check service ports
         name_i18n: {zh: 检查服务端口}
         sudo: true

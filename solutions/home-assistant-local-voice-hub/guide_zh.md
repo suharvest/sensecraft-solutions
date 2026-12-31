@@ -372,7 +372,7 @@ Home Assistant 和本地语音服务已就绪。
 
 在同一台 reComputer RK3588（16GB）上合并运行 Home Assistant、本地语音识别与本地语音合成，设备控制之外的问题交给云端兼容 OpenAI 接口的大模型回答。所有服务同机运行，步骤 2 直接通过 `127.0.0.1` 自动对接本地 Wyoming 语音服务，无需填写跨机 IP。
 
-> **硬件选型说明：** 本单机合并套餐要求使用 **reComputer RK3588（16GB 内存）**。**不建议在 reComputer RK3576（8GB）上单机合并运行** Home Assistant 与本地语音栈——8GB 内存余量不足、W4A16 量化存在冷启动耗时与识别漂移，且长时间 USB 录音存在板载集线器锁死隐患；使用 RK3576（8GB）请选用上方分机套餐。
+> **硬件选型说明：** 本单机合并套餐要求使用 **reComputer RK3588（16GB 内存）**。**本单机套餐不支持在 reComputer RK3576（8GB）上单机合并运行** Home Assistant 与本地语音栈——8GB 内存余量不足、W4A16 量化存在冷启动耗时与识别漂移，且长时间 USB 录音存在板载集线器锁死隐患；使用 RK3576（8GB）请选用上方分机套餐。
 
 | 设备 | 用途 | 必需 |
 |------|------|------|
@@ -476,9 +476,9 @@ Home Assistant 和本地语音服务已就绪。
    - 在 Home Assistant 进入 **设置 → 设备与服务 → Wyoming Protocol**，选中 `reSpeaker XVF3800` 卫星（`127.0.0.1:10700`）并将语音助手设为 **Home Voice**
    - 说出唤醒词 **「Okay Nabu」** 后下达指令，在现场核对唤醒灵敏度、播放回声消除及 5W 扬声器 85% 音量下的播报清晰度
 2. **无线 Wi-Fi 版 reSpeaker XVF3800 44mm + XIAO ESP32-S3 Plus（`100065276` + `100052499`）**：
-   - **出厂预烧录路径**：设备通电后按热点提示连入 2.4 GHz Wi-Fi，在 Home Assistant **设置 → 设备与服务** 中添加发现的 **ESPHome** 设备（`respeaker-44mm.local`），在设备页把语音助手设为 **Home Voice**
-   - **ESPHome 自行编译烧录路径**：打开 **http://\<RK3588 IP\>:6052**，编辑 `respeaker-44mm-voice-assistant.yaml`，替换 `YOUR_WIFI_SSID`、`YOUR_WIFI_PASSWORD`、`CHANGE_ME_BASE64_API_KEY`（可用 `openssl rand -base64 32` 生成）、`CHANGE_ME_OTA_PASSWORD` 与 `CHANGE_ME_AP_PASSWORD`，编译出厂固件并通过 XIAO 的 USB-C 口烧录（支持 ESPHome USB 或 [web.esphome.io](https://web.esphome.io/)）；如需刷入 48 kHz XMOS I2S 固件（`respeaker_44mm_i2s_c48k2ch_v1.0.0.bin`），按 [reSpeaker 44mm Home Assistant 指南](https://wiki.seeedstudio.com/respeaker_44mm_ha_ma/) 的 Safe Mode 步骤操作
-   - 在 ESPHome 日志中核对 `i2c` 扫描到 `0x2C` 与 `0x18`、`I2S_INPUT_PACKED` 为 `0` 且 `BLD_MSG` 含 `inthost-lr48`；随后对着设备说 **「Okay Nabu」** 实测本地唤醒、识别与 5W 扬声器播报效果
+   - **路径 A — 出厂预烧录设备**：设备通电后按热点提示连入 2.4 GHz Wi-Fi
+   - **路径 B — ESPHome 自行编译烧录**：打开 **http://\<RK3588 IP\>:6052**，编辑 `respeaker-44mm-voice-assistant.yaml`，替换 `YOUR_WIFI_SSID`、`YOUR_WIFI_PASSWORD`、`CHANGE_ME_BASE64_API_KEY`（可用 `openssl rand -base64 32` 生成）、`CHANGE_ME_OTA_PASSWORD` 与 `CHANGE_ME_AP_PASSWORD`，编译出厂固件并通过 XIAO 的 USB-C 口烧录（支持 ESPHome USB 或 [web.esphome.io](https://web.esphome.io/)）；如需刷入 48 kHz XMOS I2S 固件（`respeaker_44mm_i2s_c48k2ch_v1.0.0.bin`），按 [reSpeaker 44mm Home Assistant 指南](https://wiki.seeedstudio.com/respeaker_44mm_ha_ma/) 的 Safe Mode 步骤操作。在 ESPHome 日志中核对 `i2c` 扫描到 `0x2C` 与 `0x18`、`I2S_INPUT_PACKED` 为 `0` 且 `BLD_MSG` 含 `inthost-lr48`
+   - **接入 Home Assistant（两种路径通用）**：进入 **设置 → 设备与服务 → 添加集成 → ESPHome**，选择发现的 `respeaker-44mm.local`（或填写设备 IP）并输入上面设置的 base64 加密密钥（如已配置），在设备页把语音助手设为 **Home Voice**；随后对着设备说 **「Okay Nabu」** 实测本地唤醒、识别与 5W 扬声器播报效果
 3. **可选 Zigbee（ZBT-2）与苹果「家庭」**：接入 ZBT-2 后添加 **Zigbee Home Automation** 集成；在通知栏扫码 HomeKit Bridge 二维码即可同步至 iPhone「家庭」App
 
 ### 快速验证

@@ -70,10 +70,12 @@ intro:
     # No product family exists for the RK1828 / RM182X card; this entry covers
     # the 16GB single-host preset, the card variant (local LLM), and the
     # split-host cloud-LLM variant, as in conversational_voice_ai.
+    # Keep purchase unrestricted at the shared catalog level so existing
+    # rpi_rk_cloud split-host users with 8GB RK3588 boards stay eligible;
+    # the rk3588_allinone preset enforces 16GB RAM via its preflight guard.
     recomputer_rk3588:
       description: Runs local speech recognition and speech synthesis, and can host Home Assistant together on a single 16GB board (single-host preset). With an RK1828 card (16GB board) it also runs a local LLM; without it, questions other than device control go to the cloud LLM you enter.
       description_i18n: {zh: 运行本地语音识别和语音合成，16GB 主板也可在同一台设备上合并运行 Home Assistant 与本地语音（单机套餐）。装 RK1828 加速卡（16GB 主板）时同时运行本地大模型；不装时，设备控制之外的问题交给你填写的云端大模型。}
-      purchase: {require: {ram_gb: [16]}}
     recomputer_rk3576:
       description: Runs local speech recognition and speech synthesis; questions other than device control go to the cloud LLM you enter.
       description_i18n: {zh: 运行本地语音识别和语音合成；设备控制之外的问题交给你填写的云端大模型。}
