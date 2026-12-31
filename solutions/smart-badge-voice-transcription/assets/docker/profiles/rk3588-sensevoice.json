@@ -1,0 +1,23 @@
+{
+  "name": "rk3588-sensevoice",
+  "description": "Rockchip RK3588: SenseVoice offline ASR on the NPU (RKNN fp16-scaled t172, zh/en/ja/ko/yue) for Clip transcription. Uses the rk3588-specific .rknn on NPU_CORE_0 with CPU CAM++ speaker embedding.",
+  "asr_backend": "rk.asr",
+  "execution_policy": {
+    "mode": "serialized",
+    "shared_resource": "npu"
+  },
+  "env": {
+    "LANGUAGE_MODE": "rk",
+    "RK_PLATFORM": "rk3588",
+    "ASR_BACKEND": "sensevoice_rknn",
+    "ASR_PLATFORM": "rk3588",
+    "ASR_NPU_CORE_MASK": "NPU_CORE_0",
+    "SENSEVOICE_RKNN_MODEL_DIR": "/models/sensevoice-rknn",
+    "ASR_MODEL_DIR": "/models",
+    "RK_ARTIFACT_AUTO_DOWNLOAD": "0",
+    "RK_ENSURE_MATCHA_RESOURCES": "0",
+    "SENSEVOICE_RKNN_WORKERS": "1",
+    "ASR_MAX_SESSIONS": "4",
+    "OVS_ASR_INFER_CONCURRENCY": "1"
+  }
+}

@@ -4,7 +4,7 @@ name: Transcription service on reComputer RK3576
 name_i18n: {zh: reComputer RK3576 上的转写服务}
 type: docker_deploy
 device_class: rk3576
-docker: {compose_file: assets/docker/rk3576.yml, compose_dir: assets/docker, remote_path: /opt/clip-private-transcription, options: {project_name: clip_pt_rk3576, remove_orphans: false}, services: [{name: clip-pt, port: 8631, health_check_endpoint: /healthz, required: true}, {name: slv-sensevoice, port: 8621, health_check_endpoint: /health, required: true}, {name: mosquitto, port: 1883, required: true}], environment: {CLIP_CONFIG: "/opt/clip-private-transcription/config/config.yaml", ASR_MODEL_DIR: "/opt/clip-private-transcription/models/models"}}
+docker: {compose_file: assets/docker/rk3576.yml, compose_dir: assets/docker, remote_path: /opt/clip-private-transcription, options: {project_name: clip_pt_rk3576, remove_orphans: false}, services: [{name: clip-pt, port: 8631, health_check_endpoint: /healthz, required: true}, {name: slv-sensevoice, port: 8621, health_check_endpoint: /health, required: true}, {name: mosquitto, port: 1883, required: true}], environment: {CLIP_CONFIG: "/opt/clip-private-transcription/config/config.yaml", CLIP_CONFIG_DIR: "/opt/clip-private-transcription/config", ASR_MODEL_DIR: "/opt/clip-private-transcription/models/models"}}
 ssh: {port: 22, default_user: recomputer, auth_methods: [password], connection_timeout: 30, command_timeout: 3600}
 pre_checks: [{type: disk_space, min_gb: 5, description: Speech models and recordings need at least 5 GB of free disk.}]
 files:
@@ -45,6 +45,71 @@ actions:
           (cd "$D" && sha256sum -c SHA256SUMS)
           chmod -R a+rX "$D/models"
         fi
+    - name: Configure Bluetooth D-Bus access for clip-pt
+      name_i18n: {zh: 配置 clip-pt 蓝牙 D-Bus 权限}
+      sudo: true
+      timeout: 60
+      run: |
+        set -eu
+        BT_GID=$(getent group bluetooth 2>/dev/null | cut -d: -f3 || true)
+        EFFECTIVE_BT_GID=${BT_GID:-10001}
+        WROTE_ENV=0
+        for env_dir in /opt/clip-private-transcription "$(pwd)/assets/docker"; do
+          if [ -d "$env_dir" ] && [ -f "$env_dir/rk3576.yml" ]; then
+            ENV_FILE="$env_dir/.env"
+            touch "$ENV_FILE"
+            rc=0
+            grep -v '^CLIP_BLUETOOTH_GID=' "$ENV_FILE" > "$ENV_FILE.tmp" || rc=$?
+            if [ "$rc" -gt 1 ]; then
+              rm -f "$ENV_FILE.tmp"
+              echo "ENV_READ_FAILED: could not update $ENV_FILE (grep exit $rc)." >&2
+              exit 1
+            fi
+            printf 'CLIP_BLUETOOTH_GID=%s\n' "$EFFECTIVE_BT_GID" >> "$ENV_FILE.tmp"
+            chmod --reference="$ENV_FILE" "$ENV_FILE.tmp" 2>/dev/null || true
+            mv -f "$ENV_FILE.tmp" "$ENV_FILE"
+            WROTE_ENV=1
+          fi
+        done
+        if [ "$WROTE_ENV" -ne 1 ]; then
+          echo "COMPOSE_DIR_MISSING: could not locate rk3576.yml to configure CLIP_BLUETOOTH_GID." >&2
+          exit 1
+        fi
+        POLICY_APPLIED=0
+        if [ -d /etc/dbus-1/system.d ]; then
+          cat > /etc/dbus-1/system.d/90-clip-pt-bluez.conf.tmp <<'XML'
+        <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
+         "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+        <busconfig>
+          <policy user="10001">
+            <allow send_destination="org.bluez"/>
+            <allow send_interface="org.bluez.Adapter1"/>
+            <allow send_interface="org.bluez.Device1"/>
+            <allow send_interface="org.bluez.GattManager1"/>
+            <allow send_interface="org.bluez.GattCharacteristic1"/>
+            <allow send_interface="org.bluez.GattDescriptor1"/>
+            <allow send_interface="org.freedesktop.DBus.ObjectManager"/>
+            <allow send_interface="org.freedesktop.DBus.Properties"/>
+          </policy>
+        </busconfig>
+        XML
+          chmod 0644 /etc/dbus-1/system.d/90-clip-pt-bluez.conf.tmp
+          mv -f /etc/dbus-1/system.d/90-clip-pt-bluez.conf.tmp /etc/dbus-1/system.d/90-clip-pt-bluez.conf
+          if command -v systemctl >/dev/null 2>&1; then
+            systemctl reload dbus
+          elif command -v dbus-send >/dev/null 2>&1; then
+            dbus-send --system --print-reply --reply-timeout=5000 --type=method_call --dest=org.freedesktop.DBus / org.freedesktop.DBus.ReloadConfig >/dev/null
+          else
+            echo "DBUS_RELOAD_UNAVAILABLE: installed /etc/dbus-1/system.d/90-clip-pt-bluez.conf but could not reload dbus." >&2
+            exit 1
+          fi
+          POLICY_APPLIED=1
+        fi
+        if [ -z "$BT_GID" ] && [ "$POLICY_APPLIED" -ne 1 ]; then
+          echo "BLUEZ_POLICY_FAILED: host has neither a bluetooth group nor /etc/dbus-1/system.d to grant clip-pt (uid 10001) BlueZ access." >&2
+          exit 1
+        fi
+        echo "configured BlueZ D-Bus access (bluetooth GID=${EFFECTIVE_BT_GID}, policy_applied=${POLICY_APPLIED})"
     - name: Write the Clip configuration
       name_i18n: {zh: 写入 Clip 配置}
       # Renders /opt/clip-private-transcription/config/config.yaml from the deploy
@@ -52,8 +117,11 @@ actions:
       # separation runs CAM++ on the CPU, hence require_gpu_diarization: false.
       # inputs (it replaces the old hand-edited copy of assets/config/config.example.yaml).
       # The file is written as JSON, which clip-pt's YAML loader reads unchanged and
-      # which needs no escaping of user text. api.key: the input wins; otherwise the
-      # key from the previous deploy is kept; otherwise a new 64-hex key is generated.
+      # which needs no escaping of user text. clip_name is optional: when omitted,
+      # devices is written as [] and the user scans/pairs Clips from the results page.
+      # api.key: an explicit 64-hex input locks enterprise API key auth; an existing
+      # legacy api_key file is preserved on redeploy; fresh deploys leave api.key empty
+      # so the first-visit Web wizard can set a simple passcode or LAN-open mode.
       # With summary off, llm.model_name still gets a placeholder because the clip-pt
       # config schema requires a non-empty model name. The container runs as uid 10001.
       sudo: true
@@ -79,7 +147,7 @@ actions:
         llm_api_key={{llm_api_key}}
         INPUTS
         python3 - "$D" <<'PY'
-        import json, os, re, secrets, socket, sys
+        import json, os, re, socket, sys
         d = sys.argv[1]
         inp = {}
         with open(os.path.join(d, ".inputs"), encoding="utf-8") as fh:
@@ -91,24 +159,25 @@ actions:
             print(msg, file=sys.stderr)
             raise SystemExit(1)
         name = re.sub(r"\s+", " ", inp.get("clip_name", ""))
-        if not re.fullmatch(r"(?i)clip[- ][0-9a-f]{4}", name):
-            fail("CLIP_NAME_INVALID: enter the name shown on the Clip or in the phone app, e.g. 'Clip 7036'.")
+        if name and not re.fullmatch(r"(?i)clip[- ][0-9a-f]{4}", name):
+            fail("CLIP_NAME_INVALID: enter the name shown on the Clip or in the phone app, e.g. 'Clip 7036', or leave it empty to scan and pair in the web UI.")
         mac = inp.get("clip_mac", "").upper() or None
         if mac and not re.fullmatch(r"[0-9A-F]{2}(:[0-9A-F]{2}){5}", mac):
             fail("CLIP_MAC_INVALID: use the form AA:BB:CC:DD:EE:FF, or leave it empty.")
+        if mac and not name:
+            fail("CLIP_NAME_REQUIRED_FOR_MAC: enter the Clip name when specifying a Bluetooth address, or leave both empty to pair in the web UI.")
         language = inp.get("clip_language") or "auto"
         if language not in ("auto", "zh", "en", "ja"):
             language = "auto"
         key_file = os.path.join(d, "api_key")
         key = inp.get("api_key", "").lower()
         if key and not re.fullmatch(r"[0-9a-f]{64}", key):
-            fail("API_KEY_INVALID: the API key must be 64 characters of 0-9 and a-f, or leave it empty to generate one.")
+            fail("API_KEY_INVALID: the API key must be 64 characters of 0-9 and a-f, or leave it empty to set up access in the web UI.")
         if not key and os.path.exists(key_file):
             old = open(key_file, encoding="utf-8").read().strip()
-            if re.fullmatch(r"[0-9a-f]{64}", old):
-                key = old
-        if not key:
-            key = secrets.token_hex(32)
+            if not re.fullmatch(r"[0-9a-f]{64}", old):
+                fail("API_KEY_FILE_INVALID: existing %s is empty or malformed; fix or remove it, or enter a valid 64-character hex API key." % key_file)
+            key = old
         summary = inp.get("summary_enabled") == "true"
         llm_url = inp.get("llm_base_url", "")
         llm_model = inp.get("llm_model", "")
@@ -123,16 +192,17 @@ actions:
         except OSError:
             pass
         wifi = inp.get("wifi_sync") == "true"
+        devices = [{
+            "name": name,
+            "address": mac,
+            "label": inp.get("clip_label") or name,
+            "language": language,
+        }] if name else []
         config = {
             "host_id": host_id,
             "data_dir": "/var/lib/clip-pt",
             "timezone": tz,
-            "devices": [{
-                "name": name,
-                "address": mac,
-                "label": inp.get("clip_label") or name,
-                "language": language,
-            }],
+            "devices": devices,
             "sync": {
                 "ble_adapter": "hci0", "scan_interval_s": 60,
                 "wifi_enabled": wifi, "wifi_iface": inp.get("wifi_iface") or "wlan0",
@@ -166,10 +236,13 @@ actions:
         os.chmod(path + ".tmp", 0o600)
         os.chown(path + ".tmp", 10001, 10001)
         os.replace(path + ".tmp", path)
-        with open(key_file, "w", encoding="utf-8") as fh:
-            fh.write(key + "\n")
-        os.chmod(key_file, 0o600)
-        print("wrote %s for %s (Wi-Fi sync %s, AI summary %s)" % (path, name, "on" if wifi else "off", "on" if summary else "off"))
+        if key:
+            with open(key_file, "w", encoding="utf-8") as fh:
+                fh.write(key + "\n")
+            os.chmod(key_file, 0o600)
+        target_desc = name if name else "web-UI Bluetooth pairing"
+        auth_desc = "API key" if key else "web first-run setup"
+        print("wrote %s for %s (auth: %s, Wi-Fi sync %s, AI summary %s)" % (path, target_desc, auth_desc, "on" if wifi else "off", "on" if summary else "off"))
         PY
   before:
     - name: Check the RK3576 board
@@ -201,35 +274,74 @@ actions:
           echo "NOT_ENOUGH_FREE_RAM: transcription needs about 1.6 GB of free memory; ${avail_mb} MB is free. Stop other services on the board and deploy again." >&2
           exit 1
         fi
+        if [ ! -e /sys/class/bluetooth/hci0 ]; then
+          echo "BLUETOOTH_ADAPTER_MISSING: /sys/class/bluetooth/hci0 was not found. Standard boxed reComputer RK3576 includes onboard BT 5.4; ensure bluetoothd and wireless firmware are active (try: sudo rfkill unblock bluetooth && sudo systemctl enable --now bluetooth) or attach a USB Bluetooth adapter." >&2
+          exit 1
+        fi
+        if [ ! -S /run/dbus/system_bus_socket ]; then
+          echo "DBUS_MISSING: /run/dbus/system_bus_socket was not found; host D-Bus is required for Clip Bluetooth sync (check: sudo systemctl status dbus)." >&2
+          exit 1
+        fi
+        if command -v systemctl >/dev/null 2>&1 && ! systemctl is-active --quiet bluetooth 2>/dev/null; then
+          echo "BLUETOOTH_SERVICE_INACTIVE: bluetooth.service is not active; run: sudo rfkill unblock bluetooth && sudo systemctl enable --now bluetooth." >&2
+          exit 1
+        fi
+        if command -v busctl >/dev/null 2>&1; then
+          if ! busctl --system status org.bluez >/dev/null 2>&1; then
+            echo "BLUEZ_DBUS_UNAVAILABLE: org.bluez is not responding on system D-Bus; restart bluetoothd (sudo systemctl restart bluetooth)." >&2
+            exit 1
+          fi
+        elif command -v dbus-send >/dev/null 2>&1; then
+          if ! dbus-send --system --print-reply --reply-timeout=5000 --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.bluez 2>/dev/null | grep -q 'boolean true'; then
+            echo "BLUEZ_DBUS_UNAVAILABLE: org.bluez is not owned on system D-Bus; restart bluetoothd (sudo systemctl restart bluetooth)." >&2
+            exit 1
+          fi
+        else
+          echo "BLUEZ_PROBE_UNAVAILABLE: neither busctl nor dbus-send is installed; cannot verify org.bluez on system D-Bus." >&2
+          exit 1
+        fi
+        echo "Bluetooth: hci0, bluetoothd, and host D-Bus socket ready"
         echo "RK3576 board check passed"
   after:
-    - name: Show the API key
-      name_i18n: {zh: 显示 API key}
+    - name: Show the results page info
+      name_i18n: {zh: 显示结果页信息}
       sudo: true
       ignore_error: true
       run: |
-        set -e
+        set -eu
         echo "Results page: port 8631 on this host, e.g. http://<host-ip>:8631/"
-        echo "API key (sign in to the results page and call the HTTP API with it):"
-        cat /opt/clip-private-transcription/config/api_key
+        python3 - <<'PY'
+        import json, os, sys
+        cfg_path = "/opt/clip-private-transcription/config/config.yaml"
+        if not os.path.exists(cfg_path):
+            print("Configuration file %s not found; inspect the deploy log above." % cfg_path, file=sys.stderr)
+            raise SystemExit(1)
+        with open(cfg_path, encoding="utf-8") as fh:
+            key = str((json.load(fh).get("api") or {}).get("key") or "").strip()
+        if key:
+            print("API key (sign in to the results page and call the HTTP API with it):")
+            print(key)
+        else:
+            print("Open http://<host-ip>:8631/ in your browser (LAN-open mode on fresh deploy; no 64-character API key required). Pair your Clip in the Bluetooth Devices drawer.")
+        PY
 user_inputs:
   - id: clip_name
-    name: Clip name
-    name_i18n: {zh: Clip 名称}
+    name: Clip name (optional)
+    name_i18n: {zh: Clip 名称（可选）}
     type: text
-    required: true
+    required: false
     placeholder: Clip 7036
-    description: "\"Clip\" plus the four characters printed on the Clip; the phone app shows the same name."
-    description_i18n: {zh: "“Clip” 加上 Clip 机身上印的 4 位编号，手机 App 里显示的也是这个名称。"}
-    validation: {pattern: "^[Cc][Ll][Ii][Pp][- ][0-9A-Fa-f]{4}$"}
+    description: "Leave empty to scan and pair nearby Clips from the results page over Bluetooth. Or pre-configure one now: \"Clip\" plus the four characters printed on the Clip."
+    description_i18n: {zh: "留空即可，部署后在结果页直接蓝牙扫描并配对附近的 Clip。也可提前填写：“Clip” 加上机身上印的 4 位编号。"}
+    validation: {pattern: "^([Cc][Ll][Ii][Pp][- ][0-9A-Fa-f]{4})?$"}
   - id: clip_mac
     name: Clip Bluetooth address (optional)
     name_i18n: {zh: Clip 蓝牙地址（可选）}
     type: text
     required: false
     placeholder: AA:BB:CC:DD:EE:FF
-    description: Leave empty and the host finds the Clip by its name. Fill it in only when several Clips are near the host.
-    description_i18n: {zh: 留空时主机按名称查找 Clip。只有附近有多个 Clip 时才需要填写。}
+    description: Only used together with Clip name above when several Clips are near the host. Leave both empty to scan and pair in the results page.
+    description_i18n: {zh: 仅在提前填写上方 Clip 名称且附近有多个 Clip 时需要填写。两者都留空即可在结果页扫描配对。}
     validation: {pattern: "^([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5})?$"}
   - id: clip_label
     name: Display name (optional)
@@ -271,12 +383,12 @@ user_inputs:
     description_i18n: {zh: wlan0 是主机自带的 Wi-Fi，主机用网线上网时保持默认即可。主机用自带 Wi-Fi 上网时，插一个 USB 无线网卡并填它的名称（在主机上运行 ip link 可列出接口）。}
     show_when: {field: wifi_sync, value: "true"}
   - id: api_key
-    name: API key (optional)
-    name_i18n: {zh: API key（可选）}
+    name: API key (optional, enterprise)
+    name_i18n: {zh: API key（可选，企业安全模式）}
     type: password
     required: false
-    description: Protects the results page and the HTTP API. Leave empty to generate one on the first deploy and keep it on later deploys; it is shown at the end of the deploy log.
-    description_i18n: {zh: 保护结果页和 HTTP 接口。留空时首次部署自动生成，之后重新部署沿用同一个；部署日志末尾会显示它。}
+    description: Leave empty on a fresh deploy for LAN-open access without copying a 64-character key (first-visit passcode wizard activates once the updated clip-pt image is pinned; existing legacy keys are preserved on redeploy). Enter a 64-character hex key to lock enterprise API-key authentication.
+    description_i18n: {zh: 首次部署留空即可在局域网直接免密打开（升级到新版 clip-pt 镜像后首次访问可设置简易口令；重部署时若已有旧密钥会自动保留）。填写 64 位十六进制密钥可强制锁定企业 API key 鉴权。}
     validation: {pattern: "^([0-9a-f]{64})?$"}
   - id: summary_enabled
     name: AI summary (optional)
@@ -311,4 +423,4 @@ user_inputs:
     description_i18n: {zh: 服务不需要密钥时留空。}
     show_when: {field: summary_enabled, value: "true"}
     row: 2
-remote_overrides: {environment: {CLIP_CONFIG: "/opt/clip-private-transcription/config/config.yaml", ASR_MODEL_DIR: "/opt/clip-private-transcription/models/models"}}
+remote_overrides: {environment: {CLIP_CONFIG: "/opt/clip-private-transcription/config/config.yaml", CLIP_CONFIG_DIR: "/opt/clip-private-transcription/config", ASR_MODEL_DIR: "/opt/clip-private-transcription/models/models"}}

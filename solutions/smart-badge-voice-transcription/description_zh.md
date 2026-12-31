@@ -1,6 +1,6 @@
 ## 这个方案能帮你做什么
 
-用 reSpeaker Clip 录下的会谈、问诊、门店对话，通常要传到手机 App 和云端才能转成文字。这个方案让录音直接同步到你自己的 reComputer 主机（Jetson Orin NX 或 RK3576）上转写，录音不出现场，转写结果在本地网页里查看，也可以接进你自己的系统。
+用 reSpeaker Clip 录下的会谈、问诊、门店对话，通常要传到手机 App 和云端才能转成文字。这个方案让录音直接同步到你自己的 reComputer 主机（Jetson Orin NX、RK3576 或 RK3588）上转写，录音不出现场，转写结果在本地网页里查看，也可以接进你自己的系统。
 
 ## 核心价值
 
@@ -27,17 +27,18 @@
 | 设备 | 说明 | 必需 |
 |------|------|------|
 | reSpeaker Clip | 佩戴式录音设备 | ✓ 必选 |
-| reComputer J40（Jetson Orin NX，JetPack 6.2）或 reComputer RK3576（8 GB） | 同步录音、转写并提供结果页 | ✓ 二选一 |
-| Jetson 无线网卡模块（Wi-Fi + 蓝牙） | 主机通过蓝牙连接 Clip；选购 reComputer J40 时一并选择。RK3576 主机同样需要蓝牙 | ✓ J40 必选 |
+| reComputer J40（Jetson Orin NX，JetPack 6.2）、reComputer RK3576（8 GB）或 reComputer RK3588（8/16 GB） | 同步录音、转写并提供结果页 | ✓ 三选一 |
+| Jetson 无线网卡模块（Wi-Fi + 蓝牙） | 主机通过蓝牙连接 Clip；选购 reComputer J40 时一并选择。标准盒装 reComputer RK3576 / RK3588 自带板载 Wi-Fi 6 和蓝牙 5.4 | ✓ J40 必选 |
 
 - Jetson：只支持 Jetson Orin NX 模组搭配 JetPack 6.2，其他 Jetson 型号和 JetPack 版本不能部署。
 - RK3576：选 8 GB 内存版本；转写需要约 1.6 GB 空闲内存，主板上的其他服务需要留出这部分内存。
-- 可用磁盘：Jetson 至少 15 GB，RK3576 至少 5 GB。
+- RK3588：支持 8 GB 或 16 GB 内存版本；转写需要约 2 GB 空闲内存。
+- 可用磁盘：Jetson 至少 15 GB，RK3576 / RK3588 至少 5 GB。
 - 一个 Clip 只能绑定这台主机，不能同时绑定手机 App。
 
 ### 网络要求
 
-- 首次部署需要联网，下载语音识别模型（Jetson 约 1.8 GB，RK3576 约 460 MB）和运行环境；之后转写不需要联网。
+- 首次部署需要联网，下载语音识别模型（Jetson 约 1.8 GB，RK3576 约 460 MB，RK3588 约 514 MB）和运行环境；之后转写不需要联网。
 - Clip 默认经蓝牙同步，Clip 需要在主机的蓝牙范围内。
 - 可选：开启 Wi-Fi 加速同步后，主机会连上 Clip 自己开的热点下载录音。主机用网线上网时直接用自带 Wi-Fi；主机靠 Wi-Fi 上网时，需要再加一个 USB 无线网卡。
 - 可选：AI 摘要需要一个兼容 OpenAI 接口格式的 AI 对话服务。使用云端服务时，转写文字会发给该服务（录音本身不发送）；使用你内网里的服务时，全部数据留在现场。

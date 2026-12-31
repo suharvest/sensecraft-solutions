@@ -1,0 +1,448 @@
+version: "1.0"
+id: rk3588_stack
+name: Transcription service on reComputer RK3588
+name_i18n: {zh: reComputer RK3588 上的转写服务}
+type: docker_deploy
+device_class: rk3588
+docker: {compose_file: assets/docker/rk3588.yml, compose_dir: assets/docker, remote_path: /opt/clip-private-transcription, options: {project_name: clip_pt_rk3588, remove_orphans: false}, services: [{name: clip-pt, port: 8631, health_check_endpoint: /healthz, required: true}, {name: slv-sensevoice, port: 8621, health_check_endpoint: /health, required: true}, {name: mosquitto, port: 1883, required: true}], environment: {CLIP_CONFIG: "/opt/clip-private-transcription/config/config.yaml", CLIP_CONFIG_DIR: "/opt/clip-private-transcription/config", ASR_MODEL_DIR: "/opt/clip-private-transcription/models/models"}}
+ssh: {port: 22, default_user: recomputer, auth_methods: [password], connection_timeout: 30, command_timeout: 3600}
+pre_checks: [{type: disk_space, min_gb: 5, description: Speech models and recordings need at least 5 GB of free disk.}]
+actions:
+  after_upload:
+    - name: Download the speech recognition models
+      name_i18n: {zh: 下载语音识别模型}
+      # Maintainer note: clip-rk3588-r1-*.tar.gz is not yet published on OSS CDN
+      # (oss://sensecraft-statics/solution-app/nrd-artifacts/). Until published,
+      # fetch the exact 5 pinned upstream files verified by SHA256:
+      # - harvestsu/sensevoice-rknn @ 671ee310a44c8b95c70602bde9c03b78fdfbd1cb
+      #   (sense-voice-encoder.rk3588.fp16-scaled.t172.rknn + am.mvn + embedding.npy + bpe model)
+      # - csukuangfj/speaker-embedding-models @ 0743f301363dec56491a490f6d6cbc9d67f9a3bf
+      #   (3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx -> speaker/campplus.onnx)
+      # Total ~514 MB (490 MiB). Once clip-rk3588-r1 is published to OSS, switch to files: + tarball.
+      sudo: true
+      timeout: 3600
+      run: |
+        set -eu
+        D="/opt/clip-private-transcription/models"
+        mkdir -p "$D/models/sensevoice-rknn" "$D/models/speaker"
+        cat > "$D/SHA256SUMS.rk3588" <<'SUMS'
+        c21c754f282ff499efa6dbfe59131b12f435a010470ec0887d644b5b68b09759  models/sensevoice-rknn/sense-voice-encoder.rk3588.fp16-scaled.t172.rknn
+        29b3c740a2c0cfc6b308126d31d7f265fa2be74f3bb095cd2f143ea970896ae5  models/sensevoice-rknn/am.mvn
+        83cf1fc5680fdf6d7edb411be5ce351cad4eca03b29a5bf5050aa19dfcc12267  models/sensevoice-rknn/embedding.npy
+        aa87f86064c3730d799ddf7af3c04659151102cba548bce325cf06ba4da4e6a8  models/sensevoice-rknn/chn_jpn_yue_eng_ko_spectok.bpe.model
+        aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2  models/speaker/campplus.onnx
+        SUMS
+        if (cd "$D" && sha256sum -c --quiet SHA256SUMS.rk3588) >/dev/null 2>&1; then
+          echo "RK3588 ASR model files present; all files match SHA256SUMS.rk3588"
+        else
+          PRIMARY="${HF_ENDPOINT:-https://hf-mirror.com}"
+          PRIMARY="${PRIMARY%/}"
+          FALLBACK="https://huggingface.co"
+          SV_REV="671ee310a44c8b95c70602bde9c03b78fdfbd1cb"
+          SPK_REV="0743f301363dec56491a490f6d6cbc9d67f9a3bf"
+          fetch_file() {
+            rel="$1"; repo="$2"; rev="$3"; remote="$4"; want_sha="$5"
+            dest="$D/$rel"
+            if [ -f "$dest" ] && echo "$want_sha  $dest" | sha256sum -c - >/dev/null 2>&1; then
+              return 0
+            fi
+            ok=0
+            for base in "$PRIMARY" "$FALLBACK"; do
+              url="$base/$repo/resolve/$rev/$remote"
+              if curl -fSL --connect-timeout 20 --retry 3 -o "$dest.part" "$url" && \
+                 echo "$want_sha  $dest.part" | sha256sum -c - >/dev/null 2>&1; then
+                mv -f "$dest.part" "$dest"
+                ok=1
+                break
+              fi
+              rm -f "$dest.part"
+            done
+            if [ "$ok" -ne 1 ]; then
+              echo "MODEL_DOWNLOAD_FAILED: could not fetch or verify $rel" >&2
+              exit 1
+            fi
+          }
+          fetch_file "models/sensevoice-rknn/sense-voice-encoder.rk3588.fp16-scaled.t172.rknn" \
+            "harvestsu/sensevoice-rknn" "$SV_REV" "sense-voice-encoder.rk3588.fp16-scaled.t172.rknn" \
+            "c21c754f282ff499efa6dbfe59131b12f435a010470ec0887d644b5b68b09759"
+          fetch_file "models/sensevoice-rknn/am.mvn" \
+            "harvestsu/sensevoice-rknn" "$SV_REV" "am.mvn" \
+            "29b3c740a2c0cfc6b308126d31d7f265fa2be74f3bb095cd2f143ea970896ae5"
+          fetch_file "models/sensevoice-rknn/embedding.npy" \
+            "harvestsu/sensevoice-rknn" "$SV_REV" "embedding.npy" \
+            "83cf1fc5680fdf6d7edb411be5ce351cad4eca03b29a5bf5050aa19dfcc12267"
+          fetch_file "models/sensevoice-rknn/chn_jpn_yue_eng_ko_spectok.bpe.model" \
+            "harvestsu/sensevoice-rknn" "$SV_REV" "chn_jpn_yue_eng_ko_spectok.bpe.model" \
+            "aa87f86064c3730d799ddf7af3c04659151102cba548bce325cf06ba4da4e6a8"
+          fetch_file "models/speaker/campplus.onnx" \
+            "csukuangfj/speaker-embedding-models" "$SPK_REV" "3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx" \
+            "aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2"
+          (cd "$D" && sha256sum -c SHA256SUMS.rk3588)
+          chmod -R a+rX "$D/models"
+        fi
+    - name: Configure Bluetooth D-Bus access for clip-pt
+      name_i18n: {zh: 配置 clip-pt 蓝牙 D-Bus 权限}
+      sudo: true
+      timeout: 60
+      run: |
+        set -eu
+        BT_GID=$(getent group bluetooth 2>/dev/null | cut -d: -f3 || true)
+        EFFECTIVE_BT_GID=${BT_GID:-10001}
+        WROTE_ENV=0
+        for env_dir in /opt/clip-private-transcription "$(pwd)/assets/docker"; do
+          if [ -d "$env_dir" ] && [ -f "$env_dir/rk3588.yml" ]; then
+            ENV_FILE="$env_dir/.env"
+            touch "$ENV_FILE"
+            rc=0
+            grep -v '^CLIP_BLUETOOTH_GID=' "$ENV_FILE" > "$ENV_FILE.tmp" || rc=$?
+            if [ "$rc" -gt 1 ]; then
+              rm -f "$ENV_FILE.tmp"
+              echo "ENV_READ_FAILED: could not update $ENV_FILE (grep exit $rc)." >&2
+              exit 1
+            fi
+            printf 'CLIP_BLUETOOTH_GID=%s\n' "$EFFECTIVE_BT_GID" >> "$ENV_FILE.tmp"
+            chmod --reference="$ENV_FILE" "$ENV_FILE.tmp" 2>/dev/null || true
+            mv -f "$ENV_FILE.tmp" "$ENV_FILE"
+            WROTE_ENV=1
+          fi
+        done
+        if [ "$WROTE_ENV" -ne 1 ]; then
+          echo "COMPOSE_DIR_MISSING: could not locate rk3588.yml to configure CLIP_BLUETOOTH_GID." >&2
+          exit 1
+        fi
+        POLICY_APPLIED=0
+        if [ -d /etc/dbus-1/system.d ]; then
+          cat > /etc/dbus-1/system.d/90-clip-pt-bluez.conf.tmp <<'XML'
+        <!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
+         "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+        <busconfig>
+          <policy user="10001">
+            <allow send_destination="org.bluez"/>
+            <allow send_interface="org.bluez.Adapter1"/>
+            <allow send_interface="org.bluez.Device1"/>
+            <allow send_interface="org.bluez.GattManager1"/>
+            <allow send_interface="org.bluez.GattCharacteristic1"/>
+            <allow send_interface="org.bluez.GattDescriptor1"/>
+            <allow send_interface="org.freedesktop.DBus.ObjectManager"/>
+            <allow send_interface="org.freedesktop.DBus.Properties"/>
+          </policy>
+        </busconfig>
+        XML
+          chmod 0644 /etc/dbus-1/system.d/90-clip-pt-bluez.conf.tmp
+          mv -f /etc/dbus-1/system.d/90-clip-pt-bluez.conf.tmp /etc/dbus-1/system.d/90-clip-pt-bluez.conf
+          if command -v systemctl >/dev/null 2>&1; then
+            systemctl reload dbus
+          elif command -v dbus-send >/dev/null 2>&1; then
+            dbus-send --system --print-reply --reply-timeout=5000 --type=method_call --dest=org.freedesktop.DBus / org.freedesktop.DBus.ReloadConfig >/dev/null
+          else
+            echo "DBUS_RELOAD_UNAVAILABLE: installed /etc/dbus-1/system.d/90-clip-pt-bluez.conf but could not reload dbus." >&2
+            exit 1
+          fi
+          POLICY_APPLIED=1
+        fi
+        if [ -z "$BT_GID" ] && [ "$POLICY_APPLIED" -ne 1 ]; then
+          echo "BLUEZ_POLICY_FAILED: host has neither a bluetooth group nor /etc/dbus-1/system.d to grant clip-pt (uid 10001) BlueZ access." >&2
+          exit 1
+        fi
+        echo "configured BlueZ D-Bus access (bluetooth GID=${EFFECTIVE_BT_GID}, policy_applied=${POLICY_APPLIED})"
+    - name: Write the Clip configuration
+      name_i18n: {zh: 写入 Clip 配置}
+      sudo: true
+      timeout: 120
+      run: |
+        set -eu
+        D="/opt/clip-private-transcription/config"
+        mkdir -p "$D"
+        chmod 0755 "$D"
+        umask 077
+        cat > "$D/.inputs" <<'INPUTS'
+        clip_name={{clip_name}}
+        clip_mac={{clip_mac}}
+        clip_label={{clip_label}}
+        clip_language={{clip_language}}
+        wifi_sync={{wifi_sync}}
+        wifi_iface={{wifi_iface}}
+        api_key={{api_key}}
+        summary_enabled={{summary_enabled}}
+        llm_base_url={{llm_base_url}}
+        llm_model={{llm_model}}
+        llm_api_key={{llm_api_key}}
+        INPUTS
+        python3 - "$D" <<'PY'
+        import json, os, re, socket, sys
+        d = sys.argv[1]
+        inp = {}
+        with open(os.path.join(d, ".inputs"), encoding="utf-8") as fh:
+            for line in fh:
+                key, _, value = line.rstrip("\n").partition("=")
+                inp[key.strip()] = value.strip()
+        os.remove(os.path.join(d, ".inputs"))
+        def fail(msg):
+            print(msg, file=sys.stderr)
+            raise SystemExit(1)
+        name = re.sub(r"\s+", " ", inp.get("clip_name", ""))
+        if name and not re.fullmatch(r"(?i)clip[- ][0-9a-f]{4}", name):
+            fail("CLIP_NAME_INVALID: enter the name shown on the Clip or in the phone app, e.g. 'Clip 7036', or leave it empty to scan and pair in the web UI.")
+        mac = inp.get("clip_mac", "").upper() or None
+        if mac and not re.fullmatch(r"[0-9A-F]{2}(:[0-9A-F]{2}){5}", mac):
+            fail("CLIP_MAC_INVALID: use the form AA:BB:CC:DD:EE:FF, or leave it empty.")
+        if mac and not name:
+            fail("CLIP_NAME_REQUIRED_FOR_MAC: enter the Clip name when specifying a Bluetooth address, or leave both empty to pair in the web UI.")
+        language = inp.get("clip_language") or "auto"
+        if language not in ("auto", "zh", "en", "ja"):
+            language = "auto"
+        key_file = os.path.join(d, "api_key")
+        key = inp.get("api_key", "").lower()
+        if key and not re.fullmatch(r"[0-9a-f]{64}", key):
+            fail("API_KEY_INVALID: the API key must be 64 characters of 0-9 and a-f, or leave it empty to set up access in the web UI.")
+        if not key and os.path.exists(key_file):
+            old = open(key_file, encoding="utf-8").read().strip()
+            if not re.fullmatch(r"[0-9a-f]{64}", old):
+                fail("API_KEY_FILE_INVALID: existing %s is empty or malformed; fix or remove it, or enter a valid 64-character hex API key." % key_file)
+            key = old
+        summary = inp.get("summary_enabled") == "true"
+        llm_url = inp.get("llm_base_url", "")
+        llm_model = inp.get("llm_model", "")
+        if summary and (not llm_url or not llm_model):
+            fail("SUMMARY_ENDPOINT_MISSING: AI summary is on; fill in the service address and model name, or turn it off.")
+        host_id = re.sub(r"[^A-Za-z0-9_-]", "-", socket.gethostname()) or "clip-box"
+        tz = "UTC"
+        try:
+            target = os.path.realpath("/etc/localtime")
+            if "/zoneinfo/" in target:
+                tz = target.split("/zoneinfo/", 1)[1]
+        except OSError:
+            pass
+        wifi = inp.get("wifi_sync") == "true"
+        devices = [{
+            "name": name,
+            "address": mac,
+            "label": inp.get("clip_label") or name,
+            "language": language,
+        }] if name else []
+        config = {
+            "host_id": host_id,
+            "data_dir": "/var/lib/clip-pt",
+            "timezone": tz,
+            "devices": devices,
+            "sync": {
+                "ble_adapter": "hci0", "scan_interval_s": 60,
+                "wifi_enabled": wifi, "wifi_iface": inp.get("wifi_iface") or "wlan0",
+                "wifi_min_pending_mb": 5, "file_timeout_s": 300, "set_time_on_connect": True,
+                "recording_mode": "enhanced", "autodel_days": 7, "max_attempts": 5,
+                "backoff_s": [30, 60, 120, 300, 600],
+            },
+            "pipeline": {
+                "expected_speakers": 0, "min_segment_s": 0.3, "merge_gap_s": 0.5,
+                "max_segment_s": 20, "summary_enabled": summary, "language": language, "require_gpu_diarization": False,
+            },
+            "asr": {
+                "sensevoice": {"base_url": "http://127.0.0.1:8621"},
+                "whisper": {"enabled": False, "base_url": "http://127.0.0.1:8622"},
+                "api_key": "", "timeout_s": 120, "diarize_timeout_s": 900,
+            },
+            "llm": {
+                "base_url": llm_url if summary else "",
+                "model_name": llm_model if summary else "disabled",
+                "api_key": inp.get("llm_api_key", "") if summary else "",
+                "timeout_s": 900,
+            },
+            "mqtt": {"enabled": True, "host": "127.0.0.1", "port": 1883, "username": "",
+                     "password": "", "topic_prefix": "clip-pt", "qos": 1},
+            "api": {"bind": "0.0.0.0", "port": 8631, "key": key, "max_upload_bytes": 134217728},
+        }
+        path = os.path.join(d, "config.yaml")
+        with open(path + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump(config, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+        os.chmod(path + ".tmp", 0o600)
+        os.chown(path + ".tmp", 10001, 10001)
+        os.replace(path + ".tmp", path)
+        if key:
+            with open(key_file, "w", encoding="utf-8") as fh:
+                fh.write(key + "\n")
+            os.chmod(key_file, 0o600)
+        target_desc = name if name else "web-UI Bluetooth pairing"
+        auth_desc = "API key" if key else "web first-run setup"
+        print("wrote %s for %s (auth: %s, Wi-Fi sync %s, AI summary %s)" % (path, target_desc, auth_desc, "on" if wifi else "off", "on" if summary else "off"))
+        PY
+  before:
+    - name: Check the RK3588 board
+      name_i18n: {zh: 检查 RK3588 主板}
+      sudo: true
+      ignore_error: false
+      run: |
+        set -eu
+        compat=$(tr '\0' ' ' </proc/device-tree/compatible 2>/dev/null || true)
+        echo "board: ${compat:-unknown}"
+        case " $compat " in
+          *" rockchip,rk3588 "*) ;;
+          *) echo "UNSUPPORTED_BOARD: this target needs an RK3588 board; this host reports '${compat:-unknown}'." >&2; exit 1 ;;
+        esac
+        npu=$(cat /sys/kernel/debug/rknpu/version 2>/dev/null || true)
+        if [ -z "$npu" ] && [ ! -e /dev/dri/renderD129 ]; then
+          echo "NPU_DRIVER_MISSING: the RK3588 NPU driver is not loaded; use the board's official system image." >&2
+          exit 1
+        fi
+        echo "NPU: ${npu:-render node present}"
+        total_kb=$(awk '/MemTotal/{print $2}' /proc/meminfo)
+        avail_mb=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
+        echo "memory: total $((total_kb / 1024)) MB, available ${avail_mb} MB"
+        if [ "$total_kb" -lt 7000000 ]; then
+          echo "NOT_ENOUGH_RAM: this target needs an RK3588 board with at least 8 GB RAM." >&2
+          exit 1
+        fi
+        if [ "$avail_mb" -lt 2000 ]; then
+          echo "NOT_ENOUGH_FREE_RAM: transcription needs about 2 GB of free memory; ${avail_mb} MB is free. Stop other services on the board and deploy again." >&2
+          exit 1
+        fi
+        if [ ! -e /sys/class/bluetooth/hci0 ]; then
+          echo "BLUETOOTH_ADAPTER_MISSING: /sys/class/bluetooth/hci0 was not found. Standard boxed reComputer RK3588 includes onboard BT 5.4; ensure bluetoothd and wireless firmware are active (try: sudo rfkill unblock bluetooth && sudo systemctl enable --now bluetooth) or attach a USB Bluetooth adapter." >&2
+          exit 1
+        fi
+        if [ ! -S /run/dbus/system_bus_socket ]; then
+          echo "DBUS_MISSING: /run/dbus/system_bus_socket was not found; host D-Bus is required for Clip Bluetooth sync (check: sudo systemctl status dbus)." >&2
+          exit 1
+        fi
+        if command -v systemctl >/dev/null 2>&1 && ! systemctl is-active --quiet bluetooth 2>/dev/null; then
+          echo "BLUETOOTH_SERVICE_INACTIVE: bluetooth.service is not active; run: sudo rfkill unblock bluetooth && sudo systemctl enable --now bluetooth." >&2
+          exit 1
+        fi
+        if command -v busctl >/dev/null 2>&1; then
+          if ! busctl --system status org.bluez >/dev/null 2>&1; then
+            echo "BLUEZ_DBUS_UNAVAILABLE: org.bluez is not responding on system D-Bus; restart bluetoothd (sudo systemctl restart bluetooth)." >&2
+            exit 1
+          fi
+        elif command -v dbus-send >/dev/null 2>&1; then
+          if ! dbus-send --system --print-reply --reply-timeout=5000 --dest=org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus.NameHasOwner string:org.bluez 2>/dev/null | grep -q 'boolean true'; then
+            echo "BLUEZ_DBUS_UNAVAILABLE: org.bluez is not owned on system D-Bus; restart bluetoothd (sudo systemctl restart bluetooth)." >&2
+            exit 1
+          fi
+        else
+          echo "BLUEZ_PROBE_UNAVAILABLE: neither busctl nor dbus-send is installed; cannot verify org.bluez on system D-Bus." >&2
+          exit 1
+        fi
+        echo "Bluetooth: hci0, bluetoothd, and host D-Bus socket ready"
+        echo "RK3588 board check passed"
+  after:
+    - name: Show the results page info
+      name_i18n: {zh: 显示结果页信息}
+      sudo: true
+      ignore_error: true
+      run: |
+        set -eu
+        echo "Results page: port 8631 on this host, e.g. http://<host-ip>:8631/"
+        python3 - <<'PY'
+        import json, os, sys
+        cfg_path = "/opt/clip-private-transcription/config/config.yaml"
+        if not os.path.exists(cfg_path):
+            print("Configuration file %s not found; inspect the deploy log above." % cfg_path, file=sys.stderr)
+            raise SystemExit(1)
+        with open(cfg_path, encoding="utf-8") as fh:
+            key = str((json.load(fh).get("api") or {}).get("key") or "").strip()
+        if key:
+            print("API key (sign in to the results page and call the HTTP API with it):")
+            print(key)
+        else:
+            print("Open http://<host-ip>:8631/ in your browser (LAN-open mode on fresh deploy; no 64-character API key required). Pair your Clip in the Bluetooth Devices drawer.")
+        PY
+user_inputs:
+  - id: clip_name
+    name: Clip name (optional)
+    name_i18n: {zh: Clip 名称（可选）}
+    type: text
+    required: false
+    placeholder: Clip 7036
+    description: "Leave empty to scan and pair nearby Clips from the results page over Bluetooth. Or pre-configure one now: \"Clip\" plus the four characters printed on the Clip."
+    description_i18n: {zh: "留空即可，部署后在结果页直接蓝牙扫描并配对附近的 Clip。也可提前填写：“Clip” 加上机身上印的 4 位编号。"}
+    validation: {pattern: "^([Cc][Ll][Ii][Pp][- ][0-9A-Fa-f]{4})?$"}
+  - id: clip_mac
+    name: Clip Bluetooth address (optional)
+    name_i18n: {zh: Clip 蓝牙地址（可选）}
+    type: text
+    required: false
+    placeholder: AA:BB:CC:DD:EE:FF
+    description: Only used together with Clip name above when several Clips are near the host. Leave both empty to scan and pair in the results page.
+    description_i18n: {zh: 仅在提前填写上方 Clip 名称且附近有多个 Clip 时需要填写。两者都留空即可在结果页扫描配对。}
+    validation: {pattern: "^([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5})?$"}
+  - id: clip_label
+    name: Display name (optional)
+    name_i18n: {zh: 显示名称（可选）}
+    type: text
+    required: false
+    placeholder: Front desk
+    description: Shown next to each recording on the results page, e.g. who wears the Clip or where it is used. Defaults to the Clip name.
+    description_i18n: {zh: 显示在结果页每段录音旁，例如佩戴人或使用位置。留空时使用 Clip 名称。}
+    row: 1
+  - id: clip_language
+    name: Recording language
+    name_i18n: {zh: 录音语言}
+    type: select
+    description: Used for recordings synced from the Clip and for WAV files uploaded on the results page.
+    description_i18n: {zh: 用于从 Clip 同步的录音，也用于在结果页上传的 WAV 文件。}
+    required: true
+    default: auto
+    options:
+      - {value: auto, label: Detect automatically, label_i18n: {zh: 自动识别}}
+      - {value: zh, label: Chinese, label_i18n: {zh: 中文}}
+      - {value: en, label: English, label_i18n: {zh: 英文}}
+      - {value: ja, label: Japanese, label_i18n: {zh: 日文}}
+    row: 1
+  - id: wifi_sync
+    name: Faster sync over Wi-Fi
+    name_i18n: {zh: 通过 Wi-Fi 加速同步}
+    type: checkbox
+    default: "false"
+    description: Off, recordings sync over Bluetooth. On, the host also joins the Clip's own hotspot to download large recordings faster; that needs a wireless interface the host does not use for its network connection.
+    description_i18n: {zh: 关闭时录音经蓝牙同步。开启后主机还会连上 Clip 自己的热点，更快地下载较大的录音；这需要一个不用于主机上网的无线接口。}
+  - id: wifi_iface
+    name: Wireless interface for the Clip
+    name_i18n: {zh: 连接 Clip 用的无线接口}
+    type: text
+    required: true
+    default: wlan0
+    description: wlan0 is the built-in Wi-Fi; keep it when the host is on Ethernet. When the host uses its built-in Wi-Fi for the network, plug in a USB Wi-Fi adapter and enter its name (run ip link on the host to list interfaces).
+    description_i18n: {zh: wlan0 是主机自带的 Wi-Fi，主机用网线上网时保持默认即可。主机用自带 Wi-Fi 上网时，插一个 USB 无线网卡并填它的名称（在主机上运行 ip link 可列出接口）。}
+    show_when: {field: wifi_sync, value: "true"}
+  - id: api_key
+    name: API key (optional, enterprise)
+    name_i18n: {zh: API key（可选，企业安全模式）}
+    type: password
+    required: false
+    description: Leave empty on a fresh deploy for LAN-open access without copying a 64-character key (first-visit passcode wizard activates once the updated clip-pt image is pinned; existing legacy keys are preserved on redeploy). Enter a 64-character hex key to lock enterprise API-key authentication.
+    description_i18n: {zh: 首次部署留空即可在局域网直接免密打开（升级到新版 clip-pt 镜像后首次访问可设置简易口令；重部署时若已有旧密钥会自动保留）。填写 64 位十六进制密钥可强制锁定企业 API key 鉴权。}
+    validation: {pattern: "^([0-9a-f]{64})?$"}
+  - id: summary_enabled
+    name: AI summary (optional)
+    name_i18n: {zh: AI 摘要（可选）}
+    type: checkbox
+    default: "false"
+    description: Adds a short summary to each transcript. Needs an AI chat service that accepts the OpenAI API format, in the cloud or on your own network. With a cloud service, transcript text is sent to it; recordings stay on the host.
+    description_i18n: {zh: 为每段转写生成简短摘要。需要一个兼容 OpenAI 接口格式的 AI 对话服务，可以是云端服务，也可以是你内网里的服务。使用云端服务时，转写文字会发给该服务；录音本身仍只保存在主机上。}
+  - id: llm_base_url
+    name: Service address
+    name_i18n: {zh: 服务地址}
+    type: text
+    required: true
+    placeholder: https://api.openai.com/v1
+    description: Address of the AI chat service, with or without /v1.
+    description_i18n: {zh: AI 对话服务的地址，带不带 /v1 都可以。}
+    show_when: {field: summary_enabled, value: "true"}
+  - id: llm_model
+    name: Model name
+    name_i18n: {zh: 模型名称}
+    type: text
+    required: true
+    placeholder: gpt-4o-mini
+    show_when: {field: summary_enabled, value: "true"}
+    row: 2
+  - id: llm_api_key
+    name: Service key
+    name_i18n: {zh: 服务密钥}
+    type: password
+    required: false
+    description: Leave empty if the service needs no key.
+    description_i18n: {zh: 服务不需要密钥时留空。}
+    show_when: {field: summary_enabled, value: "true"}
+    row: 2
+remote_overrides: {environment: {CLIP_CONFIG: "/opt/clip-private-transcription/config/config.yaml", CLIP_CONFIG_DIR: "/opt/clip-private-transcription/config", ASR_MODEL_DIR: "/opt/clip-private-transcription/models/models"}}
