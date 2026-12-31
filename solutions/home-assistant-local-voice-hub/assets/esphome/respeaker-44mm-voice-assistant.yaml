@@ -1,0 +1,502 @@
+# =============================================================================
+# reSpeaker XVF3800 4-Mic Array 44mm + XIAO ESP32-S3 Plus (SKU 100065276)
+# Paired with 5W Speaker Expansion (SKU 100052499) on JST / 3.5 mm output
+# Home Assistant + Voice Assistant Wi-Fi satellite (ESPHome single-file YAML)
+#
+# Audio path:
+#   HA Assist / TTS -> media_player (speaker_source) -> mixer -> resampler
+#     -> i2s_audio (secondary / slave, 48 kHz 32-bit) -> XVF3800 -> AIC3104
+#     -> LM48511 -> 5W speaker (volume capped at 85% to avoid amplifier clipping)
+#
+# Voice path:
+#   XVF3800 mic (I2S DIN GPIO43, 48 kHz 32-bit stereo) -> resampler (16 kHz)
+#     -> ch1 ASR   -> micro_wake_word ("Okay Nabu")
+#     -> ch0 comms -> voice_assistant -> Home Assistant Assist ("Home Voice")
+#
+# Prerequisites:
+#   - ESPHome >= 2026.11 (this solution's optional esphome compose profile pins
+#     esphome/esphome:2026.12.3).
+#   - XVF3800 must run Seeed's 48 kHz I2S firmware where the DSP drives BCLK,
+#     LRCLK and MCLK: xmos_firmwares/i2s/respeaker_44mm_i2s_c48k2ch_v1.0.0.bin
+#     (from https://github.com/respeaker/reSpeaker_XVF3800_4MIC_44mm).
+#     The 16 kHz I2S image and the USB image will not produce valid 48 kHz audio.
+#   - Reference tutorial: https://wiki.seeedstudio.com/respeaker_44mm_ha_ma/
+#   - Status note: end-to-end physical acoustic / wake-word / barge-in bench
+#     validation against the RK3588 single-host stack is pending real hardware.
+#
+# Security: replace all YOUR_* / CHANGE_ME_* placeholders before compiling;
+# never commit real Wi-Fi passwords, API keys or OTA passwords.
+# =============================================================================
+
+substitutions:
+  name: respeaker-44mm
+  friendly_name: reSpeaker 44mm
+  log_level: INFO
+  sample_rate: "48000"
+  # External component ref for aic3104 codec + respeaker_xvf3800 I2C control.
+  # Components only — keep Seeed's own 44mm 48 kHz I2S XMOS firmware.
+  respeaker_ref: "2026.12.0"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: "2026.11.0"
+  project:
+    name: seeed.respeaker-44mm-voice-assistant
+    version: "1.0.0"
+  on_boot:
+    - priority: -100
+      then:
+        - delay: 3s
+        # The 44mm I2S firmware powers up with I2S_INPUT_PACKED = 1; force 0
+        # so plain 32-bit I2S frames from ESP32-S3 play cleanly.
+        - script.execute: xvf_i2s_unpacked
+        - script.execute: led_apply
+
+esp32:
+  board: seeed_xiao_esp32_s3_plus    # XIAO ESP32-S3 Plus (ESP32-S3R8, 16 MB flash)
+  variant: esp32s3
+  cpu_frequency: 240MHz
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    version: recommended
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB: "y"
+      CONFIG_SPIRAM_RODATA: "y"
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
+      CONFIG_BT_ALLOCATION_FROM_SPIRAM_FIRST: "y"
+      CONFIG_BT_BLE_DYNAMIC_ENV_MEMORY: "y"
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: "y"
+    advanced:
+      flash_chip: gd
+
+psram:
+  mode: octal                        # 8 MB octal PSRAM on ESP32-S3R8
+  speed: 80MHz
+  ignore_not_found: false
+
+logger:
+  level: ${log_level}
+  logs:
+    sensor: WARN
+    i2s_audio: WARN
+    respeaker_xvf3800: INFO
+
+api:
+  encryption:
+    key: "CHANGE_ME_BASE64_API_KEY"  # 32 random bytes base64 (`openssl rand -base64 32`)
+
+ota:
+  - platform: esphome
+    password: "CHANGE_ME_OTA_PASSWORD"
+
+wifi:
+  ssid: "YOUR_WIFI_SSID"             # 2.4 GHz Wi-Fi only (ESP32-S3 has no 5 GHz radio)
+  password: "YOUR_WIFI_PASSWORD"
+  power_save_mode: none              # Required for glitch-free streaming audio
+  reboot_timeout: 10min
+  ap:
+    ssid: "${friendly_name} Fallback Hotspot"
+    password: "CHANGE_ME_AP_PASSWORD"  # Minimum 8 characters
+
+captive_portal:
+
+external_components:
+  - source: github://formatBCE/Respeaker-ESPHome-integration@${respeaker_ref}
+    components: [aic3104, respeaker_xvf3800]
+    refresh: never
+
+# I2C bus shared by XVF3800 DSP (0x2C) and TLV320AIC3104 DAC (0x18).
+i2c:
+  - id: internal_i2c
+    sda: GPIO5                       # XIAO D4
+    scl: GPIO6                       # XIAO D5
+    scan: true
+    frequency: 400kHz
+
+# Full-duplex I2S bus: XVF3800 is clock master; ESP32-S3 runs in secondary mode.
+# MCLK (GPIO9 / D10) is driven by XVF3800 and not configured on the slave.
+i2s_audio:
+  - id: i2s_bus
+    full_duplex: true
+    i2s_lrclk_pin: GPIO7             # XIAO D8 - I2S_LRCK
+    i2s_bclk_pin: GPIO8              # XIAO D9 - I2S_BCLK
+
+# Bidirectional I2S microphone input (48 kHz 32-bit stereo -> 16 kHz resampler).
+# Channel 0 = Conference/comms (STT), Channel 1 = ASR (microWakeWord).
+microphone:
+  - platform: i2s_audio
+    id: i2s_mics_raw
+    i2s_din_pin: GPIO43              # XIAO D6 - I2S_DATA1 (into ESP32-S3)
+    adc_type: external
+    pdm: false
+    sample_rate: ${sample_rate}
+    bits_per_sample: 32bit
+    i2s_mode: secondary
+    i2s_audio_id: i2s_bus
+    channel: stereo
+  - platform: resampler
+    id: i2s_mics
+    microphone:
+      microphone: i2s_mics_raw
+      channels: [0, 1]
+    sample_rate: 16000
+
+audio_dac:
+  - platform: aic3104
+    id: aic3104_dac
+    i2c_id: internal_i2c
+
+speaker:
+  - platform: i2s_audio
+    id: hw_speaker
+    i2s_audio_id: i2s_bus
+    i2s_dout_pin: GPIO44             # XIAO D7 - I2S_DATA0 (playback to XVF3800)
+    dac_type: external
+    i2s_mode: secondary
+    sample_rate: ${sample_rate}
+    bits_per_sample: 32bit
+    channel: stereo
+    timeout: never
+    buffer_duration: 120ms
+    audio_dac: aic3104_dac
+
+  - platform: mixer
+    id: output_mixer
+    output_speaker: hw_speaker
+    num_channels: 2
+    task_stack_in_psram: true
+    source_speakers:
+      - id: media_mixer_in
+        timeout: never
+      - id: announcement_mixer_in
+        timeout: never
+
+  - platform: resampler
+    id: media_resampler
+    output_speaker: media_mixer_in
+    sample_rate: ${sample_rate}
+    bits_per_sample: 16
+  - platform: resampler
+    id: announcement_resampler
+    output_speaker: announcement_mixer_in
+    sample_rate: ${sample_rate}
+    bits_per_sample: 16
+
+# Wake chime fetched at compile time (Home Assistant Voice PE sounds, CC BY 4.0).
+audio_file:
+  - id: wake_word_triggered_sound
+    file: "https://raw.githubusercontent.com/esphome/home-assistant-voice-pe/dev/sounds/wake_word_triggered.flac"
+
+switch:
+  - platform: template
+    id: wake_sound
+    name: Wake sound
+    icon: "mdi:bullhorn"
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+media_source:
+  - platform: audio_file
+    id: audio_file_announcement_source
+  - platform: audio_http
+    id: http_media_source
+    buffer_size: 500000
+  - platform: audio_http
+    id: http_announcement_source
+    buffer_size: 250000
+
+media_player:
+  - platform: speaker_source
+    id: main_player
+    name: ${friendly_name}
+    media_pipeline:
+      speaker: media_resampler
+      format: FLAC
+      sample_rate: ${sample_rate}
+      num_channels: 2
+      sources: [http_media_source]
+    announcement_pipeline:
+      speaker: announcement_resampler
+      format: FLAC
+      sample_rate: ${sample_rate}
+      num_channels: 1
+      sources: [audio_file_announcement_source, http_announcement_source]
+    volume_increment: 2%
+    volume_initial: 60%
+    volume_min: 40%
+    volume_max: 85%                  # Keeps LM48511 amp + 5W speaker below clipping
+    on_announcement:
+      - mixer_speaker.apply_ducking:
+          id: media_mixer_in
+          decibel_reduction: 25
+          duration: 0.2s
+    on_state:
+      - if:
+          condition:
+            and:
+              - not:
+                  media_player.is_announcing: main_player
+              - not:
+                  voice_assistant.is_running:
+          then:
+            - mixer_speaker.apply_ducking:
+                id: media_mixer_in
+                decibel_reduction: 0
+                duration: 0.5s
+      - if:
+          condition:
+            or:
+              - media_player.is_playing: main_player
+              - media_player.is_announcing: main_player
+          then:
+            - lambda: id(led_playing) = true;
+          else:
+            - lambda: id(led_playing) = false;
+      - script.execute: led_apply
+    on_volume:
+      - lambda: |-
+          id(led_level) = (int) (30 + x * 200);
+      - script.execute: led_apply
+
+# On-device wake word (microWakeWord) + Home Assistant Assist voice pipeline.
+micro_wake_word:
+  id: mww
+  microphone:
+    microphone: i2s_mics
+    channels: 1
+    gain_factor: 1                   # XVF3800 DSP handles AGC
+  stop_after_detection: false
+  models:
+    - model: okay_nabu
+      id: okay_nabu
+  on_wake_word_detected:
+    - if:
+        condition:
+          switch.is_off: mic_mute
+        then:
+          - if:
+              condition:
+                switch.is_on: wake_sound
+              then:
+                - script.execute:
+                    id: play_sound
+                    priority: true
+                    sound_file: "wake_word_triggered_sound"
+                - delay: 300ms
+          - voice_assistant.start:
+              wake_word: !lambda return wake_word;
+        else:
+          - logger.log:
+              level: INFO
+              format: "Wake word ignored: microphone is muted"
+
+voice_assistant:
+  id: va
+  microphone:
+    microphone: i2s_mics
+    channels: 0
+  media_player: main_player
+  micro_wake_word: mww
+  use_wake_word: false               # Wake word detected locally on ESP32-S3
+  noise_suppression_level: 0         # XVF3800 already provides hardware NS / AEC
+  auto_gain: 0 dbfs
+  volume_multiplier: 1
+  on_client_connected:
+    - micro_wake_word.start:
+  on_start:
+    - mixer_speaker.apply_ducking:
+        id: media_mixer_in
+        decibel_reduction: 25
+        duration: 0.2s
+  on_listening:
+    - lambda: id(va_phase) = 1;
+    - script.execute: led_apply
+  on_stt_vad_start:
+    - lambda: id(va_phase) = 1;
+    - script.execute: led_apply
+  on_stt_vad_end:
+    - lambda: id(va_phase) = 2;
+    - script.execute: led_apply
+  on_tts_start:
+    - lambda: id(va_phase) = 3;
+    - script.execute: led_apply
+  on_error:
+    - lambda: |-
+        ESP_LOGW("va", "Voice assistant error: %s", code.c_str());
+        id(va_phase) = 4;
+    - script.execute: led_apply
+  on_end:
+    - wait_until:
+        not:
+          voice_assistant.is_running:
+    - mixer_speaker.apply_ducking:
+        id: media_mixer_in
+        decibel_reduction: 0
+        duration: 0.5s
+    - lambda: id(va_phase) = 0;
+    - script.execute: led_apply
+
+interval:
+  - interval: 10s
+    then:
+      - if:
+          condition:
+            and:
+              - voice_assistant.connected:
+              - not:
+                  micro_wake_word.is_running:
+          then:
+            - logger.log:
+                level: WARN
+                format: "Wake word detection stopped, restarting it"
+            - micro_wake_word.start:
+
+respeaker_xvf3800:
+  id: respeaker
+  address: 0x2C
+  mute_switch:
+    id: mic_mute
+    name: Microphone mute
+    update_interval: 2s
+  dfu_version:
+    name: DSP firmware
+    update_interval: 120s
+
+button:
+  - platform: restart
+    name: Restart
+  - platform: safe_mode
+    name: Safe mode
+  - platform: template
+    name: Fix I2S input packing
+    entity_category: config
+    icon: "mdi:waveform"
+    on_press:
+      - script.execute: xvf_i2s_unpacked
+
+globals:
+  - id: led_playing
+    type: bool
+    restore_value: no
+    initial_value: "false"
+  - id: led_level
+    type: int
+    restore_value: no
+    initial_value: "110"
+  - id: va_phase
+    type: int
+    restore_value: no
+    initial_value: "0"
+
+script:
+  - id: play_sound
+    mode: restart
+    parameters:
+      priority: bool
+      sound_file: string
+    then:
+      - if:
+          condition:
+            lambda: return priority;
+          then:
+            - media_player.stop:
+                id: main_player
+                announcement: true
+      - lambda: |-
+          if ((id(main_player).state != media_player::MediaPlayerState::MEDIA_PLAYER_STATE_ANNOUNCING) || priority) {
+            id(main_player)
+              ->make_call()
+              .set_media_url("audio-file://" + sound_file)
+              .set_announcement(true)
+              .perform();
+          }
+
+  # Set XVF3800 Audio Manager (ResID 35) CmdID 10 I2S_INPUT_PACKED = 0 on boot.
+  - id: xvf_i2s_unpacked
+    mode: restart
+    then:
+      - lambda: |-
+          uint8_t unpacked[] = {35, 10, 1, 0};
+          if (id(internal_i2c).write(0x2C, unpacked, sizeof(unpacked)) == i2c::ERROR_OK) {
+            ESP_LOGI("xvf_i2s", "I2S_INPUT_PACKED set to 0");
+          } else {
+            ESP_LOGW("xvf_i2s", "Failed to set I2S_INPUT_PACKED=0");
+          }
+      - delay: 1s
+      - lambda: |-
+          auto rd = [](uint8_t resid, uint8_t cmd, uint8_t n, uint8_t *out) -> uint8_t {
+            uint8_t req[3] = {resid, (uint8_t) (cmd | 0x80), (uint8_t) (n + 1)};
+            uint8_t buf[64];
+            for (int i = 0; i < 10; i++) {
+              memset(buf, 0, sizeof(buf));
+              if (id(internal_i2c).write_readv(0x2C, req, sizeof(req), buf, n + 1) == i2c::ERROR_OK && buf[0] == 0) {
+                memcpy(out, &buf[1], n);
+                return 0;
+              }
+              delay(20);
+            }
+            memcpy(out, &buf[1], n);
+            return buf[0] == 0 ? 0xFF : buf[0];
+          };
+          uint8_t packed = 0xFF, op[2] = {0, 0}, inactive = 0xFF;
+          uint8_t s1 = rd(35, 10, 1, &packed);
+          uint8_t s2 = rd(35, 13, 2, op);
+          uint8_t s3 = rd(35, 24, 1, &inactive);
+          ESP_LOGI("xvf_i2s", "in_packed=%u(st%u) out_packed=%u/%u(st%u) i2s_inactive=%u(st%u)",
+                   packed, s1, op[0], op[1], s2, inactive, s3);
+          char msg[51] = {0};
+          uint8_t sm = rd(48, 1, 50, (uint8_t *) msg);
+          ESP_LOGI("xvf_i2s", "BLD_MSG(st%u)='%.50s'", sm, msg);
+      - delay: 5s
+      - lambda: |-
+          uint8_t req[] = {35, (uint8_t) (10 | 0x80), 2};
+          uint8_t resp[2] = {0, 0};
+          for (int i = 0; i < 10; i++) {
+            if (id(internal_i2c).write_readv(0x2C, req, sizeof(req), resp, sizeof(resp)) == i2c::ERROR_OK && resp[0] == 0) break;
+            delay(20);
+          }
+          ESP_LOGI("xvf_i2s", "I2S_INPUT_PACKED late check: %u (status %u)", resp[1], resp[0]);
+          if (resp[0] == 0 && resp[1] != 0) {
+            uint8_t unpacked[] = {35, 10, 1, 0};
+            id(internal_i2c).write(0x2C, unpacked, sizeof(unpacked));
+            ESP_LOGI("xvf_i2s", "I2S_INPUT_PACKED had defaulted, set to 0 again");
+          }
+
+  # 24 x WS2812 LED ring status over XVF3800 I2C GPO servicer (ResID 20).
+  - id: led_apply
+    mode: restart
+    then:
+      - lambda: |-
+          const int va = id(va_phase);
+          const bool playing = id(led_playing);
+          uint32_t color;
+          uint8_t effect;                 // 1 breathing, 3 solid
+          uint8_t level;
+          if (va == 1) {                  // listening
+            color = 0x00BFFF; effect = 3; level = 170;
+          } else if (va == 2) {           // thinking
+            color = 0xFFAB00; effect = 1; level = 150;
+          } else if (va == 3) {           // speaking (TTS)
+            color = 0x00C853; effect = 3; level = 200;
+          } else if (va == 4) {           // error
+            color = 0xFF1744; effect = 1; level = 180;
+          } else if (playing) {           // playing
+            color = 0x00C853; effect = 3; level = (uint8_t) id(led_level);
+          } else {                        // idle
+            color = 0x0B2E4F; effect = 1; level = 40;
+          }
+          uint8_t rail[] = {20, 1, 2, 33, 1};
+          uint8_t eff[]  = {20, 12, 1, effect};
+          uint8_t bri[]  = {20, 13, 1, level};
+          uint8_t col[]  = {20, 16, 4, (uint8_t) (color & 0xFF),
+                            (uint8_t) ((color >> 8) & 0xFF),
+                            (uint8_t) ((color >> 16) & 0xFF), 0x00};
+          id(internal_i2c).write(0x2C, rail, sizeof(rail));
+          id(internal_i2c).write(0x2C, eff,  sizeof(eff));
+          id(internal_i2c).write(0x2C, bri,  sizeof(bri));
+          id(internal_i2c).write(0x2C, col,  sizeof(col));

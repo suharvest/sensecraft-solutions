@@ -27,10 +27,10 @@
 
 | デバイス | 説明 | 必須 |
 |---------|------|------|
-| ARM64 Linux ホスト (64 ビット OS、8GB RAM) | Home Assistant を実行します | ✓ 必須 |
-| 音声ホスト：reComputer J40 (Orin NX 16GB)、J30 (Orin Nano 8GB)、RK3588、RK3576 (8GB) のいずれか 1 台 | ローカルで音声認識と音声合成を実行します。J40 と RK1828 カード付きの RK3588 (16GB) はローカル LLM も実行します | ✓ 必須 |
-| Home Assistant Connect ZBT-2 | Home Assistant ホストの USB ポートに挿して Zigbee デバイスを接続します | ✓ 必須 |
-| Home Assistant Voice Preview Edition | 部屋に置く音声端末：コマンドを聞き取り、応答を再生します | ✓ 必須 |
+| ARM64 Linux ホスト (64 ビット OS、8GB RAM) | 分離構成で Home Assistant を実行します (RK3588 16GB 単機構成では不要) | 任意 (分離構成では必須) |
+| 音声ホスト：reComputer RK3588 (16GB、単機または分離構成)、reComputer J40 (Orin NX 16GB)、J30 (Orin Nano 8GB)、RK3576 (8GB、分離構成のみ) | ローカルで音声認識と音声合成を実行します。reComputer RK3588 (16GB) は Home Assistant と同居できます。J40 と RK1828 カード付きの RK3588 (16GB) はローカル LLM も実行します | ✓ 必須 |
+| 音声端末：reSpeaker XVF3800 4マイクアレイ 44mm (有線 USB または無線 XIAO ESP32-S3 Plus) + 5W スピーカー拡張、または Home Assistant Voice Preview Edition | 部屋に置く音声端末：ウェイクワードとコマンドを聞き取り、応答を再生します | ✓ 必須 |
+| Home Assistant Connect ZBT-2 | Home Assistant ホストの USB ポートに挿して Zigbee デバイスを接続します | 任意 |
 | SONOFF SNZB Zigbee センサー | 室温や湿度などの状態を通知します | 任意 |
 
 ### ネットワーク要件
