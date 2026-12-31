@@ -6,15 +6,14 @@ name_i18n:
   zh: 边缘 AI 康复姿态与动作分析方案
 intro:
   summary: Counts repetitions and gives movement hints for shoulder abduction, bicep
-    curl, seated knee extension and squat (squats are counted only). MediaPipe Pose
-    runs on reCamera Pro and follows one person within about 4 m.
+    curl, seated knee extension and squat. MediaPipe Pose runs on reCamera Pro and
+    follows one person.
   summary_i18n:
-    zh: 在 reCamera Pro 上为肩外展、屈肘弯举、坐姿伸膝和深蹲计次并给出动作提示（深蹲只计次数）。MediaPipe Pose 在相机本地运行，一次跟踪约
-      4 米内的一个人。
+    zh: 在 reCamera Pro 上为肩外展、屈肘弯举、坐姿伸膝和深蹲计次并给出动作提示。MediaPipe Pose 在相机本地运行，一次跟踪一个人。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png
+  cover_image: https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/icons/rehab-posture-analysis.png
   category: vision_video_ai
   solution_type: solution
   tags:
@@ -28,9 +27,7 @@ intro:
   - rep-counting
   gallery:
   - type: image
-    src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png
-    src_i18n:
-      zh: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-zh-49df730f.png
+    src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif
     caption: Skeleton, joint angle and repetition count on the live view
     caption_i18n:
       zh: 实时画面上的骨架、关节角度和次数
@@ -43,30 +40,31 @@ intro:
       zh: reCamera Pro
   output_interfaces:
   - type: websocket
-    port: 8080
-    endpoint: /ws
+    port: 443
+    endpoint: /ws/ai/results/v2
     description: Skeleton drawing primitives and one event per frame with exercise,
-      repetitions, phase, angle and hints.
+      repetitions, phase, angle and hints. Encrypted (wss); requires the camera's web
+      login.
     description_i18n:
-      zh: 骨架图元，以及每帧一条事件：动作、次数、阶段、角度和动作提示。
+      zh: 骨架图元，以及每帧一条事件：动作、次数、阶段、角度和动作提示。加密连接（wss），需要相机网页的登录。
   - type: http
-    port: 8080
-    endpoint: /appcenter
-    description: Web page for the live view and settings.
+    port: 443
+    endpoint: /preview
+    description: Web page for the live view (HTTPS). Settings are in the App Center.
     description_i18n:
-      zh: 查看实时画面和修改设置的 Web 页面。
+      zh: 查看实时画面的 Web 页面（HTTPS），设置在应用中心里修改。
   - type: rtsp
-    port: 8554
-    endpoint: /live0
-    description: H.264 camera video stream.
+    port: 554
+    endpoint: /main
+    description: H.264 camera video without the skeleton. Requires a user name and password.
     description_i18n:
-      zh: H.264 摄像头视频流。
+      zh: H.264 摄像头视频流，不含骨架，需要用户名和密码。
   input_requirements:
   - type: camera
-    description: Built-in camera, 2.0-3.5 m from the person, head and whole body in
-      view.
+    description: Built-in camera, level and about 1 m high, 2.5-3 m from the person, head
+      and feet in view.
     description_i18n:
-      zh: 内置摄像头，距锻炼者 2.0-3.5 米，头和全身都在画面内。
+      zh: 内置摄像头，放平，离地约 1 米，距锻炼者 2.5-3 米，头和脚都在画面内。
   device_catalog:
     recamera_pro:
       description: AI camera with a 3 TOPS NPU, running MediaPipe Pose (33 landmarks).
