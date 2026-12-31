@@ -32,52 +32,61 @@ user_inputs:
 
 steps:
   - id: frame_a_board
-    name: Put a board in frame
+    name: Prepare defective and clean sample boards
     name_i18n:
-      zh: 让板子进画面
+      zh: 准备缺陷板与合格板样品
     description: >-
-      Point the camera at the inspection station so the whole board or assembly
-      is in view. The app reads the camera's own RTSP substream, so nothing else
-      has to be connected.
+      Point the camera at the inspection station so the whole board is in view,
+      and keep both a defective board and a clean board ready to confirm an
+      NG/OK verdict transition. The app reads the camera's own RTSP substream,
+      so nothing else has to be connected.
     description_i18n:
       zh: >-
-        把相机对准检测工位，整块板或整件装配体在画面内。应用读的是相机自己的
-        RTSP 子码流，不需要再接别的东西。
+        把相机对准检测工位，让整块板子落在画面内，并准备一块缺陷板和一块合格板
+        用于确认 NG/OK 判定翻转。应用读的是相机自己的 RTSP 子码流，无需外接主机。
     optional: false
 
   - id: read_modbus_twice
-    name: Read the Modbus registers twice
+    name: Verify Modbus NG/OK transition and heartbeat
     name_i18n:
-      zh: 读两次 Modbus 寄存器
+      zh: 验收 Modbus NG/OK 翻转与心跳
     description: >-
-      From any machine on the network, read coil 0 and coil 1 and holding
-      registers 0-11 at <Camera Address>:502, unit 1. Wait a second and read
-      them again. The node is working when the heartbeat in HR 6/7 has advanced
-      between the two reads and exactly one of the two coils is set. Coil 0 set
-      means NG and HR 1 carries the defect count; coil 1 set means OK and HR 1
-      is 0.
+      From any machine on the network, read Coil 0, Coil 1 and holding registers
+      HR 0-11 at <Camera Address>:502, unit 1, wait 1 second, and read them
+      again. Repeat for both a defective board and a clean board. Pass criteria:
+      HR 6/7 heartbeat advances between reads, Coil 0 and Coil 1 remain mutually
+      exclusive, the defective board sets Coil 0 = 1 / Coil 1 = 0 with HR 1 > 0,
+      the clean board sets Coil 0 = 0 / Coil 1 = 1 with HR 1 = 0, and reserved
+      registers HR 8-11 all read 0 on both boards in the reCamera Pro standalone
+      defect edition.
     description_i18n:
       zh: >-
         在网络上任意一台机器读 <相机地址>:502、从站 1 的线圈 0、线圈 1 与保持
-        寄存器 0–11。等一秒再读一次。两次读之间 HR 6/7 的心跳递增、且两个线圈
-        恰有一个为 1，说明节点在工作。线圈 0 为 1 是 NG，HR 1 是缺陷数；线圈 1
-        为 1 是 OK，HR 1 为 0。
+        寄存器 HR 0–11，等待 1 秒后再读一次，并分别对缺陷板与合格板各测一次。通过
+        标准：两次读之间 HR 6/7 心跳递增、线圈 0 与线圈 1 始终互斥；缺陷板时线圈
+        0 = 1、线圈 1 = 0 且 HR 1 > 0，合格板时线圈 0 = 0、线圈 1 = 1 且 HR 1 = 0，
+        且两块板上预留寄存器 HR 8–11 均为 0（reCamera Pro 轻量单机版不含缺件与尺寸检测）。
     optional: false
 
   - id: check_mqtt
-    name: Check the broker, if you configured one
+    name: Verify MQTT events, if a broker is configured
     name_i18n:
-      zh: 配了 broker 就再看一眼 broker
+      zh: 配了 broker 时验收 MQTT 事件
     description: >-
       Only if you filled in a broker address in the previous step. Subscribe to
       inspection/<device name>/results and confirm one JSON record arrives per
-      processed frame, carrying the same verdict the coil showed. With no broker
-      configured this step has nothing to check and the Modbus reading above is
-      the whole verification.
+      processed frame on both the defective and clean boards: verdict matches
+      Coil 0/1 (NG/OK), defect_count matches HR 1, and detections and
+      inference_time_ms are present in the payload. With no broker configured,
+      the Modbus verification above completes acceptance. After pushing your own
+      retrained .rknn model via SenseCraft companion host (/api/appMgr/putModel),
+      re-run both checks to confirm live verdicts.
     description_i18n:
       zh: >-
-        只有在上一步填了 broker 地址时才做。订阅
-        inspection/<设备名称>/results，确认每处理一帧到达一条 JSON 记录，判定与
-        线圈显示的一致。没配 broker 时这一步没有可查的东西，上面的 Modbus 读数
-        就是完整的验证。
+        只有在上一步填了外部 broker 地址时才做。订阅
+        inspection/<设备名称>/results，分别在缺陷板与合格板上确认每处理一帧到达
+        一条 JSON 记录：verdict 与线圈 0/1（NG/OK）一致、defect_count 与 HR 1
+        一致，且 payload 包含有效的 detections 与 inference_time_ms。没配 broker
+        时上面的 Modbus 验收即完成；后续通过 SenseCraft 上位机（/api/appMgr/putModel）
+        免签名推送自有重训 .rknn 模型后，可重复这两项复验。
     optional: true

@@ -3,22 +3,26 @@ name: reCamera Pro
 id: recamera_pro_assembly
 type: recamera_pro_app
 
-# The App Center on reCamera Pro runs one app at a time. This step configures
-# the `inspection-assembly` app and makes it the active one; installing it is
-# the App Center's own job, because a package has to carry a release signature
-# this repository does not hold. If the target's App Center does not list it,
-# the step says so and names what is installed instead.
+# Lightweight standalone industrial defect detection edition for reCamera Pro.
+# Scope boundary: defect detection + OK/NG verdict + Modbus TCP 502 + optional
+# external MQTT on the camera's onboard RV1126B NPU. Does NOT include missing-
+# part comparison or ArUco dimension measurement (choose the IP Camera + Edge AI
+# Box preset on reComputer J30 / J40 or reComputer R2000 for full inspection).
 #
-# The model is not inside the package. The App Center delivers it separately
-# into /userdata/local/models/inspection-assembly/, which is where the app reads
-# it from; guide.md and guide_zh.md name the same path for this step.
+# Delivery & Compliance:
+# - The signed `inspection-assembly` package is delivered via the reCamera Pro
+#   App Center or factory pre-installation (one active app at a time).
+# - Model weights are NOT embedded inside the signed app package. They reside
+#   at /userdata/local/models/inspection-assembly/ and out-of-box commercial
+#   shipments contain ONLY commercial-safe DeepPCB (MIT) demo weights — never
+#   non-commercial validation weights such as NEU-DET (see LICENSES.md).
+# - Customers replace the demo weights with their own retrained RV1126B .rknn
+#   model via the SenseCraft companion host one-click push endpoint
+#   `/api/appMgr/putModel`, without re-signing or reinstalling the app package.
 #
-# Verified on this hardware on 2026-09-08: model delivery, upload, install with
-# the release signature verified, activate, /healthz, verdicts on
-# inspection/{stream_id}/results and on Modbus TCP 502, stop, uninstall. Over
-# the 205-image DeepPCB validation split the INT8 model reached mAP50 0.9870
-# against 0.9876 for the fp32 CPU baseline, with inference p50 30.9 ms /
-# p95 34.5 ms.
+# Hardware benchmark notes (2026-09-08 bench run): over the 205-image DeepPCB
+# validation split the INT8 model reached mAP50 0.9870 against 0.9876 for the
+# fp32 CPU baseline, with inference p50 30.9 ms / p95 34.5 ms.
 recamera_pro_app:
   app_id: inspection-assembly
   activation_timeout: 90
@@ -64,13 +68,13 @@ user_inputs:
     type: text
     default: "recamera-pro"
     required: true
-    description: Goes into every event payload and into the default topic inspection/<name>/results, so several cameras on one broker stay separable
+    description: Goes into every defect-detection event payload and into the default topic inspection/<name>/results, so several cameras on one broker stay separable. Update the .rknn weights anytime via /api/appMgr/putModel without re-signing.
     validation:
       pattern: "^[A-Za-z0-9_-]+$"
     name_i18n:
       zh: 设备名称
     description_i18n:
-      zh: 它会进每一条事件的 payload，也会进默认 topic inspection/<名称>/results，同一个 broker 上的多台相机才分得开
+      zh: 会写入每条缺陷检测事件的 payload 与默认主题 inspection/<名称>/results，方便同一 broker 区分多台相机；后续可通过 /api/appMgr/putModel 免签名替换自有 .rknn 模型
   - id: mqtt_host
     name: MQTT Broker Address (optional)
     type: text
