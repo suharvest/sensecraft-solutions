@@ -431,22 +431,22 @@ faq:
       diagnosis.
     ja: 使えません。回数・角度・ヒントは運動の参考用であり、医療診断ではありません。
 cover_image_i18n:
-  zh: gallery/cover-zh.webp
-  en: gallery/cover.webp
-  ja: gallery/cover.webp
+  zh: https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/icons/rehab-posture-analysis.png
+  en: https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/icons/rehab-posture-analysis.png
+  ja: https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/icons/rehab-posture-analysis.png
 gallery:
   zh:
   - caption: 实时画面上的骨架、关节角度和次数
-    image: gallery/cover-zh.webp
+    image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif
   - caption: reCamera Pro，放在离锻炼者 2.5–3 米处
     image: gallery/recamera-pro-hardware-zh.png
   en:
   - caption: Skeleton, joint angle and repetition count on the live view
-    image: gallery/cover.webp
+    image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif
   - caption: reCamera Pro, placed 2.5–3 m from the person
     image: gallery/recamera-pro-hardware.png
   ja:
   - caption: ライブ映像上の骨格・関節角度・回数
-    image: gallery/cover.webp
+    image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif
   - caption: reCamera Pro。人から 2.5〜3 m に設置
     image: gallery/recamera-pro-hardware.png

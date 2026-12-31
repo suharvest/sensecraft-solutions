@@ -13,7 +13,7 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
-  cover_image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png
+  cover_image: https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/icons/rehab-posture-analysis.png
   category: vision_video_ai
   solution_type: solution
   tags:
@@ -27,9 +27,7 @@ intro:
   - rep-counting
   gallery:
   - type: image
-    src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png
-    src_i18n:
-      zh: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-zh-49df730f.png
+    src: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/features-rom-1c741f39.gif
     caption: Skeleton, joint angle and repetition count on the live view
     caption_i18n:
       zh: 实时画面上的骨架、关节角度和次数

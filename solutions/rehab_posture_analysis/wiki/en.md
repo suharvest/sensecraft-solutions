@@ -11,7 +11,7 @@ keywords:
   - solution-cli
   - reCamera Pro
   - RV1126B
-image: https://files.seeedstudio.com/ReferenceDesign/landpage_asset/rehab_posture_analysis/cover-93765b27.png
+image: https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/icons/rehab-posture-analysis.png
 slug: /solutions/rehab-posture-analysis
 sidebar_position: 3
 last_update:
