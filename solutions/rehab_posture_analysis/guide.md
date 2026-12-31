@@ -55,6 +55,13 @@ The skeleton and the panel are hidden after installation. Turn them on once.
 2. Go to **Result display** and turn on **Browser rendering**.
 3. Click **Save**.
 
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| Rehab Posture Analysis is not in the App Center | The app is not installed yet. Go back to Step 1 and finish the installation. |
+| No skeleton after turning it on | Check that you clicked **Save**, then refresh the live preview page. |
+
 ---
 
 ## Step 4: Open the Live Preview {#verify_rehab type=web_dashboard required=true config=devices/verify_recamera_pro.yaml}

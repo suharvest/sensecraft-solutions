@@ -302,7 +302,7 @@ results:
 
     真实相机前的帧率：画面里没人时约 19 帧/秒，有人时约 15–16.5 帧/秒。计次需要约 8 帧/秒。
 
-    **没有验证：** 真人在相机前做深蹲。动作提示仅供锻炼参考，不是医疗诊断。
+    **限制：** 深蹲计次只用视频核对过，没有经过真人在相机前的验证。动作提示仅供锻炼参考，不是医疗诊断。
   en: |-
     Counting check: recorded videos of real people were fed to the app and compared with a manual count.
 
@@ -323,7 +323,7 @@ results:
 
     Frame rate with the real camera: about 19 fps with nobody in view, about 15–16.5 fps with a person. Counting needs about 8 fps.
 
-    **Not verified:** squats done by a person in front of the camera. Movement hints are for exercise guidance only, not a medical diagnosis.
+    **Limits:** squat counting was checked with videos only, not with a person in front of the camera. Movement hints are for exercise guidance only, not a medical diagnosis.
   ja: |-
     カウントの確認：録画した人物の動画をアプリに入力し、手動の回数と比較しました。
 
@@ -344,7 +344,7 @@ results:
 
     実カメラでのフレームレート：人がいないとき約 19 fps、人がいるとき約 15〜16.5 fps。カウントには約 8 fps が必要です。
 
-    **未確認：** カメラの前で人が行うスクワット。動作のヒントは運動の参考用であり、医療診断ではありません。
+    **制限：** スクワットの回数は動画だけで確認し、カメラの前の人では未確認です。動作のヒントは運動の参考用であり、医療診断ではありません。
 outputs:
   zh: |-
     | 接口 | 格式 | 内容 |
