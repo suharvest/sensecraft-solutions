@@ -216,7 +216,7 @@
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/app-retail-jetson",
       "pinned_digest": "sha256:6a0b5b137f372acc9f5b4ed81e3dd276b10c311e9667a16728e9746af54d6ef1",
       "allowed_env_vars": [],
-      "status": "staged"
+      "status": "active"
     },
     {
       "solution": "recamera_heatmap_grafana",
@@ -225,7 +225,7 @@
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/app-retail-rk",
       "pinned_digest": "sha256:5c0be4ef9a98def84ad7640c2f939cd1123403bbe3126fbefef2363579e756af",
       "allowed_env_vars": [],
-      "status": "staged"
+      "status": "active"
     }
   ]
 }

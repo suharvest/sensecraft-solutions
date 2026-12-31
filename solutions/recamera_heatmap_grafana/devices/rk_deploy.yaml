@@ -22,27 +22,21 @@ docker:
 ssh:
   default_user: radxa
 
-# The model is the one fall_detection already publishes, reused rather than
-# re-hosted. Split into two entries (not one {{board}}-templated entry) so
-# each carries its own sha256 and only the board the user actually picked
-# gets downloaded. App-side prefetch lands the file at
-# rknn-models/<name> relative to this deployment's remote dir (config.id
-# "rk_deploy" under docker.remote_path) — the same directory the curl
-# fallback below stages into. Offline devices depend on this; online
-# devices just skip the redundant curl. Old engines that don't know
-# `files:` fall through to that curl step unchanged.
+# Hybrid W8A8/FP16 detection models (only final score0..2 1x1 Convs in FP16;
+# 138 layers W8A8 INT8, 6-output CHW pre-sigmoid DFL, nc=80).
+# Published on OSS CDN with verified immutable SHA256 checksums.
 files:
-  - url: https://sensecraft-statics.seeed.cc/solution-app/fall_detection/models/yolo11n_pose_rawhead_fp16.rk3588.rknn
-    remote_path: rknn-models/yolo11n_pose_rawhead_fp16.rk3588.rknn
+  - url: https://sensecraft-statics.seeed.cc/solution-app/recamera_heatmap_grafana/models/yolo11n_det_rawhead_hybrid.rk3588.rknn
+    remote_path: rknn-models/yolo11n_det_rawhead_hybrid.rk3588.rknn
     checksum:
-      sha256: 22f00270870b25dc013e4e8e39aed98f82bcabb69b9272302280a6b8b8f48d5c
+      sha256: 8ad20c8f95f74c6c0291549965d360753a86f7839f9f2ecd7297f64111271b3f
     when:
       field: board
       value: rk3588
-  - url: https://sensecraft-statics.seeed.cc/solution-app/fall_detection/models/yolo11n_pose_rawhead_fp16.rk3576.rknn
-    remote_path: rknn-models/yolo11n_pose_rawhead_fp16.rk3576.rknn
+  - url: https://sensecraft-statics.seeed.cc/solution-app/recamera_heatmap_grafana/models/yolo11n_det_rawhead_hybrid.rk3576.rknn
+    remote_path: rknn-models/yolo11n_det_rawhead_hybrid.rk3576.rknn
     checksum:
-      sha256: 659519ae8179749925c3f15d978b760f6040a00ae01666c9050036077bac8bbd
+      sha256: 93481030260c6a7c655cdea719cdf3014dfff7f93ef720580b58736b2eab9de7
     when:
       field: board
       value: rk3576
@@ -130,125 +124,51 @@ pre_checks:
     description: At least 1GB for the detector image
 
 actions:
+  before:
+    - name: Preserve existing config before upload
+      run: |
+        set -eu
+        BACKUP_DIR="${RETAIL_BACKUP_DIR:-$PWD/.retail-vision-backup/rk_deploy}"
+        python3 "$PWD/docker/vb_migration_tool.py" preserve \
+          --config "$PWD/docker/rknn-config/config.json" \
+          --backup-dir "$BACKUP_DIR"
+      name_i18n:
+        zh: 上传前备份既有配置
+
   after_upload:
     - name: Stage the model and config for this board
-      # The model is the one fall_detection already publishes: a single-class
-      # DFL head, which is a person detector once the keypoint tensors are
-      # ignored. Reused rather than re-hosted, and pinned by digest so a
-      # silently swapped file fails here instead of at inference time.
-      #
-      # 这一步必须在 after_upload，不能在 before：compose 的相对挂载按
-      # **compose 文件所在目录** 解析，而 compose 要等上传之后才在设备上；
-      # 且引擎上传前会先清理远端目录，before 阶段建的目录会被抹掉。
-      # Passed as environment variables, not spliced into the script:
-      # a quote, $ or & in the value cannot change what runs.
+      # Hardware Rockchip MPP decode only — vb-runtime on RK has no CPU software decode fallback.
       env:
+        INPUT_BOARD: "{{board}}"
+        INPUT_DEVICE_NAME: "{{device_name}}"
+        INPUT_STREAM_ID: "{{stream_id}}"
         INPUT_RTSP_URL: "{{rtsp_url}}"
+        INPUT_MQTT_HOST: "{{mqtt_host}}"
+        INPUT_MQTT_PORT: "{{mqtt_port}}"
       run: |
-        set -e
-        # 老引擎不认设备级 files: 声明时的兜底路径；新引擎已把模型经 files:
-        # 放到位，这里的下载会因 sha256 命中而直接跳过；config.json 仍需
-        # 在这里生成（内容随 user_inputs 变化，不是可 checksum 的静态资源）。
-        # 本地部署：action 的 cwd 是方案目录，compose 文件就是 docker.compose_file
-        # 指向的 docker/docker-compose.rknn.yml（远程版本在 remote_overrides.actions）。
+        set -eu
         COMPOSE="$PWD/docker/docker-compose.rknn.yml"
-        if [ ! -f "$COMPOSE" ]; then
-          echo "在 $PWD 下找不到 docker/docker-compose.rknn.yml" >&2
-          exit 1
-        fi
-        COMPOSE_DIR="$(dirname "$COMPOSE")"
-        WORKDIR="$COMPOSE_DIR"
-        BASE="https://sensecraft-statics.seeed.cc/solution-app/fall_detection/models"
-        mkdir -p "$WORKDIR/rknn-models" "$WORKDIR/rknn-config"
+        [ -f "$COMPOSE" ] || { echo "Missing docker/docker-compose.rknn.yml under $PWD" >&2; exit 1; }
+        WORKDIR="$(dirname "$COMPOSE")"
+        BACKUP_DIR="${RETAIL_BACKUP_DIR:-$(dirname "$WORKDIR")/.retail-vision-backup/rk_deploy}"
+        BASE="https://sensecraft-statics.seeed.cc/solution-app/recamera_heatmap_grafana/models"
+        mkdir -p "$WORKDIR/rknn-models" "$WORKDIR/rknn-config" "$WORKDIR/rknn-data"
 
-        MODEL="yolo11n_pose_rawhead_fp16.{{board}}.rknn"
-        case "{{board}}" in
-          rk3588) WANT=22f00270870b25dc013e4e8e39aed98f82bcabb69b9272302280a6b8b8f48d5c ;;
-          rk3576) WANT=659519ae8179749925c3f15d978b760f6040a00ae01666c9050036077bac8bbd ;;
-          *) echo "unknown board {{board}}" >&2; exit 1 ;;
+        MODEL="yolo11n_det_rawhead_hybrid.${INPUT_BOARD}.rknn"
+        case "$INPUT_BOARD" in
+          rk3588) WANT=8ad20c8f95f74c6c0291549965d360753a86f7839f9f2ecd7297f64111271b3f ;;
+          rk3576) WANT=93481030260c6a7c655cdea719cdf3014dfff7f93ef720580b58736b2eab9de7 ;;
+          *) echo "unknown board $INPUT_BOARD" >&2; exit 1 ;;
         esac
-
-        if [ ! -f "$WORKDIR/rknn-models/$MODEL" ] || \
-           ! echo "$WANT  $WORKDIR/rknn-models/$MODEL" | sha256sum -c - >/dev/null 2>&1; then
+        if [ ! -f "$WORKDIR/rknn-models/$MODEL" ] || ! echo "$WANT  $WORKDIR/rknn-models/$MODEL" | sha256sum -c - >/dev/null 2>&1; then
           curl -fsSL -o "$WORKDIR/rknn-models/$MODEL.part" "$BASE/$MODEL"
           echo "$WANT  $WORKDIR/rknn-models/$MODEL.part" | sha256sum -c -
           mv "$WORKDIR/rknn-models/$MODEL.part" "$WORKDIR/rknn-models/$MODEL"
         fi
-
-        # JSON-escaped (\ and "), so any camera URL stays one valid string.
-        json_escape() { printf '%s' "$1" | sed -e 's/[\\"]/\\&/g'; }
-        # A line or zone the operator drew by hand lives only in this file.
-        CONF="$WORKDIR/rknn-config/config.json"
-        if [ -f "$CONF" ]; then cp "$CONF" "$CONF.previous"; else rm -f "$CONF.previous"; fi
-        cat > "$CONF" <<EOF
-        {
-          "config_version": 2,
-          "installation": "{{device_name}}",
-          "backend": "rknn",
-          "model_path": "/models/$MODEL",
-          "input_size": 640,
-          "score_threshold": 0.35,
-          "nms_threshold": 0.45,
-          "publish_hz": 1.0,
-          "window_duration": 60.0,
-          "frame_width": 1280,
-          "frame_height": 720,
-          "video": {
-            "backend": "gstreamer_mpp",
-            "strict": false,
-            "fallback": "gstreamer_soft",
-            "codec": "h264",
-            "latency_ms": 100,
-            "appsink_timeout_ms": 2000,
-            "failure_limit": 3
-          },
-          "tracker": {
-            "iou_threshold": 0.2,
-            "dist_threshold": 0.15,
-            "dwell_speed_threshold": 10.0,
-            "dwell_min_duration": 1.5,
-            "dwell_assistance_threshold": 20.0,
-            "avg_person_height_m": 1.7
-          },
-          "mqtt": {
-            "host": "{{mqtt_host}}",
-            "port": {{mqtt_port}},
-            "client_id": "retail-vision-{{board}}",
-            "username": "",
-            "password": "",
-            "tls": false
-          },
-          "streams": [
-            {
-              "id": "{{stream_id}}",
-              "rtsp_url": "$(json_escape "$INPUT_RTSP_URL")",
-              "enabled": true,
-              "reconnect_delay_ms": 1000,
-              "frame_width": 1280,
-              "frame_height": 720
-            }
-          ]
-        }
-        EOF
-        python3 - "$CONF" "$CONF.previous" <<'PYEOF' || echo "WARNING: could not carry over the previous settings; they are in $CONF.previous"
-        import json, os, sys
-        new_path, old_path = sys.argv[1:3]
-        if os.path.exists(old_path):
-            with open(new_path) as f:
-                new = json.load(f)
-            with open(old_path) as f:
-                old = json.load(f)
-            for key in ("entry_line", "count_zone"):
-                if old.get(key):
-                    new[key] = old[key]
-                    print("Kept " + key + " from the previous configuration")
-            line = new.get("entry_line")
-            if line and "config_version" not in old:
-                line["ab_in"] = not line.get("ab_in", True)
-                print("entry_line: earlier versions had entries and exits swapped, ab_in is now " + str(line["ab_in"]).lower())
-            with open(new_path, "w") as f:
-                json.dump(new, f, indent=2, ensure_ascii=False)
-        PYEOF
+        python3 "$WORKDIR/vb_migration_tool.py" migrate \
+          --target rk \
+          --workdir "$WORKDIR" \
+          --backup-dir "$BACKUP_DIR"
       name_i18n:
         zh: 准备本板卡的模型和配置
 
@@ -259,132 +179,124 @@ name_i18n:
   zh: 瑞芯微 NPU 检测器
 
 remote_overrides:
-  # Remote deploy: the actions as they run over SSH, with absolute paths
-  # under the SSH user's home. A full copy, because remote_overrides.actions
-  # replaces the base actions wholesale.
   actions:
+    before:
+      - name: Preserve existing config before upload
+        run: |
+          set -eu
+          ROOT="/home/{{username}}/retail-vision-rknn"
+          BACKUP_DIR="${RETAIL_BACKUP_DIR:-/home/{{username}}/.retail-vision-backup/rk_deploy}"
+          RC=0; FOUND=""
+          python3 -c 'import errno, os, stat, sys
+          try: st = os.stat(sys.argv[1])
+          except OSError as e: sys.exit(42 if e.errno == errno.ENOENT else (print(e, file=sys.stderr) or 1))
+          if not stat.S_ISDIR(st.st_mode): print(f"Expected directory: {sys.argv[1]}", file=sys.stderr); sys.exit(1)
+          ' "$ROOT" || RC=$?
+          if [ "$RC" -eq 0 ]; then
+            FOUND="$(find "$ROOT" -maxdepth 3 -path '*/rknn-config/config.json')"
+            if [ -n "$FOUND" ]; then
+              COUNT="$(printf '%s\n' "$FOUND" | wc -l)"
+              [ "$COUNT" -eq 1 ] || { echo "Ambiguous config candidates ($COUNT) under $ROOT" >&2; exit 1; }
+            fi
+          elif [ "$RC" -ne 42 ]; then exit "$RC"; fi
+          python3 - "$FOUND" "$BACKUP_DIR" <<'PYEOF'
+          import json, math, os, stat, sys, tempfile
+          p, bdir = sys.argv[1:3]
+          def reg(path):
+              try: st = os.stat(path)
+              except FileNotFoundError: return False
+              if not stat.S_ISREG(st.st_mode): raise SystemExit(f"not regular file: {path}")
+              return True
+          def num(v): return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+          def pt(v):
+              if not isinstance(v, (list, tuple)) or len(v) != 2 or not (num(v[0]) and num(v[1])): raise SystemExit("bad point")
+          def geom(d):
+              el, cz = d.get("entry_line"), d.get("count_zone")
+              if el is not None:
+                  if not isinstance(el, dict) or "a" not in el or "b" not in el or ("ab_in" in el and not isinstance(el["ab_in"], bool)): raise SystemExit("bad entry_line")
+                  pt(el["a"]); pt(el["b"])
+              if cz is not None:
+                  if not isinstance(cz, list) or (cz and len(cz) < 3): raise SystemExit("bad count_zone")
+                  for q in cz: pt(q)
+          def parse(data, req_leg=False):
+              obj = json.loads(data.decode("utf-8"))
+              if not isinstance(obj, dict): raise SystemExit("root must be object")
+              if "schema" in obj:
+                  if req_leg or obj["schema"] != "vb.config/1": raise SystemExit("unsupported schema")
+                  app = obj.get("app")
+                  if app is not None:
+                      if not isinstance(app, dict) or (app.get("options") is not None and not isinstance(app["options"], dict)): raise SystemExit("bad app")
+                      if app.get("options") is not None: geom(app["options"])
+                  geom(obj); return False
+              cv = obj.get("config_version")
+              if ("config_version" in obj and (type(cv) is not int or cv != 2)) or "app" in obj or ("backend" in obj and not (isinstance(obj["backend"], str) and obj["backend"].strip())): raise SystemExit("bad legacy config")
+              geom(obj); return True
+          leg, pre = os.path.join(bdir, "config.pre-vb.legacy.json"), os.path.join(bdir, "config.pre-upload.json")
+          if reg(leg): parse(open(leg, "rb").read(), True)
+          reg(pre)
+          if not p: sys.exit(0)
+          if not reg(p): raise SystemExit(f"missing config: {p}")
+          raw = open(p, "rb").read(); is_legacy = parse(raw)
+          try: st = os.stat(bdir)
+          except FileNotFoundError: os.makedirs(bdir, mode=0o700, exist_ok=True); os.chmod(bdir, 0o700)
+          else:
+              if not stat.S_ISDIR(st.st_mode) or (stat.S_IMODE(st.st_mode) & 0o700) != 0o700: raise SystemExit("inaccessible backup dir")
+              if stat.S_IMODE(st.st_mode) != 0o700: os.chmod(bdir, 0o700)
+          def commit(dst, exclusive=False):
+              fd, tmp = tempfile.mkstemp(prefix=".pre-", dir=bdir)
+              try:
+                  with os.fdopen(fd, "wb") as f: f.write(raw); f.flush(); os.fsync(f.fileno()); os.fchmod(f.fileno(), 0o600)
+                  if not exclusive: os.replace(tmp, dst); return True
+                  try: os.link(tmp, dst); return True
+                  except FileExistsError: return False
+              finally:
+                  try: os.unlink(tmp)
+                  except FileNotFoundError: pass
+          if is_legacy and not commit(leg, True):
+              if not reg(leg): raise SystemExit("bad legacy archive")
+              parse(open(leg, "rb").read(), True)
+          commit(pre)
+          PYEOF
+        name_i18n:
+          zh: 上传前备份既有配置
+
     after_upload:
       - name: Stage the model and config for this board
-        # The model is the one fall_detection already publishes: a single-class
-        # DFL head, which is a person detector once the keypoint tensors are
-        # ignored. Reused rather than re-hosted, and pinned by digest so a
-        # silently swapped file fails here instead of at inference time.
-        #
-        # 这一步必须在 after_upload，不能在 before：compose 的相对挂载按
-        # **compose 文件所在目录** 解析，而 compose 要等上传之后才在设备上；
-        # 且引擎上传前会先清理远端目录，before 阶段建的目录会被抹掉。
-        # Passed as environment variables, not spliced into the script:
-        # a quote, $ or & in the value cannot change what runs.
+        # Hardware Rockchip MPP decode only — vb-runtime on RK has no CPU software decode fallback.
         env:
+          INPUT_BOARD: "{{board}}"
+          INPUT_DEVICE_NAME: "{{device_name}}"
+          INPUT_STREAM_ID: "{{stream_id}}"
           INPUT_RTSP_URL: "{{rtsp_url}}"
+          INPUT_MQTT_HOST: "{{mqtt_host}}"
+          INPUT_MQTT_PORT: "{{mqtt_port}}"
         run: |
-          set -e
-          # 老引擎不认设备级 files: 声明时的兜底路径；新引擎已把模型经 files:
-          # 放到位，这里的下载会因 sha256 命中而直接跳过；config.json 仍需
-          # 在这里生成（内容随 user_inputs 变化，不是可 checksum 的静态资源）。
-          # 不要用 {remote_path} / {device_id}：引擎 action 的模板上下文里
-          # 没有这两个变量（base.py:95-108 只放 user_inputs 默认值 + 连接信息），
-          # 未命中的 {} 被静默替换成空串，路径会打到根目录上（非 root 直接
-          # Permission denied）。改为在已上传的内容里定位 compose 文件，不依赖
-          # 任何引擎变量；找不到就明确报错，而不是往错误的位置写。
+          set -eu
           ROOT="/home/{{username}}/retail-vision-rknn"
-          COMPOSE=$(find "$ROOT" -maxdepth 3 -name 'docker-compose.rknn.yml' -print -quit 2>/dev/null || true)
-          if [ -z "$COMPOSE" ]; then
-            echo "在 $ROOT 下找不到已上传的 docker-compose.rknn.yml" >&2
-            exit 1
-          fi
-          COMPOSE_DIR="$(dirname "$COMPOSE")"
-          WORKDIR="$COMPOSE_DIR"
-          BASE="https://sensecraft-statics.seeed.cc/solution-app/fall_detection/models"
-          mkdir -p "$WORKDIR/rknn-models" "$WORKDIR/rknn-config"
+          [ -d "$ROOT" ] || { echo "Missing deploy directory $ROOT" >&2; exit 1; }
+          FOUND="$(find "$ROOT" -maxdepth 3 -name 'docker-compose.rknn.yml')"
+          [ -n "$FOUND" ] || { echo "Missing docker-compose.rknn.yml under $ROOT" >&2; exit 1; }
+          COUNT="$(printf '%s\n' "$FOUND" | wc -l)"
+          [ "$COUNT" -eq 1 ] || { echo "Ambiguous docker-compose.rknn.yml ($COUNT) under $ROOT" >&2; exit 1; }
+          WORKDIR="$(dirname "$FOUND")"
+          BACKUP_DIR="${RETAIL_BACKUP_DIR:-/home/{{username}}/.retail-vision-backup/rk_deploy}"
+          BASE="https://sensecraft-statics.seeed.cc/solution-app/recamera_heatmap_grafana/models"
+          mkdir -p "$WORKDIR/rknn-models" "$WORKDIR/rknn-config" "$WORKDIR/rknn-data"
 
-          MODEL="yolo11n_pose_rawhead_fp16.{{board}}.rknn"
-          case "{{board}}" in
-            rk3588) WANT=22f00270870b25dc013e4e8e39aed98f82bcabb69b9272302280a6b8b8f48d5c ;;
-            rk3576) WANT=659519ae8179749925c3f15d978b760f6040a00ae01666c9050036077bac8bbd ;;
-            *) echo "unknown board {{board}}" >&2; exit 1 ;;
+          MODEL="yolo11n_det_rawhead_hybrid.${INPUT_BOARD}.rknn"
+          case "$INPUT_BOARD" in
+            rk3588) WANT=8ad20c8f95f74c6c0291549965d360753a86f7839f9f2ecd7297f64111271b3f ;;
+            rk3576) WANT=93481030260c6a7c655cdea719cdf3014dfff7f93ef720580b58736b2eab9de7 ;;
+            *) echo "unknown board $INPUT_BOARD" >&2; exit 1 ;;
           esac
-
-          if [ ! -f "$WORKDIR/rknn-models/$MODEL" ] || \
-             ! echo "$WANT  $WORKDIR/rknn-models/$MODEL" | sha256sum -c - >/dev/null 2>&1; then
+          if [ ! -f "$WORKDIR/rknn-models/$MODEL" ] || ! echo "$WANT  $WORKDIR/rknn-models/$MODEL" | sha256sum -c - >/dev/null 2>&1; then
             curl -fsSL -o "$WORKDIR/rknn-models/$MODEL.part" "$BASE/$MODEL"
             echo "$WANT  $WORKDIR/rknn-models/$MODEL.part" | sha256sum -c -
             mv "$WORKDIR/rknn-models/$MODEL.part" "$WORKDIR/rknn-models/$MODEL"
           fi
-
-          # JSON-escaped (\ and "), so any camera URL stays one valid string.
-          json_escape() { printf '%s' "$1" | sed -e 's/[\\"]/\\&/g'; }
-          # A line or zone the operator drew by hand lives only in this file.
-          CONF="$WORKDIR/rknn-config/config.json"
-          if [ -f "$CONF" ]; then cp "$CONF" "$CONF.previous"; else rm -f "$CONF.previous"; fi
-          cat > "$CONF" <<EOF
-          {
-            "config_version": 2,
-            "installation": "{{device_name}}",
-            "backend": "rknn",
-            "model_path": "/models/$MODEL",
-            "input_size": 640,
-            "score_threshold": 0.35,
-            "nms_threshold": 0.45,
-            "publish_hz": 1.0,
-            "window_duration": 60.0,
-            "frame_width": 1280,
-            "frame_height": 720,
-            "video": {
-              "backend": "gstreamer_mpp",
-              "strict": false,
-              "fallback": "gstreamer_soft",
-              "codec": "h264",
-              "latency_ms": 100,
-              "appsink_timeout_ms": 2000,
-              "failure_limit": 3
-            },
-            "tracker": {
-              "iou_threshold": 0.2,
-              "dist_threshold": 0.15,
-              "dwell_speed_threshold": 10.0,
-              "dwell_min_duration": 1.5,
-              "dwell_assistance_threshold": 20.0,
-              "avg_person_height_m": 1.7
-            },
-            "mqtt": {
-              "host": "{{mqtt_host}}",
-              "port": {{mqtt_port}},
-              "client_id": "retail-vision-{{board}}",
-              "username": "",
-              "password": "",
-              "tls": false
-            },
-            "streams": [
-              {
-                "id": "{{stream_id}}",
-                "rtsp_url": "$(json_escape "$INPUT_RTSP_URL")",
-                "enabled": true,
-                "reconnect_delay_ms": 1000,
-                "frame_width": 1280,
-                "frame_height": 720
-              }
-            ]
-          }
-          EOF
-          python3 - "$CONF" "$CONF.previous" <<'PYEOF' || echo "WARNING: could not carry over the previous settings; they are in $CONF.previous"
-          import json, os, sys
-          new_path, old_path = sys.argv[1:3]
-          if os.path.exists(old_path):
-              with open(new_path) as f:
-                  new = json.load(f)
-              with open(old_path) as f:
-                  old = json.load(f)
-              for key in ("entry_line", "count_zone"):
-                  if old.get(key):
-                      new[key] = old[key]
-                      print("Kept " + key + " from the previous configuration")
-              line = new.get("entry_line")
-              if line and "config_version" not in old:
-                  line["ab_in"] = not line.get("ab_in", True)
-                  print("entry_line: earlier versions had entries and exits swapped, ab_in is now " + str(line["ab_in"]).lower())
-              with open(new_path, "w") as f:
-                  json.dump(new, f, indent=2, ensure_ascii=False)
-          PYEOF
+          python3 "$WORKDIR/vb_migration_tool.py" migrate \
+            --target rk \
+            --workdir "$WORKDIR" \
+            --backup-dir "$BACKUP_DIR"
         name_i18n:
           zh: 准备本板卡的模型和配置

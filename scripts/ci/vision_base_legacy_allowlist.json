@@ -378,32 +378,6 @@
       "category_reason": "legacy_hailo_detector"
     },
     {
-      "solution": "recamera_heatmap_grafana",
-      "device_id": "jetson_deploy",
-      "service": "retail-vision",
-      "compose_file": "docker/docker-compose.jetson.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.3.0",
-      "category_reason": "legacy_jetson_detector",
-      "legacy_host_python_mounts": [
-        "/usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt",
-        "/usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch",
-        "/usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean"
-      ]
-    },
-    {
-      "solution": "recamera_heatmap_grafana",
-      "device_id": "rk_deploy",
-      "service": "retail-vision",
-      "compose_file": "docker/docker-compose.rknn.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/retail-vision-rknn:0.2.0",
-      "category_reason": "legacy_rknn_detector",
-      "legacy_host_python_mounts": [
-        "/usr/lib/python3/dist-packages/psutil:/usr/local/lib/python3.11/site-packages/psutil",
-        "/usr/lib/python3/dist-packages/rknnlite:/usr/local/lib/python3.11/site-packages/rknnlite",
-        "/usr/lib/python3/dist-packages/ruamel:/usr/local/lib/python3.11/site-packages/ruamel"
-      ]
-    },
-    {
       "solution": "recamera_ocr_reader",
       "device_id": "jetson_ocr",
       "service": "ocr",
