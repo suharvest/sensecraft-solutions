@@ -19,15 +19,27 @@ jobs:
       - name: Run CI guide lint
         run: uv run --with pyyaml python scripts/ci/lint_guides.py
 
-  # PR-A bootstrap: self-check audited 79/9/53 policies and run gate unit tests.
-  # PR-B switches this job to fail-closed `--mode ratchet` executed from trusted <BASE_SHA>.
+  # PR-B ratchet cutover: run the protected CI entrypoint that extracts
+  # check_vision_base_gate.py and the 3 policy JSONs from trusted <BASE_SHA>
+  # into an isolated read-only directory outside the candidate workspace.
+  # Repository Settings prerequisite (enabled by admin alongside PR-B):
+  #   - Branch protection on `main`, required check `vision-base-gate`,
+  #     up-to-date / merge_group, Require review from Code Owners, Dismiss stale approvals.
+  # Note: `push` events act as post-merge audit only; blocking relies on PR + merge_group.
   vision-base-gate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: astral-sh/setup-uv@v6
-      - name: Run vision-base policy self-check (PR-A bootstrap)
-        run: uv run --with pyyaml python scripts/ci/check_vision_base_gate.py --repo-root . --mode self-check
+      - name: Run fail-closed vision-base ratchet gate from trusted BASE_SHA
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MG_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: bash scripts/ci/run_vision_base_gate_ci.sh
       - name: Run vision-base gate and solution-repo checker unit tests
         run: |
           uv run --with pyyaml --with pytest pytest -v \
