@@ -85,6 +85,28 @@
         "first_pinned_date": "2026-10-08",
         "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit 23dab757 (2026-10-08) and in edge_parking_occupancy at 4af33c59 (2026-10-08). No verifiable in-repo base build provenance archived prior to gate introduction."
       }
+    },
+    "sha256:5c0be4ef9a98def84ad7640c2f939cd1123403bbe3126fbefef2363579e756af": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/app-retail-rk",
+      "tag": "w1-3-b7252074",
+      "provenance_status": "verified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": "b725207438c0bd527422233f411d244f270847e5",
+        "base_image_digest": "sha256:e579fcd0059abc1e92b0fe0fac7c22d5b617a44700fc23d306b2a185a2591f18",
+        "build_record": "spark-w1-3-20261231"
+      }
+    },
+    "sha256:6a0b5b137f372acc9f5b4ed81e3dd276b10c311e9667a16728e9746af54d6ef1": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/app-retail-jetson",
+      "tag": "w1-3-b7252074",
+      "provenance_status": "verified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": "b725207438c0bd527422233f411d244f270847e5",
+        "base_image_digest": "sha256:8595b2531d5730dd2a7c591d8e078c9cf9b35d8ae7e3b5f56a03bca39f3dc886",
+        "build_record": "orin-nano-w1-3-20261231"
+      }
     }
   },
   "services": [
@@ -186,6 +208,24 @@
         "PARKING_IMAGE"
       ],
       "status": "active"
+    },
+    {
+      "solution": "recamera_heatmap_grafana",
+      "device_id": "jetson_deploy",
+      "service": "retail-vision",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/app-retail-jetson",
+      "pinned_digest": "sha256:6a0b5b137f372acc9f5b4ed81e3dd276b10c311e9667a16728e9746af54d6ef1",
+      "allowed_env_vars": [],
+      "status": "staged"
+    },
+    {
+      "solution": "recamera_heatmap_grafana",
+      "device_id": "rk_deploy",
+      "service": "retail-vision",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/app-retail-rk",
+      "pinned_digest": "sha256:5c0be4ef9a98def84ad7640c2f939cd1123403bbe3126fbefef2363579e756af",
+      "allowed_env_vars": [],
+      "status": "staged"
     }
   ]
 }
