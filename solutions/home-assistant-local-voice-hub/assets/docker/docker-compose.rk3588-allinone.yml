@@ -1,0 +1,159 @@
+# RK3588 (16GB) single-host all-in-one stack:
+#   - homeassistant     (:8123, extends ../common/ha-services.yml; ZBT-2 optional via ZBT_DEVICE:-/dev/null)
+#   - voice             (:8623, OpenVoiceStream on the RK3588 NPU)
+#   - wyoming-adapter   (STT :10300, TTS :10200, connects to voice on 127.0.0.1)
+#
+# Optional pluggable microphone satellite profiles (select via COMPOSE_PROFILES):
+#   - usb-mic  : wired USB reSpeaker XVF3800 44mm (100020767, 2886:0024, ALSA r44mm, 48 kHz capture)
+#                or XVF3800 4-Mic Array (2886:001a, ALSA Array) + 5W speaker (100052499):
+#                starts openwakeword (:10400) + wyoming-satellite (:10700) with ALSA plug resampling.
+#   - esphome  : wireless Wi-Fi reSpeaker XVF3800 44mm + XIAO ESP32-S3 Plus (100065276) + 5W speaker:
+#                starts ESPHome Device Builder (:6052) with assets/esphome/respeaker-44mm-voice-assistant.yaml.
+#   - (empty)  : core Home Assistant + local voice stack only (pre-flashed wireless satellite or Voice PE).
+#
+# TTS compliance & pluggable model slots:
+#   - Keeps the Matcha TTS architecture (`OVS_PROFILE` defaults to `rk3588-default`:
+#     Qwen3-ASR Apache-2.0 + Matcha TTS hybrid). Third-party `matcha-icefall-zh-en`
+#     weights are NEVER pre-bundled in images or compose; end-user devices fetch
+#     artifacts at first start via `OVS_AUTO_DOWNLOAD_ARTIFACTS=1`.
+#   - Zero-code custom voice swap (e.g. commercial `model-steps-3.onnx` trained
+#     with matcha-voice-clone): override `RK_TTS_MODELS_SOURCE` (host dir mounted
+#     to `/opt/tts/models`), `MATCHA_ONNX_PATH`, `SHERPA_TTS_MODEL_DIR`, and
+#     `RK_ENSURE_MATCHA_RESOURCES=0` (or override `OVS_PROFILE`).
+#
+# Pinned images (linux/arm64 multi-arch verified):
+#   openvoicestream:rk-20261009       sha256:629912ed0e73b812ec127a372b7410a5db5d156f633eccb480743d4370ea1765
+#   wyoming-slv-adapter:20261008      sha256:50be4f9fdb6e8977d1ee5b110052fb607b4187707225b84479af246980509c3b
+#   rhasspy/wyoming-openwakeword:2.1.0 sha256:52cb1168731a1849fc28cf339c935fde58746bbabc94226668a40ef6ddf5d42b
+#   sker65/wyoming-satellite:latest   sha256:581e592794db847aee730e7c8cbf23217e9f779724f9f8b004072ddc4f3a701d
+services:
+  homeassistant:
+    extends:
+      file: ../common/ha-services.yml
+      service: homeassistant
+
+  voice:
+    image: ${RK_VOICE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/openvoicestream:rk-20261009@sha256:629912ed0e73b812ec127a372b7410a5db5d156f633eccb480743d4370ea1765}
+    privileged: true
+    init: true
+    network_mode: host
+    command: ["/bin/sh", "-c", "exec python3 -m uvicorn server.main:app --host 0.0.0.0 --port ${VOICE_PORT:-8623}"]
+    environment:
+      OVS_PROFILE: ${OVS_PROFILE:-${RK_VOICE_PROFILE:-rk3588-default}}
+      OVS_PROFILE_DEFAULT: ${OVS_PROFILE:-${RK_VOICE_PROFILE:-rk3588-default}}
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+      OVS_AUTO_DOWNLOAD_ARTIFACTS: ${OVS_AUTO_DOWNLOAD_ARTIFACTS:-1}
+      # Pluggable Matcha TTS slots for zero-code swap to a custom commercial model-steps-3.onnx.
+      TTS_MODEL_DIR: ${TTS_MODEL_DIR:-/opt/tts/models}
+      SHERPA_TTS_MODEL_DIR: ${SHERPA_TTS_MODEL_DIR:-/opt/tts/models/matcha-icefall-zh-en}
+      MATCHA_ONNX_PATH: ${MATCHA_ONNX_PATH:-/opt/tts/models/model-steps-3.onnx}
+      RK_ENSURE_MATCHA_RESOURCES: ${RK_ENSURE_MATCHA_RESOURCES:-1}
+    volumes:
+      - /dev:/dev
+      - rk-asr-models:/opt/asr/models
+      # Defaults to named volume `rk-tts-models`; set RK_TTS_MODELS_SOURCE to a
+      # host path containing custom `model-steps-3.onnx` + tokens/lexicon to swap voices.
+      - ${RK_TTS_MODELS_SOURCE:-rk-tts-models}:/opt/tts/models
+      - voice-data:/opt/seeed-local-voice/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:${VOICE_PORT:-8623}/health >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 600s
+
+  wyoming-adapter:
+    image: ${ADAPTER_IMAGE:-sensecraft-missionpack.seeed.cn/solution/wyoming-slv-adapter:20261008@sha256:50be4f9fdb6e8977d1ee5b110052fb607b4187707225b84479af246980509c3b}
+    network_mode: host
+    restart: unless-stopped
+    depends_on: [voice]
+    environment:
+      SLV_BASE_URL: http://127.0.0.1:${VOICE_PORT:-8623}
+      SLV_ASR_BASE_URL: http://127.0.0.1:${VOICE_PORT:-8623}
+      SLV_TTS_BASE_URL: http://127.0.0.1:${VOICE_PORT:-8623}
+      WYOMING_STT_PORT: ${WYOMING_STT_PORT:-10300}
+      WYOMING_TTS_PORT: ${WYOMING_TTS_PORT:-10200}
+
+  # ---------------------------------------------------------------------------
+  # Wired USB microphone satellite slot (COMPOSE_PROFILES=usb-mic)
+  # Covers both reSpeaker XVF3800 USB variants:
+  #   - 2886:0024 (44mm, ALSA card "r44mm", hardware-locked 48 kHz capture)
+  #   - 2886:001a (4-Mic Array, ALSA card "Array")
+  # ---------------------------------------------------------------------------
+  openwakeword:
+    profiles: [usb-mic]
+    image: ${OPENWAKEWORD_IMAGE:-rhasspy/wyoming-openwakeword:2.1.0@sha256:52cb1168731a1849fc28cf339c935fde58746bbabc94226668a40ef6ddf5d42b}
+    entrypoint: ["/usr/src/.venv/bin/python3", "-m", "wyoming_openwakeword"]
+    command:
+      - --uri
+      - tcp://0.0.0.0:${OPENWAKEWORD_PORT:-10400}
+    network_mode: host
+    restart: unless-stopped
+
+  wyoming-satellite:
+    profiles: [usb-mic]
+    image: ${WYOMING_SATELLITE_IMAGE:-sker65/wyoming-satellite:latest@sha256:581e592794db847aee730e7c8cbf23217e9f779724f9f8b004072ddc4f3a701d}
+    entrypoint: ["/app/script/run"]
+    network_mode: host
+    restart: unless-stopped
+    depends_on: [openwakeword]
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - audio
+    volumes:
+      - ../respeaker/xvf3800-alsa.sh:/usr/local/bin/xvf3800-alsa.sh:ro
+    environment:
+      AUDIO_ALSA_DEVICE: ${AUDIO_ALSA_DEVICE:-auto}
+      XVF3800_SND_RATE: ${XVF3800_SND_RATE:-48000}
+    command:
+      - --name
+      - ${WYOMING_SATELLITE_NAME:-reSpeaker XVF3800}
+      - --uri
+      - tcp://0.0.0.0:${WYOMING_SATELLITE_PORT:-10700}
+      - --mic-command
+      - sh /usr/local/bin/xvf3800-alsa.sh mic
+      - --mic-command-rate
+      - "16000"
+      - --mic-command-width
+      - "2"
+      - --mic-command-channels
+      - "1"
+      # XVF3800 already runs hardware AEC, noise suppression, and AGC on DSP.
+      - --mic-noise-suppression
+      - "0"
+      - --mic-auto-gain
+      - "0"
+      - --snd-command
+      - sh /usr/local/bin/xvf3800-alsa.sh snd
+      - --snd-command-rate
+      - ${XVF3800_SND_RATE:-48000}
+      - --snd-command-width
+      - "2"
+      - --snd-command-channels
+      - "1"
+      - --wake-uri
+      - tcp://127.0.0.1:${OPENWAKEWORD_PORT:-10400}
+      - --wake-word-name
+      - ${WAKE_WORD_NAME:-ok_nabu}
+      - --awake-wav
+      - /app/sounds/awake.wav
+      - --done-wav
+      - /app/sounds/done.wav
+
+  # ---------------------------------------------------------------------------
+  # Wireless ESPHome satellite builder slot (COMPOSE_PROFILES=esphome)
+  # Compiles/flashes assets/esphome/respeaker-44mm-voice-assistant.yaml
+  # for reSpeaker XVF3800 44mm + XIAO ESP32-S3 Plus (100065276).
+  # ---------------------------------------------------------------------------
+  esphome:
+    extends:
+      file: ../common/ha-services.yml
+      service: esphome
+    profiles: [esphome]
+
+volumes:
+  rk-asr-models:
+  rk-tts-models:
+  voice-data:
