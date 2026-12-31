@@ -81,6 +81,13 @@ intro:
       purchase:
         require:
           mcu: [none]
+    respeaker_xvf3800_44mm:
+      description: Compact 44mm USB mic array with hardware AEC, noise suppression, beamforming; case variant pairs with optional 5W speaker expansion base
+      description_i18n:
+        zh: 紧凑 44mm USB 麦克风阵列，硬件回声消除、降噪、波束成形；带外壳版本可选配 5W 扬声器扩展底座
+      purchase:
+        require:
+          mcu: [none]
   presets:
     - id: cloud_llm
       name: Cloud or OpenAI-Compatible LLM
@@ -111,6 +118,7 @@ intro:
           required: true
           options:
             - {device_ref: respeaker_xvf3800}
+            - {device_ref: respeaker_xvf3800_44mm}
           default: respeaker_xvf3800
 
     - id: local_llm
