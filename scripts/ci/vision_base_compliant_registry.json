@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "audited_commit": "d663a157",
+  "registration_policy": {
+    "mode": "standalone_registration_then_migration",
+    "step1_registration_pr": "Open a CODEOWNERS-reviewed PR modifying ONLY scripts/ci/vision_base_compliant_registry.json to register new verified image digest(s) (provenance_status='verified' with 40-hex base_commit and sha256 base_image_digest) and staged service entry/entries (status='staged'). Adding grandfathered entries or mixing solutions/allowlist edits in the same PR fails closed.",
+    "step2_migration_pr": "After Step 1 merges onto main, open the solution migration PR referencing the pre-registered digest, deleting the obsolete entry from scripts/ci/vision_base_legacy_allowlist.json, and explicitly transitioning the service entry status from 'staged' to 'active' (omitting the active flip fails closed).",
+    "static_override_boundary": "Gate validates compose defaults plus repo device YAML env/environment and adjacent .env; external runtime deploy-time shell overrides are outside static CI inspection scope."
+  },
+  "images": {
+    "sha256:010b27cd82a3223518d1cf2c333f99d792a100f66ecdd8e2b7164d46ca4debe2": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+      "tag": "20261223-global",
+      "provenance_status": "grandfathered_pre_gate_unverified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": null,
+        "base_image_digest": null,
+        "first_pinned_solutions_commit": "c7bc7d8e374b4811a68808a88886bb915b436efc",
+        "first_pinned_date": "2026-12-23",
+        "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit c7bc7d8e (2026-12-23, PR #327). Full build input manifest/FROM provenance was not archived in-repo prior to gate introduction; retained as grandfathered_pre_gate_unverified until rebuilt under verified gate provenance."
+      }
+    },
+    "sha256:36b28313ea13fc113532701c45e03e9d22d7b45a957cb4902a38a6c737c52217": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+      "tag": "20261223-global",
+      "provenance_status": "grandfathered_pre_gate_unverified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": null,
+        "base_image_digest": null,
+        "first_pinned_solutions_commit": "c7bc7d8e374b4811a68808a88886bb915b436efc",
+        "first_pinned_date": "2026-12-23",
+        "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit c7bc7d8e (2026-12-23, PR #327). Full build input manifest/FROM provenance was not archived in-repo prior to gate introduction; retained as grandfathered_pre_gate_unverified until rebuilt under verified gate provenance."
+      }
+    },
+    "sha256:5f74fdfc245d7dd90ebdddbf46b0ad81ca358aaf44173b2e4295d05673163f88": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+      "tag": "20261224-count",
+      "provenance_status": "grandfathered_pre_gate_unverified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": null,
+        "base_image_digest": null,
+        "first_pinned_solutions_commit": "2ccf19f9ec9372a89edcdaf6b7de150573ca5b5a",
+        "first_pinned_date": "2026-12-24",
+        "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit 2ccf19f9 (2026-12-24, PR #350). No verifiable in-repo base build provenance archived prior to gate introduction; retained as grandfathered_pre_gate_unverified until rebuilt under verified gate provenance."
+      }
+    },
+    "sha256:500ca4725403be614da320bc9031d50be1ab3dec6f1e701bfbc4fb18564dfdcb": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+      "tag": "20261224-count",
+      "provenance_status": "grandfathered_pre_gate_unverified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": null,
+        "base_image_digest": null,
+        "first_pinned_solutions_commit": "2ccf19f9ec9372a89edcdaf6b7de150573ca5b5a",
+        "first_pinned_date": "2026-12-24",
+        "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit 2ccf19f9 (2026-12-24, PR #350). No verifiable in-repo base build provenance archived prior to gate introduction; retained as grandfathered_pre_gate_unverified until rebuilt under verified gate provenance."
+      }
+    },
+    "sha256:bc419e5983c121fd723cc8cebd21229d9d86ae54b71b4e0c1b36301cf4615043": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+      "tag": "20261009b",
+      "provenance_status": "grandfathered_pre_gate_unverified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": null,
+        "base_image_digest": null,
+        "first_pinned_solutions_commit": "23dab757917cc9c849bd5df742a1ac5cdfb219e1",
+        "first_pinned_date": "2026-10-08",
+        "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit 23dab757 (2026-10-08) and in edge_parking_occupancy at 4af33c59 (2026-10-08). No verifiable in-repo base build provenance archived prior to gate introduction."
+      }
+    },
+    "sha256:ca72f50c883432dae805aad169905048bb885301f06b787f043d6167942e305c": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+      "tag": "20261009b",
+      "provenance_status": "grandfathered_pre_gate_unverified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": null,
+        "base_image_digest": null,
+        "first_pinned_solutions_commit": "23dab757917cc9c849bd5df742a1ac5cdfb219e1",
+        "first_pinned_date": "2026-10-08",
+        "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit 23dab757 (2026-10-08) and in edge_parking_occupancy at 4af33c59 (2026-10-08). No verifiable in-repo base build provenance archived prior to gate introduction."
+      }
+    }
+  },
+  "services": [
+    {
+      "solution": "edge-anpr-plate-recognition",
+      "device_id": "jetson_plate",
+      "service": "edge-parking",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+      "pinned_digest": "sha256:010b27cd82a3223518d1cf2c333f99d792a100f66ecdd8e2b7164d46ca4debe2",
+      "allowed_env_vars": [
+        "PARKING_IMAGE"
+      ],
+      "status": "active"
+    },
+    {
+      "solution": "edge-anpr-plate-recognition",
+      "device_id": "rk3576_plate",
+      "service": "edge-parking",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+      "pinned_digest": "sha256:36b28313ea13fc113532701c45e03e9d22d7b45a957cb4902a38a6c737c52217",
+      "allowed_env_vars": [
+        "PARKING_IMAGE"
+      ],
+      "status": "active"
+    },
+    {
+      "solution": "edge-anpr-plate-recognition",
+      "device_id": "rk3588_plate",
+      "service": "edge-parking",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+      "pinned_digest": "sha256:36b28313ea13fc113532701c45e03e9d22d7b45a957cb4902a38a6c737c52217",
+      "allowed_env_vars": [
+        "PARKING_IMAGE"
+      ],
+      "status": "active"
+    },
+    {
+      "solution": "parking-entry-exit-counting",
+      "device_id": "jetson_counting",
+      "service": "parking",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+      "pinned_digest": "sha256:5f74fdfc245d7dd90ebdddbf46b0ad81ca358aaf44173b2e4295d05673163f88",
+      "allowed_env_vars": [
+        "PARKING_IMAGE"
+      ],
+      "status": "active"
+    },
+    {
+      "solution": "parking-entry-exit-counting",
+      "device_id": "rk3576_counting",
+      "service": "parking",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+      "pinned_digest": "sha256:500ca4725403be614da320bc9031d50be1ab3dec6f1e701bfbc4fb18564dfdcb",
+      "allowed_env_vars": [
+        "PARKING_IMAGE"
+      ],
+      "status": "active"
+    },
+    {
+      "solution": "parking-entry-exit-counting",
+      "device_id": "rk3588_counting",
+      "service": "parking",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+      "pinned_digest": "sha256:500ca4725403be614da320bc9031d50be1ab3dec6f1e701bfbc4fb18564dfdcb",
+      "allowed_env_vars": [
+        "PARKING_IMAGE"
+      ],
+      "status": "active"
+    },
+    {
+      "solution": "parking-space-occupancy-detection",
+      "device_id": "jetson_occupancy",
+      "service": "parking",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+      "pinned_digest": "sha256:bc419e5983c121fd723cc8cebd21229d9d86ae54b71b4e0c1b36301cf4615043",
+      "allowed_env_vars": [
+        "PARKING_IMAGE"
+      ],
+      "status": "active"
+    },
+    {
+      "solution": "parking-space-occupancy-detection",
+      "device_id": "rk3576_occupancy",
+      "service": "parking",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+      "pinned_digest": "sha256:ca72f50c883432dae805aad169905048bb885301f06b787f043d6167942e305c",
+      "allowed_env_vars": [
+        "PARKING_IMAGE"
+      ],
+      "status": "active"
+    },
+    {
+      "solution": "parking-space-occupancy-detection",
+      "device_id": "rk3588_occupancy",
+      "service": "parking",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+      "pinned_digest": "sha256:ca72f50c883432dae805aad169905048bb885301f06b787f043d6167942e305c",
+      "allowed_env_vars": [
+        "PARKING_IMAGE"
+      ],
+      "status": "active"
+    }
+  ]
+}

@@ -1,0 +1,3376 @@
+{
+  "frozen_commit": "d663a157",
+  "expected": {
+    "configs": 72,
+    "services": 141,
+    "auxiliary": 79,
+    "compliant": 9,
+    "compliant_verified": 0,
+    "compliant_grandfathered": 9,
+    "legacy": 53
+  },
+  "solutions": {
+    "booth_kiosk_display": {
+      "devices": {
+        "host.yaml": {
+          "id": "host",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/docker/docker-compose.yml": {
+          "services": {
+            "booth-kiosk": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/booth-kiosk-display:v1.0.0",
+              "volumes": [
+                "./data:/app/data"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "bus_violence_detection": {
+      "devices": {
+        "jetson_violence.yaml": {
+          "id": "jetson_violence",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml",
+            "environment": {
+              "RTSP_URL": "{{rtsp_url}}"
+            }
+          }
+        },
+        "rk3576_violence.yaml": {
+          "id": "rk3576_violence",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml",
+            "environment": {
+              "RTSP_URL": "{{rtsp_url}}"
+            }
+          }
+        },
+        "rk3588_violence.yaml": {
+          "id": "rk3588_violence",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml",
+            "environment": {
+              "RTSP_URL": "{{rtsp_url}}"
+            }
+          }
+        }
+      },
+      "composes": {
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2.0",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            },
+            "violence-vision": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/violence-vision-jetson:0.1.0-ippfix-nosamples@sha256:b5592e605ed65ae14049074f5e56fa876c6566c5b1d49292579d590e8465c255",
+              "volumes": [
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer.so.10:/host-trt/libnvinfer.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10:/host-trt/libnvinfer_plugin.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10:/host-trt/libnvonnxparser.so.10:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/host-arch-libs:ro",
+                "./config/config.yaml:/app/config.yaml:ro",
+                "./models:/app/models:rw",
+                "./data:/app/data"
+              ]
+            }
+          }
+        },
+        "assets/rk/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2.0",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            },
+            "violence-vision": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/violence-vision-rk:0.1.0-ippfix-nosamples@sha256:d79f051d6d314cd4eaff050c6130ffa1b94ddbf730f6a195e102fb9a570e75e5",
+              "volumes": [
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                "./config/config.yaml:/app/config.yaml:ro",
+                "./models:/app/models:ro",
+                "./data:/app/data"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "depth_anything_v3": {
+      "devices": {
+        "jetson_deploy.yaml": {
+          "id": "jetson_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "depth-anything-v3": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/depth-anything-v3:slim",
+              "volumes": [
+                "/tmp/.X11-unix:/tmp/.X11-unix",
+                "${HOST_XAUTHORITY_FILE:-/tmp/depth_anything_v3.xauth}:/root/.Xauthority:ro",
+                "./run_camera_depth_rtsp.sh:/workspace/ros2-depth-anything-v3-trt/run_camera_depth_rtsp.sh:ro",
+                "/dev:/dev",
+                "/etc/localtime:/etc/localtime:ro",
+                "/run/jtop.sock:/run/jtop.sock",
+                "/tmp/argus_socket:/tmp/argus_socket",
+                "/etc/enctune.conf:/etc/enctune.conf:ro",
+                "depth-anything-v3-engines:/workspace/ros2-depth-anything-v3-trt/onnx",
+                "/usr/lib/aarch64-linux-gnu:/host-libs:ro",
+                "/usr/lib/aarch64-linux-gnu/nvidia:/usr/lib/aarch64-linux-gnu/nvidia:ro",
+                "/usr/local/cuda/lib64:/host-cuda:ro",
+                "/lib/aarch64-linux-gnu:/host-syslibs:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "edge-anpr-plate-recognition": {
+      "devices": {
+        "jetson_plate.yaml": {
+          "id": "jetson_plate",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml",
+            "environment": {
+              "PARKING_HEALTH_PORT": "{{health_port}}"
+            }
+          }
+        },
+        "rk3576_plate.yaml": {
+          "id": "rk3576_plate",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk3576/docker-compose.yml"
+          }
+        },
+        "rk3588_plate.yaml": {
+          "id": "rk3588_plate",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk3588/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "edge-parking": {
+              "image": "${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson:20261223-global@sha256:010b27cd82a3223518d1cf2c333f99d792a100f66ecdd8e2b7164d46ca4debe2}",
+              "volumes": [
+                "/usr/lib/aarch64-linux-gnu/libnvinfer.so.10:/host-trt/libnvinfer.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10:/host-trt/libnvinfer_plugin.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10:/host-trt/libnvonnxparser.so.10:ro",
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/lib/aarch64-linux-gnu/nvidia:/host-nvidia:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvideo4linux2.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvideo4linux2.so:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvidconv.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvidconv.so:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvcodec.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvcodec.so:ro",
+                "/usr/lib/aarch64-linux-gnu/libEGL.so.1:/usr/lib/aarch64-linux-gnu/libEGL.so.1:ro",
+                "/usr/lib/aarch64-linux-gnu/libGLdispatch.so.0:/usr/lib/aarch64-linux-gnu/libGLdispatch.so.0:ro",
+                "/usr/lib/aarch64-linux-gnu/libGLESv2.so.2:/usr/lib/aarch64-linux-gnu/libGLESv2.so.2:ro",
+                "/usr/lib/aarch64-linux-gnu/libdrm.so.2:/usr/lib/aarch64-linux-gnu/libdrm.so.2:ro",
+                "./config/plate.json:/config/config.json:ro",
+                "${PARKING_MODELS_DIR:-./models}:/models:ro",
+                "${PARKING_DATA_DIR:-./data}:/data/edge-parking"
+              ]
+            }
+          }
+        },
+        "assets/rk3576/docker-compose.yml": {
+          "services": {
+            "edge-parking": {
+              "image": "${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261223-global@sha256:36b28313ea13fc113532701c45e03e9d22d7b45a957cb4902a38a6c737c52217}",
+              "volumes": [
+                "./config/plate.json:/config/config.json:ro",
+                "${PARKING_MODELS_DIR:-./models}:/models:ro",
+                "${PARKING_DATA_DIR:-./data}:/data/edge-parking",
+                "${PARKING_MPP_PLUGIN:-/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so}:/opt/vb/host-gst/libgstrockchipmpp.so:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/gstreamer-1.0/libgstvideoparsersbad.so:/opt/vb/host-gst/libgstvideoparsersbad.so:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstreamer-1.0.so.0:/opt/vb/host-gst-runtime/libgstreamer-1.0.so.0:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstbase-1.0.so.0:/opt/vb/host-gst-runtime/libgstbase-1.0.so.0:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstvideo-1.0.so.0:/opt/vb/host-gst-runtime/libgstvideo-1.0.so.0:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstallocators-1.0.so.0:/opt/vb/host-gst-runtime/libgstallocators-1.0.so.0:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstcodecparsers-1.0.so.0:/usr/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0:ro",
+                "${PARKING_MPP_LIB:-/usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1}:/usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1:ro",
+                "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}:/opt/vb/host-libs/librga.so.2:ro",
+                "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}:/opt/vb/host-libs/librga.so:ro",
+                "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}:/usr/lib/aarch64-linux-gnu/librga.so.2:ro",
+                "${PARKING_RKNNRT_LIB:-/usr/lib/librknnrt.so}:/opt/vb/host-libs/librknnrt.so:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk3588/docker-compose.yml": {
+          "services": {
+            "edge-parking": {
+              "image": "${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261223-global@sha256:36b28313ea13fc113532701c45e03e9d22d7b45a957cb4902a38a6c737c52217}",
+              "volumes": [
+                "./config/plate.json:/config/config.json:ro",
+                "${PARKING_MODELS_DIR:-./models}:/models:ro",
+                "${PARKING_DATA_DIR:-./data}:/data/edge-parking",
+                "${PARKING_MPP_PLUGIN:-/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so}:/opt/vb/host-gst/libgstrockchipmpp.so:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/gstreamer-1.0/libgstvideoparsersbad.so:/opt/vb/host-gst/libgstvideoparsersbad.so:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstreamer-1.0.so.0:/opt/vb/host-gst-runtime/libgstreamer-1.0.so.0:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstbase-1.0.so.0:/opt/vb/host-gst-runtime/libgstbase-1.0.so.0:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstvideo-1.0.so.0:/opt/vb/host-gst-runtime/libgstvideo-1.0.so.0:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstallocators-1.0.so.0:/opt/vb/host-gst-runtime/libgstallocators-1.0.so.0:ro",
+                "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstcodecparsers-1.0.so.0:/usr/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0:ro",
+                "${PARKING_MPP_LIB:-/usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1}:/usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1:ro",
+                "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}:/opt/vb/host-libs/librga.so.2:ro",
+                "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}:/opt/vb/host-libs/librga.so:ro",
+                "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}:/usr/lib/aarch64-linux-gnu/librga.so.2:ro",
+                "${PARKING_RKNNRT_LIB:-/usr/lib/librknnrt.so}:/opt/vb/host-libs/librknnrt.so:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "edge_inspection_assembly": {
+      "devices": {
+        "hailo_assembly.yaml": {
+          "id": "hailo_assembly",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rpi-hailo/docker-compose.yml"
+          }
+        },
+        "jetson_assembly.yaml": {
+          "id": "jetson_assembly",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        },
+        "rk3576_assembly.yaml": {
+          "id": "rk3576_assembly",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        },
+        "rk3588_assembly.yaml": {
+          "id": "rk3588_assembly",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/rpi-hailo/docker-compose.yml": {
+          "services": {
+            "inspection": {
+              "image": "${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.1.0-dev}",
+              "volumes": [
+                "${CONFIG_FILE:-./config/config.json}:/app/config/config.json:ro",
+                "${MODELS_DIR:-./models}:/models:ro",
+                "${DATA_DIR:-./data}:/data:ro",
+                "${HOST_HAILO_PY:-/usr/lib/python3/dist-packages/hailo_platform}:/usr/lib/python3/dist-packages/hailo_platform:ro",
+                "${HOST_LIBHAILORT:-/usr/lib/libhailort.so.4.21.0}:/usr/lib/libhailort.so.4.21.0:ro",
+                "${HOST_LIBHAILORT_SONAME:-/usr/lib/libhailort.so.4}:/usr/lib/libhailort.so.4:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "docker.m.daocloud.io/library/eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "inspection": {
+              "image": "${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.1.0-dev}",
+              "volumes": [
+                "${CONFIG_FILE:-./config/config.json}:/app/config/config.json:ro",
+                "${MODELS_DIR:-./models}:/models:ro",
+                "${DATA_DIR:-./data}:/data:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/host-lib:ro",
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/src/tensorrt:/usr/src/tensorrt:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "docker.m.daocloud.io/library/eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk/docker-compose.yml": {
+          "services": {
+            "inspection": {
+              "image": "${INSPECTION_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37}",
+              "volumes": [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "./data:/data:ro",
+                "${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro",
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "edge_inspection_surface": {
+      "devices": {
+        "hailo_inspection.yaml": {
+          "id": "hailo_inspection",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/hailo/docker-compose.yml"
+          }
+        },
+        "jetson_inspection.yaml": {
+          "id": "jetson_inspection",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        },
+        "rk3576_inspection.yaml": {
+          "id": "rk3576_inspection",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        },
+        "rk3588_inspection.yaml": {
+          "id": "rk3588_inspection",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/hailo/docker-compose.yml": {
+          "services": {
+            "inspection": {
+              "image": "${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.1.0-dev}",
+              "volumes": [
+                "${CONFIG_FILE:-./config/config.json}:/app/config/config.json:ro",
+                "${MODELS_DIR:-./models}:/models:ro",
+                "${DATA_DIR:-./data}:/data:ro",
+                "${HOST_HAILO_PY:-/usr/lib/python3/dist-packages/hailo_platform}:/usr/lib/python3/dist-packages/hailo_platform:ro",
+                "${HOST_LIBHAILORT:-/usr/lib/libhailort.so.4.21.0}:/usr/lib/libhailort.so.4.21.0:ro",
+                "${HOST_LIBHAILORT_SONAME:-/usr/lib/libhailort.so.4}:/usr/lib/libhailort.so.4:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "docker.m.daocloud.io/library/eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "inspection": {
+              "image": "${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.1.1-dev}",
+              "volumes": [
+                "${CONFIG_FILE:-./config/config.json}:/app/config/config.json:ro",
+                "${MODELS_DIR:-./models}:/models:ro",
+                "${DATA_DIR:-./data}:/data:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/host-lib:ro",
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/src/tensorrt:/usr/src/tensorrt:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "docker.m.daocloud.io/library/eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk/docker-compose.yml": {
+          "services": {
+            "inspection": {
+              "image": "${INSPECTION_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37}",
+              "volumes": [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "./data:/data:ro",
+                "${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro",
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "edge_retail_recognition": {
+      "devices": {
+        "console_stack.yaml": {
+          "id": "console_stack",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/console/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/console/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2.0.20@sha256:21421af7b32bf9ce508e9090c8eb13bb81f410ca778dc205506180a6f862d0eb",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "mosquitto_data:/mosquitto/data"
+              ]
+            },
+            "server": {
+              "image": "${RETAIL_SERVER_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-retail-console-server:0.2.0}",
+              "volumes": [
+                "gallery:/data",
+                "./models:/models:ro"
+              ]
+            },
+            "web": {
+              "image": "${RETAIL_WEB_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-retail-console-web:0.1.0}",
+              "volumes": [
+                "./config/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "edge_security": {
+      "devices": {
+        "hailo_detector.yaml": {
+          "id": "hailo_detector",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/hailo/docker-compose.yml"
+          }
+        },
+        "hub_stack.yaml": {
+          "id": "hub_stack",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/hub/docker-compose.yml"
+          }
+        },
+        "jetson_hub_stack.yaml": {
+          "id": "jetson_hub_stack",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        },
+        "rk3576_detector.yaml": {
+          "id": "rk3576_detector",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk3576/docker-compose.yml"
+          }
+        },
+        "rk3588_detector.yaml": {
+          "id": "rk3588_detector",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk3588/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/hailo/docker-compose.yml": {
+          "services": {
+            "hub": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/edge-security-hub:0.1.0",
+              "volumes": [
+                "./data:/data"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "./mosquitto-data:/mosquitto/data"
+              ]
+            },
+            "detector": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-hailo:0.1.0",
+              "volumes": [
+                "./config/detector.yaml:/app/config/detector.yaml:ro",
+                "./hailosite:/hailosite:ro",
+                "./hailolib:/hailolib:ro"
+              ]
+            }
+          }
+        },
+        "assets/hub/docker-compose.yml": {
+          "services": {
+            "hub": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/edge-security-hub:0.1.0",
+              "volumes": [
+                "./data:/data"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "./mosquitto-data:/mosquitto/data"
+              ]
+            }
+          }
+        },
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "hub": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/edge-security-hub:0.1.0",
+              "volumes": [
+                "./data:/data"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "./mosquitto-data:/mosquitto/data"
+              ]
+            },
+            "detector": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-jetson:0.1.0",
+              "volumes": [
+                "./config/detector.yaml:/app/config/detector.yaml:ro",
+                "./models:/models:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer.so.10:/host-trt/libnvinfer.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10:/host-trt/libnvinfer_plugin.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10:/host-trt/libnvonnxparser.so.10:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt:ro",
+                "/usr/local/cuda:/usr/local/cuda:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk3576/docker-compose.yml": {
+          "services": {
+            "hub": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/edge-security-hub:0.1.0",
+              "volumes": [
+                "./data:/data"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "./mosquitto-data:/mosquitto/data"
+              ]
+            },
+            "detector": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-rknpu2:0.2.0@sha256:18af288a97db7e4b3ecdb2ad3a02ec510a496e1acb3c834995d0016d2e6ef7ba",
+              "volumes": [
+                "./config/detector.yaml:/app/config/detector.yaml:ro",
+                "${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro",
+                "${GSTMPP_DIR:-./gstmpp}:/gstmpp:ro",
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk3588/docker-compose.yml": {
+          "services": {
+            "hub": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/edge-security-hub:0.1.0",
+              "volumes": [
+                "./data:/data"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "./mosquitto-data:/mosquitto/data"
+              ]
+            },
+            "detector": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-rk3588:0.1.0",
+              "volumes": [
+                "./config/detector.yaml:/app/config/detector.yaml:ro",
+                "./rknnsite:/rknnsite:ro",
+                "./gstmpp:/gstmpp:ro",
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "edge_waste_sorting": {
+      "devices": {
+        "hailo_waste.yaml": {
+          "id": "hailo_waste",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/hailo/docker-compose.yml"
+          }
+        },
+        "jetson_waste.yaml": {
+          "id": "jetson_waste",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        },
+        "recomputer_rk3576_waste.yaml": {
+          "id": "recomputer_rk3576_waste",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk3576/docker-compose.yml"
+          }
+        },
+        "recomputer_rk3588_waste.yaml": {
+          "id": "recomputer_rk3588_waste",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk3588/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/hailo/docker-compose.yml": {
+          "services": {
+            "waste": {
+              "image": "${WASTE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-hailo:0.1.2}",
+              "volumes": [
+                "${CONFIG_FILE:-./config/config.json}:/app/config/config.json:ro",
+                "${MODELS_DIR:-./models}:/models:ro",
+                "${DATA_DIR:-./data}:/data:ro",
+                "${CAPTURES_DIR:-./captures}:/var/lib/edge-waste-sorting/captures",
+                "/usr/lib/libhailort.so.4.21.0:/usr/lib/libhailort.so.4.21.0:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "docker.m.daocloud.io/library/eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "waste": {
+              "image": "${WASTE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-jetson:0.1.2}",
+              "volumes": [
+                "${CONFIG_FILE:-./config/config.json}:/app/config/config.json:ro",
+                "${MODELS_DIR:-./models}:/models:ro",
+                "${DATA_DIR:-./data}:/data:ro",
+                "${CAPTURES_DIR:-./captures}:/var/lib/edge-waste-sorting/captures",
+                "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/host-lib:ro",
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/src/tensorrt:/usr/src/tensorrt:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "docker.m.daocloud.io/library/eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk3576/docker-compose.yml": {
+          "services": {
+            "waste": {
+              "image": "${WASTE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-rknn:0.1.3}",
+              "volumes": [
+                "${CONFIG_FILE:-./config/config.json}:/app/config/config.json:ro",
+                "${MODELS_DIR:-./models}:/models:ro",
+                "${DATA_DIR:-./data}:/data:ro",
+                "${CAPTURES_DIR:-./captures}:/var/lib/edge-waste-sorting/captures",
+                "${RKNNRT_LIB:-/usr/lib/librknnrt.so}:/usr/lib/librknnrt.so:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk3588/docker-compose.yml": {
+          "services": {
+            "waste": {
+              "image": "${WASTE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-rknn:0.1.3}",
+              "volumes": [
+                "${CONFIG_FILE:-./config/config.json}:/app/config/config.json:ro",
+                "${MODELS_DIR:-./models}:/models:ro",
+                "${DATA_DIR:-./data}:/data:ro",
+                "${CAPTURES_DIR:-./captures}:/var/lib/edge-waste-sorting/captures",
+                "${RKNNRT_LIB:-/usr/lib/librknnrt.so}:/usr/lib/librknnrt.so:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "fall_detection": {
+      "devices": {
+        "hailo_fall.yaml": {
+          "id": "hailo_fall",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/hailo/docker-compose.yml"
+          }
+        },
+        "jetson_fall.yaml": {
+          "id": "jetson_fall",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        },
+        "panel_host.yaml": {
+          "id": "panel_host",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/panel/docker-compose.yml"
+          }
+        },
+        "rk3576_fall.yaml": {
+          "id": "rk3576_fall",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        },
+        "rk3588_fall.yaml": {
+          "id": "rk3588_fall",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        },
+        "rk_auto_fall.yaml": {
+          "id": "rk_auto_fall",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/hailo/docker-compose.yml": {
+          "services": {
+            "fall-detection": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rpi-hailo:0.1.0-rc3",
+              "volumes": [
+                "./models:/models:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgsthailo.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgsthailo.so:ro",
+                "/usr/lib/libhailort.so.4.21.0:/usr/lib/libhailort.so.4.21.0:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            },
+            "alarm-panel": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/eldercare-alarm-arm64:0.1.0@sha256:11623704f2af6272e9d8a7beb190439bc1631b7224f4e2ac38983810a690c618",
+              "volumes": [
+                "./config/alarm-panel.yaml:/config/config.yaml:ro",
+                "alarm-panel-data:/data"
+              ]
+            }
+          }
+        },
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "fall-detection": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/fall-detection-jetson:0.1.0-rc2",
+              "volumes": [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer.so.10:/host-trt/libnvinfer.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10:/host-trt/libnvinfer_plugin.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10:/host-trt/libnvonnxparser.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu:/host-lib:ro",
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/src/tensorrt:/usr/src/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu/nvidia:/host-nvidia:ro",
+                "/usr/lib:/host-opencv:ro",
+                "/usr/lib/python3.10/dist-packages:/host-python:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            },
+            "alarm-panel": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/eldercare-alarm-arm64:0.1.0@sha256:11623704f2af6272e9d8a7beb190439bc1631b7224f4e2ac38983810a690c618",
+              "volumes": [
+                "./config/alarm-panel.yaml:/config/config.yaml:ro",
+                "alarm-panel-data:/data"
+              ]
+            }
+          }
+        },
+        "assets/panel/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "alarm-panel-mosquitto:/mosquitto/data"
+              ]
+            },
+            "alarm-panel": {
+              "image": "${ALARM_PANEL_IMAGE:-sensecraft-missionpack.seeed.cn/solution/eldercare-alarm-arm64:0.1.0@sha256:11623704f2af6272e9d8a7beb190439bc1631b7224f4e2ac38983810a690c618}",
+              "volumes": [
+                "./config/alarm-panel.yaml:/config/config.yaml:ro",
+                "alarm-panel-data:/data"
+              ]
+            }
+          }
+        },
+        "assets/rk/docker-compose.yml": {
+          "services": {
+            "fall-detection": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rknn:0.1.0-rc7",
+              "volumes": [
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                "./rknnsite:/host-pysite:ro",
+                "./gstmpp:/host-gst:ro",
+                "./config:/config:ro",
+                "./models:/models:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            },
+            "alarm-panel": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/eldercare-alarm-arm64:0.1.0@sha256:11623704f2af6272e9d8a7beb190439bc1631b7224f4e2ac38983810a690c618",
+              "volumes": [
+                "./config/alarm-panel.yaml:/config/config.yaml:ro",
+                "alarm-panel-data:/data"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "fire_smoke_detection": {
+      "devices": {
+        "jetson_fire_smoke.yaml": {
+          "id": "jetson_fire_smoke",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml",
+            "environment": {
+              "RTSP_URL": "{{rtsp_url}}"
+            }
+          }
+        },
+        "rk3576_fire_smoke.yaml": {
+          "id": "rk3576_fire_smoke",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml",
+            "environment": {
+              "RTSP_URL": "{{rtsp_url}}"
+            }
+          }
+        },
+        "rk3588_fire_smoke.yaml": {
+          "id": "rk3588_fire_smoke",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml",
+            "environment": {
+              "RTSP_URL": "{{rtsp_url}}"
+            }
+          }
+        }
+      },
+      "composes": {
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2.0",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            },
+            "fire-smoke-vision": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson:0.1.0-ippfix@sha256:336b5566f13c95781c8b2aec0355173b410cfacb5ad1918face5878d1014c74f",
+              "volumes": [
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer.so.10:/host-trt/libnvinfer.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10:/host-trt/libnvinfer_plugin.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10:/host-trt/libnvonnxparser.so.10:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/host-arch-libs:ro",
+                "./config/config.yaml:/app/config.yaml:ro",
+                "./models:/app/models:rw",
+                "./data:/app/data"
+              ]
+            }
+          }
+        },
+        "assets/rk/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2.0",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            },
+            "fire-smoke-vision": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-ippfix@sha256:8d6aebcd593e11bb9cc3ced304df97c0e5f8fedfe9a6cffbfece066b4235347a",
+              "volumes": [
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                "./config/config.yaml:/app/config.yaml:ro",
+                "./models:/app/models:ro",
+                "./data:/app/data"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "gun_detection_frigate": {
+      "devices": {
+        "ha_host.yaml": {
+          "id": "ha_host",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker/docker-compose.ha.yml"
+          }
+        },
+        "jetson_deploy.yaml": {
+          "id": "jetson_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        },
+        "r2000_hailo_deploy.yaml": {
+          "id": "r2000_hailo_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/r2000-hailo/docker-compose.yml"
+          }
+        },
+        "rk3576_deploy.yaml": {
+          "id": "rk3576_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk3576/docker-compose.yml"
+          }
+        },
+        "rk3588_deploy.yaml": {
+          "id": "rk3588_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk3588/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/docker/docker-compose.ha.yml": {
+          "services": {
+            "homeassistant": {
+              "image": "ghcr.io/home-assistant/home-assistant:2026.9.3",
+              "volumes": [
+                "~/home-assistant/config:/config",
+                "/run/dbus:/run/dbus:ro",
+                "/etc/localtime:/etc/localtime:ro"
+              ]
+            }
+          }
+        },
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf"
+              ]
+            },
+            "frigate": {
+              "image": "ghcr.io/blakeblackshear/frigate:0.16.0-beta4-tensorrt-jp6",
+              "volumes": [
+                "./config:/config",
+                "./storage:/media/frigate",
+                "./download_yolo.sh:/usr/local/src/tensorrt_demos/yolo/download_yolo.sh"
+              ]
+            }
+          }
+        },
+        "assets/r2000-hailo/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf"
+              ]
+            },
+            "frigate-hailo": {
+              "image": "ghcr.io/blakeblackshear/frigate:0.16.0-standard-arm64",
+              "volumes": [
+                "/etc/localtime:/etc/localtime:ro",
+                "./config:/config",
+                "./storage:/media/frigate",
+                {
+                  "type": "tmpfs",
+                  "target": "/tmp/cache",
+                  "tmpfs": {
+                    "size": "1g"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "assets/rk3576/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf"
+              ]
+            },
+            "frigate": {
+              "image": "ghcr.io/blakeblackshear/frigate:0.16.0-rk",
+              "volumes": [
+                "./config:/config",
+                "./storage:/media/frigate",
+                "/sys:/sys:ro",
+                "/etc/localtime:/etc/localtime:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk3588/docker-compose.yml": {
+          "services": {
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf"
+              ]
+            },
+            "frigate": {
+              "image": "ghcr.io/blakeblackshear/frigate:0.16.0-rk",
+              "volumes": [
+                "./config:/config",
+                "./storage:/media/frigate",
+                "/sys:/sys:ro",
+                "/etc/localtime:/etc/localtime:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "mall_customer_flow": {
+      "devices": {
+        "jetson.yaml": {
+          "id": "jetson",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml",
+            "environment": {
+              "BOARD": "jetson_orin_compliant",
+              "CAMERAS_CONFIG": "configs/cameras_demo.yaml",
+              "FLOOR_LAYOUT_CONFIG": "configs/floor_layout_demo.yaml",
+              "REID_BACKEND": "model",
+              "TRT_OPT_LEVEL": "0",
+              "TRT_WORKSPACE_MB": "256"
+            }
+          }
+        },
+        "rk3576.yaml": {
+          "id": "rk3576",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml",
+            "environment": {
+              "BOARD": "rk3576_compliant",
+              "CAMERAS_CONFIG": "configs/cameras_demo.yaml",
+              "FLOOR_LAYOUT_CONFIG": "configs/floor_layout_demo.yaml",
+              "REID_BACKEND": "model"
+            }
+          }
+        },
+        "rk3588.yaml": {
+          "id": "rk3588",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml",
+            "environment": {
+              "BOARD": "rk3588_compliant",
+              "CAMERAS_CONFIG": "configs/cameras_demo.yaml",
+              "FLOOR_LAYOUT_CONFIG": "configs/floor_layout_demo.yaml",
+              "REID_BACKEND": "model"
+            }
+          }
+        }
+      },
+      "composes": {
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "mallflow": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:jetson-v1.0.3@sha256:3c27e4305272d7f4318b848ee09eaf253a9e095b231046c06af06b058d29ee37",
+              "volumes": [
+                "/usr/local/cuda/lib64:/usr/local/cuda/lib64:ro",
+                "/usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra:ro",
+                "/usr/lib/aarch64-linux-gnu/nvidia:/usr/lib/aarch64-linux-gnu/nvidia:ro",
+                "/usr/lib/aarch64-linux-gnu:/host-arch-libs:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean:ro",
+                "/usr/src/tensorrt/bin/trtexec:/usr/src/tensorrt/bin/trtexec:ro",
+                "./models:/opt/mall_tracking/models",
+                "./data:/opt/mall_tracking/data:ro",
+                "./logs:/opt/mall_tracking/logs"
+              ]
+            }
+          }
+        },
+        "assets/rk/docker-compose.yml": {
+          "services": {
+            "mallflow": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:rk-v1.0.3@sha256:5da9a68004a57540676c21bb350529fe28ddf6ceec44b66d6f51ba5b89200170",
+              "volumes": [
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                "/dev/dri/renderD129:/dev/dri/renderD129",
+                "/proc/device-tree/compatible:/proc/device-tree/compatible:ro",
+                "./models:/opt/mall_tracking/models:ro",
+                "./data:/opt/mall_tracking/data:ro",
+                "./logs:/opt/mall_tracking/logs"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "parking-entry-exit-counting": {
+      "devices": {
+        "jetson_counting.yaml": {
+          "id": "jetson_counting",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker-compose.jetson.yml",
+            "environment": {
+              "PARKING_MODELS_DIR": "./models",
+              "PARKING_HEALTH_PORT": "{{health_port}}"
+            }
+          }
+        },
+        "rk3576_counting.yaml": {
+          "id": "rk3576_counting",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker-compose.rk3576.yml",
+            "environment": {
+              "PARKING_MODELS_DIR": "./models",
+              "PARKING_HEALTH_PORT": "{{health_port}}"
+            }
+          }
+        },
+        "rk3588_counting.yaml": {
+          "id": "rk3588_counting",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker-compose.rk3588.yml",
+            "environment": {
+              "PARKING_MODELS_DIR": "./models",
+              "PARKING_HEALTH_PORT": "{{health_port}}"
+            }
+          }
+        }
+      },
+      "composes": {
+        "assets/docker-compose.jetson.yml": {
+          "services": {
+            "parking": {
+              "image": "${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson:20261224-count@sha256:5f74fdfc245d7dd90ebdddbf46b0ad81ca358aaf44173b2e4295d05673163f88}",
+              "volumes": [
+                "/usr/lib/aarch64-linux-gnu/libnvinfer.so.10:/host-trt/libnvinfer.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10:/host-trt/libnvinfer_plugin.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10:/host-trt/libnvonnxparser.so.10:ro",
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/lib/aarch64-linux-gnu/nvidia:/host-nvidia:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvideo4linux2.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvideo4linux2.so:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvidconv.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvidconv.so:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvcodec.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvcodec.so:ro",
+                "/usr/lib/aarch64-linux-gnu/libEGL.so.1:/usr/lib/aarch64-linux-gnu/libEGL.so.1:ro",
+                "/usr/lib/aarch64-linux-gnu/libGLdispatch.so.0:/usr/lib/aarch64-linux-gnu/libGLdispatch.so.0:ro",
+                "/usr/lib/aarch64-linux-gnu/libGLESv2.so.2:/usr/lib/aarch64-linux-gnu/libGLESv2.so.2:ro",
+                "/usr/lib/aarch64-linux-gnu/libdrm.so.2:/usr/lib/aarch64-linux-gnu/libdrm.so.2:ro",
+                "${PARKING_CONFIG:-./config/counting-20261224.json}:/config/config.json:ro",
+                "${PARKING_MODELS_DIR:?set PARKING_MODELS_DIR to the host model directory}:/models:ro",
+                "${PARKING_DATA_DIR:-./data}:/data/edge-parking"
+              ]
+            }
+          }
+        },
+        "assets/docker-compose.rk3576.yml": {
+          "services": {
+            "parking": {
+              "image": "${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261224-count@sha256:500ca4725403be614da320bc9031d50be1ab3dec6f1e701bfbc4fb18564dfdcb}",
+              "volumes": [
+                {
+                  "type": "bind",
+                  "source": "${PARKING_CONFIG:-./config/counting-rk3576-20261224.json}",
+                  "target": "/config/config.json",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MODELS_DIR:-./models}",
+                  "target": "/models",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_DATA_DIR:-./data}",
+                  "target": "/data/edge-parking",
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_PLUGIN:-/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so}",
+                  "target": "/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_LIB:-/usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1}",
+                  "target": "/lib/aarch64-linux-gnu/librockchip_mpp.so.1",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}",
+                  "target": "/lib/aarch64-linux-gnu/librga.so.2",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}",
+                  "target": "/lib/aarch64-linux-gnu/librga.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstreamer-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstreamer-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstbase-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstbase-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstvideo-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstvideo-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstallocators-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstallocators-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstcodecparsers-1.0.so.0",
+                  "target": "/usr/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_PLUGIN:-/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so}",
+                  "target": "/opt/vb/host-gst/libgstrockchipmpp.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/gstreamer-1.0/libgstvideoparsersbad.so",
+                  "target": "/opt/vb/host-gst/libgstvideoparsersbad.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RKNNRT_LIB:-/usr/lib/librknnrt.so}",
+                  "target": "/usr/lib/librknnrt.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "assets/docker-compose.rk3588.yml": {
+          "services": {
+            "parking": {
+              "image": "${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261224-count@sha256:500ca4725403be614da320bc9031d50be1ab3dec6f1e701bfbc4fb18564dfdcb}",
+              "volumes": [
+                {
+                  "type": "bind",
+                  "source": "${PARKING_CONFIG:-./config/counting-rk3588-20261224.json}",
+                  "target": "/config/config.json",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MODELS_DIR:-./models}",
+                  "target": "/models",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_DATA_DIR:-./data}",
+                  "target": "/data/edge-parking",
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_PLUGIN:-/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so}",
+                  "target": "/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_LIB:-/usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1}",
+                  "target": "/lib/aarch64-linux-gnu/librockchip_mpp.so.1",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}",
+                  "target": "/lib/aarch64-linux-gnu/librga.so.2",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RGA_LIB:-/usr/lib/aarch64-linux-gnu/librga.so.2}",
+                  "target": "/lib/aarch64-linux-gnu/librga.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstreamer-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstreamer-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstbase-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstbase-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstvideo-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstvideo-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstallocators-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstallocators-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstcodecparsers-1.0.so.0",
+                  "target": "/usr/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_PLUGIN:-/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so}",
+                  "target": "/opt/vb/host-gst/libgstrockchipmpp.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/gstreamer-1.0/libgstvideoparsersbad.so",
+                  "target": "/opt/vb/host-gst/libgstvideoparsersbad.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RKNNRT_LIB:-/usr/lib/librknnrt.so}",
+                  "target": "/usr/lib/librknnrt.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "parking-space-occupancy-detection": {
+      "devices": {
+        "jetson_occupancy.yaml": {
+          "id": "jetson_occupancy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker-compose.jetson.yml",
+            "environment": {
+              "PARKING_CONFIG": "./config.json",
+              "PARKING_MODELS_DIR": "./models",
+              "PARKING_DATA_DIR": "./data",
+              "PARKING_HEALTH_PORT": "{{health_port}}"
+            }
+          }
+        },
+        "rk3576_occupancy.yaml": {
+          "id": "rk3576_occupancy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker-compose.rk3576.yml",
+            "environment": {
+              "PARKING_CONFIG": "./config.json",
+              "PARKING_MODELS_DIR": "./models",
+              "PARKING_DATA_DIR": "./data",
+              "PARKING_HEALTH_PORT": "{{health_port}}",
+              "PARKING_DRI_DEVICE": "/dev/dri",
+              "PARKING_MPP_PLUGIN": "{{mpp_plugin}}",
+              "PARKING_MPP_LIB": "{{mpp_lib}}",
+              "PARKING_RGA_LIB": "{{rga_lib}}",
+              "PARKING_RKNNRT_LIB": "{{rknn_lib}}",
+              "PARKING_HOST_LIB_DIR": "{{gst_lib_dir}}"
+            }
+          }
+        },
+        "rk3588_occupancy.yaml": {
+          "id": "rk3588_occupancy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker-compose.rk3588.yml",
+            "environment": {
+              "PARKING_CONFIG": "./config.json",
+              "PARKING_MODELS_DIR": "./models",
+              "PARKING_DATA_DIR": "./data",
+              "PARKING_HEALTH_PORT": "{{health_port}}",
+              "PARKING_DRI_DEVICE": "/dev/dri",
+              "PARKING_MPP_PLUGIN": "{{mpp_plugin}}",
+              "PARKING_MPP_LIB": "{{mpp_lib}}",
+              "PARKING_RGA_LIB": "{{rga_lib}}",
+              "PARKING_RKNNRT_LIB": "{{rknn_lib}}",
+              "PARKING_HOST_LIB_DIR": "{{gst_lib_dir}}"
+            }
+          }
+        }
+      },
+      "composes": {
+        "assets/docker-compose.jetson.yml": {
+          "services": {
+            "parking": {
+              "image": "${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson:20261009b@sha256:bc419e5983c121fd723cc8cebd21229d9d86ae54b71b4e0c1b36301cf4615043}",
+              "volumes": [
+                "/usr/lib/aarch64-linux-gnu/libnvinfer.so.10:/host-trt/libnvinfer.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10:/host-trt/libnvinfer_plugin.so.10:ro",
+                "/usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10:/host-trt/libnvonnxparser.so.10:ro",
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/lib/aarch64-linux-gnu/nvidia:/host-nvidia:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvideo4linux2.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvideo4linux2.so:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvidconv.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvidconv.so:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvcodec.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvcodec.so:ro",
+                "/usr/lib/aarch64-linux-gnu/libEGL.so.1:/usr/lib/aarch64-linux-gnu/libEGL.so.1:ro",
+                "/usr/lib/aarch64-linux-gnu/libGLdispatch.so.0:/usr/lib/aarch64-linux-gnu/libGLdispatch.so.0:ro",
+                "/usr/lib/aarch64-linux-gnu/libGLESv2.so.2:/usr/lib/aarch64-linux-gnu/libGLESv2.so.2:ro",
+                "/usr/lib/aarch64-linux-gnu/libdrm.so.2:/usr/lib/aarch64-linux-gnu/libdrm.so.2:ro",
+                "${PARKING_CONFIG:?set PARKING_CONFIG to a vb.config/1 JSON}:/config/config.json:ro",
+                "${PARKING_MODELS_DIR:?set PARKING_MODELS_DIR to the host model directory}:/models:ro",
+                "${PARKING_DATA_DIR:-./data}:/data/edge-parking"
+              ]
+            }
+          }
+        },
+        "assets/docker-compose.rk3576.yml": {
+          "services": {
+            "parking": {
+              "image": "${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261009b@sha256:ca72f50c883432dae805aad169905048bb885301f06b787f043d6167942e305c}",
+              "volumes": [
+                {
+                  "type": "bind",
+                  "source": "${PARKING_CONFIG:?set PARKING_CONFIG to an existing vb.config/1 JSON}",
+                  "target": "/config/config.json",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MODELS_DIR:?set PARKING_MODELS_DIR to an existing directory}",
+                  "target": "/models",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_DATA_DIR:?set PARKING_DATA_DIR to an existing writable directory}",
+                  "target": "/data/edge-parking",
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_PLUGIN:?set PARKING_MPP_PLUGIN to an existing host MPP GStreamer plugin}",
+                  "target": "/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_LIB:?set PARKING_MPP_LIB to an existing host Rockchip MPP library}",
+                  "target": "/lib/aarch64-linux-gnu/librockchip_mpp.so.1",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RGA_LIB:?set PARKING_RGA_LIB to an existing host RGA library}",
+                  "target": "/lib/aarch64-linux-gnu/librga.so.2",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstreamer-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstreamer-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstbase-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstbase-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstvideo-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstvideo-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstallocators-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstallocators-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstcodecparsers-1.0.so.0",
+                  "target": "/usr/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_PLUGIN:?set PARKING_MPP_PLUGIN to an existing host MPP GStreamer plugin}",
+                  "target": "/opt/vb/host-gst/libgstrockchipmpp.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/gstreamer-1.0/libgstvideoparsersbad.so",
+                  "target": "/opt/vb/host-gst/libgstvideoparsersbad.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RKNNRT_LIB:?set PARKING_RKNNRT_LIB to an existing host RKNN runtime library}",
+                  "target": "/usr/lib/librknnrt.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "assets/docker-compose.rk3588.yml": {
+          "services": {
+            "parking": {
+              "image": "${PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261009b@sha256:ca72f50c883432dae805aad169905048bb885301f06b787f043d6167942e305c}",
+              "volumes": [
+                {
+                  "type": "bind",
+                  "source": "${PARKING_CONFIG:?set PARKING_CONFIG to an existing vb.config/1 JSON}",
+                  "target": "/config/config.json",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MODELS_DIR:?set PARKING_MODELS_DIR to an existing directory}",
+                  "target": "/models",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_DATA_DIR:?set PARKING_DATA_DIR to an existing writable directory}",
+                  "target": "/data/edge-parking",
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_PLUGIN:?set PARKING_MPP_PLUGIN to an existing host MPP GStreamer plugin}",
+                  "target": "/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_LIB:?set PARKING_MPP_LIB to an existing host Rockchip MPP library}",
+                  "target": "/lib/aarch64-linux-gnu/librockchip_mpp.so.1",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RGA_LIB:?set PARKING_RGA_LIB to an existing host RGA library}",
+                  "target": "/lib/aarch64-linux-gnu/librga.so.2",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstreamer-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstreamer-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstbase-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstbase-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstvideo-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstvideo-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstallocators-1.0.so.0",
+                  "target": "/opt/vb/host-gst-runtime/libgstallocators-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/libgstcodecparsers-1.0.so.0",
+                  "target": "/usr/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_MPP_PLUGIN:?set PARKING_MPP_PLUGIN to an existing host MPP GStreamer plugin}",
+                  "target": "/opt/vb/host-gst/libgstrockchipmpp.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_HOST_LIB_DIR:-/lib/aarch64-linux-gnu}/gstreamer-1.0/libgstvideoparsersbad.so",
+                  "target": "/opt/vb/host-gst/libgstvideoparsersbad.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                },
+                {
+                  "type": "bind",
+                  "source": "${PARKING_RKNNRT_LIB:?set PARKING_RKNNRT_LIB to an existing host RKNN runtime library}",
+                  "target": "/usr/lib/librknnrt.so",
+                  "read_only": true,
+                  "bind": {
+                    "create_host_path": false
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "recamera_drowsiness_detection": {
+      "devices": {
+        "jetson_drowsiness.yaml": {
+          "id": "jetson_drowsiness",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        },
+        "rk3576_drowsiness.yaml": {
+          "id": "rk3576_drowsiness",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        },
+        "rk3588_drowsiness.yaml": {
+          "id": "rk3588_drowsiness",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "drowsiness": {
+              "image": "${DMS_TRT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0@sha256:75aa1815786c8a79d8ed56fe80c11d1d39470d202bfb12ecbbd79735a2a01449}",
+              "volumes": [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "${TRT_PYTHON_DIR:-/usr/lib/python3.10/dist-packages/tensorrt}:/usr/local/lib/python3.10/dist-packages/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/opt/host-libs:ro",
+                "${CUDA_TARGET_LIB:-/usr/local/cuda/targets/aarch64-linux/lib}:/opt/host-cuda-libs:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk/docker-compose.yml": {
+          "services": {
+            "drowsiness": {
+              "image": "${DMS_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a}",
+              "volumes": [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro",
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                "/sys/firmware/devicetree/base/compatible:/run/soc-compatible:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "recamera_ecosystem": {
+      "devices": {
+        "homeassistant_deploy.yaml": {
+          "id": "homeassistant_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/docker/docker-compose.yml": {
+          "services": {
+            "homeassistant": {
+              "image": "ghcr.io/home-assistant/home-assistant:stable",
+              "volumes": [
+                "ha-config:/config"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "mosquitto-data:/mosquitto/data"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "recamera_face_analysis": {
+      "devices": {
+        "jetson_face_analysis.yaml": {
+          "id": "jetson_face_analysis",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        },
+        "rk3576_face_analysis.yaml": {
+          "id": "rk3576_face_analysis",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        },
+        "rk3588_face_analysis.yaml": {
+          "id": "rk3588_face_analysis",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "face-analysis": {
+              "image": "${FACE_TRT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0@sha256:75aa1815786c8a79d8ed56fe80c11d1d39470d202bfb12ecbbd79735a2a01449}",
+              "volumes": [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "${TRT_PYTHON_DIR:-/usr/lib/python3.10/dist-packages/tensorrt}:/usr/local/lib/python3.10/dist-packages/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/opt/host-libs:ro",
+                "${CUDA_TARGET_LIB:-/usr/local/cuda/targets/aarch64-linux/lib}:/opt/host-cuda-libs:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk/docker-compose.yml": {
+          "services": {
+            "face-analysis": {
+              "image": "${FACE_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a}",
+              "volumes": [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro",
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                "/sys/firmware/devicetree/base/compatible:/run/soc-compatible:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "recamera_heatmap_grafana": {
+      "devices": {
+        "backend_deploy.yaml": {
+          "id": "backend_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "docker/docker-compose.yml",
+            "environment": {
+              "DOCKER_INFLUXDB_INIT_USERNAME": "admin",
+              "DOCKER_INFLUXDB_INIT_PASSWORD": "adminpassword",
+              "DOCKER_INFLUXDB_INIT_ORG": "seeed",
+              "DOCKER_INFLUXDB_INIT_BUCKET": "recamera"
+            }
+          }
+        },
+        "hailo_deploy.yaml": {
+          "id": "hailo_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "docker/docker-compose.hailo.yml",
+            "environment": {
+              "STREAMS": "{{stream_id}}|{{rtsp_url}}",
+              "INSTALLATION_ID": "{{device_name}}",
+              "MQTT_HOST": "{{mqtt_host}}",
+              "MQTT_PORT": "{{mqtt_port}}"
+            }
+          }
+        },
+        "jetson_deploy.yaml": {
+          "id": "jetson_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "docker/docker-compose.jetson.yml"
+          }
+        },
+        "rk_deploy.yaml": {
+          "id": "rk_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "docker/docker-compose.rknn.yml"
+          }
+        }
+      },
+      "composes": {
+        "docker/docker-compose.yml": {
+          "services": {
+            "influxdb": {
+              "image": "influxdb:2.7",
+              "volumes": [
+                "influxdb-data:/var/lib/influxdb2",
+                "influxdb-config:/etc/influxdb2"
+              ]
+            },
+            "grafana": {
+              "image": "grafana/grafana:latest",
+              "volumes": [
+                "grafana-data:/var/lib/grafana",
+                "./grafana/provisioning:/etc/grafana/provisioning",
+                "./grafana/dashboards:/var/lib/grafana/dashboards"
+              ]
+            },
+            "heatmap": {
+              "image": "node:22-alpine",
+              "volumes": [
+                "./heatmap-demo:/app:ro",
+                "heatmap-config:/data"
+              ]
+            },
+            "go2rtc": {
+              "image": "alexxit/go2rtc:latest",
+              "volumes": [
+                "./go2rtc/go2rtc.yaml:/config/go2rtc.yaml"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            },
+            "telegraf": {
+              "image": "telegraf:1.33",
+              "volumes": [
+                "./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro"
+              ]
+            }
+          }
+        },
+        "docker/docker-compose.hailo.yml": {
+          "services": {
+            "retail-vision": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/retail-vision-hailo:0.2.0",
+              "volumes": [
+                "./hailo-models:/models:ro",
+                "/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgsthailo.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgsthailo.so:ro",
+                "/usr/lib/libhailort.so.4.21.0:/usr/lib/libhailort.so.4.21.0:ro"
+              ]
+            }
+          }
+        },
+        "docker/docker-compose.jetson.yml": {
+          "services": {
+            "retail-vision": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.3.0",
+              "volumes": [
+                "/usr/local/cuda:/usr/local/cuda:ro",
+                "/usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu:ro",
+                "/usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean:ro",
+                "/usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch:ro",
+                "jetson-models:/models:ro",
+                "./jetson-config:/config:ro"
+              ]
+            }
+          }
+        },
+        "docker/docker-compose.rknn.yml": {
+          "services": {
+            "retail-vision": {
+              "image": "sensecraft-missionpack.seeed.cn/solution/retail-vision-rknn:0.2.0",
+              "volumes": [
+                "/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so:/lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so:ro",
+                "/lib/aarch64-linux-gnu/gstreamer-1.0/libgstvideoparsersbad.so:/lib/aarch64-linux-gnu/gstreamer-1.0/libgstvideoparsersbad.so:ro",
+                "/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0:/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0:ro",
+                "/lib/aarch64-linux-gnu/librockchip_mpp.so.1:/lib/aarch64-linux-gnu/librockchip_mpp.so.1:ro",
+                "/lib/aarch64-linux-gnu/librga.so.2:/lib/aarch64-linux-gnu/librga.so.2:ro",
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                "/usr/lib/python3/dist-packages/rknnlite:/usr/local/lib/python3.11/site-packages/rknnlite:ro",
+                "/usr/lib/python3/dist-packages/ruamel:/usr/local/lib/python3.11/site-packages/ruamel:ro",
+                "/usr/lib/python3/dist-packages/psutil:/usr/local/lib/python3.11/site-packages/psutil:ro",
+                "./rknn-config:/config:ro",
+                "./rknn-models:/models:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "recamera_ocr_reader": {
+      "devices": {
+        "jetson_ocr.yaml": {
+          "id": "jetson_ocr",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/jetson/docker-compose.yml"
+          }
+        },
+        "rk3576_ocr.yaml": {
+          "id": "rk3576_ocr",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        },
+        "rk3588_ocr.yaml": {
+          "id": "rk3588_ocr",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/rk/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/jetson/docker-compose.yml": {
+          "services": {
+            "ocr": {
+              "image": "${OCR_TRT_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.3.0@sha256:cbc7676760fb57d3f4b8395cdf0a6ba43938847180a880131958a29d16a41d86}",
+              "volumes": [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "${TRT_PYTHON_DIR:-/usr/lib/python3.10/dist-packages/tensorrt}:/usr/local/lib/python3.10/dist-packages/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/opt/host-libs:ro",
+                "${CUDA_TARGET_LIB:-/usr/local/cuda/targets/aarch64-linux/lib}:/opt/host-cuda-libs:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        },
+        "assets/rk/docker-compose.yml": {
+          "services": {
+            "ocr": {
+              "image": "${OCR_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0@sha256:330e15702690dfa0105bc5c7d63b16c22cbb0c0e203a4aca49d6848155c2337a}",
+              "volumes": [
+                "./config/config.json:/app/config/config.json:ro",
+                "./models:/models:ro",
+                "${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro",
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro",
+                "/sys/firmware/devicetree/base/compatible:/run/soc-compatible:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "recamera_onvif_nvr": {
+      "devices": {
+        "ha_host.yaml": {
+          "id": "ha_host",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker/docker-compose.ha.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/docker/docker-compose.ha.yml": {
+          "services": {
+            "homeassistant": {
+              "image": "ghcr.io/home-assistant/home-assistant:2026.9.3",
+              "volumes": [
+                "~/home-assistant/config:/config",
+                "/run/dbus:/run/dbus:ro",
+                "/etc/localtime:/etc/localtime:ro"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "recamera_region_motion": {
+      "devices": {
+        "homeassistant_deploy.yaml": {
+          "id": "homeassistant_deploy",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/docker/docker-compose.yml": {
+          "services": {
+            "homeassistant": {
+              "image": "ghcr.io/home-assistant/home-assistant:stable",
+              "volumes": [
+                "ha-config:/config"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2",
+              "volumes": [
+                "./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "mosquitto-data:/mosquitto/data"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "soarm_screw_inspection": {
+      "devices": {
+        "jetson.yaml": {
+          "id": "jetson_station",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker/docker-compose.yml",
+            "environment": {
+              "SOARM_OPERATOR_PORT": "{{http_port}}",
+              "TZ": "{{timezone}}"
+            }
+          }
+        }
+      },
+      "composes": {
+        "assets/docker/docker-compose.yml": {
+          "services": {
+            "station": {
+              "image": "${SOARM_IMAGE:-chenduola6/soarm-screw-inspection:0.1.0-rc1-r36.4.3@sha256:22ea11d2c789b0b45f7f9fff2964d6466cdd0c5a1f5efe18f3d926756d05cbc3}",
+              "volumes": [
+                "soarm_config:/var/lib/soarm/config",
+                "soarm_inspection:/var/lib/soarm/inspection"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "unmanned_store_access": {
+      "devices": {
+        "cloud_facedb.yaml": {
+          "id": "cloud_facedb",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/cloud/docker-compose.yml"
+          }
+        },
+        "p2_j20.yaml": {
+          "id": "p2_j20",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/edge/docker-compose.yml"
+          }
+        },
+        "p2_rk3576.yaml": {
+          "id": "p2_rk3576",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/edge-rk/docker-compose.yml"
+          }
+        },
+        "p2_rk3588.yaml": {
+          "id": "p2_rk3588",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/edge-rk/docker-compose.yml"
+          }
+        },
+        "p3_mqtt_relay.yaml": {
+          "id": "p3_mqtt_relay",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/edge/docker-compose.yml"
+          }
+        }
+      },
+      "composes": {
+        "assets/cloud/docker-compose.yml": {
+          "services": {
+            "facedb": {
+              "image": "${CLOUD_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud:0.3.2@sha256:7242db25e2e4fcb440f4f0730eb962d721dbcb63cc8cc8a3a6118be4dee2b65c}",
+              "volumes": [
+                "facedb:/var/lib/unmanned-store-access/facedb",
+                "./secret/facedb.key:/run/secrets/facedb.key:ro"
+              ]
+            },
+            "web": {
+              "image": "${CLOUD_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud:0.3.2@sha256:7242db25e2e4fcb440f4f0730eb962d721dbcb63cc8cc8a3a6118be4dee2b65c}",
+              "volumes": [
+                "web:/var/lib/unmanned-store-access/web",
+                "facedb:/var/lib/unmanned-store-access/facedb",
+                "audit:/var/lib/unmanned-store-access/audit:ro",
+                "./secret/facedb.key:/run/secrets/facedb.key:ro",
+                "./secret/mqtt.pass:/run/secrets/mqtt.pass:ro",
+                "./config/web-config.json:/app/config/web-config.json:ro",
+                "./ui/dist:/app/web/ui/dist:ro"
+              ]
+            },
+            "face-service": {
+              "image": "${FACE_SERVICE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0@sha256:e3c5f8abcb053daae3a497f3e5f15700fe0ab9cfe6ddf834f0ceeab5dc443548}",
+              "volumes": [
+                "./models:/models:ro"
+              ]
+            },
+            "mosquitto": {
+              "image": "eclipse-mosquitto:2.0",
+              "volumes": [
+                "./broker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro",
+                "./broker/passwd:/mosquitto/config/passwd:ro",
+                "./broker/acl:/mosquitto/config/acl:ro",
+                "mosquitto_data:/mosquitto/data"
+              ]
+            }
+          }
+        },
+        "assets/edge/docker-compose.yml": {
+          "services": {
+            "face-rec-api": {
+              "image": "${FACE_REC_API_IMAGE:-sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson@sha256:94ee6f4cfbc4a6937153bac8c2779d9a3a3d04b86dbd31c20d80cd3b13e5acaa}",
+              "volumes": [
+                "${MODELS_DIR:-/opt/usa/models}:/models",
+                "${TRT_PYTHON_DIR:-/usr/lib/python3.10/dist-packages/tensorrt}:/usr/local/lib/python3.10/dist-packages/tensorrt:ro",
+                "/usr/lib/aarch64-linux-gnu:/opt/host-libs:ro",
+                "${CUDA_TARGET_LIB:-/usr/local/cuda/targets/aarch64-linux/lib}:/opt/host-cuda-libs:ro"
+              ]
+            },
+            "access-node": {
+              "image": "${ACCESS_NODE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.3@sha256:f5fb417235ac9c32f68dcc0df13ee3020fcea15fcb8b3cfd2335f82e8a37e411}",
+              "volumes": [
+                "${GPIO_SYSFS_DIR:-/sys/class/gpio}:${GPIO_SYSFS_TARGET:-/sys/class/gpio}",
+                "facedb:/var/lib/unmanned-store-access/facedb",
+                "audit:/var/lib/unmanned-store-access/audit",
+                "./config/access-node.json:/etc/unmanned-store-access/access-node.json:ro",
+                "/run/unmanned-store-access:/run/unmanned-store-access"
+              ]
+            }
+          }
+        },
+        "assets/edge-rk/docker-compose.yml": {
+          "services": {
+            "face-rec-api": {
+              "image": "${FACE_REC_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d}",
+              "volumes": [
+                "./models:/models:ro",
+                "${RKNNSITE_DIR:-./rknnsite}:/rknnsite:ro",
+                "/usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro"
+              ]
+            },
+            "access-node": {
+              "image": "${ACCESS_NODE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node:0.3.3@sha256:f5fb417235ac9c32f68dcc0df13ee3020fcea15fcb8b3cfd2335f82e8a37e411}",
+              "volumes": [
+                "${GPIO_SYSFS_DIR:-/sys/class/gpio}:/sys/class/gpio",
+                "facedb:/var/lib/unmanned-store-access/facedb",
+                "audit:/var/lib/unmanned-store-access/audit",
+                "./config/access-node.json:/etc/unmanned-store-access/access-node.json:ro",
+                "/run/unmanned-store-access:/run/unmanned-store-access"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "workstation_monitoring": {
+      "devices": {
+        "jetson_deploy.yaml": {
+          "id": "jetson_worktime",
+          "type": "docker_deploy",
+          "docker": {
+            "compose_file": "assets/docker/docker-compose.yml",
+            "environment": {
+              "WORKTIME_PORT": "{{http_port}}",
+              "WORKTIME_MEDIA_PORT_OFFSET": "{{media_port_offset}}",
+              "WORKTIME_ENCODER": "{{encoder}}",
+              "TZ": "{{timezone}}"
+            }
+          }
+        }
+      },
+      "composes": {
+        "assets/docker/docker-compose.yml": {
+          "services": {
+            "init": {
+              "image": "${WORKTIME_IMAGE:-sensecraft-missionpack.seeed.cn/solution/jetson-worktime:0.1.0-ippfix}",
+              "volumes": [
+                "./persistent/configs:/opt/jetson-worktime/configs",
+                "./persistent/data:/opt/jetson-worktime/data",
+                "./persistent/outputs:/opt/jetson-worktime/outputs",
+                "./persistent/logs:/opt/jetson-worktime/logs",
+                "./release-state:/opt/jetson-worktime/release-state:ro"
+              ]
+            },
+            "trainer": {
+              "image": "${WORKTIME_IMAGE:-sensecraft-missionpack.seeed.cn/solution/jetson-worktime:0.1.0-ippfix}",
+              "volumes": [
+                "./persistent/configs:/opt/jetson-worktime/configs",
+                "./persistent/data:/opt/jetson-worktime/data",
+                "./persistent/outputs:/opt/jetson-worktime/outputs",
+                "./persistent/logs:/opt/jetson-worktime/logs",
+                "./release-state:/opt/jetson-worktime/release-state:ro"
+              ]
+            },
+            "web": {
+              "image": "${WORKTIME_IMAGE:-sensecraft-missionpack.seeed.cn/solution/jetson-worktime:0.1.0-ippfix}",
+              "volumes": [
+                "./persistent/configs:/opt/jetson-worktime/configs",
+                "./persistent/data:/opt/jetson-worktime/data",
+                "./persistent/outputs:/opt/jetson-worktime/outputs",
+                "./persistent/logs:/opt/jetson-worktime/logs",
+                "./release-state:/opt/jetson-worktime/release-state:ro",
+                "/dev:/host-dev:ro",
+                "/proc/device-tree/model:/run/jetson/model:ro"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "policies": {
+    "vision_base_auxiliary_services.json": {
+      "schema_version": 1,
+      "audited_commit": "d663a157",
+      "description": "Audited non-detection infrastructure, frontend, hub, and alarm-panel services under vision_video_ai. Dual-bound by service name AND exact image repository; any unknown service or mismatched image repo fails closed.",
+      "service_rules": [
+        {
+          "service": "mosquitto",
+          "allowed_image_repos": [
+            "eclipse-mosquitto",
+            "docker.m.daocloud.io/library/eclipse-mosquitto"
+          ],
+          "role": "mqtt_broker"
+        },
+        {
+          "service": "homeassistant",
+          "allowed_image_repos": [
+            "ghcr.io/home-assistant/home-assistant"
+          ],
+          "role": "home_automation_hub"
+        },
+        {
+          "service": "influxdb",
+          "allowed_image_repos": [
+            "influxdb"
+          ],
+          "role": "timeseries_db"
+        },
+        {
+          "service": "grafana",
+          "allowed_image_repos": [
+            "grafana/grafana"
+          ],
+          "role": "dashboard"
+        },
+        {
+          "service": "heatmap",
+          "allowed_image_repos": [
+            "node"
+          ],
+          "solutions": [
+            "recamera_heatmap_grafana"
+          ],
+          "role": "heatmap_frontend"
+        },
+        {
+          "service": "go2rtc",
+          "allowed_image_repos": [
+            "alexxit/go2rtc"
+          ],
+          "role": "media_relay"
+        },
+        {
+          "service": "telegraf",
+          "allowed_image_repos": [
+            "telegraf"
+          ],
+          "role": "metrics_collector"
+        },
+        {
+          "service": "booth-kiosk",
+          "allowed_image_repos": [
+            "sensecraft-missionpack.seeed.cn/solution/booth-kiosk-display"
+          ],
+          "solutions": [
+            "booth_kiosk_display"
+          ],
+          "role": "kiosk_display"
+        },
+        {
+          "service": "hub",
+          "allowed_image_repos": [
+            "sensecraft-missionpack.seeed.cn/solution/edge-security-hub"
+          ],
+          "solutions": [
+            "edge_security"
+          ],
+          "role": "security_hub_console"
+        },
+        {
+          "service": "alarm-panel",
+          "allowed_image_repos": [
+            "sensecraft-missionpack.seeed.cn/solution/eldercare-alarm-arm64"
+          ],
+          "solutions": [
+            "fall_detection"
+          ],
+          "role": "eldercare_alarm_panel"
+        },
+        {
+          "service": "server",
+          "allowed_image_repos": [
+            "sensecraft-missionpack.seeed.cn/solution/edge-retail-console-server"
+          ],
+          "solutions": [
+            "edge_retail_recognition"
+          ],
+          "role": "console_backend"
+        },
+        {
+          "service": "web",
+          "allowed_image_repos": [
+            "sensecraft-missionpack.seeed.cn/solution/edge-retail-console-web",
+            "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud",
+            "sensecraft-missionpack.seeed.cn/solution/jetson-worktime"
+          ],
+          "solutions": [
+            "edge_retail_recognition",
+            "unmanned_store_access",
+            "workstation_monitoring"
+          ],
+          "role": "web_console_frontend"
+        },
+        {
+          "service": "facedb",
+          "allowed_image_repos": [
+            "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud"
+          ],
+          "solutions": [
+            "unmanned_store_access"
+          ],
+          "role": "cloud_face_database"
+        },
+        {
+          "service": "access-node",
+          "allowed_image_repos": [
+            "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node"
+          ],
+          "solutions": [
+            "unmanned_store_access"
+          ],
+          "role": "access_control_relay"
+        },
+        {
+          "service": "init",
+          "allowed_image_repos": [
+            "sensecraft-missionpack.seeed.cn/solution/jetson-worktime"
+          ],
+          "solutions": [
+            "workstation_monitoring"
+          ],
+          "role": "bootstrap_init"
+        },
+        {
+          "service": "trainer",
+          "allowed_image_repos": [
+            "sensecraft-missionpack.seeed.cn/solution/jetson-worktime"
+          ],
+          "solutions": [
+            "workstation_monitoring"
+          ],
+          "role": "offline_trainer"
+        }
+      ]
+    },
+    "vision_base_compliant_registry.json": {
+      "schema_version": 1,
+      "audited_commit": "d663a157",
+      "registration_policy": {
+        "mode": "standalone_registration_then_migration",
+        "step1_registration_pr": "Open a CODEOWNERS-reviewed PR modifying ONLY scripts/ci/vision_base_compliant_registry.json to register new verified image digest(s) (provenance_status='verified' with 40-hex base_commit and sha256 base_image_digest) and staged service entry/entries (status='staged'). Adding grandfathered entries or mixing solutions/allowlist edits in the same PR fails closed.",
+        "step2_migration_pr": "After Step 1 merges onto main, open the solution migration PR referencing the pre-registered digest, deleting the obsolete entry from scripts/ci/vision_base_legacy_allowlist.json, and explicitly transitioning the service entry status from 'staged' to 'active' (omitting the active flip fails closed).",
+        "static_override_boundary": "Gate validates compose defaults plus repo device YAML env/environment and adjacent .env; external runtime deploy-time shell overrides are outside static CI inspection scope."
+      },
+      "images": {
+        "sha256:010b27cd82a3223518d1cf2c333f99d792a100f66ecdd8e2b7164d46ca4debe2": {
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+          "tag": "20261223-global",
+          "provenance_status": "grandfathered_pre_gate_unverified",
+          "base_provenance": {
+            "base_repo": "Seeed-Solution/retail-vision",
+            "base_commit": null,
+            "base_image_digest": null,
+            "first_pinned_solutions_commit": "c7bc7d8e374b4811a68808a88886bb915b436efc",
+            "first_pinned_date": "2026-12-23",
+            "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit c7bc7d8e (2026-12-23, PR #327). Full build input manifest/FROM provenance was not archived in-repo prior to gate introduction; retained as grandfathered_pre_gate_unverified until rebuilt under verified gate provenance."
+          }
+        },
+        "sha256:36b28313ea13fc113532701c45e03e9d22d7b45a957cb4902a38a6c737c52217": {
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+          "tag": "20261223-global",
+          "provenance_status": "grandfathered_pre_gate_unverified",
+          "base_provenance": {
+            "base_repo": "Seeed-Solution/retail-vision",
+            "base_commit": null,
+            "base_image_digest": null,
+            "first_pinned_solutions_commit": "c7bc7d8e374b4811a68808a88886bb915b436efc",
+            "first_pinned_date": "2026-12-23",
+            "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit c7bc7d8e (2026-12-23, PR #327). Full build input manifest/FROM provenance was not archived in-repo prior to gate introduction; retained as grandfathered_pre_gate_unverified until rebuilt under verified gate provenance."
+          }
+        },
+        "sha256:5f74fdfc245d7dd90ebdddbf46b0ad81ca358aaf44173b2e4295d05673163f88": {
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+          "tag": "20261224-count",
+          "provenance_status": "grandfathered_pre_gate_unverified",
+          "base_provenance": {
+            "base_repo": "Seeed-Solution/retail-vision",
+            "base_commit": null,
+            "base_image_digest": null,
+            "first_pinned_solutions_commit": "2ccf19f9ec9372a89edcdaf6b7de150573ca5b5a",
+            "first_pinned_date": "2026-12-24",
+            "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit 2ccf19f9 (2026-12-24, PR #350). No verifiable in-repo base build provenance archived prior to gate introduction; retained as grandfathered_pre_gate_unverified until rebuilt under verified gate provenance."
+          }
+        },
+        "sha256:500ca4725403be614da320bc9031d50be1ab3dec6f1e701bfbc4fb18564dfdcb": {
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+          "tag": "20261224-count",
+          "provenance_status": "grandfathered_pre_gate_unverified",
+          "base_provenance": {
+            "base_repo": "Seeed-Solution/retail-vision",
+            "base_commit": null,
+            "base_image_digest": null,
+            "first_pinned_solutions_commit": "2ccf19f9ec9372a89edcdaf6b7de150573ca5b5a",
+            "first_pinned_date": "2026-12-24",
+            "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit 2ccf19f9 (2026-12-24, PR #350). No verifiable in-repo base build provenance archived prior to gate introduction; retained as grandfathered_pre_gate_unverified until rebuilt under verified gate provenance."
+          }
+        },
+        "sha256:bc419e5983c121fd723cc8cebd21229d9d86ae54b71b4e0c1b36301cf4615043": {
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+          "tag": "20261009b",
+          "provenance_status": "grandfathered_pre_gate_unverified",
+          "base_provenance": {
+            "base_repo": "Seeed-Solution/retail-vision",
+            "base_commit": null,
+            "base_image_digest": null,
+            "first_pinned_solutions_commit": "23dab757917cc9c849bd5df742a1ac5cdfb219e1",
+            "first_pinned_date": "2026-10-08",
+            "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit 23dab757 (2026-10-08) and in edge_parking_occupancy at 4af33c59 (2026-10-08). No verifiable in-repo base build provenance archived prior to gate introduction."
+          }
+        },
+        "sha256:ca72f50c883432dae805aad169905048bb885301f06b787f043d6167942e305c": {
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+          "tag": "20261009b",
+          "provenance_status": "grandfathered_pre_gate_unverified",
+          "base_provenance": {
+            "base_repo": "Seeed-Solution/retail-vision",
+            "base_commit": null,
+            "base_image_digest": null,
+            "first_pinned_solutions_commit": "23dab757917cc9c849bd5df742a1ac5cdfb219e1",
+            "first_pinned_date": "2026-10-08",
+            "build_record": "Pre-gate grandfathered image first pinned in sensecraft-solutions commit 23dab757 (2026-10-08) and in edge_parking_occupancy at 4af33c59 (2026-10-08). No verifiable in-repo base build provenance archived prior to gate introduction."
+          }
+        }
+      },
+      "services": [
+        {
+          "solution": "edge-anpr-plate-recognition",
+          "device_id": "jetson_plate",
+          "service": "edge-parking",
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+          "pinned_digest": "sha256:010b27cd82a3223518d1cf2c333f99d792a100f66ecdd8e2b7164d46ca4debe2",
+          "allowed_env_vars": [
+            "PARKING_IMAGE"
+          ],
+          "status": "active"
+        },
+        {
+          "solution": "edge-anpr-plate-recognition",
+          "device_id": "rk3576_plate",
+          "service": "edge-parking",
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+          "pinned_digest": "sha256:36b28313ea13fc113532701c45e03e9d22d7b45a957cb4902a38a6c737c52217",
+          "allowed_env_vars": [
+            "PARKING_IMAGE"
+          ],
+          "status": "active"
+        },
+        {
+          "solution": "edge-anpr-plate-recognition",
+          "device_id": "rk3588_plate",
+          "service": "edge-parking",
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+          "pinned_digest": "sha256:36b28313ea13fc113532701c45e03e9d22d7b45a957cb4902a38a6c737c52217",
+          "allowed_env_vars": [
+            "PARKING_IMAGE"
+          ],
+          "status": "active"
+        },
+        {
+          "solution": "parking-entry-exit-counting",
+          "device_id": "jetson_counting",
+          "service": "parking",
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+          "pinned_digest": "sha256:5f74fdfc245d7dd90ebdddbf46b0ad81ca358aaf44173b2e4295d05673163f88",
+          "allowed_env_vars": [
+            "PARKING_IMAGE"
+          ],
+          "status": "active"
+        },
+        {
+          "solution": "parking-entry-exit-counting",
+          "device_id": "rk3576_counting",
+          "service": "parking",
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+          "pinned_digest": "sha256:500ca4725403be614da320bc9031d50be1ab3dec6f1e701bfbc4fb18564dfdcb",
+          "allowed_env_vars": [
+            "PARKING_IMAGE"
+          ],
+          "status": "active"
+        },
+        {
+          "solution": "parking-entry-exit-counting",
+          "device_id": "rk3588_counting",
+          "service": "parking",
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+          "pinned_digest": "sha256:500ca4725403be614da320bc9031d50be1ab3dec6f1e701bfbc4fb18564dfdcb",
+          "allowed_env_vars": [
+            "PARKING_IMAGE"
+          ],
+          "status": "active"
+        },
+        {
+          "solution": "parking-space-occupancy-detection",
+          "device_id": "jetson_occupancy",
+          "service": "parking",
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-jetson",
+          "pinned_digest": "sha256:bc419e5983c121fd723cc8cebd21229d9d86ae54b71b4e0c1b36301cf4615043",
+          "allowed_env_vars": [
+            "PARKING_IMAGE"
+          ],
+          "status": "active"
+        },
+        {
+          "solution": "parking-space-occupancy-detection",
+          "device_id": "rk3576_occupancy",
+          "service": "parking",
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+          "pinned_digest": "sha256:ca72f50c883432dae805aad169905048bb885301f06b787f043d6167942e305c",
+          "allowed_env_vars": [
+            "PARKING_IMAGE"
+          ],
+          "status": "active"
+        },
+        {
+          "solution": "parking-space-occupancy-detection",
+          "device_id": "rk3588_occupancy",
+          "service": "parking",
+          "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+          "pinned_digest": "sha256:ca72f50c883432dae805aad169905048bb885301f06b787f043d6167942e305c",
+          "allowed_env_vars": [
+            "PARKING_IMAGE"
+          ],
+          "status": "active"
+        }
+      ]
+    },
+    "vision_base_legacy_allowlist.json": {
+      "schema_version": 1,
+      "audited_commit": "d663a157",
+      "description": "Monotonic shrink-only allowlist of legacy vision detection services not yet migrated to vision-base. Metadata (compose_file, category_reason, legacy_host_python_mounts) is frozen; image_ref may only stay identical or tighten to a pinned digest of the same repo:tag. Entries must be deleted in the same PR when a service migrates to vision-base.",
+      "entries": [
+        {
+          "solution": "bus_violence_detection",
+          "device_id": "jetson_violence",
+          "service": "violence-vision",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/violence-vision-jetson:0.1.0-ippfix-nosamples@sha256:b5592e605ed65ae14049074f5e56fa876c6566c5b1d49292579d590e8465c255",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+          ]
+        },
+        {
+          "solution": "bus_violence_detection",
+          "device_id": "rk3576_violence",
+          "service": "violence-vision",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/violence-vision-rk:0.1.0-ippfix-nosamples@sha256:d79f051d6d314cd4eaff050c6130ffa1b94ddbf730f6a195e102fb9a570e75e5",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "bus_violence_detection",
+          "device_id": "rk3588_violence",
+          "service": "violence-vision",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/violence-vision-rk:0.1.0-ippfix-nosamples@sha256:d79f051d6d314cd4eaff050c6130ffa1b94ddbf730f6a195e102fb9a570e75e5",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "depth_anything_v3",
+          "device_id": "jetson_deploy",
+          "service": "depth-anything-v3",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/depth-anything-v3:slim",
+          "category_reason": "legacy_jetson_detector"
+        },
+        {
+          "solution": "edge_inspection_assembly",
+          "device_id": "hailo_assembly",
+          "service": "inspection",
+          "compose_file": "assets/rpi-hailo/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.1.0-dev",
+          "category_reason": "legacy_hailo_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3/dist-packages/hailo_platform:/usr/lib/python3/dist-packages/hailo_platform"
+          ]
+        },
+        {
+          "solution": "edge_inspection_assembly",
+          "device_id": "jetson_assembly",
+          "service": "inspection",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.1.0-dev",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+          ]
+        },
+        {
+          "solution": "edge_inspection_assembly",
+          "device_id": "rk3576_assembly",
+          "service": "inspection",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "edge_inspection_assembly",
+          "device_id": "rk3588_assembly",
+          "service": "inspection",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "edge_inspection_surface",
+          "device_id": "hailo_inspection",
+          "service": "inspection",
+          "compose_file": "assets/hailo/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.1.0-dev",
+          "category_reason": "legacy_hailo_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3/dist-packages/hailo_platform:/usr/lib/python3/dist-packages/hailo_platform"
+          ]
+        },
+        {
+          "solution": "edge_inspection_surface",
+          "device_id": "jetson_inspection",
+          "service": "inspection",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.1.1-dev",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+          ]
+        },
+        {
+          "solution": "edge_inspection_surface",
+          "device_id": "rk3576_inspection",
+          "service": "inspection",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "edge_inspection_surface",
+          "device_id": "rk3588_inspection",
+          "service": "inspection",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "edge_security",
+          "device_id": "hailo_detector",
+          "service": "detector",
+          "compose_file": "assets/hailo/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-hailo:0.1.0",
+          "category_reason": "legacy_hailo_detector"
+        },
+        {
+          "solution": "edge_security",
+          "device_id": "jetson_hub_stack",
+          "service": "detector",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-jetson:0.1.0",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+          ]
+        },
+        {
+          "solution": "edge_security",
+          "device_id": "rk3576_detector",
+          "service": "detector",
+          "compose_file": "assets/rk3576/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-rknpu2:0.2.0@sha256:18af288a97db7e4b3ecdb2ad3a02ec510a496e1acb3c834995d0016d2e6ef7ba",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "edge_security",
+          "device_id": "rk3588_detector",
+          "service": "detector",
+          "compose_file": "assets/rk3588/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-security-detector-rk3588:0.1.0",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "edge_waste_sorting",
+          "device_id": "hailo_waste",
+          "service": "waste",
+          "compose_file": "assets/hailo/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-hailo:0.1.2",
+          "category_reason": "legacy_hailo_detector"
+        },
+        {
+          "solution": "edge_waste_sorting",
+          "device_id": "jetson_waste",
+          "service": "waste",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-jetson:0.1.2",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+          ]
+        },
+        {
+          "solution": "edge_waste_sorting",
+          "device_id": "recomputer_rk3576_waste",
+          "service": "waste",
+          "compose_file": "assets/rk3576/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-rknn:0.1.3",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "edge_waste_sorting",
+          "device_id": "recomputer_rk3588_waste",
+          "service": "waste",
+          "compose_file": "assets/rk3588/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-waste-sorting-rknn:0.1.3",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "fall_detection",
+          "device_id": "hailo_fall",
+          "service": "fall-detection",
+          "compose_file": "assets/hailo/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rpi-hailo:0.1.0-rc3",
+          "category_reason": "legacy_hailo_detector"
+        },
+        {
+          "solution": "fall_detection",
+          "device_id": "jetson_fall",
+          "service": "fall-detection",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-jetson:0.1.0-rc2",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages:/host-python"
+          ]
+        },
+        {
+          "solution": "fall_detection",
+          "device_id": "rk3576_fall",
+          "service": "fall-detection",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rknn:0.1.0-rc7",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "fall_detection",
+          "device_id": "rk3588_fall",
+          "service": "fall-detection",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rknn:0.1.0-rc7",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "fall_detection",
+          "device_id": "rk_auto_fall",
+          "service": "fall-detection",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/fall-detection-rknn:0.1.0-rc7",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "fire_smoke_detection",
+          "device_id": "jetson_fire_smoke",
+          "service": "fire-smoke-vision",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson:0.1.0-ippfix@sha256:336b5566f13c95781c8b2aec0355173b410cfacb5ad1918face5878d1014c74f",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+          ]
+        },
+        {
+          "solution": "fire_smoke_detection",
+          "device_id": "rk3576_fire_smoke",
+          "service": "fire-smoke-vision",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-ippfix@sha256:8d6aebcd593e11bb9cc3ced304df97c0e5f8fedfe9a6cffbfece066b4235347a",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "fire_smoke_detection",
+          "device_id": "rk3588_fire_smoke",
+          "service": "fire-smoke-vision",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-ippfix@sha256:8d6aebcd593e11bb9cc3ced304df97c0e5f8fedfe9a6cffbfece066b4235347a",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "gun_detection_frigate",
+          "device_id": "jetson_deploy",
+          "service": "frigate",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "ghcr.io/blakeblackshear/frigate:0.16.0-beta4-tensorrt-jp6",
+          "category_reason": "legacy_frigate_nvr"
+        },
+        {
+          "solution": "gun_detection_frigate",
+          "device_id": "r2000_hailo_deploy",
+          "service": "frigate-hailo",
+          "compose_file": "assets/r2000-hailo/docker-compose.yml",
+          "image_ref": "ghcr.io/blakeblackshear/frigate:0.16.0-standard-arm64",
+          "category_reason": "legacy_hailo_detector"
+        },
+        {
+          "solution": "gun_detection_frigate",
+          "device_id": "rk3576_deploy",
+          "service": "frigate",
+          "compose_file": "assets/rk3576/docker-compose.yml",
+          "image_ref": "ghcr.io/blakeblackshear/frigate:0.16.0-rk",
+          "category_reason": "legacy_frigate_nvr"
+        },
+        {
+          "solution": "gun_detection_frigate",
+          "device_id": "rk3588_deploy",
+          "service": "frigate",
+          "compose_file": "assets/rk3588/docker-compose.yml",
+          "image_ref": "ghcr.io/blakeblackshear/frigate:0.16.0-rk",
+          "category_reason": "legacy_frigate_nvr"
+        },
+        {
+          "solution": "mall_customer_flow",
+          "device_id": "jetson",
+          "service": "mallflow",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:jetson-v1.0.3@sha256:3c27e4305272d7f4318b848ee09eaf253a9e095b231046c06af06b058d29ee37",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt",
+            "/usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch",
+            "/usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean"
+          ]
+        },
+        {
+          "solution": "mall_customer_flow",
+          "device_id": "rk3576",
+          "service": "mallflow",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:rk-v1.0.3@sha256:5da9a68004a57540676c21bb350529fe28ddf6ceec44b66d6f51ba5b89200170",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "mall_customer_flow",
+          "device_id": "rk3588",
+          "service": "mallflow",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/mallflow-tracking:rk-v1.0.3@sha256:5da9a68004a57540676c21bb350529fe28ddf6ceec44b66d6f51ba5b89200170",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "recamera_drowsiness_detection",
+          "device_id": "jetson_drowsiness",
+          "service": "drowsiness",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0@sha256:75aa1815786c8a79d8ed56fe80c11d1d39470d202bfb12ecbbd79735a2a01449",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+          ]
+        },
+        {
+          "solution": "recamera_drowsiness_detection",
+          "device_id": "rk3576_drowsiness",
+          "service": "drowsiness",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "recamera_drowsiness_detection",
+          "device_id": "rk3588_drowsiness",
+          "service": "drowsiness",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "recamera_face_analysis",
+          "device_id": "jetson_face_analysis",
+          "service": "face-analysis",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-trt:0.2.0@sha256:75aa1815786c8a79d8ed56fe80c11d1d39470d202bfb12ecbbd79735a2a01449",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+          ]
+        },
+        {
+          "solution": "recamera_face_analysis",
+          "device_id": "rk3576_face_analysis",
+          "service": "face-analysis",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "recamera_face_analysis",
+          "device_id": "rk3588_face_analysis",
+          "service": "face-analysis",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-face-rknn:0.2.0@sha256:87de1957362b169bf726e71214c9ff9f83ca74ee01a06049a2d953ca0e15757a",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "recamera_heatmap_grafana",
+          "device_id": "hailo_deploy",
+          "service": "retail-vision",
+          "compose_file": "docker/docker-compose.hailo.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/retail-vision-hailo:0.2.0",
+          "category_reason": "legacy_hailo_detector"
+        },
+        {
+          "solution": "recamera_heatmap_grafana",
+          "device_id": "jetson_deploy",
+          "service": "retail-vision",
+          "compose_file": "docker/docker-compose.jetson.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.3.0",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt",
+            "/usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch",
+            "/usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean"
+          ]
+        },
+        {
+          "solution": "recamera_heatmap_grafana",
+          "device_id": "rk_deploy",
+          "service": "retail-vision",
+          "compose_file": "docker/docker-compose.rknn.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/retail-vision-rknn:0.2.0",
+          "category_reason": "legacy_rknn_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3/dist-packages/psutil:/usr/local/lib/python3.11/site-packages/psutil",
+            "/usr/lib/python3/dist-packages/rknnlite:/usr/local/lib/python3.11/site-packages/rknnlite",
+            "/usr/lib/python3/dist-packages/ruamel:/usr/local/lib/python3.11/site-packages/ruamel"
+          ]
+        },
+        {
+          "solution": "recamera_ocr_reader",
+          "device_id": "jetson_ocr",
+          "service": "ocr",
+          "compose_file": "assets/jetson/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-ocr-trt:0.3.0@sha256:cbc7676760fb57d3f4b8395cdf0a6ba43938847180a880131958a29d16a41d86",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+          ]
+        },
+        {
+          "solution": "recamera_ocr_reader",
+          "device_id": "rk3576_ocr",
+          "service": "ocr",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0@sha256:330e15702690dfa0105bc5c7d63b16c22cbb0c0e203a4aca49d6848155c2337a",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "recamera_ocr_reader",
+          "device_id": "rk3588_ocr",
+          "service": "ocr",
+          "compose_file": "assets/rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-ocr-rknn:0.3.0@sha256:330e15702690dfa0105bc5c7d63b16c22cbb0c0e203a4aca49d6848155c2337a",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "soarm_screw_inspection",
+          "device_id": "jetson_station",
+          "service": "station",
+          "compose_file": "assets/docker/docker-compose.yml",
+          "image_ref": "chenduola6/soarm-screw-inspection:0.1.0-rc1-r36.4.3@sha256:22ea11d2c789b0b45f7f9fff2964d6466cdd0c5a1f5efe18f3d926756d05cbc3",
+          "category_reason": "legacy_jetson_detector"
+        },
+        {
+          "solution": "unmanned_store_access",
+          "device_id": "cloud_facedb",
+          "service": "face-service",
+          "compose_file": "assets/cloud/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-cpu:0.1.0@sha256:e3c5f8abcb053daae3a497f3e5f15700fe0ab9cfe6ddf834f0ceeab5dc443548",
+          "category_reason": "legacy_cpu_detector"
+        },
+        {
+          "solution": "unmanned_store_access",
+          "device_id": "p2_j20",
+          "service": "face-rec-api",
+          "compose_file": "assets/edge/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson@sha256:94ee6f4cfbc4a6937153bac8c2779d9a3a3d04b86dbd31c20d80cd3b13e5acaa",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+          ]
+        },
+        {
+          "solution": "unmanned_store_access",
+          "device_id": "p2_rk3576",
+          "service": "face-rec-api",
+          "compose_file": "assets/edge-rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "unmanned_store_access",
+          "device_id": "p2_rk3588",
+          "service": "face-rec-api",
+          "compose_file": "assets/edge-rk/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/usa-face-rec-rknn:0.1.0@sha256:a5cb04ff9be872b15d4a9856bbb6dc6f9a11f0296ed4416a228d1f105b452c5d",
+          "category_reason": "legacy_rknn_detector"
+        },
+        {
+          "solution": "unmanned_store_access",
+          "device_id": "p3_mqtt_relay",
+          "service": "face-rec-api",
+          "compose_file": "assets/edge/docker-compose.yml",
+          "image_ref": "sensecraft-missionpack.seeed.cn/solution/face-rec-api:0.2.0-usa-jetson@sha256:94ee6f4cfbc4a6937153bac8c2779d9a3a3d04b86dbd31c20d80cd3b13e5acaa",
+          "category_reason": "legacy_jetson_detector",
+          "legacy_host_python_mounts": [
+            "/usr/lib/python3.10/dist-packages/tensorrt:/usr/local/lib/python3.10/dist-packages/tensorrt"
+          ]
+        }
+      ]
+    }
+  }
+}

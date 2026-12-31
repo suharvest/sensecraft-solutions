@@ -191,3 +191,209 @@ def test_compare_samples(repo, tmp_path, change, code):
 
 def test_compare_samples_needs_samples(repo, tmp_path):
     assert load(repo / "tests" / "compare_samples.py").main(tmp_path) == 1
+
+
+# --- Stage 1 W1-2: --scope code-only, vision_base collision, NPU_CORE_0 AST, count-based baseline ---
+
+def _make_standalone_repo(tmp_path: Path, name: str = "app") -> Path:
+    root = tmp_path / name
+    root.mkdir()
+    (root / "LICENSE").write_text("Apache License 2.0\n", encoding="utf-8")
+    (root / "backends").mkdir()
+    (root / "ui").mkdir()
+    (root / "tests").mkdir()
+    (root / "tools").mkdir()
+    return root
+
+
+def _write_baseline(path: Path, entries: list[dict]) -> Path:
+    path.write_text(json.dumps({"schema_version": 1, "entries": entries}, indent=2), encoding="utf-8")
+    return path
+
+
+def test_code_only_scope_skips_project_yaml_and_checks_license(tmp_path):
+    root = _make_standalone_repo(tmp_path)
+    assert checker.check(root, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision") == []
+    # Default full scope still requires project.yaml
+    assert any("project.yaml: missing" in e for e in checker.check(root))
+    # Empty LICENSE fails code-only
+    (root / "LICENSE").write_text("   \n", encoding="utf-8")
+    assert checker.check(root, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision") == [
+        "LICENSE: missing or empty"
+    ]
+
+
+def test_vision_base_collision_blocked_except_retail_vision(tmp_path):
+    root = _make_standalone_repo(tmp_path)
+    (root / "vision_base").mkdir()
+    (root / "vision_base" / "__init__.py").write_text("", encoding="utf-8")
+    # Blocked for non-retail-vision repos (even with self-declared files)
+    errs = checker.check(root, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision")
+    assert errs == ["vision_base/: collides with retail-vision vision_base package"]
+    # Allowed only for trusted Seeed-Solution/retail-vision
+    assert checker.check(root, scope="code-only", repo_id="Seeed-Solution/retail-vision") == []
+
+    # Nested subpackage pkg/vision_base/__init__.py is also blocked
+    shutil.rmtree(root / "vision_base")
+    nested = root / "pkg" / "vision_base"
+    nested.mkdir(parents=True)
+    (nested / "__init__.py").write_text("", encoding="utf-8")
+    errs_nested = checker.check(root, scope="code-only", repo_id="Seeed-Solution/violence-vision")
+    assert errs_nested == ["pkg/vision_base/: collides with retail-vision vision_base package"]
+
+
+@pytest.mark.parametrize("rel, code", [
+    ("backends/rknn_yolo.py", "rknn.init_runtime(core_mask=1)\n"),
+    ("backends/rknn_yolo.py", "rknn.init_runtime(core_mask=0x1)\n"),
+    ("backends/rknn_yolo.py", "import rknnlite.api as r\nrknn.init_runtime(core_mask=r.RKNNLite.NPU_CORE_0)\n"),
+    ("backends/rknn_yolo.py", "from rknnlite.api import RKNNLite as R\nm = R.NPU_CORE_0\nrknn.init_runtime(core_mask=m)\n"),
+    ("backends/rknn_yolo.py", "rknn.init_runtime(None, None, False, 1)\n"),
+    ("backends/rknn_yolo.py", "from rknnlite.api import RKNNLite\nrknn.init_runtime(None, None, False, RKNNLite.NPU_CORE_0)\n"),
+    ("ui/server.py", "def start(rknn):\n    m = 1\n    rknn.init_runtime(core_mask=m)\n"),
+    ("ui/server.py", "def start(rknn):\n    m = 1\n    rknn.init_runtime(None, None, False, m)\n"),
+    ("ui/server.py", "MASK = 0x1\ndef start(rknn):\n    rknn.init_runtime(core_mask=MASK)\n"),
+])
+def test_npu_core_0_hardcoding_rejected_in_production_paths(tmp_path, rel, code):
+    root = _make_standalone_repo(tmp_path)
+    (root / rel).write_text(code, encoding="utf-8")
+    errs = checker.check(root, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision")
+    assert any("NPU_CORE_0" in e and rel in e for e in errs), errs
+
+
+def test_npu_core_0_allows_mapping_table_dynamic_mask_and_offline_dirs(tmp_path):
+    root = _make_standalone_repo(tmp_path)
+    # Mapping table + dynamic resolution + safe positional core_mask=0/3 -> PASS
+    (root / "backends" / "rknn_common.py").write_text(
+        '_TOKEN_TO_ATTR = {"0": ("NPU_CORE_0", 1), "0_1": ("NPU_CORE_0_1", 3)}\n'
+        'def init_rt(rknn, core_mask):\n'
+        '    mask = resolve_mask(core_mask)\n'
+        '    rknn.init_runtime(core_mask=mask)\n'
+        '    rknn.init_runtime(core_mask=0)\n'
+        '    rknn.init_runtime(core_mask=3)\n'
+        '    rknn.init_runtime(None, None, False, 0)\n'
+        '    rknn.init_runtime(None, None, False, mask)\n',
+        encoding="utf-8",
+    )
+    # Offline dirs (tests/ and tools/) allowed to use NPU_CORE_0 and VideoCapture -> PASS
+    (root / "tests" / "test_offline.py").write_text(
+        "import cv2\ncap = cv2.VideoCapture(0)\nrknn.init_runtime(core_mask=1)\n",
+        encoding="utf-8",
+    )
+    (root / "tools" / "bench.py").write_text(
+        "import cv2\ncap = cv2.VideoCapture('clip.mp4')\nrknn.init_runtime(core_mask=RKNNLite.NPU_CORE_0)\n",
+        encoding="utf-8",
+    )
+    assert checker.check(root, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision") == []
+
+    # Same single-core hardcoding or VideoCapture placed into production ui/server.py -> FAIL
+    (root / "ui" / "server.py").write_text(
+        "import cv2\ncap = cv2.VideoCapture(0)\nrknn.init_runtime(core_mask=1)\n",
+        encoding="utf-8",
+    )
+    errs = checker.check(root, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision")
+    assert any("ui/server.py:2:" in e and "own stream capture" in e for e in errs)
+    assert any("ui/server.py:3:" in e and "NPU_CORE_0" in e for e in errs)
+
+
+def test_count_based_baseline_reconciliation_and_monotonic_ratchet(tmp_path):
+    root = _make_standalone_repo(tmp_path)
+    src = root / "backends" / "sources.py"
+    src.write_text("import cv2\ncap = cv2.VideoCapture(0)\n", encoding="utf-8")
+
+    # Without baseline -> FAIL
+    errs = checker.check(root, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision")
+    assert errs == ["backends/sources.py:2: own stream capture; use the base's frame source"]
+
+    # With exact count=1 baseline -> PASS
+    base_b = _write_baseline(
+        tmp_path / "base.json",
+        [{"rule": "capture", "path": "backends/sources.py", "symbol": "VideoCapture", "max_count": 1}],
+    )
+    cand_b = _write_baseline(
+        tmp_path / "cand.json",
+        [{"rule": "capture", "path": "backends/sources.py", "symbol": "VideoCapture", "max_count": 1}],
+    )
+    assert checker.check(
+        root,
+        scope="code-only",
+        repo_id="Seeed-Solution/fire-smoke-vision",
+        baseline=cand_b,
+        base_baseline=base_b,
+    ) == []
+
+    # Second cv2.VideoCapture call in the SAME file -> FAIL (actual=2 > max_count=1)
+    src.write_text("import cv2\ncap1 = cv2.VideoCapture(0)\ncap2 = cv2.VideoCapture(1)\n", encoding="utf-8")
+    errs_2nd = checker.check(
+        root,
+        scope="code-only",
+        repo_id="Seeed-Solution/fire-smoke-vision",
+        baseline=cand_b,
+        base_baseline=base_b,
+    )
+    assert any("count for VideoCapture is 2, exceeds baseline max_count=1" in e for e in errs_2nd)
+
+    # Candidate tries to inflate max_count from 1 to 2 -> FAIL ratchet
+    cand_inflated = _write_baseline(
+        tmp_path / "cand_inflated.json",
+        [{"rule": "capture", "path": "backends/sources.py", "symbol": "VideoCapture", "max_count": 2}],
+    )
+    errs_inflate = checker.check(
+        root,
+        scope="code-only",
+        repo_id="Seeed-Solution/fire-smoke-vision",
+        baseline=cand_inflated,
+        base_baseline=base_b,
+    )
+    assert any("max_count increased from 1 to 2" in e for e in errs_inflate)
+
+    # Removing VideoCapture makes baseline entry stale -> FAIL until removed
+    src.write_text("# migrated to vision-base\n", encoding="utf-8")
+    errs_stale = checker.check(
+        root,
+        scope="code-only",
+        repo_id="Seeed-Solution/fire-smoke-vision",
+        baseline=cand_b,
+        base_baseline=base_b,
+    )
+    assert any("stale entry" in e and "actual_count=0" in e for e in errs_stale)
+
+    # Shrinking baseline to empty entries -> PASS
+    cand_empty = _write_baseline(tmp_path / "cand_empty.json", [])
+    assert checker.check(
+        root,
+        scope="code-only",
+        repo_id="Seeed-Solution/fire-smoke-vision",
+        baseline=cand_empty,
+        base_baseline=base_b,
+    ) == []
+
+    # Attempting to restore deleted entry against shrunken base -> FAIL
+    src.write_text("import cv2\ncap = cv2.VideoCapture(0)\n", encoding="utf-8")
+    errs_restore = checker.check(
+        root,
+        scope="code-only",
+        repo_id="Seeed-Solution/fire-smoke-vision",
+        baseline=cand_b,
+        base_baseline=cand_empty,
+    )
+    assert any("new entry" in e and "forbidden" in e for e in errs_restore)
+
+
+def test_baseline_rejects_vision_base_rule_and_duplicates(tmp_path):
+    root = _make_standalone_repo(tmp_path)
+    bad_rule = _write_baseline(
+        tmp_path / "bad_rule.json",
+        [{"rule": "vision_base_collision", "path": "vision_base/", "symbol": "vision_base", "max_count": 1}],
+    )
+    errs = checker.check(root, scope="code-only", baseline=bad_rule)
+    assert any("non-allowlistable rule" in e for e in errs)
+
+    dup = _write_baseline(
+        tmp_path / "dup.json",
+        [
+            {"rule": "capture", "path": "backends/sources.py", "symbol": "VideoCapture", "max_count": 1},
+            {"rule": "capture", "path": "backends/sources.py", "symbol": "VideoCapture", "max_count": 1},
+        ],
+    )
+    errs_dup = checker.check(root, scope="code-only", baseline=dup)
+    assert any("duplicate baseline key" in e for e in errs_dup)

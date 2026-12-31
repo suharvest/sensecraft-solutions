@@ -6,6 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
 
 jobs:
   guard:
@@ -17,6 +18,21 @@ jobs:
         run: sh scripts/public-repo-guard.sh
       - name: Run CI guide lint
         run: uv run --with pyyaml python scripts/ci/lint_guides.py
+
+  # PR-A bootstrap: self-check audited 79/9/53 policies and run gate unit tests.
+  # PR-B switches this job to fail-closed `--mode ratchet` executed from trusted <BASE_SHA>.
+  vision-base-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Run vision-base policy self-check (PR-A bootstrap)
+        run: uv run --with pyyaml python scripts/ci/check_vision_base_gate.py --repo-root . --mode self-check
+      - name: Run vision-base gate and solution-repo checker unit tests
+        run: |
+          uv run --with pyyaml --with pytest pytest -v \
+            skills/extend-vision-solution/tests/test_check_solution_repo.py \
+            tests/test_vision_base_gate.py
 
   # The analytics backend config under solutions/recamera_heatmap_grafana/docker
   # is a mirror; the open-source project is the authority. Two copies drift

@@ -1,0 +1,1014 @@
+"""Comprehensive unit & offline workflow tests for scripts/ci/check_vision_base_gate.py
+and scripts/ci/run_vision_base_gate_ci.sh (Stage 1 W1-2 M7-b/M7-c + R1 B2/M1/M2/M3).
+
+Run: uv run --with pyyaml --with pytest pytest -v tests/test_vision_base_gate.py
+"""
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+GATE_SCRIPT = REPO_ROOT / "scripts" / "ci" / "check_vision_base_gate.py"
+GATE_CI_SH = REPO_ROOT / "scripts" / "ci" / "run_vision_base_gate_ci.sh"
+CHECKER_SCRIPT = REPO_ROOT / "skills" / "extend-vision-solution" / "scripts" / "check_solution_repo.py"
+FROZEN_SNAPSHOT = REPO_ROOT / "tests" / "fixtures" / "d663a157_vision_snapshot.json"
+
+
+def _load_module(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+gate = _load_module(GATE_SCRIPT, "check_vision_base_gate")
+checker = _load_module(CHECKER_SCRIPT, "check_solution_repo")
+
+VALID_DIGEST_A = "sha256:" + "a" * 64
+VALID_DIGEST_B = "sha256:" + "b" * 64
+VALID_BASE_IMG_DIGEST = "sha256:" + "d" * 64
+VALID_COMMIT = "d03e0ec9ff81c1bff0589d623ea00a81e0fb0296"
+
+
+def _write_json(path: Path, data: dict) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return path
+
+
+def _clean_git_env() -> dict[str, str]:
+    env = dict(os.environ)
+    for var in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"):
+        env.pop(var, None)
+    env["GIT_AUTHOR_NAME"] = "Test"
+    env["GIT_AUTHOR_EMAIL"] = "test@example.com"
+    env["GIT_COMMITTER_NAME"] = "Test"
+    env["GIT_COMMITTER_EMAIL"] = "test@example.com"
+    return env
+
+
+def _git(cwd: Path, *args: str) -> str:
+    proc = subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        env=_clean_git_env(),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return proc.stdout.strip()
+
+
+def _make_mini_solutions_repo(root: Path, *, real_scripts: bool = False) -> Path:
+    """Create a realistic miniature sensecraft-solutions tree with 1 aux, 1 verified compliant, 2 legacy."""
+    root.mkdir(parents=True, exist_ok=True)
+
+    (root / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
+    (root / ".github" / "workflows" / "guard.yml").write_text("name: ci\n", encoding="utf-8")
+    (root / ".github" / "CODEOWNERS").write_text(
+        "/.github/CODEOWNERS @suharvest\n"
+        "/.github/workflows/guard.yml @suharvest\n"
+        "/scripts/ci/check_vision_base_gate.py @suharvest\n"
+        "/scripts/ci/run_vision_base_gate_ci.sh @suharvest\n"
+        "/scripts/ci/vision_base_auxiliary_services.json @suharvest\n"
+        "/scripts/ci/vision_base_compliant_registry.json @suharvest\n"
+        "/scripts/ci/vision_base_legacy_allowlist.json @suharvest\n"
+        "/skills/extend-vision-solution/scripts/check_solution_repo.py @suharvest\n",
+        encoding="utf-8",
+    )
+    (root / "scripts" / "ci").mkdir(parents=True, exist_ok=True)
+    if real_scripts:
+        shutil.copy2(GATE_SCRIPT, root / "scripts" / "ci" / "check_vision_base_gate.py")
+        shutil.copy2(GATE_CI_SH, root / "scripts" / "ci" / "run_vision_base_gate_ci.sh")
+    else:
+        (root / "scripts" / "ci" / "check_vision_base_gate.py").write_text("# gate\n", encoding="utf-8")
+        (root / "scripts" / "ci" / "run_vision_base_gate_ci.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+    (root / "skills" / "extend-vision-solution" / "scripts").mkdir(parents=True, exist_ok=True)
+    (root / "skills" / "extend-vision-solution" / "scripts" / "check_solution_repo.py").write_text(
+        "# checker\n", encoding="utf-8"
+    )
+
+    s1 = root / "solutions" / "parking_demo"
+    (s1 / "devices").mkdir(parents=True)
+    (s1 / "assets").mkdir(parents=True)
+    (s1 / "solution.yaml").write_text("intro:\n  category: vision_video_ai\n", encoding="utf-8")
+    (s1 / "devices" / "rk3576.yaml").write_text(
+        "id: rk3576_demo\n"
+        "type: docker_deploy\n"
+        "docker:\n"
+        "  compose_file: assets/docker-compose.yml\n"
+        "  environment:\n"
+        "    PARKING_HEALTH_PORT: '8099'\n",
+        encoding="utf-8",
+    )
+    (s1 / "assets" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  parking:\n"
+        f"    image: ${{PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261223-global@{VALID_DIGEST_A}}}\n"
+        "    volumes:\n"
+        "      - type: bind\n"
+        "        source: /usr/lib/librknnrt.so\n"
+        "        target: /usr/lib/librknnrt.so\n"
+        "        read_only: true\n",
+        encoding="utf-8",
+    )
+
+    s2 = root / "solutions" / "fire_demo"
+    (s2 / "devices").mkdir(parents=True)
+    (s2 / "assets" / "rk").mkdir(parents=True)
+    (s2 / "assets" / "jetson").mkdir(parents=True)
+    (s2 / "solution.yaml").write_text("intro:\n  category: vision_video_ai\n", encoding="utf-8")
+    (s2 / "devices" / "rk3576.yaml").write_text(
+        "id: rk3576_fire\ntype: docker_deploy\ndocker:\n  compose_file: assets/rk/docker-compose.yml\n",
+        encoding="utf-8",
+    )
+    (s2 / "devices" / "jetson.yaml").write_text(
+        "id: jetson_fire\ntype: docker_deploy\ndocker:\n  compose_file: assets/jetson/docker-compose.yml\n",
+        encoding="utf-8",
+    )
+    (s2 / "assets" / "rk" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  mosquitto:\n"
+        "    image: eclipse-mosquitto:2.0\n"
+        "  fire-vision:\n"
+        "    image: ${FIRE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/fire-smoke-rk:0.1.0}\n",
+        encoding="utf-8",
+    )
+    (s2 / "assets" / "jetson" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  fire-vision:\n"
+        "    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-jetson:0.1.0\n",
+        encoding="utf-8",
+    )
+
+    _write_json(
+        root / "scripts" / "ci" / "vision_base_auxiliary_services.json",
+        {
+            "schema_version": 1,
+            "service_rules": [
+                {"service": "mosquitto", "allowed_image_repos": ["eclipse-mosquitto"]},
+            ],
+        },
+    )
+    _write_json(
+        root / "scripts" / "ci" / "vision_base_compliant_registry.json",
+        {
+            "schema_version": 1,
+            "images": {
+                VALID_DIGEST_A: {
+                    "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+                    "provenance_status": "verified",
+                    "base_provenance": {
+                        "base_repo": "Seeed-Solution/retail-vision",
+                        "base_commit": VALID_COMMIT,
+                        "base_image_digest": VALID_BASE_IMG_DIGEST,
+                        "build_record": "verified OCI build record",
+                    },
+                }
+            },
+            "services": [
+                {
+                    "solution": "parking_demo",
+                    "device_id": "rk3576_demo",
+                    "service": "parking",
+                    "image_repo": "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk",
+                    "pinned_digest": VALID_DIGEST_A,
+                    "allowed_env_vars": ["PARKING_IMAGE"],
+                    "status": "active",
+                }
+            ],
+        },
+    )
+    _write_json(
+        root / "scripts" / "ci" / "vision_base_legacy_allowlist.json",
+        {
+            "schema_version": 1,
+            "entries": [
+                {
+                    "solution": "fire_demo",
+                    "device_id": "rk3576_fire",
+                    "service": "fire-vision",
+                    "compose_file": "assets/rk/docker-compose.yml",
+                    "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-rk:0.1.0",
+                    "category_reason": "legacy_rknn_detector",
+                },
+                {
+                    "solution": "fire_demo",
+                    "device_id": "jetson_fire",
+                    "service": "fire-vision",
+                    "compose_file": "assets/jetson/docker-compose.yml",
+                    "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-jetson:0.1.0",
+                    "category_reason": "legacy_jetson_detector",
+                },
+            ],
+        },
+    )
+    return root
+
+
+def _materialize_frozen_snapshot(root: Path) -> dict:
+    """Materialize the frozen d663a157 72/141 snapshot into an isolated tmp directory."""
+    snap = json.loads(FROZEN_SNAPSHOT.read_text(encoding="utf-8"))
+    root.mkdir(parents=True, exist_ok=True)
+    (root / ".github" / "workflows").mkdir(parents=True, exist_ok=True)
+    (root / ".github" / "workflows" / "guard.yml").write_text("name: ci\n", encoding="utf-8")
+    shutil.copy2(REPO_ROOT / ".github" / "CODEOWNERS", root / ".github" / "CODEOWNERS")
+    (root / "scripts" / "ci").mkdir(parents=True, exist_ok=True)
+    for fname, content in snap["policies"].items():
+        _write_json(root / "scripts" / "ci" / fname, content)
+    for sol_name, sol_spec in snap["solutions"].items():
+        sol_dir = root / "solutions" / sol_name
+        (sol_dir / "devices").mkdir(parents=True, exist_ok=True)
+        (sol_dir / "solution.yaml").write_text("intro:\n  category: vision_video_ai\n", encoding="utf-8")
+        (sol_dir / "description.md").write_text(f"# {sol_name}\n", encoding="utf-8")
+        for dy_name, dy_obj in sol_spec["devices"].items():
+            (sol_dir / "devices" / dy_name).write_text(
+                yaml.safe_dump(dy_obj, sort_keys=False), encoding="utf-8"
+            )
+        for cf_rel, cf_obj in sol_spec["composes"].items():
+            cpath = sol_dir / cf_rel
+            cpath.parent.mkdir(parents=True, exist_ok=True)
+            cpath.write_text(yaml.safe_dump(cf_obj, sort_keys=False), encoding="utf-8")
+    return snap
+
+
+# === Case 1: allowlist new key, duplicate key, tampered compose_file/reason, stale entry ===
+
+def test_case1_allowlist_expansion_duplicate_tamper_and_stale(tmp_path):
+    base = _make_mini_solutions_repo(tmp_path / "base")
+    cand = tmp_path / "cand"
+
+    def _fresh_cand():
+        if cand.exists():
+            shutil.rmtree(cand)
+        shutil.copytree(base, cand)
+        return cand
+
+    _fresh_cand()
+    res0 = gate.run_gate(cand, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert res0.errors == []
+
+    # 1a) Adding a new allowlist key -> FAIL
+    _fresh_cand()
+    al_path = cand / "scripts" / "ci" / "vision_base_legacy_allowlist.json"
+    al = json.loads(al_path.read_text())
+    al["entries"].append({
+        "solution": "new_sol",
+        "device_id": "rk3576",
+        "service": "det",
+        "compose_file": "assets/docker-compose.yml",
+        "image_ref": "sensecraft-missionpack.seeed.cn/solution/new-det:0.1.0",
+        "category_reason": "legacy_rknn_detector",
+    })
+    _write_json(al_path, al)
+    res_new = gate.run_gate(cand, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("new legacy allowlist entry forbidden" in e for e in res_new.errors)
+
+    # 1b) Duplicate key in allowlist -> FAIL
+    _fresh_cand()
+    al = json.loads(al_path.read_text())
+    al["entries"].append(dict(al["entries"][0]))
+    _write_json(al_path, al)
+    res_dup = gate.run_gate(cand, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("duplicate allowlist key" in e for e in res_dup.errors)
+
+    # 1c) Tampered compose_file -> FAIL
+    _fresh_cand()
+    al = json.loads(al_path.read_text())
+    al["entries"][0]["compose_file"] = "assets/rk/other-compose.yml"
+    _write_json(al_path, al)
+    res_cf = gate.run_gate(cand, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("tampered compose_file" in e for e in res_cf.errors)
+
+    # 1d) Tampered category_reason -> FAIL
+    _fresh_cand()
+    al = json.loads(al_path.read_text())
+    al["entries"][0]["category_reason"] = "excused_forever"
+    _write_json(al_path, al)
+    res_reason = gate.run_gate(cand, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("tampered category_reason" in e for e in res_reason.errors)
+
+    # 1e) Stale/residual allowlist entry -> FAIL
+    _fresh_cand()
+    (cand / "solutions" / "fire_demo" / "devices" / "jetson.yaml").unlink()
+    res_stale = gate.run_gate(cand, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("stale legacy allowlist entry" in e and "jetson_fire" in e for e in res_stale.errors)
+
+
+# === Case 2: Real two-PR sequential merge simulation ===
+
+def test_case2_real_two_pr_sequential_merge_simulation(tmp_path):
+    main_t0 = _make_mini_solutions_repo(tmp_path / "main_t0")
+
+    pr1 = tmp_path / "pr1"
+    shutil.copytree(main_t0, pr1)
+    (pr1 / "solutions" / "fire_demo" / "devices" / "jetson.yaml").unlink()
+    al1_path = pr1 / "scripts" / "ci" / "vision_base_legacy_allowlist.json"
+    al1 = json.loads(al1_path.read_text())
+    al1["entries"] = [e for e in al1["entries"] if e["device_id"] != "jetson_fire"]
+    _write_json(al1_path, al1)
+    assert gate.run_gate(pr1, mode="ratchet", base_dir=main_t0 / "scripts" / "ci").errors == []
+
+    main_t1 = pr1
+    pr2 = tmp_path / "pr2"
+    shutil.copytree(main_t0, pr2)
+    (pr2 / "solutions" / "fire_demo" / "README.md").write_text("docs tweak\n", encoding="utf-8")
+    res_pr2_against_t1 = gate.run_gate(pr2, mode="ratchet", base_dir=main_t1 / "scripts" / "ci")
+    assert any("new legacy allowlist entry forbidden" in e and "jetson_fire" in e for e in res_pr2_against_t1.errors)
+
+
+# === Case 3: Fail-closed missing policy / base_dir / pin helper ===
+
+def test_case3_fail_closed_missing_policy_and_pin_helper(tmp_path):
+    base = _make_mini_solutions_repo(tmp_path / "base")
+    cand = tmp_path / "cand"
+    shutil.copytree(base, cand)
+
+    (base / "scripts" / "ci" / "vision_base_legacy_allowlist.json").unlink()
+    res_missing = gate.run_gate(cand, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("missing required policy file" in e for e in res_missing.errors)
+
+    res_nobase = gate.run_gate(cand, mode="ratchet", base_dir=tmp_path / "nonexistent")
+    assert any("--base-dir is required" in e for e in res_nobase.errors)
+
+    real_checker_bytes = CHECKER_SCRIPT.read_bytes()
+    real_sha256 = hashlib.sha256(real_checker_bytes).hexdigest()
+    pin_zero = _write_json(
+        tmp_path / "pin_zero.json",
+        {"schema_version": 1, "checker_commit_sha": "0" * 40, "checker_sha256": real_sha256},
+    )
+    assert any("all-zero" in e for e in gate.verify_pin_and_checker_digest(pin_zero, real_checker_bytes))
+
+    pin_ok = _write_json(
+        tmp_path / "pin_ok.json",
+        {"schema_version": 1, "checker_commit_sha": VALID_COMMIT, "checker_sha256": real_sha256},
+    )
+    assert any("failed to download" in e for e in gate.verify_pin_and_checker_digest(pin_ok, None))
+    assert any("SHA256 mismatch" in e for e in gate.verify_pin_and_checker_digest(pin_ok, b"tampered"))
+    assert gate.verify_pin_and_checker_digest(pin_ok, real_checker_bytes) == []
+
+
+# === Case 4: Real compose image swap, ${VAR:-default}, device env override mismatch, short & long mounts ===
+
+def test_case4_real_compose_image_override_and_short_long_host_python_mounts(tmp_path):
+    base = _make_mini_solutions_repo(tmp_path / "base")
+
+    def _clone(name: str) -> Path:
+        dst = tmp_path / name
+        shutil.copytree(base, dst)
+        return dst
+
+    # 4a) Legacy service swaps to unmatched image -> FAIL
+    c1 = _clone("c1")
+    (c1 / "solutions" / "fire_demo" / "assets" / "jetson" / "docker-compose.yml").write_text(
+        "services:\n  fire-vision:\n    image: sensecraft-missionpack.seeed.cn/solution/rogue:9.9.9\n",
+        encoding="utf-8",
+    )
+    r1 = gate.run_gate(c1, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("does not match allowlist image_ref" in e for e in r1.errors)
+
+    # 4b) ${VAR:-default} default image changed -> FAIL
+    c2 = _clone("c2")
+    (c2 / "solutions" / "fire_demo" / "assets" / "rk" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  mosquitto:\n"
+        "    image: eclipse-mosquitto:2.0\n"
+        "  fire-vision:\n"
+        "    image: ${FIRE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/fire-smoke-rk:0.2.0-unreviewed}\n",
+        encoding="utf-8",
+    )
+    r2 = gate.run_gate(c2, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("does not match allowlist image_ref" in e for e in r2.errors)
+
+    # 4c) Compose default is VALID, but device YAML docker.environment overrides PARKING_IMAGE -> FAIL
+    c3 = _clone("c3")
+    (c3 / "solutions" / "parking_demo" / "devices" / "rk3576.yaml").write_text(
+        "id: rk3576_demo\n"
+        "type: docker_deploy\n"
+        "docker:\n"
+        "  compose_file: assets/docker-compose.yml\n"
+        "  environment:\n"
+        "    PARKING_IMAGE: sensecraft-missionpack.seeed.cn/solution/unregistered-parking:latest\n",
+        encoding="utf-8",
+    )
+    r3 = gate.run_gate(c3, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("effective image" in e and "unregistered-parking:latest" in e for e in r3.errors)
+
+    # 4d) Unresolved ${IMAGE} without default -> FAIL
+    c3b = _clone("c3b")
+    (c3b / "solutions" / "parking_demo" / "assets" / "docker-compose.yml").write_text(
+        "services:\n  parking:\n    image: ${PARKING_IMAGE}\n",
+        encoding="utf-8",
+    )
+    r3b = gate.run_gate(c3b, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("unresolved image variable" in e for e in r3b.errors)
+
+    # 4e) Short-syntax host-Python rknnlite mount -> FAIL
+    c4 = _clone("c4")
+    (c4 / "solutions" / "fire_demo" / "assets" / "rk" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  mosquitto:\n"
+        "    image: eclipse-mosquitto:2.0\n"
+        "  fire-vision:\n"
+        "    image: ${FIRE_IMAGE:-sensecraft-missionpack.seeed.cn/solution/fire-smoke-rk:0.1.0}\n"
+        "    volumes:\n"
+        "      - /usr/lib/python3/dist-packages/rknnlite:/host-python/rknnlite:ro\n",
+        encoding="utf-8",
+    )
+    r4 = gate.run_gate(c4, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("newly added forbidden host-Python mount" in e for e in r4.errors)
+
+    # 4f) Long-syntax `type: bind` host-Python tensorrt mount -> FAIL
+    c5 = _clone("c5")
+    (c5 / "solutions" / "parking_demo" / "assets" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  parking:\n"
+        f"    image: ${{PARKING_IMAGE:-sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk:20261223-global@{VALID_DIGEST_A}}}\n"
+        "    volumes:\n"
+        "      - type: bind\n"
+        "        source: /usr/lib/python3.10/dist-packages/tensorrt\n"
+        "        target: /host-python/tensorrt\n"
+        "        read_only: true\n",
+        encoding="utf-8",
+    )
+    r5 = gate.run_gate(c5, mode="ratchet", base_dir=base / "scripts" / "ci")
+    assert any("forbidden host-Python mount" in e for e in r5.errors)
+
+
+# === Case 5 (B2 + M1): Verified vs grandfathered schema & real 3-step registration->migration->mixed-PR ===
+
+def test_case5_b2_provenance_validation_and_m1_three_step_workflow(tmp_path):
+    """End-to-end test of R1 B2 + M1 using actual run_vision_base_gate_ci.sh on a real local git repo:
+    1) Standalone registration-only PR (only compliant_registry changed, verified + staged) -> PASS
+    2) Follow-up migration PR (compose switched + allowlist deleted + staged->active) -> PASS
+    3) Negative: mixed PR (registry + solutions in same PR) and new grandfathered addition -> FAIL
+    """
+    bare = tmp_path / "origin.git"
+    bare.mkdir()
+    _git(bare, "init", "--bare", "-b", "main")
+
+    work = tmp_path / "work"
+    _make_mini_solutions_repo(work, real_scripts=True)
+    _git(work, "init", "-b", "main")
+    _git(work, "remote", "add", "origin", str(bare))
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "base")
+    _git(work, "push", "-u", "origin", "main")
+    sha_t0 = _git(work, "rev-parse", "HEAD")
+
+    runner_tmp = tmp_path / "runner_tmp"
+    runner_tmp.mkdir()
+
+    def _run_ci(event: str, base_sha: str, repo_dir: Path) -> subprocess.CompletedProcess[str]:
+        env = _clean_git_env()
+        env.update({
+            "EVENT_NAME": event,
+            "PR_BASE_SHA": base_sha if event == "pull_request" else "",
+            "MG_BASE_SHA": base_sha if event == "merge_group" else "",
+            "PUSH_BEFORE_SHA": base_sha if event == "push" else "",
+            "GITHUB_WORKSPACE": str(repo_dir),
+            "RUNNER_TEMP": str(runner_tmp),
+            "VB_GATE_PYTHON": sys.executable,
+        })
+        return subprocess.run(
+            ["bash", str(repo_dir / "scripts" / "ci" / "run_vision_base_gate_ci.sh")],
+            cwd=repo_dir,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+    # --- Step 1: Standalone registration-only PR (verified image + staged service) -> PASS ---
+    _git(work, "checkout", "-b", "pr-step1-register")
+    reg_path = work / "scripts" / "ci" / "vision_base_compliant_registry.json"
+    reg = json.loads(reg_path.read_text())
+    reg["images"][VALID_DIGEST_B] = {
+        "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-thin-app",
+        "provenance_status": "verified",
+        "base_provenance": {
+            "base_repo": "Seeed-Solution/retail-vision",
+            "base_commit": VALID_COMMIT,
+            "base_image_digest": VALID_BASE_IMG_DIGEST,
+            "build_record": "verified build of fire-thin-app on retail-vision",
+        },
+    }
+    reg["services"].append({
+        "solution": "fire_demo",
+        "device_id": "jetson_fire",
+        "service": "fire-vision",
+        "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-thin-app",
+        "pinned_digest": VALID_DIGEST_B,
+        "allowed_env_vars": [],
+        "status": "staged",
+    })
+    _write_json(reg_path, reg)
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "ci: register verified fire-thin-app digest (staged)")
+
+    p1 = _run_ci("pull_request", sha_t0, work)
+    assert p1.returncode == 0, f"Step 1 failed:\n{p1.stdout}\n{p1.stderr}"
+    assert "compliant=1 (verified=1, grandfathered=0), legacy=2" in p1.stdout
+    assert list(runner_tmp.iterdir()) == []
+
+    # Merge Step 1 into origin/main
+    _git(work, "checkout", "main")
+    _git(work, "merge", "--ff-only", "pr-step1-register")
+    _git(work, "push", "origin", "main")
+    sha_t1 = _git(work, "rev-parse", "HEAD")
+
+    # --- Step 2: Migration PR referencing pre-registered digest + deleting allowlist + staged->active -> PASS ---
+    _git(work, "checkout", "-b", "pr-step2-migrate")
+    (work / "solutions" / "fire_demo" / "assets" / "jetson" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  fire-vision:\n"
+        f"    image: sensecraft-missionpack.seeed.cn/solution/fire-thin-app:0.2.0@{VALID_DIGEST_B}\n",
+        encoding="utf-8",
+    )
+    al_path = work / "scripts" / "ci" / "vision_base_legacy_allowlist.json"
+    al = json.loads(al_path.read_text())
+    al["entries"] = [e for e in al["entries"] if e["device_id"] != "jetson_fire"]
+    _write_json(al_path, al)
+    reg2 = json.loads(reg_path.read_text())
+    for s in reg2["services"]:
+        if s["device_id"] == "jetson_fire":
+            s["status"] = "active"
+    _write_json(reg_path, reg2)
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "feat: migrate jetson_fire to verified fire-thin-app")
+
+    p2 = _run_ci("pull_request", sha_t1, work)
+    assert p2.returncode == 0, f"Step 2 failed:\n{p2.stdout}\n{p2.stderr}"
+    assert "compliant=2 (verified=2, grandfathered=0), legacy=1" in p2.stdout
+    assert list(runner_tmp.iterdir()) == []
+
+    # --- Step 2b (M1 negative): Migration PR deletes allowlist & updates compose,
+    #     but FORGETS to flip status 'staged' -> 'active' -> MUST FAIL closed ---
+    _git(work, "checkout", "-b", "pr-step2-forgot-active", sha_t1)
+    (work / "solutions" / "fire_demo" / "assets" / "jetson" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  fire-vision:\n"
+        f"    image: sensecraft-missionpack.seeed.cn/solution/fire-thin-app:0.2.0@{VALID_DIGEST_B}\n",
+        encoding="utf-8",
+    )
+    al_forgot = json.loads(al_path.read_text())
+    al_forgot["entries"] = [e for e in al_forgot["entries"] if e["device_id"] != "jetson_fire"]
+    _write_json(al_path, al_forgot)
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "bad: migrated compose & allowlist without flipping staged->active")
+
+    p2_forgot = _run_ci("pull_request", sha_t1, work)
+    assert p2_forgot.returncode != 0, "migration omitting staged->active must fail"
+    assert "still 'staged' in scripts/ci/vision_base_compliant_registry.json" in p2_forgot.stdout
+    assert list(runner_tmp.iterdir()) == []
+
+    # --- Step 2c (M1 negative): Migration PR deletes status field entirely instead of
+    #     explicitly setting status='active' -> MUST FAIL closed (no implicit active default) ---
+    _git(work, "checkout", "-b", "pr-step2-missing-status", sha_t1)
+    (work / "solutions" / "fire_demo" / "assets" / "jetson" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  fire-vision:\n"
+        f"    image: sensecraft-missionpack.seeed.cn/solution/fire-thin-app:0.2.0@{VALID_DIGEST_B}\n",
+        encoding="utf-8",
+    )
+    al_missing = json.loads(al_path.read_text())
+    al_missing["entries"] = [e for e in al_missing["entries"] if e["device_id"] != "jetson_fire"]
+    _write_json(al_path, al_missing)
+    reg_missing = json.loads(reg_path.read_text())
+    for s in reg_missing["services"]:
+        if s["device_id"] == "jetson_fire":
+            s.pop("status", None)
+    _write_json(reg_path, reg_missing)
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "bad: migrated without explicit status field")
+
+    p2_missing = _run_ci("pull_request", sha_t1, work)
+    assert p2_missing.returncode != 0, "migration omitting status field must fail closed"
+    assert "status is required and must be one of ['active', 'staged']" in p2_missing.stdout
+    assert list(runner_tmp.iterdir()) == []
+
+    # --- Step 3a: Mixed PR (registering new compliant entry + editing solutions/ in same PR) -> FAIL ---
+    _git(work, "checkout", "-b", "pr-step3-mixed", sha_t0)
+    reg_m = json.loads(reg_path.read_text())
+    reg_m["images"][VALID_DIGEST_B] = reg["images"][VALID_DIGEST_B]
+    reg_m["services"].append({
+        "solution": "fire_demo",
+        "device_id": "jetson_fire",
+        "service": "fire-vision",
+        "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-thin-app",
+        "pinned_digest": VALID_DIGEST_B,
+        "allowed_env_vars": [],
+        "status": "staged",
+    })
+    _write_json(reg_path, reg_m)
+    (work / "solutions" / "fire_demo" / "assets" / "jetson" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  fire-vision:\n"
+        f"    image: sensecraft-missionpack.seeed.cn/solution/fire-thin-app:0.2.0@{VALID_DIGEST_B}\n",
+        encoding="utf-8",
+    )
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "bad: mixed registration and migration")
+
+    p3a = _run_ci("pull_request", sha_t0, work)
+    assert p3a.returncode != 0
+    assert "mixed PR forbidden" in p3a.stdout
+    assert list(runner_tmp.iterdir()) == []
+
+    # --- Step 3b: Registration-only PR trying to add a NEW grandfathered_pre_gate_unverified image -> FAIL ---
+    _git(work, "checkout", "-b", "pr-step3-grandfathered", sha_t0)
+    reg_g = json.loads(reg_path.read_text())
+    reg_g["images"][VALID_DIGEST_B] = {
+        "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-thin-app",
+        "provenance_status": "grandfathered_pre_gate_unverified",
+        "base_provenance": {
+            "base_repo": "Seeed-Solution/retail-vision",
+            "base_commit": None,
+            "first_pinned_solutions_commit": VALID_COMMIT,
+            "first_pinned_date": "2026-12-31",
+            "build_record": "attempted new unverified entry",
+        },
+    }
+    _write_json(reg_path, reg_g)
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "bad: new grandfathered entry")
+
+    p3b = _run_ci("pull_request", sha_t0, work)
+    assert p3b.returncode != 0
+    assert "new grandfathered_pre_gate_unverified entries are forbidden" in p3b.stdout
+
+    # --- Step 3c: Fabricated base_commit on grandfathered entry fails schema validation ---
+    bad_reg_path = tmp_path / "bad_grandfathered.json"
+    _write_json(
+        bad_reg_path,
+        {
+            "schema_version": 1,
+            "images": {
+                VALID_DIGEST_B: {
+                    "image_repo": "sensecraft-missionpack.seeed.cn/solution/x",
+                    "provenance_status": "grandfathered_pre_gate_unverified",
+                    "base_provenance": {
+                        "base_repo": "Seeed-Solution/retail-vision",
+                        "base_commit": VALID_COMMIT,  # forbidden on grandfathered!
+                        "base_image_digest": VALID_BASE_IMG_DIGEST,  # forbidden on grandfathered!
+                        "first_pinned_solutions_commit": VALID_COMMIT,
+                        "first_pinned_date": "2026-10-08",
+                        "build_record": "fabricated sha",
+                    },
+                }
+            },
+            "services": [],
+        },
+    )
+    _, _, schema_errs = gate.load_compliant_registry(bad_reg_path)
+    assert any("must set base_provenance.base_commit=null" in e for e in schema_errs)
+    assert any("must set base_provenance.base_image_digest=null" in e for e in schema_errs)
+
+
+# === Case 6 (M2): Frozen 72/141 snapshot + real copy-edit PR + live repo structural invariants + 53->51 migration ===
+
+def test_case6_m2_frozen_snapshot_copy_edit_and_migration_decoupled_from_live_tree(tmp_path):
+    # 6a) Frozen d663a157 72/141 snapshot on isolated copy with REAL copy edit to description.md
+    frozen_base = tmp_path / "frozen_base"
+    snap = _materialize_frozen_snapshot(frozen_base)
+    frozen_cand = tmp_path / "frozen_cand"
+    shutil.copytree(frozen_base, frozen_cand)
+    (frozen_cand / "solutions" / "fire_smoke_detection" / "description.md").write_text(
+        "# fire_smoke_detection\nUpdated copy text.\n", encoding="utf-8"
+    )
+    res_frozen = gate.run_gate(
+        frozen_cand,
+        mode="ratchet",
+        base_dir=frozen_base / "scripts" / "ci",
+        changed_files=["solutions/fire_smoke_detection/description.md"],
+    )
+    assert res_frozen.errors == [], res_frozen.errors
+    exp = snap["expected"]
+    assert res_frozen.total_configs == exp["configs"] == 72
+    assert res_frozen.total_services == exp["services"] == 141
+    assert res_frozen.auxiliary_count == exp["auxiliary"] == 79
+    assert res_frozen.compliant_count == exp["compliant"] == 9
+    assert res_frozen.compliant_verified_count == exp["compliant_verified"] == 0
+    assert res_frozen.compliant_grandfathered_count == exp["compliant_grandfathered"] == 9
+    assert res_frozen.legacy_count == exp["legacy"] == 53
+    assert res_frozen.unclassified_count == 0
+
+    # 6b) Simulate legitimate W1-3 migration (2 services: recamera_heatmap_grafana rk_deploy & jetson_deploy)
+    #     Shrinking legacy 53 -> 51 and growing compliant_verified 0 -> 2 must PASS cleanly!
+    mig_base = tmp_path / "mig_base"
+    shutil.copytree(frozen_base, mig_base)
+    # Pre-register verified images in base (after Step 1 registration PR merged)
+    reg_b_path = mig_base / "scripts" / "ci" / "vision_base_compliant_registry.json"
+    reg_b = json.loads(reg_b_path.read_text())
+    reg_b["images"][VALID_DIGEST_B] = {
+        "image_repo": "sensecraft-missionpack.seeed.cn/solution/retail-vision-vb",
+        "provenance_status": "verified",
+        "base_provenance": {
+            "base_repo": "Seeed-Solution/retail-vision",
+            "base_commit": VALID_COMMIT,
+            "base_image_digest": VALID_BASE_IMG_DIGEST,
+            "build_record": "W1-3 verified build",
+        },
+    }
+    for dev_id in ("jetson_deploy", "rk_deploy"):
+        reg_b["services"].append({
+            "solution": "recamera_heatmap_grafana",
+            "device_id": dev_id,
+            "service": "retail-vision",
+            "image_repo": "sensecraft-missionpack.seeed.cn/solution/retail-vision-vb",
+            "pinned_digest": VALID_DIGEST_B,
+            "allowed_env_vars": [],
+            "status": "staged",
+        })
+    _write_json(reg_b_path, reg_b)
+
+    mig_cand = tmp_path / "mig_cand"
+    shutil.copytree(mig_base, mig_cand)
+    # Update compose files to verified digest & remove host-python mounts
+    for cf in ("docker/docker-compose.jetson.yml", "docker/docker-compose.rknn.yml"):
+        (mig_cand / "solutions" / "recamera_heatmap_grafana" / cf).write_text(
+            "services:\n"
+            "  retail-vision:\n"
+            f"    image: sensecraft-missionpack.seeed.cn/solution/retail-vision-vb:0.2.0@{VALID_DIGEST_B}\n",
+            encoding="utf-8",
+        )
+    # Delete 2 legacy entries (53 -> 51) & flip staged -> active
+    al_m_path = mig_cand / "scripts" / "ci" / "vision_base_legacy_allowlist.json"
+    al_m = json.loads(al_m_path.read_text())
+    al_m["entries"] = [
+        e for e in al_m["entries"]
+        if not (e["solution"] == "recamera_heatmap_grafana" and e["device_id"] in ("jetson_deploy", "rk_deploy"))
+    ]
+    _write_json(al_m_path, al_m)
+    reg_m_path = mig_cand / "scripts" / "ci" / "vision_base_compliant_registry.json"
+    reg_m = json.loads(reg_m_path.read_text())
+    for s in reg_m["services"]:
+        if s["solution"] == "recamera_heatmap_grafana":
+            s["status"] = "active"
+    _write_json(reg_m_path, reg_m)
+
+    res_mig = gate.run_gate(
+        mig_cand,
+        mode="ratchet",
+        base_dir=mig_base / "scripts" / "ci",
+        changed_files=[
+            "solutions/recamera_heatmap_grafana/docker/docker-compose.jetson.yml",
+            "solutions/recamera_heatmap_grafana/docker/docker-compose.rknn.yml",
+            "scripts/ci/vision_base_legacy_allowlist.json",
+            "scripts/ci/vision_base_compliant_registry.json",
+        ],
+    )
+    assert res_mig.errors == [], res_mig.errors
+    assert res_mig.legacy_count == 51
+    assert res_mig.compliant_verified_count == 2
+    assert res_mig.compliant_grandfathered_count == 9
+    assert res_mig.compliant_count == 11
+
+    # 6c) Live REPO_ROOT: assert ONLY structural invariants (never hardcoded 53!)
+    res_live = gate.run_gate(REPO_ROOT, mode="self-check")
+    assert res_live.errors == [], res_live.errors
+    assert res_live.total_configs > 0 and res_live.total_services > 0
+    assert res_live.unclassified_count == 0
+    assert (
+        res_live.auxiliary_count + res_live.compliant_count + res_live.legacy_count
+        == res_live.total_services
+    )
+    assert (
+        res_live.compliant_verified_count + res_live.compliant_grandfathered_count
+        == res_live.compliant_count
+    )
+
+
+# === Case 7: External repo before/after rename, initial baseline, shrink, forbid restore ===
+
+def test_case7_external_repo_lifecycle_rename_shrink_and_forbid_restore(tmp_path):
+    app = tmp_path / "ext_app"
+    (app / "vision_base" / "showcase").mkdir(parents=True)
+    (app / "vision_base" / "__init__.py").write_text("", encoding="utf-8")
+    (app / "vision_base" / "showcase" / "server.py").write_text("x = 1\n", encoding="utf-8")
+    (app / "backends").mkdir()
+    (app / "backends" / "sources.py").write_text(
+        '"""doc VideoCapture"""\nimport cv2\ndef f(s):\n    return cv2.VideoCapture(s)\n',
+        encoding="utf-8",
+    )
+    (app / "LICENSE").write_text("Apache License 2.0\n", encoding="utf-8")
+
+    pre_errs = checker.check(app, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision")
+    assert len(pre_errs) == 2
+    assert any("vision_base/: collides with retail-vision vision_base package" in e for e in pre_errs)
+    assert any("backends/sources.py:4: own stream capture" in e for e in pre_errs)
+
+    shutil.move(str(app / "vision_base" / "showcase"), str(app / "sensecraft_showcase"))
+    shutil.rmtree(app / "vision_base")
+    post_no_base = checker.check(app, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision")
+    assert post_no_base == ["backends/sources.py:4: own stream capture; use the base's frame source"]
+
+    b1 = _write_json(
+        tmp_path / "b1.json",
+        {
+            "schema_version": 1,
+            "entries": [{"rule": "capture", "path": "backends/sources.py", "symbol": "VideoCapture", "max_count": 1}],
+        },
+    )
+    assert checker.check(app, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision", baseline=b1) == []
+
+    (app / "backends" / "sources.py").write_text("# migrated to vision-base\n", encoding="utf-8")
+    stale_errs = checker.check(
+        app, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision", baseline=b1, base_baseline=b1
+    )
+    assert any("stale entry" in e for e in stale_errs)
+
+    b0 = _write_json(tmp_path / "b0.json", {"schema_version": 1, "entries": []})
+    assert checker.check(
+        app, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision", baseline=b0, base_baseline=b1
+    ) == []
+
+    (app / "backends" / "sources.py").write_text("import cv2\ncap = cv2.VideoCapture(0)\n", encoding="utf-8")
+    restore_errs = checker.check(
+        app, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision", baseline=b1, base_baseline=b0
+    )
+    assert any("new entry" in e and "forbidden" in e for e in restore_errs)
+
+
+# === Case 8: Protected workflow / pin / CODEOWNERS tamper checks ===
+
+def test_case8_protected_workflow_and_pin_modification_requires_codeowners(tmp_path):
+    base = _make_mini_solutions_repo(tmp_path / "base")
+    cand = tmp_path / "cand"
+    shutil.copytree(base, cand)
+
+    assert gate.check_protected_surface_changes(base, cand, gate.PLATFORM_PROTECTED_PATHS) == []
+
+    (cand / ".github" / "workflows" / "guard.yml").write_text("name: ci\n# bypassed\n", encoding="utf-8")
+    errs = gate.check_protected_surface_changes(base, cand, gate.PLATFORM_PROTECTED_PATHS, codeowners_approved=False)
+    assert any(".github/workflows/guard.yml" in e and "CODEOWNERS" in e for e in errs)
+    assert gate.check_protected_surface_changes(
+        base, cand, gate.PLATFORM_PROTECTED_PATHS, codeowners_approved=True
+    ) == []
+
+    ext_base = tmp_path / "ext_base"
+    (ext_base / ".github" / "workflows").mkdir(parents=True)
+    (ext_base / ".github" / "workflows" / "solution-gate.yml").write_text("name: gate\n", encoding="utf-8")
+    (ext_base / ".github" / "solution-gate-pin.json").write_text('{"schema_version": 1}\n', encoding="utf-8")
+    (ext_base / ".solution-gate-baseline.json").write_text('{"schema_version": 1, "entries": []}\n', encoding="utf-8")
+    (ext_base / ".github" / "CODEOWNERS").write_text(
+        "/.github/workflows/solution-gate.yml @suharvest\n"
+        "/.github/CODEOWNERS @suharvest\n"
+        "/.github/solution-gate-pin.json @suharvest\n"
+        "/.solution-gate-baseline.json @suharvest\n",
+        encoding="utf-8",
+    )
+    assert gate.check_codeowners_coverage(ext_base, gate.EXTERNAL_PROTECTED_PATHS) == []
+
+    ext_cand = tmp_path / "ext_cand"
+    shutil.copytree(ext_base, ext_cand)
+    (ext_cand / ".github" / "solution-gate-pin.json").write_text('{"schema_version": 1, "tampered": true}\n', encoding="utf-8")
+    errs_pin = gate.check_protected_surface_changes(
+        ext_base, ext_cand, gate.EXTERNAL_PROTECTED_PATHS, codeowners_approved=False
+    )
+    assert any(".github/solution-gate-pin.json" in e for e in errs_pin)
+
+    (ext_cand / ".github" / "CODEOWNERS").write_text("/.github/CODEOWNERS @suharvest\n", encoding="utf-8")
+    cov_errs = gate.check_codeowners_coverage(ext_cand, gate.EXTERNAL_PROTECTED_PATHS)
+    assert any(".github/solution-gate-pin.json" in e for e in cov_errs)
+    assert any(".github/workflows/solution-gate.yml" in e for e in cov_errs)
+
+
+# === Case 9: Mapping table & offline exception vs production entrypoint ===
+
+def test_case9_mapping_table_and_offline_exception_vs_production_entrypoint(tmp_path):
+    app = tmp_path / "app9"
+    for d in ("backends", "tests", "tools", "ui"):
+        (app / d).mkdir(parents=True)
+    (app / "LICENSE").write_text("Apache License 2.0\n", encoding="utf-8")
+    (app / "backends" / "rknn_common.py").write_text(
+        '_TOKEN_TO_ATTR = {"0": ("NPU_CORE_0", 1), "0_1": ("NPU_CORE_0_1", 3)}\n'
+        "def init_rknn(rknn, mask):\n    rknn.init_runtime(core_mask=mask)\n",
+        encoding="utf-8",
+    )
+    (app / "tests" / "test_npu.py").write_text(
+        "import cv2\ncv2.VideoCapture(0)\nrknn.init_runtime(core_mask=1)\n", encoding="utf-8"
+    )
+    (app / "tools" / "profile.py").write_text(
+        "import cv2\ncv2.VideoCapture('a.mp4')\nrknn.init_runtime(core_mask=RKNNLite.NPU_CORE_0)\n",
+        encoding="utf-8",
+    )
+    assert checker.check(app, scope="code-only", repo_id="Seeed-Solution/violence-vision") == []
+
+    (app / "ui" / "server.py").write_text(
+        "import cv2\ncap = cv2.VideoCapture(0)\nrknn.init_runtime(core_mask=1)\n",
+        encoding="utf-8",
+    )
+    errs = checker.check(app, scope="code-only", repo_id="Seeed-Solution/violence-vision")
+    assert any("ui/server.py:2:" in e and "own stream capture" in e for e in errs)
+    assert any("ui/server.py:3:" in e and "NPU_CORE_0" in e for e in errs)
+
+
+# === Case 10 (M3): Offline execution of ACTUAL scripts/ci/run_vision_base_gate_ci.sh ===
+
+def test_case10_m3_offline_execution_of_actual_platform_ci_workflow_script(tmp_path):
+    """Execute the real PR-B workflow shell entrypoint (run_vision_base_gate_ci.sh) offline against
+    a local bare git repo covering pull_request, merge_group, push, all-zero SHA, missing base
+    objects, fetch failure, and read-only temp dir trap cleanup."""
+    bare = tmp_path / "origin.git"
+    bare.mkdir()
+    _git(bare, "init", "--bare", "-b", "main")
+
+    work = tmp_path / "work"
+    _make_mini_solutions_repo(work, real_scripts=True)
+    _git(work, "init", "-b", "main")
+    _git(work, "remote", "add", "origin", str(bare))
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "initial")
+    _git(work, "push", "-u", "origin", "main")
+    base_sha = _git(work, "rev-parse", "HEAD")
+
+    # Add a benign copy commit on a PR branch
+    _git(work, "checkout", "-b", "pr-copy")
+    (work / "solutions" / "fire_demo" / "README.md").write_text("copy update\n", encoding="utf-8")
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "docs: copy update")
+
+    runner_tmp = tmp_path / "runner_tmp"
+    runner_tmp.mkdir()
+
+    def _exec(event: str, sha: str) -> subprocess.CompletedProcess[str]:
+        env = _clean_git_env()
+        env.update({
+            "EVENT_NAME": event,
+            "PR_BASE_SHA": sha if event == "pull_request" else "",
+            "MG_BASE_SHA": sha if event == "merge_group" else "",
+            "PUSH_BEFORE_SHA": sha if event == "push" else "",
+            "GITHUB_WORKSPACE": str(work),
+            "RUNNER_TEMP": str(runner_tmp),
+            "VB_GATE_PYTHON": sys.executable,
+        })
+        return subprocess.run(
+            ["bash", str(GATE_CI_SH)],
+            cwd=work,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+    # 10a) pull_request, merge_group, push normal selection -> exit 0 & clean RUNNER_TEMP
+    for ev in ("pull_request", "merge_group", "push"):
+        proc = _exec(ev, base_sha)
+        assert proc.returncode == 0, f"{ev} failed:\n{proc.stdout}\n{proc.stderr}"
+        assert "OK" in proc.stdout
+        assert list(runner_tmp.iterdir()) == [], f"temp dir leaked after {ev}"
+
+    # 10b) All-zero SHA -> fail-closed
+    proc_zero = _exec("push", "0" * 40)
+    assert proc_zero.returncode != 0
+    assert "all-zero BASE_SHA rejected" in proc_zero.stderr
+    assert list(runner_tmp.iterdir()) == []
+
+    # 10c) Fetch failure (non-existent commit SHA) -> fail-closed
+    proc_fetch = _exec("pull_request", "f" * 40)
+    assert proc_fetch.returncode != 0
+    assert "git fetch of BASE_SHA" in proc_fetch.stderr
+    assert list(runner_tmp.iterdir()) == []
+
+    # 10d) Missing base policy object at BASE_SHA -> fail-closed & clean trap cleanup
+    _git(work, "checkout", "-b", "broken-base", base_sha)
+    (work / "scripts" / "ci" / "vision_base_legacy_allowlist.json").unlink()
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "broken base missing allowlist")
+    _git(work, "push", "origin", "broken-base")
+    broken_sha = _git(work, "rev-parse", "HEAD")
+    _git(work, "checkout", "pr-copy")
+
+    proc_missing = _exec("pull_request", broken_sha)
+    assert proc_missing.returncode != 0
+    assert "missing trusted base file" in proc_missing.stderr
+    assert list(runner_tmp.iterdir()) == [], "temp dir leaked after missing base file failure"
+
+    # 10e) Post-chmod-a-w gate failure: gate exits 1 AFTER chmod -R a-w "$TRUSTED_BASE",
+    #      verifying EXIT trap restores u+w and deletes the read-only temp directory.
+    _git(work, "checkout", "-b", "pr-rogue-svc", base_sha)
+    (work / "solutions" / "fire_demo" / "assets" / "jetson" / "docker-compose.yml").write_text(
+        "services:\n"
+        "  fire-vision:\n"
+        "    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-jetson:0.1.0\n"
+        "  rogue-detector:\n"
+        "    image: sensecraft-missionpack.seeed.cn/solution/unregistered:0.1.0\n",
+        encoding="utf-8",
+    )
+    _git(work, "add", "-A")
+    _git(work, "commit", "-m", "bad: add rogue unclassified service")
+
+    proc_post_chmod_fail = _exec("pull_request", base_sha)
+    assert proc_post_chmod_fail.returncode != 0
+    assert "unclassified service" in proc_post_chmod_fail.stdout
+    assert list(runner_tmp.iterdir()) == [], "read-only temp dir leaked after post-chmod gate failure"
