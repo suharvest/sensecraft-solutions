@@ -249,6 +249,26 @@ actions:
       name_i18n:
         zh: 写入面板配置
 
+    - name: Set the alarm panel password
+      # Without a registered operator the panel answers 403 to confirm, dismiss
+      # and configuration changes. The input pattern keeps out the characters
+      # that compose or the panel would treat as syntax.
+      env:
+        INPUT_PANEL_PASSWORD: "{{panel_password}}"
+      run: |
+        set -e
+        WORKDIR="$(pwd)/assets/panel"
+        ENV_FILE="$WORKDIR/.env"
+        umask 077
+        {
+          if [ -f "$ENV_FILE" ]; then grep -vE '^ELDERCARE_OPERATORS=' "$ENV_FILE" || true; fi
+          printf 'ELDERCARE_OPERATORS=operator:%s\n' "$INPUT_PANEL_PASSWORD"
+        } > "$ENV_FILE.tmp"
+        mv -f "$ENV_FILE.tmp" "$ENV_FILE"
+        echo "Alarm panel password set"
+      name_i18n:
+        zh: 设置告警面板口令
+
   after:
     - name: Verify the panel is up and ingesting
       # Two halves: the panel API has to answer, and the camera's result
@@ -257,12 +277,17 @@ actions:
       # site with a camera that publishes only on change is a legitimate
       # state at this moment.
       timeout: 300
+      env:
+        INPUT_PANEL_PASSWORD: "{{panel_password}}"
       run: |
         set -e
         echo "Checking the panel API ..."
         for i in $(seq 1 24); do
-          if curl -fsS --max-time 5 "http://127.0.0.1:{{panel_port}}/api/alarms" >/dev/null; then
-            echo "Panel answering on http://127.0.0.1:{{panel_port}}/api/alarms"
+          # Signed in as the operator; the password stays off the command line.
+          if printf 'header = "Authorization: Bearer %s"\n' "$INPUT_PANEL_PASSWORD" | \
+               curl -fsS --max-time 5 -K - "http://127.0.0.1:{{panel_port}}/api/health" | \
+               grep -q '"writes_enabled":true'; then
+            echo "Panel answering on http://127.0.0.1:{{panel_port}}/, alarms can be confirmed and dismissed"
             break
           fi
           if [ "$i" = 24 ]; then
@@ -380,6 +405,17 @@ user_inputs:
       zh: 本机对外的 Broker 端口
     description_i18n:
       zh: 内置 broker 在本机绑定的端口。若本机 1883 已被占用就改这里——部署会提前失败并给出占用它的进程。
+  - id: panel_password
+    name: Alarm Panel Password
+    type: password
+    required: true
+    validation:
+      pattern: "^[A-Za-z0-9_.@%+=-]{8,64}$"
+    description: Choose a password for the alarm panel. You need it to see alarms and to confirm or dismiss them. 8 to 64 characters, letters, digits and _ . @ % + = -
+    name_i18n:
+      zh: 告警面板口令
+    description_i18n:
+      zh: 为告警面板设一个口令，查看、确认和驳回告警都要用它。8 到 64 位，可用字母、数字和 _ . @ % + = -
   - id: panel_port
     name: Panel Port
     type: text
@@ -631,6 +667,26 @@ remote_overrides:
         name_i18n:
           zh: 写入面板配置
 
+      - name: Set the alarm panel password
+        # Without a registered operator the panel answers 403 to confirm, dismiss
+        # and configuration changes. The input pattern keeps out the characters
+        # that compose or the panel would treat as syntax.
+        env:
+          INPUT_PANEL_PASSWORD: "{{panel_password}}"
+        run: |
+          set -e
+          WORKDIR="/home/{{username}}/fall-detection-panel/panel_host"
+          ENV_FILE="$WORKDIR/.env"
+          umask 077
+          {
+            if [ -f "$ENV_FILE" ]; then grep -vE '^ELDERCARE_OPERATORS=' "$ENV_FILE" || true; fi
+            printf 'ELDERCARE_OPERATORS=operator:%s\n' "$INPUT_PANEL_PASSWORD"
+          } > "$ENV_FILE.tmp"
+          mv -f "$ENV_FILE.tmp" "$ENV_FILE"
+          echo "Alarm panel password set"
+        name_i18n:
+          zh: 设置告警面板口令
+
     after:
       - name: Verify the panel is up and ingesting
         # Two halves: the panel API has to answer, and the camera's result
@@ -639,12 +695,17 @@ remote_overrides:
         # site with a camera that publishes only on change is a legitimate
         # state at this moment.
         timeout: 300
+        env:
+          INPUT_PANEL_PASSWORD: "{{panel_password}}"
         run: |
           set -e
           echo "Checking the panel API ..."
           for i in $(seq 1 24); do
-            if curl -fsS --max-time 5 "http://127.0.0.1:{{panel_port}}/api/alarms" >/dev/null; then
-              echo "Panel answering on http://127.0.0.1:{{panel_port}}/api/alarms"
+            # Signed in as the operator; the password stays off the command line.
+            if printf 'header = "Authorization: Bearer %s"\n' "$INPUT_PANEL_PASSWORD" | \
+                 curl -fsS --max-time 5 -K - "http://127.0.0.1:{{panel_port}}/api/health" | \
+                 grep -q '"writes_enabled":true'; then
+              echo "Panel answering on http://127.0.0.1:{{panel_port}}/, alarms can be confirmed and dismissed"
               break
             fi
             if [ "$i" = 24 ]; then
@@ -783,6 +844,17 @@ remote_overrides:
         zh: 本机对外的 Broker 端口
       description_i18n:
         zh: 内置 broker 在本机绑定的端口。若本机 1883 已被占用就改这里——部署会提前失败并给出占用它的进程。
+    - id: panel_password
+      name: Alarm Panel Password
+      type: password
+      required: true
+      validation:
+        pattern: "^[A-Za-z0-9_.@%+=-]{8,64}$"
+      description: Choose a password for the alarm panel. You need it to see alarms and to confirm or dismiss them. 8 to 64 characters, letters, digits and _ . @ % + = -
+      name_i18n:
+        zh: 告警面板口令
+      description_i18n:
+        zh: 为告警面板设一个口令，查看、确认和驳回告警都要用它。8 到 64 位，可用字母、数字和 _ . @ % + = -
     - id: panel_port
       name: Panel Port
       type: text

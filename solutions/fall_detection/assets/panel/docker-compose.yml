@@ -43,6 +43,27 @@ services:
       - "${WEB_PORT:-8080}:8080"
     environment:
       TZ: ${TZ:-Asia/Shanghai}
+      # name:password pairs, separated by commas. The deploy step writes one to
+      # .env. Empty means the panel is read-only.
+      ELDERCARE_OPERATORS: ${ELDERCARE_OPERATORS:-}
+      PANEL_PORT: "8080"
+    # The image's own check asks /api/health on 8080 without signing in. With a
+    # password set that answers 401, which still means the panel is up.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os, urllib.error, urllib.request
+          try:
+              urllib.request.urlopen(f"http://127.0.0.1:{os.environ['PANEL_PORT']}/api/health", timeout=3)
+          except urllib.error.HTTPError as err:
+              raise SystemExit(err.code != 401)
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
     volumes:
       # reCamera 2002 publishes to <device-name>/fall-detection/results (single
       # stream, no stream-id suffix); reCamera Pro publishes to
