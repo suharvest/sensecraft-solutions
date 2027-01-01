@@ -76,6 +76,7 @@ intro:
       note_i18n:
         zh: "FunASR 模型许可 v1.1：要求署名，未写明是否可商用。商用前请向发布方确认，或换用其他模型。"
       source: https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE
+      files: ["sense-voice-encoder*"]
     - name: "Whisper speech recognition"
       name_i18n:
         zh: "Whisper 语音识别"
@@ -92,6 +93,7 @@ intro:
       note_i18n:
         zh: "Apache-2.0 许可。"
       source: https://www.modelscope.cn/models/iic/speech_campplus_sv_zh-cn_16k-common
+      files: ["campplus*", "3dspeaker_speech_campplus*"]
     - name: "Silero VAD voice activity detection"
       name_i18n:
         zh: "Silero VAD 语音活动检测"
