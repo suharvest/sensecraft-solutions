@@ -29,6 +29,7 @@ intro:
       caption: Self-service configuration modal for setting device IP/port + entry path, UTM parameters, and adding or reordering rotating solutions from the catalog
       caption_i18n:
         zh: 自助配置弹窗——支持修改左栏设备 IP/端口与目录、UTM 参数，以及从方案目录增删和排序轮播方案
+  included_models: []
   category: vision_video_ai
   solution_type: solution
   tags:

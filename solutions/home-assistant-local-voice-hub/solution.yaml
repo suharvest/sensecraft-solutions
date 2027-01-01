@@ -25,6 +25,39 @@ intro:
       caption_i18n:
         zh: "语音指令「把客厅灯打开」：由 reComputer J40 上的本地语音服务识别，Home Assistant 回复「客厅灯已打开」，客厅灯随即打开"
         ja: "音声コマンド「把客厅灯打开」（リビングの照明をつけて）：reComputer J40 のローカル音声サービスが認識し、Home Assistant が「客厅灯已打开」と応答して照明が点灯"
+  included_models:
+    - name: "Qwen3-ASR 0.6B speech recognition"
+      name_i18n:
+        zh: "Qwen3-ASR 0.6B 语音识别"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3-ASR-0.6B
+    - name: "Matcha-TTS voice (matcha-icefall-zh-en)"
+      name_i18n:
+        zh: "Matcha-TTS 音色（matcha-icefall-zh-en）"
+      commercial_use: unconfirmed
+      note: "The source of the training recordings is not confirmed. Before commercial use, replace it with a voice you are licensed to use."
+      note_i18n:
+        zh: "训练录音的来源未确认。商用前请换成已获商用授权的音色。"
+    - name: "Silero VAD voice activity detection"
+      name_i18n:
+        zh: "Silero VAD 语音活动检测"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
+    - name: "Qwen3 / Qwen3.5 language model"
+      name_i18n:
+        zh: "Qwen3 / Qwen3.5 大语言模型"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3.5-4B
+      presets: [rpi_jetson]
   category: voice_ai
   solution_type: solution
   tags: [home-assistant, homekit, zigbee, local-voice, voice-assistant, local-llm]

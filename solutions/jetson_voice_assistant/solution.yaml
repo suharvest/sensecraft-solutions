@@ -8,6 +8,61 @@ intro:
   summary: Streaming ASR + TTS on edge hardware — sub-180ms latency on Jetson, fully offline, no cloud dependency. Supports Jetson Orin, RK3576, RK3588, and Raspberry Pi.
   description_file: description.md
   cover_image: gallery/cover.webp
+  included_models:
+    - name: "Qwen3-ASR 0.6B speech recognition"
+      name_i18n:
+        zh: "Qwen3-ASR 0.6B 语音识别"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3-ASR-0.6B
+    - name: "Paraformer speech recognition"
+      name_i18n:
+        zh: "Paraformer 语音识别"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-online
+    - name: "Zipformer speech recognition (sherpa-onnx)"
+      name_i18n:
+        zh: "Zipformer 语音识别（sherpa-onnx）"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
+    - name: "Matcha-TTS voice (matcha-icefall-zh-en)"
+      name_i18n:
+        zh: "Matcha-TTS 音色（matcha-icefall-zh-en）"
+      commercial_use: unconfirmed
+      note: "The source of the training recordings is not confirmed. Before commercial use, replace it with a voice you are licensed to use."
+      note_i18n:
+        zh: "训练录音的来源未确认。商用前请换成已获商用授权的音色。"
+    - name: "Kokoro-82M speech synthesis"
+      name_i18n:
+        zh: "Kokoro-82M 语音合成"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/hexgrad/Kokoro-82M
+    - name: "Qwen3-TTS speech synthesis"
+      name_i18n:
+        zh: "Qwen3-TTS 语音合成"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-0.6B-Base
+    - name: "Silero VAD voice activity detection"
+      name_i18n:
+        zh: "Silero VAD 语音活动检测"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
   category: acoustic_audio_ai
   solution_type: technical
   tags: [voice, jetson, asr, tts, local, rk3576, rk3588, raspberry-pi]

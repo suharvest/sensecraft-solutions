@@ -26,6 +26,14 @@ intro:
       caption: Live inspection shows the SO-ARM, a close-up of a screw hole, and a prompt to tilt the arm for review.
       caption_i18n:
         zh: 检测画面显示 SO-ARM、螺丝孔位特写，以及调整机械臂角度后复核的提示。
+  included_models:
+    - name: "Screw hole pose and classifier models"
+      name_i18n:
+        zh: "螺丝孔位姿态与分类模型"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
   category: vision_video_ai
   solution_type: solution
   tags: [jetson, docker, so-arm, screw-inspection, tensorrt, computer-vision]

@@ -33,6 +33,15 @@ intro:
       caption: 6-Second Dual-Channel Audio Capture & On-Device Whisper Transcription
       caption_i18n:
         zh: 6 秒双路音频采样与端侧 Whisper 离线转写
+  included_models:
+    - name: "Whisper speech recognition"
+      name_i18n:
+        zh: "Whisper 语音识别"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/openai/whisper#license
   category: voice_ai
   solution_type: technical
   output_interfaces:

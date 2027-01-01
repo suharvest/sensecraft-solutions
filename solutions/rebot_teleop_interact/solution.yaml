@@ -12,6 +12,42 @@ intro:
   description_file_i18n:
     zh: description_zh.md
   cover_image: gallery/cover.png
+  included_models:
+    - name: "Qwen3-ASR 0.6B speech recognition"
+      name_i18n:
+        zh: "Qwen3-ASR 0.6B 语音识别"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3-ASR-0.6B
+      presets: [voice_respeaker, voice_reachy]
+    - name: "Matcha-TTS voice (matcha-icefall-zh-en)"
+      name_i18n:
+        zh: "Matcha-TTS 音色（matcha-icefall-zh-en）"
+      commercial_use: unconfirmed
+      note: "The source of the training recordings is not confirmed. Before commercial use, replace it with a voice you are licensed to use."
+      note_i18n:
+        zh: "训练录音的来源未确认。商用前请换成已获商用授权的音色。"
+      presets: [voice_respeaker, voice_reachy]
+    - name: "Silero VAD voice activity detection"
+      name_i18n:
+        zh: "Silero VAD 语音活动检测"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
+      presets: [voice_respeaker, voice_reachy]
+    - name: "Qwen3 / Qwen3.5 language model"
+      name_i18n:
+        zh: "Qwen3 / Qwen3.5 大语言模型"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3.5-4B
+      presets: [voice_respeaker, voice_reachy]
   category: industrial_control_automation
   solution_type: technical
   tags:

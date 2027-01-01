@@ -30,6 +30,38 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
+  included_models:
+    - name: "YOLOv8 / YOLO11 pose estimation"
+      name_i18n:
+        zh: "YOLOv8 / YOLO11 姿态估计"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+    - name: "Fall classifier (temporal)"
+      name_i18n:
+        zh: "跌倒时序分类"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
+    - name: "SenseVoice-Small speech recognition"
+      name_i18n:
+        zh: "SenseVoice-Small 语音识别"
+      commercial_use: unconfirmed
+      note: "FunASR Model License v1.1: attribution is required and commercial use is not stated. Before commercial use, confirm with the publisher or replace the model."
+      note_i18n:
+        zh: "FunASR 模型许可 v1.1：要求署名，未写明是否可商用。商用前请向发布方确认，或换用其他模型。"
+      source: https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE
+    - name: "Silero VAD voice activity detection"
+      name_i18n:
+        zh: "Silero VAD 语音活动检测"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
   category: vision_video_ai
   solution_type: solution
   tags:

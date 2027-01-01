@@ -37,6 +37,8 @@ The `schema` command returns:
 > [!NOTE]
 > **Engine Capability & Versioning**: `sensecraft-engine schema`, direct inputs (`--input` / `-i`), and `--inputs-file` are supported on `sensecraft-engine >= 0.0.6`. If running an earlier version (e.g. 0.0.3), upgrade via `curl -fsSL https://sensecraft-statics.seeed.cc/solution-app/engine/install.sh | sh -s -- --with-content` or fall back to `sensecraft-engine deploy-info <id>` with Method B (`--params ./.sensecraft-work/body.json`).
 
+If `deploy-info` returns `included_models[]`, tell the user before deploying which models are not `commercial_use: allowed`: those are for validation only, and `note` says what commercial use requires. Engines that do not return the field cannot report this.
+
 Read `presets[]`, `steps[]`, `device_connections`, `selected_devices`, and `request_template` from `deploy-info` or `schema`. A preset with more than one variant requires the user's choice. Fill every `<REQUIRED: ...>` value from the user or a read-only device check; never invent device IDs, connection keys, SSH credentials, serial ports, Docker targets, or mode IDs.
 
 ### Step Selection: Core Hardware, Container Services, and Integrations

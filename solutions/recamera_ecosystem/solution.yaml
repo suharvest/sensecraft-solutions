@@ -30,6 +30,103 @@ intro:
       caption: System architecture — apps run on reCamera 2002 or reCamera Pro; detections go over MQTT to Home Assistant on a reComputer R1100 or your computer, and video goes over RTSP (ONVIF on reCamera 2002) to an NVR, VMS or player
       caption_i18n:
         zh: 系统架构——应用跑在 reCamera 2002 或 reCamera Pro 上；检测结果经 MQTT 发到 reComputer R1100 或自有电脑上的 Home Assistant，视频以 RTSP（reCamera 2002 另有 ONVIF）输出给 NVR、VMS 或播放器
+  included_models:
+    - name: "YOLOv8 / YOLO11 object detection"
+      name_i18n:
+        zh: "YOLOv8 / YOLO11 目标检测"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+      files: ["yolov8n*", "yolo8n*", "yolo11n*", "yolo26n*"]
+    - name: "YOLOv8 / YOLO11 pose estimation"
+      name_i18n:
+        zh: "YOLOv8 / YOLO11 姿态估计"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+      files: ["yolo11*pose*"]
+    - name: "YOLOv8-face detection"
+      name_i18n:
+        zh: "YOLOv8-face 人脸检测"
+      commercial_use: validation_only
+      note: "GPL-3.0, derived from Ultralytics YOLOv8 (AGPL-3.0) and trained on WIDER FACE (CC BY-NC-ND). Before commercial use, replace the model."
+      note_i18n:
+        zh: "GPL-3.0，基于 Ultralytics YOLOv8（AGPL-3.0），并用 WIDER FACE（CC BY-NC-ND）训练。商用前需换用其他模型。"
+      source: https://github.com/derronqi/yolov8-face
+      files: ["yolov8n_face*"]
+    - name: "Age, gender and race classifier (MobileNetV2)"
+      name_i18n:
+        zh: "年龄、性别、种族分类（MobileNetV2）"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
+      files: ["dex_race_mnv2*"]
+    - name: "HSEmotion facial expression"
+      name_i18n:
+        zh: "HSEmotion 表情识别"
+      commercial_use: unconfirmed
+      note: "The code is Apache-2.0; commercial terms for the training data were not found. Before commercial use, confirm them or replace the model."
+      note_i18n:
+        zh: "代码为 Apache-2.0，训练数据的商用条件未查到。商用前请先确认，或换用其他模型。"
+      source: https://github.com/sb-ai-lab/EmotiEffLib
+      files: ["enet_b0_8_best_afew*"]
+    - name: "MediaPipe Face Mesh"
+      name_i18n:
+        zh: "MediaPipe 人脸关键点"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE
+      files: ["face_landmark*"]
+    - name: "MediaPipe Pose (BlazePose)"
+      name_i18n:
+        zh: "MediaPipe 姿态（BlazePose）"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE
+      files: ["blazepose*"]
+    - name: "PaddleOCR text detection and recognition"
+      name_i18n:
+        zh: "PaddleOCR 文字检测与识别"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/PaddlePaddle/PP-OCRv5_server_rec
+      files: ["ppocr*"]
+    - name: "FastDepth monocular depth"
+      name_i18n:
+        zh: "FastDepth 单目深度"
+      commercial_use: unconfirmed
+      note: "The code is MIT; commercial terms for the training data (NYU Depth V2) were not found. Before commercial use, confirm them or replace the model."
+      note_i18n:
+        zh: "代码为 MIT，训练数据 NYU Depth V2 的商用条件未查到。商用前请先确认，或换用其他模型。"
+      source: https://github.com/dwofk/fast-depth
+      files: ["fastdepth*"]
+    - name: "Weather classifier (MobileNetV3)"
+      name_i18n:
+        zh: "天气分类（MobileNetV3）"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
+      files: ["weather_mobilenetv3*"]
+    - name: "Crayfish detection and behaviour models"
+      name_i18n:
+        zh: "小龙虾检测与行为模型"
+      commercial_use: validation_only
+      note: "CC BY-NC 4.0, non-commercial; derived from Ultralytics YOLO11 (AGPL-3.0). Before commercial use, contact the publisher and clear the Ultralytics licence."
+      note_i18n:
+        zh: "CC BY-NC 4.0，仅限非商用；基于 Ultralytics YOLO11（AGPL-3.0）。商用前需联系发布方授权，并处理 Ultralytics 许可。"
+      files: ["crayfish_det*"]
   category: vision_video_ai
   solution_type: technical
   tags:

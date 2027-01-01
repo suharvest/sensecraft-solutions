@@ -39,6 +39,15 @@ intro:
       caption_i18n:
         zh: 系统架构——Grove Vision AI V2 在模组上完成计数，经 USB-C 串口把计数、检测结果和预览画面交给电脑上的计数面板；自有脚本或看板可读取同一份 SSCMA JSON
         ja: システム構成——Grove Vision AI V2 がモジュール単体で人物検出と計数を完结。USB-C シリアル経由でプレビューと SSCMA JSON データを PC に送信
+  included_models:
+    - name: "Person detector (Swift-YOLO Nano)"
+      name_i18n:
+        zh: "人体检测（Swift-YOLO Nano）"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
+      files: ["swift_yolo*"]
   category: vision_video_ai
   solution_type: solution
   tags:

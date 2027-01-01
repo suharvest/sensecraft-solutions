@@ -59,6 +59,55 @@ intro:
       caption: reComputer RK3576 — the NPU board, and the host for the server stack
       caption_i18n:
         zh: reComputer RK3576——NPU 板，也是服务端栈的主机
+  included_models:
+    - name: "SenseVoice-Small speech recognition"
+      name_i18n:
+        zh: "SenseVoice-Small 语音识别"
+      commercial_use: unconfirmed
+      note: "FunASR Model License v1.1: attribution is required and commercial use is not stated. Before commercial use, confirm with the publisher or replace the model."
+      note_i18n:
+        zh: "FunASR 模型许可 v1.1：要求署名，未写明是否可商用。商用前请向发布方确认，或换用其他模型。"
+      source: https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE
+    - name: "Paraformer speech recognition"
+      name_i18n:
+        zh: "Paraformer 语音识别"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-online
+    - name: "CT-Transformer punctuation"
+      name_i18n:
+        zh: "CT-Transformer 标点恢复"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch
+    - name: "CAM++ speaker embedding"
+      name_i18n:
+        zh: "CAM++ 声纹特征"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/iic/speech_campplus_sv_zh-cn_16k-common
+    - name: "Silero VAD voice activity detection"
+      name_i18n:
+        zh: "Silero VAD 语音活动检测"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
+    - name: "Whisper speech recognition"
+      name_i18n:
+        zh: "Whisper 语音识别"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/openai/whisper#license
   category: acoustic_audio_ai
   solution_type: solution
   tags:

@@ -16,6 +16,55 @@ intro:
       caption: Deployment architecture for the three presets — Jetson all-in-one, reComputer AI Industrial R21 + Hailo-8 with speech and LLM on a remote Jetson, and Reachy Mini Wireless (CM4) with speech and LLM on a remote Jetson
       caption_i18n:
         zh: 三个套餐的部署架构——Jetson 一体化；reComputer AI Industrial R21 + Hailo-8，语音与 LLM 在远程 Jetson；Reachy Mini Wireless（CM4），语音与 LLM 在远程 Jetson
+  included_models:
+    - name: "Qwen3-ASR 0.6B speech recognition"
+      name_i18n:
+        zh: "Qwen3-ASR 0.6B 语音识别"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3-ASR-0.6B
+    - name: "MOSS-TTS-Nano speech synthesis"
+      name_i18n:
+        zh: "MOSS-TTS-Nano 语音合成"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://github.com/OpenMOSS/MOSS-TTS-Nano/blob/main/LICENSE
+    - name: "Silero VAD voice activity detection"
+      name_i18n:
+        zh: "Silero VAD 语音活动检测"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
+    - name: "Qwen3 / Qwen3.5 language model"
+      name_i18n:
+        zh: "Qwen3 / Qwen3.5 大语言模型"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3.5-4B
+    - name: "InsightFace face detection and recognition"
+      name_i18n:
+        zh: "InsightFace 人脸检测与识别"
+      commercial_use: validation_only
+      note: "InsightFace models are for non-commercial research only. Before commercial use, get a licence from InsightFace, or replace the model and enrol faces again."
+      note_i18n:
+        zh: "InsightFace 模型仅限非商业研究。商用前需取得 InsightFace 授权，或换用可商用的人脸模型并重新录入人脸。"
+      source: https://github.com/deepinsight/insightface#license
+    - name: "HSEmotion facial expression"
+      name_i18n:
+        zh: "HSEmotion 表情识别"
+      commercial_use: unconfirmed
+      note: "The code is Apache-2.0; commercial terms for the training data were not found. Before commercial use, confirm them or replace the model."
+      note_i18n:
+        zh: "代码为 Apache-2.0，训练数据的商用条件未查到。商用前请先确认，或换用其他模型。"
+      source: https://github.com/sb-ai-lab/EmotiEffLib
   category: acoustic_audio_ai
   tags: [voice, jetson, robot, reachy, qwen, moss-tts, edge-ai, local, hailo, rpi, cm4]
   solution_type: solution

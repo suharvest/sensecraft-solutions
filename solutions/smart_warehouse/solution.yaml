@@ -24,6 +24,71 @@ intro:
       caption: System architecture diagram
       caption_i18n:
         zh: 系统架构图
+  included_models:
+    - name: "SCRFD face detection and MobileFaceNet face recognition"
+      name_i18n:
+        zh: "SCRFD 人脸检测与 MobileFaceNet 人脸识别"
+      commercial_use: validation_only
+      note: "InsightFace models are for non-commercial research only. Before commercial use, get a licence from InsightFace, or replace the model and enrol faces again."
+      note_i18n:
+        zh: "InsightFace 模型仅限非商业研究。商用前需取得 InsightFace 授权，或换用可商用的人脸模型并重新录入人脸。"
+      source: https://github.com/deepinsight/insightface#license
+      presets: [sensecraft_cloud, private_cloud, private_cloud_multi, edge_computing]
+      files: ["scrfd_500m*", "mobilefacenet*"]
+    - name: "Person detector (Swift-YOLO Nano)"
+      name_i18n:
+        zh: "人体检测（Swift-YOLO Nano）"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
+      presets: [sensecraft_cloud, private_cloud, private_cloud_multi, edge_computing]
+      files: ["swift_yolo*"]
+    - name: "InsightFace face detection and recognition"
+      name_i18n:
+        zh: "InsightFace 人脸检测与识别"
+      commercial_use: validation_only
+      note: "InsightFace models are for non-commercial research only. Before commercial use, get a licence from InsightFace, or replace the model and enrol faces again."
+      note_i18n:
+        zh: "InsightFace 模型仅限非商业研究。商用前需取得 InsightFace 授权，或换用可商用的人脸模型并重新录入人脸。"
+      source: https://github.com/deepinsight/insightface#license
+      presets: [private_cloud, private_cloud_multi, edge_computing]
+      files: ["scrfd*"]
+    - name: "Qwen3-ASR 0.6B speech recognition"
+      name_i18n:
+        zh: "Qwen3-ASR 0.6B 语音识别"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3-ASR-0.6B
+      presets: [private_cloud_multi, edge_computing]
+    - name: "Matcha-TTS voice (matcha-icefall-zh-en)"
+      name_i18n:
+        zh: "Matcha-TTS 音色（matcha-icefall-zh-en）"
+      commercial_use: unconfirmed
+      note: "The source of the training recordings is not confirmed. Before commercial use, replace it with a voice you are licensed to use."
+      note_i18n:
+        zh: "训练录音的来源未确认。商用前请换成已获商用授权的音色。"
+      presets: [private_cloud_multi, edge_computing]
+    - name: "Silero VAD voice activity detection"
+      name_i18n:
+        zh: "Silero VAD 语音活动检测"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
+      presets: [private_cloud_multi, edge_computing]
+    - name: "Qwen3 / Qwen3.5 language model"
+      name_i18n:
+        zh: "Qwen3 / Qwen3.5 大语言模型"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3.5-4B
+      presets: [edge_computing]
   category: acoustic_audio_ai
   solution_type: solution
 

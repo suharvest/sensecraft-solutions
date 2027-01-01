@@ -10,6 +10,7 @@ intro:
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
+  included_models: []
   category: environmental_sensing
   cover_image: gallery/sensecap-portal-dashboard.png
   solution_type: solution

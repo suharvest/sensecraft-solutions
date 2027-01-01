@@ -24,6 +24,54 @@ intro:
       caption: On-device face attribute inference preview on reCamera 2002 (face detection, age bracket, gender, and expression); deployed RTSP stream enables privacy blur by default
       caption_i18n:
         zh: reCamera 2002 端侧人脸属性推理实拍界面（人脸检测、年龄段、性别与表情分类）；默认部署的 RTSP 视频流会开启实时隐私打码
+  included_models:
+    - name: "YOLOv8-face detection"
+      name_i18n:
+        zh: "YOLOv8-face 人脸检测"
+      commercial_use: validation_only
+      note: "GPL-3.0, derived from Ultralytics YOLOv8 (AGPL-3.0) and trained on WIDER FACE (CC BY-NC-ND). Before commercial use, replace the model."
+      note_i18n:
+        zh: "GPL-3.0，基于 Ultralytics YOLOv8（AGPL-3.0），并用 WIDER FACE（CC BY-NC-ND）训练。商用前需换用其他模型。"
+      source: https://github.com/derronqi/yolov8-face
+      presets: [ai_camera]
+      files: ["yolov8n_face*"]
+    - name: "Age, gender and race classifier (MobileNetV2)"
+      name_i18n:
+        zh: "年龄、性别、种族分类（MobileNetV2）"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
+      presets: [ai_camera]
+      files: ["dex_race_mnv2*"]
+    - name: "HSEmotion facial expression"
+      name_i18n:
+        zh: "HSEmotion 表情识别"
+      commercial_use: unconfirmed
+      note: "The code is Apache-2.0; commercial terms for the training data were not found. Before commercial use, confirm them or replace the model."
+      note_i18n:
+        zh: "代码为 Apache-2.0，训练数据的商用条件未查到。商用前请先确认，或换用其他模型。"
+      source: https://github.com/sb-ai-lab/EmotiEffLib
+      presets: [ai_camera]
+      files: ["enet_b0_8_best_afew*"]
+    - name: "FairFace age, gender and race classifier"
+      name_i18n:
+        zh: "FairFace 年龄、性别、种族分类"
+      commercial_use: unconfirmed
+      note: "The dataset is CC BY 4.0, but the publisher states no licence for the weights. Before commercial use, confirm with the publisher or replace the model."
+      note_i18n:
+        zh: "数据集为 CC BY 4.0，但发布方未说明权重许可。商用前请向发布方确认，或换用其他模型。"
+      source: https://github.com/dchen236/FairFace
+      files: ["fairface_r34*"]
+    - name: "YuNet face detection"
+      name_i18n:
+        zh: "YuNet 人脸检测"
+      commercial_use: validation_only
+      note: "The weights are MIT, but they were trained on WIDER FACE (CC BY-NC-ND). Before commercial use, have this reviewed or replace the model."
+      note_i18n:
+        zh: "权重为 MIT，但用 WIDER FACE（CC BY-NC-ND）训练。商用前需完成许可审核，或换用其他模型。"
+      source: https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
+      files: ["yunet_face*"]
   category: vision_video_ai
   solution_type: solution
   tags:

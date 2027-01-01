@@ -30,6 +30,27 @@ intro:
       caption_i18n:
         zh: "出入口计数预览页，同一段视频稍后：红色轿车 #174 正在驶出；在场 7/120，空余 113，今日驶入 11、驶出 4（公开停车场视频，Pixabay 视频 29947）"
         ja: "出入口カウントのプレビュー画面（同じ映像の少し後）：赤い車 #174 が出場中。場内 7/120、空き 113、本日入場 11・出場 4（公開の駐車場映像、Pixabay 動画 29947）"
+  included_models:
+    - name: "YOLOX-Tiny object detection (COCO)"
+      name_i18n:
+        zh: "YOLOX-Tiny 目标检测（COCO）"
+      commercial_use: unconfirmed
+      note: "Trained on COCO, whose images belong to their individual authors; commercial terms for the weights are not confirmed. Before commercial use, have this reviewed or retrain on your own images."
+      note_i18n:
+        zh: "用 COCO 训练，图片版权归各作者，权重的商用条件未确认。商用前需完成许可审核，或用自有图像重新训练。"
+      source: https://github.com/Megvii-BaseDetection/YOLOX/blob/main/LICENSE
+      presets: [ip_camera_box]
+      files: ["vehicle416*", "vehicle_416*"]
+    - name: "YOLOv8 / YOLO11 object detection"
+      name_i18n:
+        zh: "YOLOv8 / YOLO11 目标检测"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+      presets: [ai_camera]
+      files: ["yolo11n*"]
   category: vision_video_ai
   solution_type: solution
   tags: [parking, vehicle-counting, mqtt, jetson, rk3588, rk3576, recamera, recamera-pro, recamera-2002]

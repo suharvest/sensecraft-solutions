@@ -63,6 +63,17 @@ intro:
       caption: Detection layer publishes over MQTT, the hub judges the rules and serves the workbench
       caption_i18n:
         zh: 探测层通过 MQTT 上报，hub 判定规则并提供工作台
+  included_models:
+    - name: "YOLOv8 / YOLO11 object detection"
+      name_i18n:
+        zh: "YOLOv8 / YOLO11 目标检测"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+      presets: [single_box, ai_camera]
+      files: ["yolov8n*", "yolo8n*"]
   category: vision_video_ai
   solution_type: solution
   tags:

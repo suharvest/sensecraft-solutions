@@ -194,6 +194,7 @@ intro:
       caption_i18n:
         zh: 架构——SDM630 电表与暖通控制器把点位送进总表，预测在旁边，写入下发后可为合规 Modbus 输出可选开启写后读回核实
 
+  included_models: []
   category: home_building_automation
   solution_type: solution
 

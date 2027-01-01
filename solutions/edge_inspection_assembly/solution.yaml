@@ -51,6 +51,16 @@ intro:
       caption_i18n:
         zh: 系统架构——检测工位（reCamera Pro 或固定机位的 RTSP/IP 摄像头）接入质检主机，输出到 PLC/剔除执行器、MES/历史库与本地 Web 面板
 
+  included_models:
+    - name: "PCB defect detector (DeepPCB)"
+      name_i18n:
+        zh: "PCB 缺陷检测（DeepPCB）"
+      commercial_use: allowed
+      note: "Trained on DeepPCB (MIT): bare-board copper defects only. For other products, train on images of your own parts."
+      note_i18n:
+        zh: "用 DeepPCB（MIT）训练，只覆盖裸板铜箔缺陷。检测其他产品时，需用自有零件图像训练。"
+      source: https://github.com/tangsanli5201/DeepPCB/blob/master/LICENSE
+      files: ["yolox_tiny_deeppcb6*"]
   category: vision_video_ai
   solution_type: solution
   tags:

@@ -23,6 +23,7 @@ intro:
       caption: Real-Time Vibration Anomaly Alert
       caption_i18n:
         zh: 实时机械异常振动报警
+  included_models: []
   category: industrial_control_automation
   solution_type: solution
   output_interfaces:

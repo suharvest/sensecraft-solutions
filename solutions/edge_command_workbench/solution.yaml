@@ -23,6 +23,26 @@ intro:
       caption: Real-time command ranking decision with Kev model (466ms latency)
       caption_i18n:
         zh: Kev 模型本地实时命令决策与排序（实测延迟 466ms）
+  included_models:
+    - name: "Kev command ranking model (Qwen3.5-0.8B)"
+      name_i18n:
+        zh: "Kev 命令排序模型（Qwen3.5-0.8B）"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3.5-0.8B-Base
+      presets: [rk3576_rkllm_remote, rk3588_rkllm_remote]
+      files: ["model.rkllm", "kev_head*"]
+    - name: "laya-multilingual command ranking model"
+      name_i18n:
+        zh: "laya-multilingual 命令排序模型"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://github.com/NandhaKishorM/laya/blob/main/LICENSE
+      presets: [rk3576_remote]
   category: on_device_ai
   solution_type: solution
   tags: [rk3576, rk3588, rkllm, kev, edge-ai, command-ranking, local-ai, docker]

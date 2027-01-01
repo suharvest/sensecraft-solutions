@@ -171,6 +171,9 @@ HF_RESERVED_SEGMENTS: frozenset[str] = frozenset(
     {"blog", "docs", "join", "login", "models", "pricing", "settings"}
 )
 ALLOWED_PERSONAL_ACCOUNT_URLS: frozenset[str] = frozenset()
+# `source:` of an intro.included_models entry: it has to link to the model's upstream
+# licence, whoever the publisher is. Known personal accounts are still reported.
+LICENCE_SOURCE_RE = re.compile(r"^      source: https://\S+$")
 
 # Boolean (no-value) flags for `docker run`; any other `--flag` without `=` consumes its next arg.
 _DOCKER_RUN_BOOL_FLAGS: frozenset[str] = frozenset(
@@ -895,6 +898,12 @@ def _scan_line_personal_accounts(
         owner, ref = extracted
         owner_low = owner.lower()
         if owner_low in ALLOWED_OFFICIAL_NAMESPACES:
+            continue
+        if (
+            rel_path.endswith("/solution.yaml")
+            and LICENCE_SOURCE_RE.match(line)
+            and not PERSONAL_ACCOUNT_RE.fullmatch(owner)
+        ):
             continue
         claimed_spans.append(match.span())
         findings.append(

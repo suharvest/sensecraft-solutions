@@ -24,6 +24,15 @@ intro:
       caption: Node-RED Dashboard Interface
       caption_i18n:
         zh: Node-RED 控制面板界面
+  included_models:
+    - name: "Parking space detector"
+      name_i18n:
+        zh: "车位检测模型"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
+      files: ["1766720118235*", "model.cvimodel"]
   category: vision_video_ai
   solution_type: technical
   output_interfaces:

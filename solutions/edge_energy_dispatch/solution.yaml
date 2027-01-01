@@ -35,6 +35,15 @@ intro:
           端到端架构——SenseCAP S2120 本地微气象与 Open-Meteo 天气预报输入边缘节点，完成分位数
           负荷预测与 24 小时滚动储能调度求解，通过 8290 端口提供只读状态页，并支持可选的闭环写入。
 
+  included_models:
+    - name: "Load forecasting model (LightGBM)"
+      name_i18n:
+        zh: "负荷预测模型（LightGBM）"
+      commercial_use: unconfirmed
+      note: "Trained on CityLearn 2022 (MIT); no licence for the model file was found. Before commercial use, confirm it or train on your own meter data."
+      note_i18n:
+        zh: "用 CityLearn 2022（MIT）训练，模型文件的许可未查到。商用前请先确认，或用自有电表数据训练。"
+      source: https://github.com/intelligent-environments-lab/CityLearn
   category: home_building_automation
   solution_type: solution
 

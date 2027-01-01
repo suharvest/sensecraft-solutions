@@ -86,6 +86,25 @@ intro:
       caption: Cloud face library and console above the presets — every one of them ends at a relay's dry contact into the door controller's input; the lock and its supply stay with the door-control party
       caption_i18n:
         zh: 上方是云端人脸库与管理界面，下方是各个套餐——每一个都终结于继电器的干接点，接入门禁控制器输入端；门锁及其供电由门禁施工方负责
+  included_models:
+    - name: "InsightFace face detection and recognition"
+      name_i18n:
+        zh: "InsightFace 人脸检测与识别"
+      commercial_use: validation_only
+      note: "InsightFace models are for non-commercial research only. Before commercial use, get a licence from InsightFace, or replace the model and enrol faces again."
+      note_i18n:
+        zh: "InsightFace 模型仅限非商业研究。商用前需取得 InsightFace 授权，或换用可商用的人脸模型并重新录入人脸。"
+      source: https://github.com/deepinsight/insightface#license
+      files: ["scrfd*", "arcface*"]
+    - name: "MiniFASNet liveness (Silent-Face)"
+      name_i18n:
+        zh: "MiniFASNet 活体检测（Silent-Face）"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://github.com/minivision-ai/Silent-Face-Anti-Spoofing/blob/master/LICENSE
+      files: ["liveness_minifasnet*"]
   category: vision_video_ai
   solution_type: solution
   tags:

@@ -14,6 +14,15 @@ intro:
   description_file_i18n:
     zh: description_zh.md
   cover_image: https://sensecraft-statics.seeed.cc/solution-app/recamera_pro/icons/rehab-posture-analysis.png
+  included_models:
+    - name: "MediaPipe Pose (BlazePose)"
+      name_i18n:
+        zh: "MediaPipe 姿态（BlazePose）"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE
   category: vision_video_ai
   solution_type: solution
   tags:

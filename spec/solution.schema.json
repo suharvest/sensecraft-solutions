@@ -711,6 +711,85 @@
       "title": "DeviceTarget",
       "type": "object"
     },
+    "IncludedModel": {
+      "description": "A model this solution ships or downloads, and whether it may be used commercially",
+      "properties": {
+        "commercial_use": {
+          "default": "unconfirmed",
+          "description": "allowed | validation_only | unconfirmed. Anything but `allowed` is shown as validation only.",
+          "title": "Commercial Use",
+          "type": "string"
+        },
+        "files": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "File name patterns this entry covers; read by the content checks only.",
+          "title": "Files"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "name_i18n": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "type": "object",
+          "title": "Name I18N"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "note_i18n": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "type": "object",
+          "title": "Note I18N"
+        },
+        "presets": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Preset ids that install this model; empty means every preset.",
+          "title": "Presets"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "URL of the licence or model card the value is based on.",
+          "title": "Source"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "IncludedModel",
+      "type": "object"
+    },
     "InputRequirement": {
       "description": "Input requirement for solutions needing external data",
       "properties": {
@@ -1638,6 +1717,14 @@
             "$ref": "#/$defs/MediaItem"
           },
           "title": "Gallery",
+          "type": "array"
+        },
+        "included_models": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/IncludedModel"
+          },
+          "title": "Included Models",
           "type": "array"
         },
         "includes_demos": {

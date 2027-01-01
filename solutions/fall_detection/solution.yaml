@@ -84,6 +84,24 @@ intro:
       caption: System architecture — field devices (IP camera or reCamera Pro's own on-device path) into the compute host, out to the alarm panel and its notification output
       caption_i18n:
         zh: 系统架构——现场设备（IP 摄像头，或 reCamera Pro 自带的机上直出路径）接入计算主机，输出到告警面板及其通知渠道
+  included_models:
+    - name: "YOLOv8 / YOLO11 pose estimation"
+      name_i18n:
+        zh: "YOLOv8 / YOLO11 姿态估计"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+      files: ["yolo11*pose*", "yolov8s_pose*"]
+    - name: "Fall classifier (temporal)"
+      name_i18n:
+        zh: "跌倒时序分类"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
+      files: ["temporal-*"]
   category: vision_video_ai
   solution_type: solution
   tags:

@@ -8,6 +8,15 @@ intro:
   summary: One-click SSH deployment of GPT OSS 20B on NVIDIA Jetson with a prebuilt Docker image.
   description_file: description.md
   cover_image: gallery/gpt-oss.webp
+  included_models:
+    - name: "gpt-oss-20b language model"
+      name_i18n:
+        zh: "gpt-oss-20b 大语言模型"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://github.com/openai/gpt-oss/blob/main/LICENSE
   category: on_device_lm
   solution_type: technical
   tags: [jetson, llm, docker, edge-ai]

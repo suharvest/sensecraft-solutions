@@ -31,6 +31,25 @@ intro:
       caption: Crowded bus fisheye view (NONVIOLENCE_100.mp4) — 6 passengers with close interaction (YES) yet 8-frame fight probability 0.06, status stays NORMAL
       caption_i18n:
         zh: 拥挤公交鱼眼录像（NONVIOLENCE_100.mp4）——6 名乘客近距离交互（是），但 8 帧冲突概率仅 0.06，保持正常乘车状态
+  included_models:
+    - name: "Person detector for violence detection (YOLO11n)"
+      name_i18n:
+        zh: "暴力识别人体检测（YOLO11n）"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+      files: ["violence_yolo11n*"]
+    - name: "Violence clip classifier (MobileNetV3)"
+      name_i18n:
+        zh: "暴力片段分类（MobileNetV3）"
+      commercial_use: validation_only
+      note: "Trained on Bus Violence (CC BY-NC 4.0) and RWF-2000 (research use). Before commercial use, retrain on your own footage."
+      note_i18n:
+        zh: "用 Bus Violence（CC BY-NC 4.0）和 RWF-2000（仅限研究）训练。商用前需用自有视频重新训练。"
+      source: https://doi.org/10.5281/zenodo.7044203
+      files: ["violence_clip_mbv3*"]
   category: vision_video_ai
   solution_type: solution
   tags:

@@ -44,6 +44,25 @@ intro:
       caption: Mobile landscape cockpit with dual virtual joysticks for intuitive operation
       caption_i18n:
         zh: 手机端横屏驾驶舱：双手双虚拟摇杆全向操控与急停防护
+  included_models:
+    - name: "YOLOv8 / YOLO11 object detection"
+      name_i18n:
+        zh: "YOLOv8 / YOLO11 目标检测"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+      presets: [default, armd_policy]
+    - name: "Starter policy template"
+      name_i18n:
+        zh: "策略起始模板"
+      commercial_use: unconfirmed
+      note: "A placeholder for testing the workflow, with no licence stated. Before commercial use, replace it with your own trained policy."
+      note_i18n:
+        zh: "用于跑通流程的占位文件，未写许可。商用前请换成自己训练的策略。"
+      presets: [virtual_training, armd_policy]
+      files: ["model.onnx"]
   category: vision_video_ai
   solution_type: solution
   tags:

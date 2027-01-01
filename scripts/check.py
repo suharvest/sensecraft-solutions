@@ -116,6 +116,14 @@ def check_no_local_gifs_lint() -> tuple[int, str]:
     return run_command([sys.executable, "scripts/ci/lint_no_local_gifs.py"])
 
 
+def check_included_models_lint() -> tuple[int, str]:
+    return run_command([sys.executable, "scripts/ci/lint_included_models.py"])
+
+
+def check_included_models_test() -> tuple[int, str]:
+    return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_included_models_lint.py", "-q"])
+
+
 def check_target_mode_test() -> tuple[int, str]:
     return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_target_mode_exclusivity.py", "-q"])
 
@@ -216,6 +224,7 @@ CHECKS = [
     ("guides-lint", "Lint guides for leaks, personal refs, completeness and structure (baselined)", check_guides_lint, True, True, False, True),
     ("solution-assets-lint", "Lint solution packages for forbidden dev/test/lock/cache files", check_solution_assets_lint, True, True, False, True),
     ("no-local-gifs-lint", "Lint solutions to ensure no local GIFs exist or are referenced", check_no_local_gifs_lint, True, True, False, True),
+    ("included-models-lint", "Every installed model states whether commercial use is allowed", check_included_models_lint, True, True, False, True),
     ("product-names-test", "Unit tests for product name linting rules", check_product_names_test, False, True, False, True),
     ("untested-wording-test", "Unit tests for untested wording rules", check_untested_wording_test, False, True, False, True),
     ("solution-content-test", "Unit tests for solution content rules", check_solution_content_test, False, True, False, True),
@@ -224,6 +233,7 @@ CHECKS = [
     ("guides-lint-test", "Unit tests for CI guide lint rules and baseline ratchet", check_guides_lint_test, False, True, False, True),
     ("spec-checks-test", "Unit tests for sensecraft-solution-spec static checks", check_spec_checks_test, False, True, False, True),
     ("solutionctl-validate-test", "Unit tests for solutionctl offline validate rules", check_solutionctl_validate_test, False, True, False, True),
+    ("included-models-test", "Unit tests for the included_models check", check_included_models_test, False, True, False, True),
     ("target-mode-test", "Unit tests for target deployment mode exclusivity", check_target_mode_test, False, True, False, True),
     ("vision-repo-test", "Unit tests for the multi-device repository template and check script", check_vision_repo_test, False, True, False, True),
     ("access-scripts-test", "Unit tests for unmanned store access door accounts and offline installs", check_access_scripts_test, False, True, False, True),

@@ -21,6 +21,23 @@ intro:
       caption: System architecture — IP cameras send RTSP to one edge AI host (reComputer J30 / J40 / J50, reComputer AI Industrial R21 + Hailo, or reComputer RK3588 / RK3576) running Frigate, which serves the web dashboard on port 5000 and MQTT events on port 1883
       caption_i18n:
         zh: 系统架构——IP 摄像头以 RTSP 接入一台运行 Frigate 的边缘 AI 主机（reComputer J30 / J40 / J50、reComputer AI Industrial R21 + Hailo 或 reComputer RK3588 / RK3576），主机在 5000 端口提供网页面板、在 1883 端口发出 MQTT 事件
+  included_models:
+    - name: "Gun detector (YOLO11s)"
+      name_i18n:
+        zh: "枪支检测（YOLO11s）"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+      files: ["yolo11s_gun*", "yolov11s*"]
+    - name: "Gun detector (YOLOv4-tiny)"
+      name_i18n:
+        zh: "枪支检测（YOLOv4-tiny）"
+      commercial_use: unconfirmed
+      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
+      note_i18n:
+        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
   category: vision_video_ai
   tags: [security, gun-detection, frigate, nvr, ai]
   solution_type: solution

@@ -3,7 +3,7 @@
 边缘 AI 主机（运行 TensorRT FP16 的 `reComputer J40` / `reComputer J30`、运行预编译 YOLOX-Tiny INT8 RKNN 的 `reComputer RK3588` / `reComputer RK3576`，或运行预编译 INT8 HEF 的 `reComputer R2000` Hailo-8）拉取摄像头的 RTSP 流做表面缺陷检测，判定输出到 Modbus TCP 与 MQTT，PLC 可选接入。
 
 - **摄像头：** 任意对着钢带或工件取景的 RTSP 摄像头，准备好带用户名密码的 RTSP 地址并先用 VLC 测过。
-- **模型许可：** 开源模型（Apache-2.0），可直接部署。训练数据为公开数据集 NEU-DET，原始发布未附正式许可声明；商用可基于你的产线图像重新训练，联系我们。crazing 类精度在六类中最低，调阈值无法改善；帧级误报须用自己的产线图像测。
+- **随附模型仅供验证：** 本步骤默认安装的模型用 NEU-DET 训练，该数据集未查到正式许可。可用来验证相机、PLC 和 MQTT 链路；商用前需换成用自有产线图像训练的模型（需要定制训练可联系我们）。crazing 类精度在六类中最低，调阈值无法改善；帧级误报须用自己的产线图像测。
 - **网络：** PLC 能访问设备的 502（Modbus）端口。RK3588 / RK3576 随包 Mosquitto 默认仅绑定 `127.0.0.1:1883` 用于本机联调；需要远程 MES 订阅时，请把 `config/config.json` 的 `mqtt.host` 指向带认证的外部 broker。
 
 ## 步骤 1: 部署表面质检 {#deploy_inspection type=docker_deploy required=true config=devices/jetson_inspection.yaml}

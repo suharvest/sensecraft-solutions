@@ -32,6 +32,16 @@ intro:
       caption: Normal night streetlamp glare scene with zero false positives
       caption_i18n:
         zh: 夜间强路灯眩光场景保持正常监测（零误报）
+  included_models:
+    - name: "Fire and smoke detector (YOLO11n)"
+      name_i18n:
+        zh: "烟火检测（YOLO11n）"
+      commercial_use: validation_only
+      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
+      note_i18n:
+        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
+      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+      files: ["fire_smoke_yolo11n*"]
   category: vision_video_ai
   solution_type: solution
   tags:

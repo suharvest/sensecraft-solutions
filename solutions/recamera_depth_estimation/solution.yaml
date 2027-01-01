@@ -20,6 +20,16 @@ intro:
       caption: A blank ceiling, the model's documented weak case — the usable range collapses
       caption_i18n:
         zh: 大面积无纹理的天花板，模型已知的弱项——可用范围明显塌缩
+  included_models:
+    - name: "FastDepth monocular depth"
+      name_i18n:
+        zh: "FastDepth 单目深度"
+      commercial_use: unconfirmed
+      note: "The code is MIT; commercial terms for the training data (NYU Depth V2) were not found. Before commercial use, confirm them or replace the model."
+      note_i18n:
+        zh: "代码为 MIT，训练数据 NYU Depth V2 的商用条件未查到。商用前请先确认，或换用其他模型。"
+      source: https://github.com/dwofk/fast-depth
+      files: ["fastdepth*"]
   category: vision_video_ai
   solution_type: technical
   tags:

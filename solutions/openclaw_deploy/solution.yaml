@@ -8,6 +8,16 @@ intro:
   summary: Deploy OpenClaw AI messaging gateway on reComputer, with optional local AI model for privacy-first conversations.
   description_file: description.md
   cover_image: gallery/cover.webp
+  included_models:
+    - name: "Qwen3 / Qwen3.5 language model"
+      name_i18n:
+        zh: "Qwen3 / Qwen3.5 大语言模型"
+      commercial_use: allowed
+      note: "Apache-2.0."
+      note_i18n:
+        zh: "Apache-2.0 许可。"
+      source: https://www.modelscope.cn/models/Qwen/Qwen3.5-4B
+      presets: [openclaw_basic]
   category: on_device_lm
   solution_type: technical
   tags: [docker, llm, ai-gateway, edge-ai, jetson]

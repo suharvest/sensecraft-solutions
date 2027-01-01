@@ -190,6 +190,24 @@ def test_unlisted_personal_namespace_blocked(clean_repo: pathlib.Path, snippet: 
     assert "personal-account-ref" in _rules(clean_repo)
 
 
+@pytest.mark.parametrize(
+    "line,blocked",
+    [
+        ("      source: https://github.com/newperson/model/blob/main/LICENSE", False),
+        ("      source: https://github.com/suharvest/model", True),
+        ("      image: https://github.com/newperson/model", True),
+    ],
+)
+def test_licence_source_may_link_upstream_but_not_personal_accounts(
+    clean_repo: pathlib.Path, line: str, blocked: bool
+) -> None:
+    path = clean_repo / "solutions/demo/solution.yaml"
+    text = path.read_text(encoding="utf-8")
+    entry = f"intro:\n  included_models:\n    - name: M\n{line}\n"
+    path.write_text(text.replace("intro:\n", entry, 1) if "intro:\n" in text else text + entry, encoding="utf-8")
+    assert ("personal-account-ref" in _rules(clean_repo)) is blocked
+
+
 def test_docker_cmd_claims_only_image_span_not_trailing_comment(clean_repo: pathlib.Path) -> None:
     _write(clean_repo, "solutions/demo/guide.md", CLEAN_GUIDE_EN + "\ndocker run newperson/demo # @suharvest\n")
     keys = _rules(clean_repo)["personal-account-ref"]

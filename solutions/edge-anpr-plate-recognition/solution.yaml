@@ -70,6 +70,24 @@ intro:
       caption_i18n:
         zh: "RK3588 车牌识别：车尾蓝牌 皖ALY625，置信度 0.90（CCPD 测试图）"
         ja: "RK3588 のナンバー認識：車両後部の青ナンバー 皖ALY625 を信頼度 0.90 で認識（CCPD テスト画像）"
+  included_models:
+    - name: "Plate detection and CN plate recognition models"
+      name_i18n:
+        zh: "车牌检测与中国车牌识别模型"
+      commercial_use: unconfirmed
+      note: "The licence chain of the training data and base weights is not fully checked. Before commercial use, confirm it or retrain on your own images."
+      note_i18n:
+        zh: "训练数据和基础权重的商用条件未确认。商用前请先确认，或用自有图像重新训练。"
+      files: ["plate_det_*", "plate_rec_cn*"]
+    - name: "Global plate recognition (fast-plate-ocr)"
+      name_i18n:
+        zh: "全球车牌识别（fast-plate-ocr）"
+      commercial_use: allowed
+      note: "MIT."
+      note_i18n:
+        zh: "MIT 许可。"
+      source: https://github.com/ankandrew/fast-plate-ocr/blob/master/LICENSE
+      files: ["cct_s_v2_global*", "cct_xs_v2_global*"]
   category: vision_video_ai
   solution_type: solution
   tags:

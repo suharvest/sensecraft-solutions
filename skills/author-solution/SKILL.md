@@ -478,6 +478,7 @@ Your service is now running.
   - 先检索 `spec/product-family-manifest.json`：选中的 `family_id` 直接作为 `device_catalog` key、`device_groups[].options[].device_ref`、`default` 以及 `guide.md` 中 `Target`/`Mode` 的 `device=`（单一键绑定）。
   - 为每个 `device_groups[]` 填上准确 `role`（`primary_host` / `edge_camera` / `gateway` / `sensor` / `display_terminal` / `accessory` / `hub`）；能力要求只用 manifest 声明的 axis/value 写进 `purchase.require`（如套餐名含 `industrial`/`工业` 且为多形态产品族，须写 `form: [industrial]`）；禁止写具体 SKU、产品图或购买 URL。
   - 只有 manifest 中确实没有对应产品族，才使用 `generic_` / `external_` key，并在交付说明中写明原因。
+- **随附模型的商用标注**：`intro.included_models[]` 列出方案会安装的每个 AI 模型，并写明 `commercial_use`（`allowed` / `validation_only` / `unconfirmed`）、`note` + `note_i18n.zh` 和依据 `source`；没有模型写 `included_models: []`。代码许可不等于权重和训练数据许可，查不到依据用 `unconfirmed`。规则见 `docs/included-models.md`（`lint_included_models.py` 强制检查）。
 - **`user_inputs`（`devices/*.yaml`）**：支持 `type`（`text`/`password`/`select`/`serial_port` 等）、`default`、`default_i18n`、`default_template`、`options`/`options_source`、`show_when`、`reconfigurable`、`validation`；文件路径/模型路径类输入请用 `type: text`（不要用不存在的输入类型）。
 - **`stats.estimated_time` 一致性**：必须反映真实首次部署时间（含下载模型或构建 TRT 引擎），且与 `description*.md`、`guide*.md` 正文耗时一致（`lint_content_consistency.py` 强制检查）。
 - **`gallery` 媒体与双语本地化**：`intro.gallery[]` 每条支持 `type: image | video`、`src`、`src_i18n: { zh: ... }`、`thumbnail`、`thumbnail_i18n: { zh: ... }`、`caption`、`caption_i18n: { zh: ... }`。英文页和中文页截图/视频必须使用对应语言 UI；禁止本地 `.gif`（用压缩动态 `.webp` 或 Seeed CDN 链接）；封面图用真实运行画面（不用 SVG 框图、产品抠图或灰白占位）。`--check-urls` 只把 404/410 当死链，`files.seeedstudio.com` 的 Cloudflare 403 会被放过。
@@ -504,6 +505,7 @@ intro:
   category: sensing
   solution_type: solution               # solution | technical
   tags: [demo, dashboard]
+  included_models: []                   # 会安装的 AI 模型及能否商用；没有模型写空列表
 
   device_catalog:                        # 介绍页展示的设备（device_ref 来源）
     generic_edge_server:                 # 无 purchase_profile 时才使用 generic_
