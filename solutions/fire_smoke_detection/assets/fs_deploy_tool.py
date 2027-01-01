@@ -370,15 +370,47 @@ def _write_bundle_meta(backup_dir: str, target: str, board: str, proj: str, rtsp
 def _verify_engine_loadable(path: str, trtexec: str = "/usr/src/tensorrt/bin/trtexec") -> None:
     subprocess.run([trtexec, f"--loadEngine={path}", "--iterations=1", "--warmUp=0"], check=True, stdout=subprocess.DEVNULL, timeout=600)
 
+def _open_below(held: contextlib.ExitStack, work_fd: int, *subs: str) -> str | None:
+    """Open a directory step by step from work_fd, refusing symlinks. The returned path goes through the handle, which stays open until held closes."""
+    fd = work_fd
+    for sub in subs:
+        try: fd = _open_dir_nofollow(sub, dir_fd=fd)
+        except FileNotFoundError: return None
+        except OSError as e:
+            if e.errno in (errno.ELOOP, errno.ENOTDIR): raise ValueError(f"Expected real directory at {'/'.join(subs)} in the work directory") from e
+            raise
+        held.callback(os.close, fd)
+    return f"/proc/{os.getpid()}/fd/{fd}"  # not /proc/self: trtexec opens it from a child process
+def _prepare_models_dir(workdir: str, work_fd: int) -> None:
+    """Docker creates a missing ./models mount source as root, and the upload user cannot write there. Replace it with our own directory, but only while it is root's and empty. Create it when it is missing, before a restarting container does. Whatever directory is there in the end must be writable."""
+    path = os.path.join(workdir, "models")
+    def _require_writable(fd: int, *, own: bool = False) -> None:
+        uid = os.fstat(fd).st_uid
+        if (own and uid != os.geteuid()) or not os.access(".", os.W_OK | os.X_OK, dir_fd=fd): raise PermissionError(f"Cannot write to {path} (owner uid {uid}). Stop the fire-smoke containers, give the deploy user write access to this directory, then retry.")
+    if not os.path.samestat(os.lstat(workdir), os.fstat(work_fd)): raise ValueError(f"Work directory changed during the backup: {workdir}")
+    try: fd = _open_dir_nofollow("models", dir_fd=work_fd)
+    except FileNotFoundError: fd = None
+    if fd is not None:
+        try:
+            st = os.fstat(fd)
+            if st.st_uid != ROOT_UID or os.geteuid() == ROOT_UID or os.listdir(fd): return _require_writable(fd)
+            if not os.path.samestat(os.stat("models", dir_fd=work_fd, follow_symlinks=False), st): raise ValueError(f"Directory changed while it was checked: {path}")
+            os.rmdir("models", dir_fd=work_fd)
+        finally: os.close(fd)
+    with contextlib.suppress(FileExistsError): os.mkdir("models", 0o755, dir_fd=work_fd)  # a restarting container can recreate it first, so check what is there now
+    fd = _open_dir_nofollow("models", dir_fd=work_fd)
+    try: _require_writable(fd, own=True)
+    finally: os.close(fd)
 def cmd_preserve(target: str, board: str | None, workdir: str, backup_dir: str, *, verify_engine_fn=None, write_file_fn=write_atomic, rename_fn=os.rename, replace_fn=os.replace) -> dict:
     workdir = _clean_workdir(workdir); target, board, proj = _resolve_target(target, board); ensure_private_tree(backup_dir)
-    with _flock(os.path.join(backup_dir, ".lock")):
+    with _flock(os.path.join(backup_dir, ".lock")), contextlib.ExitStack() as held:
         leg, pre_dir = os.path.join(backup_dir, "legacy"), _resolve_pre_upload_dir(backup_dir)
         if probe_lstat(leg) is not None: _validate_archive_dir(leg, require_legacy=True, expected_board=board)
         if pre_dir is not None: _validate_archive_dir(pre_dir, require_legacy=False, expected_board=board)
         rtsp_in = os.environ.get("INPUT_RTSP_URL", "")
         if not _probe_dir_no_symlink(workdir):
             _write_bundle_meta(backup_dir, target, board, proj, rtsp_in); return {"preserved": False, "reason": "workdir_absent", "board": board, "bundle_ready": True}
+        work_fd = held.enter_context(_open_chain(workdir))[-1]
         for sub in ("config", "data", "models"): _probe_dir_no_symlink(os.path.join(workdir, sub))
         cap, txt = {}, {}
         for rel, n, _ in ARCHIVE_FILES:
@@ -391,6 +423,7 @@ def cmd_preserve(target: str, board: str | None, workdir: str, backup_dir: str, 
                 cap[n], txt[n] = raw, t
         present_req = [r for r in REQUIRED_ARCHIVE_FILES if r in cap]
         if not present_req:
+            _prepare_models_dir(workdir, work_fd)  # before the metadata is written
             _write_bundle_meta(backup_dir, target, board, proj, rtsp_in); return {"preserved": False, "reason": "fresh_install", "board": board, "bundle_ready": True}
         if len(present_req) != len(REQUIRED_ARCHIVE_FILES):
             raise ValueError(f"Incomplete stack in {workdir}: missing {sorted(set(REQUIRED_ARCHIVE_FILES) - set(cap))}")
@@ -400,19 +433,23 @@ def cmd_preserve(target: str, board: str | None, workdir: str, backup_dir: str, 
         if is_leg:
             cands = [(LEGACY_RK_MODELS[board]["filename"], LEGACY_RK_MODELS[board]["sha256"])] if board in LEGACY_RK_MODELS else [(TRT_ENGINE_NAME, None), (TRT_ONNX_NAME, LEGACY_JETSON_ONNX["sha256"])]
             for mn, exp in cands:
-                mp = os.path.join(workdir, "models", mn)
-                if probe_lstat(mp) is not None:
+                # Releases up to 2027-01 downloaded the model to <remote_path>/models, beside the deployment directory. Accept only a pinned digest from there.
+                mp = None
+                for subs in (("models",), ("..", "models")) if exp is not None else (("models",),):
+                    if (d := _open_below(held, work_fd, *subs)) is not None and probe_lstat(os.path.join(d, mn)) is not None: mp = os.path.join(d, mn); break
+                if mp is not None:
                     sha, sz = sha256_regular_fd(mp)
                     if sz <= 0 or (exp is not None and sha != exp): continue
                     if exp is None:  # digest is pinned BEFORE the load check, so any later source change fails the bound copy
                         try:
                             if (verify_engine_fn or _verify_engine_loadable)(mp) is False: raise ValueError("load check returned False")
-                        except Exception as exc: print(f"WARNING: not archiving unverified engine {mp}: {exc}", file=sys.stderr); continue
+                        except Exception as exc: print(f"WARNING: not archiving unverified engine {os.path.join(workdir, 'models', mn)}: {exc}", file=sys.stderr); continue
                     model_sources[mn] = (mp, sha)
             if not model_sources:
                 raise ValueError(f"Legacy {board} stack missing valid offline legacy model in {os.path.join(workdir, 'models')}")
         env_map = _parse_dotenv_map(txt[".env"]) if ".env" in txt else {}
         meta = {"is_legacy": is_leg, "target": target, "board": board, "project_name": proj, "presence": {".env": ".env" in cap, "rtsp_source.json": "rtsp_source.json" in cap}, "env_managed": {"RTSP_URL": env_map.get("RTSP_URL")}}
+        _prepare_models_dir(workdir, work_fd)  # before any backup is published, so that a failure keeps the previous one
         if is_leg and probe_lstat(leg) is None:
             _stage_and_commit_gen(backup_dir, "legacy", cap, model_sources, meta, write_file_fn=write_file_fn, rename_fn=rename_fn, replace_fn=replace_fn)
         _stage_and_commit_gen(backup_dir, "pre-upload", cap, model_sources if is_leg else {}, meta, write_file_fn=write_file_fn, rename_fn=rename_fn, replace_fn=replace_fn)

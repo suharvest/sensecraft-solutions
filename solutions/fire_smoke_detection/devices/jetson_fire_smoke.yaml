@@ -107,11 +107,12 @@ post_deployment:
 
 files:
   - url: https://sensecraft-statics.seeed.cc/solution-app/fire_smoke_detection/models/fire_smoke_yolo11n.onnx
-    remote_path: /home/{{username}}/fire-smoke-vision/models/fire_smoke_yolo11n.onnx
+    remote_path: models/fire_smoke_yolo11n.onnx
     checksum:
       sha256: ecd33c4f32f909fef808aea7330f24667c5578ed1a172fee84fd88be3335115c
 
 remote_overrides:
+  # The engine deploys to <remote_path>/<id>. Scripts below must use that directory.
   remote_path: /home/{{username}}/fire-smoke-vision
   compose_dir: assets/jetson
   detection:
@@ -124,7 +125,7 @@ remote_overrides:
       - name: Preserve existing config and offline rollback bundle before upload
         name_i18n: {zh: "上传前备份既有配置与离线回滚包"}
         env: {INPUT_RTSP_URL: "{{rtsp_url}}"}
-        run: python3 "${FIRE_SMOKE_DEPLOY_TOOL:-/home/{{username}}/.fire-smoke-deploy-tool.py}" preserve --target jetson_fire_smoke --board jetson --workdir "/home/{{username}}/fire-smoke-vision" --backup-dir "${FIRE_SMOKE_BACKUP_DIR:-/home/{{username}}/.fire-smoke-backup/jetson_fire_smoke}"
+        run: python3 "${FIRE_SMOKE_DEPLOY_TOOL:-/home/{{username}}/.fire-smoke-deploy-tool.py}" preserve --target jetson_fire_smoke --board jetson --workdir "/home/{{username}}/fire-smoke-vision/jetson_fire_smoke" --backup-dir "${FIRE_SMOKE_BACKUP_DIR:-/home/{{username}}/.fire-smoke-backup/jetson_fire_smoke}"
       - name: Verify JetPack 6 CUDA, TensorRT 10 trtexec, and NVDEC libraries
         name_i18n: {zh: "校验宿主机 JetPack 6 CUDA、TensorRT 10 trtexec 与 NVDEC 共享库"}
         run: |
@@ -149,5 +150,5 @@ remote_overrides:
         run: |
           set -eu
           TOOL="${FIRE_SMOKE_DEPLOY_TOOL:-/home/{{username}}/.fire-smoke-deploy-tool.py}"
-          python3 "$TOOL" jetson-cache --workdir "/home/{{username}}/fire-smoke-vision"
-          python3 "$TOOL" migrate --target jetson_fire_smoke --board jetson --workdir "/home/{{username}}/fire-smoke-vision" --backup-dir "${FIRE_SMOKE_BACKUP_DIR:-/home/{{username}}/.fire-smoke-backup/jetson_fire_smoke}"
+          python3 "$TOOL" jetson-cache --workdir "/home/{{username}}/fire-smoke-vision/jetson_fire_smoke"
+          python3 "$TOOL" migrate --target jetson_fire_smoke --board jetson --workdir "/home/{{username}}/fire-smoke-vision/jetson_fire_smoke" --backup-dir "${FIRE_SMOKE_BACKUP_DIR:-/home/{{username}}/.fire-smoke-backup/jetson_fire_smoke}"

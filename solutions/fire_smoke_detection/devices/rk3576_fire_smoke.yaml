@@ -70,11 +70,12 @@ post_deployment:
 
 files:
   - url: https://sensecraft-statics.seeed.cc/solution-app/fire_smoke_detection/models/fire_smoke_yolo11n_fp16_dfl6.rk3576.rknn
-    remote_path: /home/{{username}}/fire-smoke-vision/models/fire_smoke_yolo11n_fp16_dfl6.rk3576.rknn
+    remote_path: models/fire_smoke_yolo11n_fp16_dfl6.rk3576.rknn
     checksum:
       sha256: c205a7f5ddc11f305386c697d53997fe16126ac975bc166b2bd472bafed0ab47
 
 remote_overrides:
+  # The engine deploys to <remote_path>/<id>. Scripts below must use that directory.
   remote_path: /home/{{username}}/fire-smoke-vision
   compose_dir: assets/rk
   detection:
@@ -87,9 +88,9 @@ remote_overrides:
       - name: Preserve existing config and offline rollback bundle before upload
         name_i18n: {zh: "上传前备份既有配置与离线回滚包"}
         env: {INPUT_RTSP_URL: "{{rtsp_url}}"}
-        run: python3 "${FIRE_SMOKE_DEPLOY_TOOL:-/home/{{username}}/.fire-smoke-deploy-tool.py}" preserve --target rk3576_fire_smoke --board rk3576 --workdir "/home/{{username}}/fire-smoke-vision" --backup-dir "${FIRE_SMOKE_BACKUP_DIR:-/home/{{username}}/.fire-smoke-backup/rk3576_fire_smoke}"
+        run: python3 "${FIRE_SMOKE_DEPLOY_TOOL:-/home/{{username}}/.fire-smoke-deploy-tool.py}" preserve --target rk3576_fire_smoke --board rk3576 --workdir "/home/{{username}}/fire-smoke-vision/rk3576_fire_smoke" --backup-dir "${FIRE_SMOKE_BACKUP_DIR:-/home/{{username}}/.fire-smoke-backup/rk3576_fire_smoke}"
     after_upload:
       - name: Verify RK3576 FP16 DFL6 model and update rollback artifacts
         name_i18n: {zh: "校验 RK3576 FP16 DFL6 模型并更新回滚归档"}
         env: {INPUT_RTSP_URL: "{{rtsp_url}}"}
-        run: python3 "${FIRE_SMOKE_DEPLOY_TOOL:-/home/{{username}}/.fire-smoke-deploy-tool.py}" migrate --target rk3576_fire_smoke --board rk3576 --workdir "/home/{{username}}/fire-smoke-vision" --backup-dir "${FIRE_SMOKE_BACKUP_DIR:-/home/{{username}}/.fire-smoke-backup/rk3576_fire_smoke}"
+        run: python3 "${FIRE_SMOKE_DEPLOY_TOOL:-/home/{{username}}/.fire-smoke-deploy-tool.py}" migrate --target rk3576_fire_smoke --board rk3576 --workdir "/home/{{username}}/fire-smoke-vision/rk3576_fire_smoke" --backup-dir "${FIRE_SMOKE_BACKUP_DIR:-/home/{{username}}/.fire-smoke-backup/rk3576_fire_smoke}"
