@@ -1249,6 +1249,17 @@
           "title": "Name I18N",
           "type": "object"
         },
+        "readiness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PresetReadiness"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "section": {
           "anyOf": [
             {
@@ -1310,6 +1321,29 @@
         }
       },
       "title": "PresetLinks",
+      "type": "object"
+    },
+    "PresetReadiness": {
+      "description": "How far a preset can be used: derived from the evidence in sensecraft-solutions, never written by hand",
+      "properties": {
+        "level": {
+          "description": "ready | pilot | demo",
+          "title": "Level",
+          "type": "string"
+        },
+        "reasons": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReadinessReason"
+          },
+          "title": "Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "title": "PresetReadiness",
       "type": "object"
     },
     "PreviewConfig": {
@@ -1511,6 +1545,47 @@
         }
       },
       "title": "PreviewVideoConfig",
+      "type": "object"
+    },
+    "ReadinessReason": {
+      "description": "Why a preset is not at a better readiness level, and what closes the gap",
+      "properties": {
+        "fix": {
+          "title": "Fix",
+          "type": "string"
+        },
+        "fix_i18n": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Fix I18N",
+          "type": "object"
+        },
+        "kind": {
+          "description": "issue | licence | hardware | results",
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "text_i18n": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Text I18N",
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "fix"
+      ],
+      "title": "ReadinessReason",
       "type": "object"
     },
     "SolutionDeployment": {

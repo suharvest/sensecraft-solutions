@@ -1,0 +1,13 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: kev
+    presets: [rk3576_rkllm_remote, rk3588_rkllm_remote]
+  - id: laya
+    presets: [rk3576_remote]
+hardware_runs:
+  - presets: [rk3576_rkllm_remote]
+    device: "RK3576 test platform"
+    source: "solutions/edge_command_workbench/solution.yaml (preset description); assets/evidence/rk3576-release-0.3.1-20261011"
+  - presets: [rk3588_rkllm_remote]
+    device: "RK3588 test platform"
+    source: "solutions/edge_command_workbench/solution.yaml (preset description); assets/evidence/rk3588-release-0.3.1-20261011"

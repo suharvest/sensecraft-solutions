@@ -1,0 +1,12 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: deeppcb
+issues:
+  - level: demo
+    text: {en: "The bundled model only knows defects on bare circuit boards.", zh: "自带模型只认裸电路板上的缺陷。"}
+    fix: {en: "Retrain on photos of your own parts.", zh: "用自己产品的照片重新训练。"}
+    source: "solutions/edge_inspection_assembly/description.md:1"
+  - level: pilot
+    text: {en: "The OK signal may stay on after the video drops.", zh: "视频中断后，合格信号可能还亮着。"}
+    fix: {en: "Add lost-stream protection in the PLC, or wait for the fixed image.", zh: "在 PLC 里加断流保护，或等修复版镜像。"}
+    source: "solutions/edge_inspection_assembly/description.md:45"

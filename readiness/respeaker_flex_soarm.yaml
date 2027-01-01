@@ -1,0 +1,7 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: qwen_asr
+  - id: matcha
+  - id: silero
+  - id: qwen_llm
+  - id: oww

@@ -1,0 +1,15 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: neu
+  - id: pcb_anom
+    optional: true
+    presets: [ip_camera_box]
+issues:
+  - level: demo
+    text: {en: "The bundled model only knows steel strip from a public dataset.", zh: "自带模型只认公开数据集里的带钢。"}
+    fix: {en: "Retrain on images from your own line.", zh: "用自有产线的图像重新训练。"}
+    source: "solutions/edge_inspection_surface/description.md:1"
+  - level: pilot
+    text: {en: "The OK signal may stay on after the video drops.", zh: "视频中断后，合格信号可能还亮着。"}
+    fix: {en: "Add lost-stream protection in the PLC, or wait for the fixed image.", zh: "在 PLC 里加断流保护，或等修复版镜像。"}
+    source: "solutions/edge_inspection_surface/description.md:48"

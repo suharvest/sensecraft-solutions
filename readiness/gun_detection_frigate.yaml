@@ -1,0 +1,4 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: gun11
+  - id: gun4

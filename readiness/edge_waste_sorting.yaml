@@ -1,0 +1,15 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: waste
+  - id: siglip
+    presets: [orin]
+issues:
+  - level: pilot
+    presets: [orin, recomputer_r20, recomputer_rk3588, recomputer_rk3576]
+    text: {en: "The bundled MQTT server has no password.", zh: "自带的 MQTT 服务器没有密码。"}
+    fix: {en: "Switch to one with accounts before going live.", zh: "上线前换成带账号的。"}
+    source: "solutions/edge_waste_sorting/description.md Usage Notes"
+hardware_runs:
+  - presets: [recamera_pro]
+    device: "reCamera Pro, 2026-09-08"
+    source: "solutions/edge_waste_sorting/devices/recamera_pro_waste.yaml:16"
