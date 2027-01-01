@@ -10,4 +10,4 @@ issues:
 hardware_runs:
   - presets: [hailo]
     device: "Raspberry Pi 5 with Hailo-8 (same chip as reComputer R2000 with Hailo-8), image 0.1.0-rc3, 2027-01-01. Deployed on the device by sensecraft-engine 0.0.20. Video was a recording streamed over RTSP, no real camera"
-    source: "PRURL (Hardware run)"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/397 (Hardware run)"
