@@ -1485,7 +1485,7 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
         "fire_smoke_detection": ["ip_camera_box", "ai_camera"],
         "mall_customer_flow": ["ip_camera_box"],
         "gun_detection_frigate": ["ip_camera_box"],
-        "edge_inspection_surface": ["ip_camera_box", "recamera_pro"],
+        "edge_inspection_surface": ["ip_camera_box"],
         "edge_inspection_assembly": ["ip_camera_box", "recamera_pro"],
         "edge_security": ["single_box", "hub_only", "ai_camera"],
         "parking-entry-exit-counting": ["ip_camera_box", "ai_camera"],
@@ -1494,7 +1494,6 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
     remote_only_exceptions: set[tuple[str, str]] = set()
     non_docker_presets = {
         ("edge_inspection_assembly", "recamera_pro"),
-        ("edge_inspection_surface", "recamera_pro"),
         ("fire_smoke_detection", "ai_camera"),
         ("edge_security", "ai_camera"),
         ("parking-entry-exit-counting", "ai_camera"),

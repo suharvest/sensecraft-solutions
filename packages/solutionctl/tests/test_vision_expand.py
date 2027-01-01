@@ -127,13 +127,6 @@ def test_vision_expand_industrial_and_security_contract():
             {"recomputer_rk3588", "recomputer_rk3576"},
             ["devices/rk3588_inspection.yaml", "devices/rk3576_inspection.yaml"],
         ),
-        (
-            "edge_inspection_surface",
-            "recamera_pro",
-            "compute",
-            {"recamera_pro"},
-            ["devices/recamera_pro_inspection.yaml", "devices/verify_recamera_pro_inspection.yaml"],
-        ),
     ]
 
     expected_rknn_image = (
@@ -210,17 +203,10 @@ def test_vision_expand_industrial_and_security_contract():
             if expected_meta:
                 assert sha_by_scope["local"] and sha_by_scope["remote"], (sol_id, rel, sha_by_scope)
 
-    # Published RKNN inspection Compose files pin the shared digest; RV1126B docs carry exact published CDN URL + SHA-256 and zero unpublished App Center package URLs
+    # Published RKNN inspection Compose files pin the shared digest
     for sol_id in ("edge_inspection_assembly", "edge_inspection_surface"):
         rk_compose = yaml.safe_load((REPO_ROOT / f"solutions/{sol_id}/assets/rk/docker-compose.yml").read_text(encoding="utf-8"))
         assert rk_compose["services"]["inspection"]["image"] == f"${{INSPECTION_RKNN_IMAGE:-{expected_rknn_image}}}"
-    rv_url = "https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn"
-    rv_sha = "a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f"
-    for gname in ("guide.md", "guide_zh.md", "devices/recamera_pro_inspection.yaml"):
-        txt = (REPO_ROOT / f"solutions/edge_inspection_surface/{gname}").read_text(encoding="utf-8")
-        assert rv_url in txt and rv_sha in txt, gname
-        for found_url in url_re.findall(txt):
-            assert not found_url.endswith(".tar.gz") and "app-center" not in found_url.lower() and "appcenter" not in found_url.lower(), (gname, found_url)
 
     # Security RK3576: digest-pinned image, read-only prerequisites (no sudo/apt/ln), non-disclosing credentials
     sec_compose = yaml.safe_load(
@@ -254,7 +240,7 @@ def test_vision_expand_industrial_and_security_contract():
                 continue
             assert "cat /data/initial-password.txt" not in stripped
 
-    # Surface MQTT topics & reCamera Pro port regex
+    # Surface MQTT topic
     surf_meta = yaml.safe_load(
         (REPO_ROOT / "solutions/edge_inspection_surface/solution.yaml").read_text(encoding="utf-8")
     )
@@ -263,25 +249,13 @@ def test_vision_expand_industrial_and_security_contract():
         for iface in surf_meta["intro"]["output_interfaces"]
         if iface.get("type") == "mqtt"
     }
-    assert mqtt_topics == {
-        "<device-name>/inspection/<stream-id>/results",
-        "inspection/<device-name>/results",
-    }
-    # R11-m2 / R12-m3: surface Modbus metadata distinguishes configurable RK unit ID from fixed reCamera Pro unit 1
+    assert mqtt_topics == {"<device-name>/inspection/<stream-id>/results"}
+    # R11-m2 / R12-m3: surface Modbus metadata states the configurable RK unit ID
     modbus_out = next(i for i in surf_meta["intro"]["output_interfaces"] if i.get("type") == "modbus")
-    assert "default 1" in modbus_out["endpoint"] and "reCamera Pro" in modbus_out["endpoint"]
+    assert "default 1" in modbus_out["endpoint"]
     modbus_in = next(i for i in surf_meta["intro"]["input_requirements"] if i.get("type") == "modbus")
-    assert "configurable 1-247" in modbus_in["description"] and "fixed unit 1" in modbus_in["description"]
-    assert "1–247" in modbus_in["description_i18n"]["zh"] and "固定为 unit 1" in modbus_in["description_i18n"]["zh"]
-    pro_dev = yaml.safe_load(
-        (REPO_ROOT / "solutions/edge_inspection_surface/devices/recamera_pro_inspection.yaml").read_text(encoding="utf-8")
-    )
-    port_inp = next(i for i in pro_dev["user_inputs"] if i["id"] == "mqtt_port")
-    port_pat = re.compile(port_inp["validation"]["pattern"])
-    for good_port in ("1", "1883", "8883", "65535"):
-        assert port_pat.fullmatch(good_port), good_port
-    for bad_port in ("0", "65536", "99999", "-1"):
-        assert not port_pat.fullmatch(bad_port), bad_port
+    assert "configurable 1-247" in modbus_in["description"]
+    assert "1–247" in modbus_in["description_i18n"]["zh"]
 
     # R10-B1 + R16-m3: Shared RKNN assets ship only immutable config.template.json (config.json is never Git-tracked or exported)
     from solutionctl.commands import export as export_cmd
