@@ -87,8 +87,8 @@ actions:
       run: |
         set -e
         FREE_GB=$(df -k / | awk 'NR==2{print int($4/1024/1024)}')
-        [ "${FREE_GB:-0}" -ge 4 ] || {
-          echo "Need at least 4GB free disk, current: ${FREE_GB:-0}GB"
+        [ "${FREE_GB:-0}" -ge 3 ] || {
+          echo "Need at least 3GB free disk, current: ${FREE_GB:-0}GB"
           exit 1
         }
 
@@ -264,8 +264,8 @@ actions:
 
 pre_checks:
   - type: disk_space
-    min_gb: 2
-    description: At least 2GB for OpenClaw Docker image
+    min_gb: 3
+    description: At least 3GB for the OpenClaw Docker image and its data
 
 post_deployment:
   open_browser: true
@@ -282,8 +282,8 @@ remote_overrides:
     manual_entry: true
   pre_checks:
     - type: disk_space
-      min_gb: 4
-      description: At least 4GB for OpenClaw Docker image and workspace
+      min_gb: 3
+      description: At least 3GB for the OpenClaw Docker image and its data
   actions:
     before:
       - name: Validate workspace directory
@@ -335,8 +335,8 @@ remote_overrides:
         run: |
           set -e
           FREE_GB=$(df -BG / | awk 'NR==2{gsub(/G/,"",$4); print $4}')
-          [ "${FREE_GB:-0}" -ge 4 ] || {
-            echo "Need at least 4GB free disk, current: ${FREE_GB:-0}GB"
+          [ "${FREE_GB:-0}" -ge 3 ] || {
+            echo "Need at least 3GB free disk, current: ${FREE_GB:-0}GB"
             exit 1
           }
 
