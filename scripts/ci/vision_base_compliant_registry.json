@@ -247,7 +247,7 @@
       "device_id": "jetson_deploy",
       "service": "retail-vision",
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/app-retail-jetson",
-      "pinned_digest": "sha256:6a0b5b137f372acc9f5b4ed81e3dd276b10c311e9667a16728e9746af54d6ef1",
+      "pinned_digest": "sha256:db8102ac00233acc79d88f8ddccfe8a0a6da6035e62717406d7aaef03ad63f9b",
       "allowed_env_vars": [],
       "status": "active"
     },
