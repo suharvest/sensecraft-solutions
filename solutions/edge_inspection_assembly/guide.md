@@ -102,7 +102,7 @@ Optional, only needed for the dimension check. When skipped, the dimension secti
 
 ## Step 3: Watch the Verdicts {#preview_assembly type=web_dashboard required=false config=devices/preview_assembly.yaml}
 
-Opens the panel on port 8080 with live counters, recent events and a preview with detection boxes and assembly ROIs.
+Opens the page on port 8080 with the live preview, detection boxes and assembly ROIs. On Jetson and Hailo-8 the `/healthz` counters appear below it as text, and recent events are listed at `/events`. On RK3588 / RK3576 the page shows both as a panel.
 
 ### Deployment Complete
 
@@ -124,7 +124,7 @@ The station publishes one MQTT event per frame and keeps the Modbus registers an
 
 **Recommended — SenseCraft companion host one-click push:**
 
-Use the SenseCraft companion host to push your own production-retrained model weights (`.onnx` / `.engine` for reComputer J30 / J40, `.hef` for reComputer R2000 Hailo-8, `.rknn` for RK3588 / RK3576) together with your `assembly.expected[]` slot template, ArUco calibration ROI, and `measurements[]` tolerances in one click. Remember: out-of-box packages contain only commercial-safe DeepPCB (MIT) demo weights (bare-board copper defects; see `LICENSES.md`) and never ship non-commercial validation weights such as NEU-DET.
+Use the SenseCraft companion host to push your own production-retrained model weights (`.engine` for reComputer J30 / J40, `.hef` for reComputer R2000 Hailo-8) together with your `assembly.expected[]` slot template, ArUco calibration ROI, and `measurements[]` tolerances in one click. On RK3588 / RK3576, replace the model by hand as described below. Remember: out-of-box packages contain only commercial-safe DeepPCB (MIT) demo weights (bare-board copper defects; see `LICENSES.md`) and never ship non-commercial validation weights such as NEU-DET.
 
 **Advanced fallback — manual model/config replacement and offline scripts:**
 

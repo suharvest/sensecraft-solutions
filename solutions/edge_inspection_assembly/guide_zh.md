@@ -102,7 +102,7 @@
 
 ## 步骤 3: 查看判定结果 {#preview_assembly type=web_dashboard required=false config=devices/preview_assembly.yaml}
 
-打开 8080 端口面板，查看实时计数、最近事件和带检测框与缺件 ROI 的预览。
+打开 8080 端口页面，查看带检测框与缺件 ROI 的实时预览。Jetson 与 Hailo-8 的页面在预览下方以文本显示 `/healthz` 计数，最近事件在 `/events` 查看；RK3588 / RK3576 的页面以面板形式显示这两项。
 
 ### 部署完成
 
@@ -124,7 +124,7 @@
 
 **推荐方式——SenseCraft 上位机一键推送：**
 
-优先使用 **SenseCraft 上位机** 一键推送自有产线重训模型（reComputer J30 / J40 用 `.onnx` / `.engine`、reComputer R2000 Hailo-8 用 `.hef`、RK3588 / RK3576 用 `.rknn`），并同步下发 `assembly.expected[]` 期望件清单、ArUco 标定 ROI 与 `measurements[]` 尺寸公差。开箱仅预置可商用 DeepPCB（MIT）裸板铜箔缺陷演示权重（详见 `LICENSES.md`），绝不包含 NEU-DET 等非商用验证集权重。
+优先使用 **SenseCraft 上位机** 一键推送自有产线重训模型（reComputer J30 / J40 用 `.engine`、reComputer R2000 Hailo-8 用 `.hef`；RK3588 / RK3576 请按下文手动替换模型），并同步下发 `assembly.expected[]` 期望件清单、ArUco 标定 ROI 与 `measurements[]` 尺寸公差。开箱仅预置可商用 DeepPCB（MIT）裸板铜箔缺陷演示权重（详见 `LICENSES.md`），绝不包含 NEU-DET 等非商用验证集权重。
 
 **高级回退——手动替换模型 / 配置与离线脚本：**
 

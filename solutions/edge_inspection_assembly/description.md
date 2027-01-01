@@ -65,7 +65,7 @@ For advanced offline workflows, `tools/annotation/` in the upstream repository r
 | Latency P50 | End to end **10.92 ms** | End to end **11.89 ms** | Inference **30.9 ms** |
 | Defect detection | Yes | Yes | Yes |
 | Missing-part comparison & ArUco dimension check | Yes | Yes | **No** (choose Edge AI Box full edition) |
-| HTTP 8080 live panel & multi-camera | Yes | Yes | No (camera Web Console App Center status panel) |
+| HTTP 8080 live preview & multi-camera | Yes | Yes | No (camera Web Console App Center status panel) |
 | Host required | Yes | Yes | No |
 | Delivery & model update | Docker deploy + SenseCraft companion one-click model/ROI push (manual `.engine`/config & offline SAM2 fallback) | Docker deploy + SenseCraft companion one-click model/ROI push (manual `.hef`/config & offline SAM2 fallback) | Signed App Center / factory pre-install + one-click unsigned `.rknn` push via `/api/appMgr/putModel` |
 | First deploy | TensorRT engine built on device, ~5 minutes | Three HailoRT 4.21.x checks must pass | Install or enable signed `inspection-assembly` app |

@@ -99,10 +99,10 @@ intro:
     - type: http
       port: 8080
       endpoint: /healthz, /events, /preview.mjpg
-      description: Local web panel on the IP Camera + Edge AI Box full edition — health counters (fps, inference time, missing and dimension failure counts), recent events, and MJPEG preview with detection boxes and assembly ROIs (reCamera Pro uses the camera Web Console App Center panel and /api/appMgr/putModel).
+      description: Local web page and endpoints on the IP Camera + Edge AI Box full edition — health counters (fps, inference time, missing and dimension failure counts), recent events, and MJPEG preview with detection boxes and assembly ROIs (reCamera Pro uses the camera Web Console App Center panel and /api/appMgr/putModel).
       schema_type: json
       description_i18n:
-        zh: 「摄像头 + 边缘 AI 主机」完整版提供的本地 Web 面板——健康计数（帧率、推理耗时、缺件与尺寸失败计数）、最近事件及带检测框与缺件 ROI 的 MJPEG 预览（reCamera Pro 轻量单机版使用相机 Web 控制台应用中心面板与 /api/appMgr/putModel 接口）。
+        zh: 「摄像头 + 边缘 AI 主机」完整版提供的本地 Web 页面与接口——健康计数（帧率、推理耗时、缺件与尺寸失败计数）、最近事件及带检测框与缺件 ROI 的 MJPEG 预览（reCamera Pro 轻量单机版使用相机 Web 控制台应用中心面板与 /api/appMgr/putModel 接口）。
   input_requirements:
     - type: rtsp
       description: A fixed camera view of the inspection station, with the whole board or assembly in frame and the framing unchanged between the template and production — the expected-item ROIs are picture coordinates, so any camera move invalidates them. For the dimension check the same view also needs a calibration reference in the plane of the measured surface (an ArUco marker, DICT_4X4_50 by default, or any object of a known width); without one the dimension section reports uncalibrated and Modbus HR 11 = 4.
