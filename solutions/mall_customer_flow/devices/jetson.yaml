@@ -57,11 +57,13 @@ actions:
       # Docker creates a missing mount folder as root, and then nothing can be
       # uploaded to it. Replace such a folder while it is empty.
       run: &prepare_folders |
+        set -e
         for name in models data; do
           dir="$DEPLOY_DIR/$name"
-          [ -d "$dir" ] || mkdir -p "$dir" || exit 1
+          [ -d "$dir" ] || mkdir -p "$dir"
           [ -w "$dir" ] && continue
-          new=$(mktemp -d "$dir.XXXXXX") && chmod 755 "$new" || exit 1
+          new=$(mktemp -d "$dir.XXXXXX")
+          chmod 755 "$new"
           if ! mv -fT "$new" "$dir"; then
             rmdir "$new"
             echo "Cannot write to $dir. Run: sudo chown -R $(id -un) $dir" >&2

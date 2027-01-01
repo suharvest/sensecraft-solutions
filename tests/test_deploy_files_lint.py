@@ -105,7 +105,7 @@ def test_steps_match_the_files_and_folders(path: Path) -> None:
         for entry in device["files"]:
             line = f"fetch {entry['remote_path']} {entry['checksum']['sha256']} \\\n  {entry['url']}\n"
             assert line in fetch["run"]
-            assert entry["remote_path"].split("/")[0] in prepare["run"].splitlines()[0]
+            assert entry["remote_path"].split("/")[0] in prepare["run"].splitlines()[1]
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root can write everywhere")
