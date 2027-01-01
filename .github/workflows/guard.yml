@@ -6,6 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
 
 jobs:
   guard:
@@ -17,6 +18,33 @@ jobs:
         run: sh scripts/public-repo-guard.sh
       - name: Run CI guide lint
         run: uv run --with pyyaml python scripts/ci/lint_guides.py
+
+  # PR-B ratchet cutover: run the protected CI entrypoint that extracts
+  # check_vision_base_gate.py and the 3 policy JSONs from trusted <BASE_SHA>
+  # into an isolated read-only directory outside the candidate workspace.
+  # Repository Settings prerequisite (enabled by admin alongside PR-B):
+  #   - Branch protection on `main`, required check `vision-base-gate`,
+  #     up-to-date / merge_group, Require review from Code Owners, Dismiss stale approvals.
+  # Note: `push` events act as post-merge audit only; blocking relies on PR + merge_group.
+  vision-base-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: astral-sh/setup-uv@v6
+      - name: Run fail-closed vision-base ratchet gate from trusted BASE_SHA
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MG_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: bash scripts/ci/run_vision_base_gate_ci.sh
+      - name: Run vision-base gate and solution-repo checker unit tests
+        run: |
+          uv run --with pyyaml --with pytest pytest -v \
+            skills/extend-vision-solution/tests/test_check_solution_repo.py \
+            tests/test_vision_base_gate.py
 
   # The analytics backend config under solutions/recamera_heatmap_grafana/docker
   # is a mirror; the open-source project is the authority. Two copies drift

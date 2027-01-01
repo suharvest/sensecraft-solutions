@@ -34,7 +34,7 @@ user_inputs:
     required: true
     options:
       - value: "squat"
-        label: "Squat / Sit-to-Stand, reps only (深蹲与坐立，只计次数)"
+        label: "Squat / Sit-to-Stand (深蹲与坐立)"
       - value: "shoulder_abduction"
         label: "Shoulder Abduction (肩外展)"
       - value: "bicep_curl"

@@ -1,40 +1,53 @@
-# NVIDIA Jetson (TensorRT) detector.
+# NVIDIA Jetson (TensorRT) detector (vision_base + RetailApp).
 #
-# The detector is 77 lines of Jetson-specific code; tracking, dwell states,
-# zone metrics, payload and publishing come from the same retail_core package
-# the Rockchip boards run, so all of them report identical semantics.
+# Uses the shared vb-base-jetson runtime with RetailApp (tracking, dwell
+# states, zone metrics, payload and publishing come from retail_core). No host
+# Python packages or TensorRT/CUDA libraries are baked into the image; only
+# minimal read-only TensorRT/CUDA/NVDEC shared libraries are mounted from host.
 #
 # This stack is the detector only. The dashboard backend (InfluxDB, Grafana,
 # MQTT broker, heatmap) comes from docker-compose.yml and can run on this same
 # Jetson or on another machine.
 services:
   retail-vision:
-    image: sensecraft-missionpack.seeed.cn/solution/retail-vision-jetson:0.3.0
+    image: sensecraft-missionpack.seeed.cn/solution/app-retail-jetson:w1-3-b7252074@sha256:6a0b5b137f372acc9f5b4ed81e3dd276b10c311e9667a16728e9746af54d6ef1
     container_name: retail-vision-jetson
     runtime: nvidia
+    ipc: host
+    network_mode: host
     restart: unless-stopped
     environment:
-      - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
-      - LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu/tegra
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+      LD_LIBRARY_PATH: /opt/vb/bin:/usr/local/cuda/lib64:/host-nvidia:/host-trt:/usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu/nvidia
+      GST_PLUGIN_PATH: /usr/lib/aarch64-linux-gnu/gstreamer-1.0
     volumes:
-      # A TensorRT plan is tied to the GPU architecture and to the exact
-      # TensorRT build that produced it, so the host CUDA/TensorRT stack is
-      # mounted rather than baked in — same reason librknnrt.so is mounted on
-      # the Rockchip boards.
+      # Minimal read-only host CUDA/TensorRT/NVDEC shared library mounts
+      # (no host Python dist-packages or writable host library directories).
+      - /usr/lib/aarch64-linux-gnu/libnvinfer.so.10:/host-trt/libnvinfer.so.10:ro
+      - /usr/lib/aarch64-linux-gnu/libnvinfer_plugin.so.10:/host-trt/libnvinfer_plugin.so.10:ro
+      - /usr/lib/aarch64-linux-gnu/libnvonnxparser.so.10:/host-trt/libnvonnxparser.so.10:ro
       - /usr/local/cuda:/usr/local/cuda:ro
-      # Read-only: with a writable mount the NVIDIA runtime's ldconfig removes
-      # library links from the board itself.
-      - /usr/lib/aarch64-linux-gnu:/usr/lib/aarch64-linux-gnu:ro
-      - /usr/lib/aarch64-linux-gnu/tegra:/usr/lib/aarch64-linux-gnu/tegra:ro
-      - /usr/lib/python3.10/dist-packages/tensorrt:/usr/lib/python3.10/dist-packages/tensorrt:ro
-      - /usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean:ro
-      - /usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch:ro
+      - /usr/lib/aarch64-linux-gnu/nvidia:/host-nvidia:ro
+      - /usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvideo4linux2.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvideo4linux2.so:ro
+      - /usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvidconv.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvvidconv.so:ro
+      - /usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvcodec.so:/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstnvcodec.so:ro
+      - /usr/lib/aarch64-linux-gnu/libEGL.so.1:/usr/lib/aarch64-linux-gnu/libEGL.so.1:ro
+      - /usr/lib/aarch64-linux-gnu/libGLdispatch.so.0:/usr/lib/aarch64-linux-gnu/libGLdispatch.so.0:ro
+      - /usr/lib/aarch64-linux-gnu/libGLESv2.so.2:/usr/lib/aarch64-linux-gnu/libGLESv2.so.2:ro
+      - /usr/lib/aarch64-linux-gnu/libdrm.so.2:/usr/lib/aarch64-linux-gnu/libdrm.so.2:ro
       # Holds the .engine built on this board. Named, so an engine from an
       # earlier deployment is reused instead of rebuilt every time.
       - jetson-models:/models:ro
       - ./jetson-config:/config:ro
+      - ./jetson-data:/data/retail
     command: ["--config", "/config/config.json"]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8099/healthz', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
 volumes:
   jetson-models:

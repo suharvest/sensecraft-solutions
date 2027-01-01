@@ -1,51 +1,85 @@
 ## Preset: Smart AI Camera {#ai_camera}
 
-Deploy repetition counting and movement hints on **reCamera Pro**, and view the skeleton, repetitions and angles on the camera's web page.
+Count exercise repetitions on **reCamera Pro** and view the skeleton, repetitions and angles on the camera's web page.
 
-**The reCamera Pro app has not been released yet and cannot be installed for now.**
+- **Hardware:** reCamera Pro powered on and connected to the local network. The camera needs internet access to install from the App Store.
+- **Position:** Place the camera level, about 1 m high. Stand or sit 2.5–3 m away with **head and feet in view**. Only one person is followed at a time.
+- **Privacy:** Pose analysis runs on the camera. No video is uploaded.
+- **Limits:** Squat counting has been checked with videos, not with a person in front of the camera. Raising a hand while sitting close to the camera can be counted by mistake.
+- **Use:** Movement hints are for exercise guidance only, not a medical diagnosis.
 
-- **Hardware:** reCamera Pro powered on and connected to the local network or computer via USB-C/Ethernet.
-- **Model:** MediaPipe Pose (33 landmarks), running on the camera.
-- **Privacy:** All posture analysis runs locally on the camera with no cloud video upload.
-- **Note:** One person at a time, within about 4 m, head and whole body in view. Movement hints are for exercise guidance only, not for medical use.
+## Step 1: Install the App from the App Store {#install_app type=manual required=true}
 
-## Step 1: Deploy Rehab Posture Analysis {#deploy_rehab type=recamera_pro_app required=true config=devices/recamera_pro.yaml}
+Install the app on the camera's web page first. The later steps do not install it.
 
-Install and activate the exercise counting application on reCamera Pro via its App Center.
-
-### Prerequisites
-
-1. Connect reCamera Pro to your local network router via Ethernet, or connect via USB-C to your computer.
-2. Position the camera so the user stands or sits **2.0–3.5 m** away with the head and whole body in frame. Film squats from the side or at an angle; squats filmed from the front are not counted.
-3. Ensure the device IP is reachable (default HTTPS on port 443 with a self-signed certificate).
-4. Enter your web console credentials (default user: `admin`) and select the exercise to count (Squat, Shoulder Abduction, Bicep Curl, or Seated Knee Extension).
+1. Open `https://camera-ip/` in a browser and sign in as `admin`. Continue past the certificate warning.
+2. Go to **App Center → App Store**, find **Rehab Posture Analysis** and click **Install**.
+3. When the download is finished, open **Tasks** and click **Review installation**, approve the permissions and click **Confirm install**.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Login rejected or connection refused | The step logs in to the web console on HTTPS port 443 with the `admin` account. Check the device IP and the web console password. |
-| Wrong exercise is running | The exercise (Squat, Shoulder Abduction, Bicep Curl, Seated Knee Extension) is set in this step; run the step again with the intended exercise. |
-| Browser shows a certificate warning | The camera uses a self-signed certificate on port 443; continue to the page. |
+| The web page has no App Center | Update the camera firmware. This solution was checked on firmware V1.3.4. |
+| The App Store does not open | Check that the camera can reach the internet, then check its clock. The store also fails when the time is wrong. |
+| The camera has no internet access | Install it on a network with internet access. The app does not need the internet afterwards. |
 
 ---
 
-## Step 2: Open Rehab Live Dashboard {#verify_rehab type=web_dashboard required=true config=devices/verify_recamera_pro.yaml}
+## Step 2: Start the App and Select the Exercise {#deploy_rehab type=recamera_pro_app required=true config=devices/recamera_pro.yaml}
 
-Open the live web dashboard (`https://<camera-ip>/#/apps/rehab-posture-analysis`) to see the skeleton, joint angles, repetitions and movement hints.
+Apply the settings and start the app. **This step stops any other app running on the camera.**
+
+### Prerequisites
+
+1. Step 1 is finished.
+2. The computer can reach the camera on HTTPS port 443.
+3. Have the `admin` password of the web page ready.
+4. Choose the exercise to count: squat / sit-to-stand, shoulder abduction, bicep curl or seated knee extension.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Page does not open | Use `https://<camera-ip>/#/apps/rehab-posture-analysis` and confirm Step 1 finished. Accept the self-signed certificate warning. |
-| Not all 33 landmarks are tracked | Stand or sit 2.0–3.5 m from the camera so the whole body is in frame. |
-| Repetitions do not increase | Check that the exercise selected in Step 1 matches the movement. For squats, film from the side or at an angle, bend the knees to about 100° and stand up straight. |
+| `rehab-posture-analysis` is reported as not installed | Install the app in Step 1, then run this step again. |
+| Login rejected or connection refused | Check the camera IP and the `admin` password of the web page. |
+| Wrong exercise is running | Select the exercise and run this step again, or change it in the app's settings in the App Center. Changes apply at once. |
+
+---
+
+## Step 3: Turn On Browser Rendering {#enable_overlay type=manual required=true}
+
+The skeleton and the panel are hidden after installation. Turn them on once.
+
+1. Open the **App Center** and click **Configure** on the **Rehab Posture Analysis** card.
+2. Go to **Result display** and turn on **Browser rendering**.
+3. Click **Save**.
+
+### Troubleshooting
+
+| Issue | Solution |
+|---|---|
+| Rehab Posture Analysis is not in the App Center | The app is not installed yet. Go back to Step 1 and finish the installation. |
+| No skeleton after turning it on | Check that you clicked **Save**, then refresh the live preview page. |
+
+---
+
+## Step 4: Open the Live Preview {#verify_rehab type=web_dashboard required=true config=devices/verify_recamera_pro.yaml}
+
+Open the camera's live preview (`https://camera-ip/preview`) to see the skeleton, joint angles, repetitions and movement hints.
+
+### Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Video only, no skeleton or panel | Finish Step 3, then reload the page. |
+| The skeleton does not appear at once | This is normal. A new person is shown after about 2 seconds; movements made in that time still count. |
+| Repetitions do not increase | Check that the selected exercise matches the movement and that head and feet are in view. For squats, keep the knees and feet clear of tables, bend the knees to about 120° and stand up straight. |
 | Several people are in view | The app starts with the person who looks largest. Keep the person exercising closest to the camera, or ask others to leave the view. |
+| The panel keeps the old language | Reload the page after changing the language. |
 
 ### Deployment Complete
 
-- Open `https://<camera-ip>/#/apps/rehab-posture-analysis` in your browser.
-- **Position:** Stand or sit 2.0–3.5 m in front of the camera and check that the skeleton follows the whole body.
+- **Position:** Stand or sit 2.5–3 m in front of the camera and check that the skeleton follows the whole body.
 - **Counting:** Do a few repetitions of the selected exercise and check that the count goes up and the joint angle follows the movement.
-- **Movement hint:** Select bicep curl, hold the upper arms about 45° out to the side and curl; the arm lines turn red and "elbow flare" appears. Squats are counted only and give no hints.
+- **Movement hint:** Select bicep curl, face the camera, hold the upper arms about 45° out to the side and curl; the arm lines turn red and "elbow flare" appears.

@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "audited_commit": "d663a157",
+  "description": "Audited non-detection infrastructure, frontend, hub, and alarm-panel services under vision_video_ai. Dual-bound by service name AND exact image repository; any unknown service or mismatched image repo fails closed.",
+  "service_rules": [
+    {
+      "service": "mosquitto",
+      "allowed_image_repos": [
+        "eclipse-mosquitto",
+        "docker.m.daocloud.io/library/eclipse-mosquitto"
+      ],
+      "role": "mqtt_broker"
+    },
+    {
+      "service": "homeassistant",
+      "allowed_image_repos": [
+        "ghcr.io/home-assistant/home-assistant"
+      ],
+      "role": "home_automation_hub"
+    },
+    {
+      "service": "influxdb",
+      "allowed_image_repos": [
+        "influxdb"
+      ],
+      "role": "timeseries_db"
+    },
+    {
+      "service": "grafana",
+      "allowed_image_repos": [
+        "grafana/grafana"
+      ],
+      "role": "dashboard"
+    },
+    {
+      "service": "heatmap",
+      "allowed_image_repos": [
+        "node"
+      ],
+      "solutions": [
+        "recamera_heatmap_grafana"
+      ],
+      "role": "heatmap_frontend"
+    },
+    {
+      "service": "go2rtc",
+      "allowed_image_repos": [
+        "alexxit/go2rtc"
+      ],
+      "role": "media_relay"
+    },
+    {
+      "service": "telegraf",
+      "allowed_image_repos": [
+        "telegraf"
+      ],
+      "role": "metrics_collector"
+    },
+    {
+      "service": "booth-kiosk",
+      "allowed_image_repos": [
+        "sensecraft-missionpack.seeed.cn/solution/booth-kiosk-display"
+      ],
+      "solutions": [
+        "booth_kiosk_display"
+      ],
+      "role": "kiosk_display"
+    },
+    {
+      "service": "hub",
+      "allowed_image_repos": [
+        "sensecraft-missionpack.seeed.cn/solution/edge-security-hub"
+      ],
+      "solutions": [
+        "edge_security"
+      ],
+      "role": "security_hub_console"
+    },
+    {
+      "service": "alarm-panel",
+      "allowed_image_repos": [
+        "sensecraft-missionpack.seeed.cn/solution/eldercare-alarm-arm64"
+      ],
+      "solutions": [
+        "fall_detection"
+      ],
+      "role": "eldercare_alarm_panel"
+    },
+    {
+      "service": "server",
+      "allowed_image_repos": [
+        "sensecraft-missionpack.seeed.cn/solution/edge-retail-console-server"
+      ],
+      "solutions": [
+        "edge_retail_recognition"
+      ],
+      "role": "console_backend"
+    },
+    {
+      "service": "web",
+      "allowed_image_repos": [
+        "sensecraft-missionpack.seeed.cn/solution/edge-retail-console-web",
+        "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud",
+        "sensecraft-missionpack.seeed.cn/solution/jetson-worktime"
+      ],
+      "solutions": [
+        "edge_retail_recognition",
+        "unmanned_store_access",
+        "workstation_monitoring"
+      ],
+      "role": "web_console_frontend"
+    },
+    {
+      "service": "facedb",
+      "allowed_image_repos": [
+        "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-cloud"
+      ],
+      "solutions": [
+        "unmanned_store_access"
+      ],
+      "role": "cloud_face_database"
+    },
+    {
+      "service": "access-node",
+      "allowed_image_repos": [
+        "sensecraft-missionpack.seeed.cn/solution/unmanned-store-access-node"
+      ],
+      "solutions": [
+        "unmanned_store_access"
+      ],
+      "role": "access_control_relay"
+    },
+    {
+      "service": "init",
+      "allowed_image_repos": [
+        "sensecraft-missionpack.seeed.cn/solution/jetson-worktime"
+      ],
+      "solutions": [
+        "workstation_monitoring"
+      ],
+      "role": "bootstrap_init"
+    },
+    {
+      "service": "trainer",
+      "allowed_image_repos": [
+        "sensecraft-missionpack.seeed.cn/solution/jetson-worktime"
+      ],
+      "solutions": [
+        "workstation_monitoring"
+      ],
+      "role": "offline_trainer"
+    }
+  ]
+}
