@@ -30,10 +30,6 @@ CONFIG = {".json", ".yaml", ".yml", ".toml", ".conf", ".ini", ".env", ".md", ".t
 CONFIG_NAMES = {".env", ".env.example", ".gitkeep", ".gitignore"}
 SKIP = {".git", ".venv", "node_modules", "__pycache__"}
 OFFLINE = {"tests", "tools", "training", "third_party"}
-# Transitional: retail-vision still carries the frozen pre-split copy. Remove both
-# constants once that copy is deleted; vision-base itself does not run this checker.
-FROZEN_BASE_COPY_REPO = "seeed-solution/retail-vision"
-FROZEN_BASE_COPY_DIR = "core-py/vision_base/"
 BASELINE_ALLOWED_RULES = {"capture", "npu_core_0"}
 
 PLATFORM = re.compile(
@@ -89,26 +85,6 @@ def strip_cpp_comments(text: str) -> str:
         text,
         flags=re.S,
     )
-
-
-# --- trusted repo identity ------------------------------------------------
-
-def normalize_repo_id(raw: str | None) -> str | None:
-    if not raw:
-        return None
-    s = raw.strip()
-    if not s:
-        return None
-    # Strip git URL prefixes (https://github.com/owner/repo.git, git@github.com:owner/repo.git)
-    m = re.search(r"(?:github\.com[:/])([^/\s]+/[^/\s]+?)(?:\.git)?/?$", s, re.I)
-    if m:
-        return m.group(1).lower()
-    if "/" in s and "://" not in s and not s.startswith("/"):
-        cleaned = s.removesuffix(".git").strip("/")
-        parts = cleaned.split("/")
-        if len(parts) == 2 and all(parts):
-            return f"{parts[0].lower()}/{parts[1].lower()}"
-    return s.lower()
 
 
 # --- project.yaml ---------------------------------------------------------
@@ -276,11 +252,8 @@ def check_core(root: Path) -> list[str]:
     )
 
 
-def check_vision_base_collision(root: Path, repo_id: str | None) -> list[Finding]:
-    """Disallow any vision_base/ package directory; only the frozen retail-vision copy is exempt.
-
-    repo_id must come from the caller (CI passes github.repository), never from a git remote.
-    """
+def check_vision_base_collision(root: Path) -> list[Finding]:
+    """Disallow any vision_base/ package directory, whatever the repository."""
     colliding_dirs: set[str] = set()
     for path in files(root):
         rel = path.relative_to(root)
@@ -288,9 +261,7 @@ def check_vision_base_collision(root: Path, repo_id: str | None) -> list[Finding
         # OFFLINE directories are included: a copy there can still shadow the package.
         for idx, part in enumerate(parts[:-1]):
             if part == "vision_base":
-                found = "/".join(parts[: idx + 1]) + "/"
-                if not (repo_id == FROZEN_BASE_COPY_REPO and found == FROZEN_BASE_COPY_DIR):
-                    colliding_dirs.add(found)
+                colliding_dirs.add("/".join(parts[: idx + 1]) + "/")
                 break
     return [
         Finding(
@@ -707,7 +678,7 @@ def check(
     root: Path,
     *,
     scope: str = "full",
-    repo_id: str | None = None,
+    repo_id: str | None = None,  # no rule depends on it; see --repo-id
     baseline: Path | None = None,
     base_baseline: Path | None = None,
 ) -> list[str]:
@@ -728,7 +699,7 @@ def check(
 
     capture_findings, capture_parse_errs = check_capture_findings(root)
     npu_findings, npu_parse_errs = check_npu_core_0(root)
-    collision_findings = check_vision_base_collision(root, normalize_repo_id(repo_id))
+    collision_findings = check_vision_base_collision(root)
 
     # Deduplicate parse errors across scanners
     parse_errors: list[str] = []
@@ -783,7 +754,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument(
         "--repo-id",
         default=None,
-        help="Trusted owner/repo identifier (e.g. ${{ github.repository }}); falls back to git remote origin",
+        help="owner/repo being checked. No rule uses it; kept because the solution-gate workflows pass it",
     )
     ap.add_argument(
         "--baseline",
