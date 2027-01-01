@@ -60,30 +60,45 @@ Only add `verified: [hardware]` to a preset in `solution.yaml` after completing 
 
 ---
 
-## 4. Demo Video Rules (Mode 1 & Mode 2)
+## 4. Demo Video Rules
 
-### 4.1 Recording Triage: Only Record Informative Steps
+This section is the only copy of the demo video rules. Other skills link here.
 
-**Skip** trivial click-only steps (clicking "Deploy", watching a progress bar, or clicking "Mark Complete").
+### 4.1 What counts as genuine
 
-Record **only** steps that prove customer value or real system behavior:
-- **Configuration / commissioning / onboarding**: ROI or counting-line calibration, device pairing, servo/robot commissioning, or dashboard/Home Assistant onboarding with real state transitions.
-- **Vision workloads**: real live camera feed or smooth (`15+` fps) annotated inference overlay showing bounding boxes, keypoints, tracking IDs, or counting lines — **never** pass off 1-Hz HTTP JPEG snapshot polling as real-time video.
-- **Voice / audio workloads**: natural human speech input + synchronized focused Web UI transcript/response + real system audio output + measured latency/accuracy metrics.
+A demo video shows the product running on the device named in its caption, in real time.
 
-### 4.2 Mode 1 vs Mode 2
+| Allowed | Not allowed |
+|---|---|
+| Crop to the active panel; hide empty sidebars and filter bars | Rebuild, redraw or wrap the UI in a custom page |
+| Cut the start and the end of the recording | Cut waiting time, silence or slow responses out of the middle |
+| Overlay labels, captions and numbers measured **in the same recording** | Show a latency or FPS that belongs to another run, or that appears before or after the event it describes |
+| Feed a prepared clip or synthetic speech as the **input** | Speed up, slow down, loop, reverse, or render UI frames offline |
+| Record screen and sound together in one take | Paste a separately captured stream into the video area of a UI recording |
 
-| Mode | Purpose | Required Framing & Content |
+- If the preview in the browser stutters, fix the preview or record the device's own smooth output. Do not present once-a-second snapshots as live video.
+- Keep the untouched recording until the video is published, so timing questions can be answered.
+- State the device, and say so when the input is a prepared clip, a simulator or test data.
+- No internal addresses, serial numbers, account names, real customers or office footage. Look at the browser status bar too: hovering a link shows its address.
+
+### 4.2 What to record
+
+Verify every step, but record only steps that show customer value: calibration and pairing, live detection, voice interaction, dashboards reacting to real events. Skip "Deploy" clicks and progress bars.
+
+| Mode | Shows | Content |
 |---|---|---|
-| **Mode 1 — UI / Customer Effect Demo** (`结合界面的效果演示`) | Show end-user workflow and business value inside the real UI | **Focused framing, zero clutter**: crop/hide empty sidebars and filter bars to focus on the active panel.<br>• **Vision**: keep the real Web UI shell (nav, alert counters, status bar) and backfill smooth, strictly forward-only (`has_b_frames=0`, integer-multiple FPS such as `30` fps for a `15` fps source) annotated video into the UI video slots.<br>• **Voice / Audio**: use **natural cloud TTS** (e.g., MiniMax T2A v2 / Volcano TTS via `secret-run` — never robotic `espeak`/local TTS) to simulate human speech input, and **keep the real deployed system's audio output** (e.g., Matcha-TTS / Kokoro / Supertonic) strictly synced with the live transcript/response UI.<br>• **Gateway / Industrial Console**: pre-seed realistic devices and live telemetry points before recording; walk through Overview, Sources, Points Table/Drawer, and Northbound Data Service. |
-| **Mode 2 — Hardware Performance & Capacity Demo** (`设备性能与支持路数演示`) | Prove real hardware throughput, concurrency, and latency | **Exclusive benchmark rule**: stop unrelated services/containers on the test device before measuring so GPU/NPU/VPU/CPU and RAM are dedicated to the benchmark; restore them afterwards.<br>• **Vision**: full-bleed multi-stream video base + compact translucent HUD overlay (`<= 6%` screen area, no separate side panel or opaque full-screen summary card) showing concurrent stream count, total & per-stream FPS, inference/pipeline latency, and GPU/NPU/NVDEC utilization.<br>• **Voice / Audio**: clear HUD overlay showing **concurrent channel count** across devices (for multi-channel workloads, with solo-audio focus on the highlighted active channel so audio never overlaps into noise) **or** **single-stream E2E latency** (ms) + stage breakdown (`ASR` / `LLM TTFT` / `TTS TTFA` / `E2E` / `RTF`). |
+| **Mode 1: effect in the UI** | What the customer gets | The real UI, focused on the active panel. Voice: natural cloud speech as the input, never a robotic local voice; the reply is the deployed system's own audio. Home voice gateways use the Home Assistant UI. |
+| **Mode 2: device performance** | How much the device can carry | Full-screen streams with a small translucent overlay (at most 6% of the picture). Vision: streams, FPS per stream and in total, latency, GPU/NPU load. Voice: concurrent channels, or end-to-end latency for a single channel. |
 
-### 4.3 Mandatory Bilingual Delivery (`_zh` + `_en`) & `gallery` Schema
+Before a Mode 2 recording, stop unrelated services on the device, and restore them afterwards.
 
-Produce **two separate localized deliverables** by default — `<name>_en.mp4` (pure English UI, speech/TTS, captions, HUD) and `<name>_zh.mp4` (pure Chinese UI, speech/TTS, captions, HUD):
-- Never mix an English UI with Chinese voiceover/HUD (or vice versa) unless the feature explicitly demonstrates cross-lingual translation.
-- For **Mode 2**, reuse the exact same sequential base footage and benchmark data; swap only the localized HUD overlay to render both `_en.mp4` and `_zh.mp4`.
-- Wire both locales in `solution.yaml` under `intro.gallery[]` (`MediaItem` schema):
+### 4.3 Two languages
+
+Deliver `<name>_en.mp4` and `<name>_zh.mp4`. Interface, speech, captions and overlay all match the language. Record each language on the device; for Mode 2 without visible UI text, the same recording may carry two overlays.
+
+- Host videos on the Seeed CDN, never in git. Local `.gif` files are not allowed; use `.webp` for short loops.
+- Use the same two videos on the reference design page, the scenario pages that link to it, and slides. Do not create a separate site layout for them.
+- In `solution.yaml`, attach both under `intro.gallery[]`:
 
 ```yaml
 intro:
@@ -100,11 +115,75 @@ intro:
         zh: 实机演示：实时检测与告警联动
 ```
 
-### 4.4 Encoding & Video QA Gate
+### 4.4 Overlay and encoding
 
-- **Container & codecs**: MP4, H.264 (`libx264`), `yuv420p`, `-movflags +faststart`; AAC (`128k`) audio track whenever audio is present. Host `.mp4` files on Seeed CDN / OSS (never commit large videos or local `.gif` files to git; use animated `.webp` only for compact local preview loops).
-- **Forward-only motion**: strictly monotonic forward PTS and content — **never** use reverse (`step=-1`) or ping-pong loops to pad clip duration.
-- **Visual & technical QA before publishing**:
-  1. Verify `codec_name=h264`, `pix_fmt=yuv420p`, exact target FPS, and non-silent AAC audio when audio is expected.
-  2. Zero black intervals (`>= 0.5s`) and zero frozen/polling stalls (full-frame and video-quadrant check).
-  3. Inspect a sampled frame strip (e.g., 5 fps) to confirm smooth forward motion, legible unclipped HUD/UI text, and strict locale purity.
+Render a transparent overlay or a cropped still with [`scripts/render_hud.mjs`](../scripts/render_hud.mjs) (needs Playwright; run with `--help` for options). It produces stills only.
+
+```bash
+node skills/author-solution/scripts/render_hud.mjs --input hud.html --output hud_en.png
+ffmpeg -i raw.mkv -i hud_en.png -filter_complex "[0:v][1:v]overlay=0:0" \
+  -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart -c:a aac -b:a 128k demo_en.mp4
+```
+
+### 4.5 Check before publishing
+
+Run [`scripts/qa_video.sh`](../scripts/qa_video.sh) on **the file downloaded back from the CDN**, for both languages:
+
+```bash
+# Live picture: pass the rate measured for this solution, not the container's 30 fps
+bash skills/author-solution/scripts/qa_video.sh demo_en.mp4 --content-fps 15
+# The live view is hidden while an alert page is open
+bash skills/author-solution/scripts/qa_video.sh demo_en.mp4 --content-fps 15 --static-ok 12.5-22
+# Voice or dashboard, no moving picture
+bash skills/author-solution/scripts/qa_video.sh demo_en.mp4 --no-live-picture --require-audio
+```
+
+It fails on a damaged file, wrong codec, backward timestamps, a black gap, a stall, or a picture running well below the stated rate. A stall is three lost pictures in a row: 0.67 s at 6 fps, 0.27 s at 15 fps. An empty scene with nobody moving also reads as still; confirm it by eye, then list it in `--static-ok`.
+
+The script cannot recognise a faked UI or an edited timeline. Watch the whole video once, and check the contact sheet it writes for loading screens, wrong-language text, internal addresses and unreadable labels.
+
+---
+
+## 5. Test Footage: Finding It and Recording the Licence
+
+### 5.1 Where to look, in this order
+
+1. **Own footage.** Best for people, conflict, falls and any recognisable place. Get written consent from everyone in the picture, and film once for reuse across solutions.
+2. **Stock sites** that allow commercial use: [Pexels](https://www.pexels.com/license/), [Coverr](https://coverr.co/license), [Pixabay](https://pixabay.com/service/license-summary/), [Mixkit](https://mixkit.co/license/) (only clips under its free licence; some are restricted).
+3. **Public datasets**, only when the licence covers showing the footage commercially.
+
+Search for the camera position the solution needs (height, angle, distance), not only the topic. Check that the event happens inside the picture, and run the clip through the device before recording.
+
+### 5.2 Deciding whether it can be shown
+
+Read the licence on the **original** source. A copy on another site cannot grant rights the author did not give.
+
+| What you find | Record as |
+|---|---|
+| Own footage with consent; stock licence allowing commercial use; CC0, CC BY, MIT with the notice kept | `allowed` |
+| "Non-commercial", "academic", "research only", CC BY-NC, or prior approval required | `denied` |
+| No licence, unknown origin, or the page and its licence field disagree | `unclear` |
+
+- Only `allowed` footage goes into a new video. Ask the project owner about the other two; do not decide alone.
+- A licence covers the author's copyright, not the people shown. Stock sites forbid showing recognisable people in a bad light, so do not use stock clips for violence, theft or weapons. Blur readable number plates and faces unless there is consent.
+- The licence of a **model** is separate from the licence of the **footage**. Check both.
+- CC BY and MIT need attribution: put it in the record below and keep it with the published material.
+
+### 5.3 Recording it
+
+Every video and every screenshot showing third-party material gets one record, written in the same change that adds the file. Use the same fields everywhere:
+
+| Field | Content |
+|---|---|
+| `media` | The published files that show this material |
+| `origin` | `own`, `stock`, `dataset` or `generated` |
+| `title` | Name of the clip or dataset, including the file name |
+| `source_url` | Page it was downloaded from (not needed for `own` and `generated`) |
+| `license` | Licence name as written there |
+| `license_url` | Page where the licence was read (not needed for `own` and `generated`) |
+| `commercial_use` | `allowed`, `denied` or `unclear` |
+| `checked` | Date the licence was read |
+| `note` | Attribution text, consent, or what is still open |
+
+- Images inside a solution package: `solutions/<id>/gallery/ATTRIBUTION.md`, one table row per record.
+- Demo videos on the website: `media-sources.yaml` next to the reference design's `overlay.yaml` in the content hub, which checks that every demo video has a record.
