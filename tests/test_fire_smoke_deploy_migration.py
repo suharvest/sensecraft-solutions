@@ -23,6 +23,11 @@ def _load_tool(name: str = "fs_deploy_tool"):
 def _git_show(ref_path: str) -> str:
     return subprocess.check_output(["git", "show", ref_path], cwd=REPO_ROOT, text=True)
 
+def _engine_dir(doc: dict) -> str:
+    """Directory sensecraft-engine deploys to over SSH: <remote_path>/<device id>."""
+    rp = doc.get("remote_overrides", {}).get("remote_path") or doc["docker"]["remote_path"]
+    return f"{rp}/{doc['id']}"
+
 def _run_before_action(yaml_path: Path, scope: str, workdir: Path, backup_dir: Path, *, timeout: float | None = None, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     doc = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
     acts = doc["actions"]["before"] if scope == "local" else doc["remote_overrides"]["actions"]["before"]
@@ -34,7 +39,7 @@ def _run_before_action(yaml_path: Path, scope: str, workdir: Path, backup_dir: P
         return subprocess.run(["sh", "-c", act["run"]], cwd=workdir, env=env, text=True, capture_output=True, timeout=timeout)
     staged = backup_dir.parent.parent / ".fire-smoke-deploy-tool.py"
     staged.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(DEPLOY_TOOL, staged); staged.chmod(0o700); env["FIRE_SMOKE_DEPLOY_TOOL"] = str(staged)
-    patched = act["run"].replace("/home/{{username}}/fire-smoke-vision", str(workdir)).replace("/home/{{username}}", str(backup_dir.parent.parent))
+    patched = act["run"].replace(_engine_dir(doc), str(workdir)).replace("/home/{{username}}", str(backup_dir.parent.parent))
     return subprocess.run(["sh", "-c", patched], env=env, text=True, capture_output=True, timeout=timeout)
 
 def _seed_legacy(workdir: Path, compose_txt: str, cfg_txt: str, *, rtsp: str | None = "rtsp://u:p@192.0.2.1/s", with_json: bool = True, model: tuple[str, bytes] | None = None) -> None:
@@ -437,3 +442,187 @@ r=subprocess.run([sys.executable,"-c",s,*a[i+2:]]).returncode; os.path.lexists(f
             with pytest.raises((OSError, ValueError)): call()
         assert len(_ops()) == n and (other / src.name).read_bytes() == b"{}"
     finally: data.chmod(0o755)
+
+DEVICE_YAMLS = [RK3576_YAML, RK3588_YAML, JETSON_YAML]
+
+def _wrong_dir_uses(doc: dict) -> list[str]:
+    """Every remote path that is below remote_path but not in the directory the engine deploys to."""
+    rp, good = doc["remote_overrides"]["remote_path"], _engine_dir(doc)
+    texts = [f["remote_path"] for f in doc.get("files") or []]
+    for acts in doc["remote_overrides"]["actions"].values():
+        for a in acts: texts += [str(a.get("run") or ""), str((a.get("copy") or {}).get("dest") or "")]
+    return [m.group(0) for t in texts for m in re.finditer(re.escape(rp) + r"[^\s\"';]*", t) if m.group(0) != good and not m.group(0).startswith(good + "/")]
+
+@pytest.mark.parametrize("yaml_path", DEVICE_YAMLS, ids=lambda p: p.stem)
+def test_remote_steps_use_the_directory_the_engine_deploys_to(yaml_path: Path) -> None:
+    doc = yaml.safe_load(yaml_path.read_text(encoding="utf-8")); remote = doc["remote_overrides"]; good = _engine_dir(doc)
+    assert doc["id"] == yaml_path.stem and _wrong_dir_uses(doc) == []
+    runs = [a["run"] for phase in ("before", "after_upload") for a in remote["actions"][phase] if "--workdir" in a.get("run", "")]
+    workdirs = [w for r in runs for w in re.findall(r'--workdir "([^"]*)"', r)]
+    assert len(workdirs) == sum(r.count("--workdir") for r in runs) == (3 if yaml_path == JETSON_YAML else 2) and set(workdirs) == {good}
+    for r in runs: assert f"--target {doc['id']} " in r and "$PWD" not in r  # SSH steps start in the login directory
+    # The container must see the downloaded model: ./models next to the compose file is mounted at /app/models.
+    compose = yaml.safe_load((SOL_DIR / doc["docker"]["compose_file"]).read_text(encoding="utf-8"))
+    assert "./models:/app/models:ro" in compose["services"]["fire-smoke-vision"]["volumes"]
+    for f in doc["files"]:
+        target = os.path.normpath(f["remote_path"] if f["remote_path"].startswith("/") else f"{good}/{f['remote_path']}")
+        assert os.path.dirname(target) == f"{good}/models"
+
+@pytest.mark.parametrize("yaml_path", DEVICE_YAMLS, ids=lambda p: p.stem)
+def test_directory_check_finds_the_old_layout(yaml_path: Path) -> None:
+    doc = yaml.safe_load(yaml_path.read_text(encoding="utf-8").replace(f"/fire-smoke-vision/{yaml_path.stem}", "/fire-smoke-vision").replace("remote_path: models/", "remote_path: /home/{{username}}/fire-smoke-vision/models/"))
+    assert len(_wrong_dir_uses(doc)) == (4 if yaml_path == JETSON_YAML else 3)
+
+@pytest.mark.parametrize("yaml_path", DEVICE_YAMLS, ids=lambda p: p.stem)
+def test_second_deploy_is_preserved_in_engine_layout(tmp_path: Path, yaml_path: Path) -> None:
+    doc = yaml.safe_load(yaml_path.read_text(encoding="utf-8")); wd = tmp_path / "fire-smoke-vision" / doc["id"]
+    bdir = tmp_path / "home" / ".fire-smoke-backup" / doc["id"]
+    wd.mkdir(parents=True); first = _run_before_action(yaml_path, "remote", wd, bdir)  # the engine creates the directory before it runs "before"
+    assert first.returncode == 0 and json.loads(first.stdout)["reason"] == "fresh_install", first.stderr
+    src = SOL_DIR / doc["docker"]["compose_dir"]; shutil.copytree(src, wd, dirs_exist_ok=True)
+    (wd / "config" / "config.yaml").write_text((src / "config" / "config.yaml").read_text(encoding="utf-8") + "# site change\n", encoding="utf-8")
+    second = _run_before_action(yaml_path, "remote", wd, bdir); assert second.returncode == 0, second.stderr
+    out = json.loads(second.stdout); assert out["preserved"] is True and out["is_legacy"] is False
+    assert any(p.read_text(encoding="utf-8").endswith("# site change\n") for p in bdir.rglob("config.yaml"))
+
+@pytest.mark.parametrize("yaml_path", DEVICE_YAMLS, ids=lambda p: p.stem)
+def test_preserve_without_a_work_directory(tmp_path: Path, yaml_path: Path) -> None:
+    wd, bdir = tmp_path / "absent" / yaml_path.stem, tmp_path / "root" / yaml_path.stem
+    assert _load_tool("fs_absent").cmd_preserve(yaml_path.stem, None, str(wd), str(bdir))["reason"] == "workdir_absent" and not wd.exists() and (bdir / "deploy_inputs.json").is_file()
+
+@pytest.mark.parametrize("yaml_path", DEVICE_YAMLS, ids=lambda p: p.stem)
+def test_first_deploy_needs_a_writable_models_dir(tmp_path: Path, yaml_path: Path) -> None:
+    if os.geteuid() == 0: pytest.fail("run these tests as a normal user")
+    wd = tmp_path / "fire-smoke-vision" / yaml_path.stem; bdir, models = tmp_path / "home" / ".fire-smoke-backup" / yaml_path.stem, wd / "models"
+    models.mkdir(parents=True); (models / "user.bin").write_bytes(b"x"); models.chmod(0o555)
+    for _ in range(2):
+        res = _run_before_action(yaml_path, "remote", wd, bdir)
+        assert res.returncode != 0 and "Cannot write to" in res.stderr and {p.name for p in bdir.iterdir()} == {".lock"}
+    models.chmod(0o755); res = _run_before_action(yaml_path, "remote", wd, bdir)
+    assert res.returncode == 0 and json.loads(res.stdout)["reason"] == "fresh_install", res.stderr
+    assert (bdir / "deploy_inputs.json").is_file() and (models / "user.bin").read_bytes() == b"x"
+
+@pytest.mark.parametrize("board", ["rk3576", "rk3588", "jetson"])
+def test_legacy_model_beside_deployment_dir_is_archived_by_digest(tmp_path: Path, monkeypatch, board: str) -> None:
+    mod, wd, bdir = _load_tool(f"fs_side_{board}"), tmp_path / "fire-smoke-vision" / f"{board}_fire_smoke", tmp_path / "root" / f"{board}_fire_smoke"
+    plat = "jetson" if board == "jetson" else "rk"; spec = mod.LEGACY_JETSON_ONNX if board == "jetson" else mod.LEGACY_RK_MODELS[board]
+    _seed_legacy(wd, mod.LEGACY_JETSON_COMPOSE if plat == "jetson" else mod.LEGACY_RK_COMPOSE, mod.LEGACY_JETSON_CONFIG if plat == "jetson" else mod._legacy_rk_config(board).decode())
+    side = wd.parent / "models" / spec["filename"]; side.parent.mkdir(); side.write_bytes(b"other bytes")
+    with pytest.raises(ValueError, match="missing valid offline legacy model"): mod.cmd_preserve(wd.name, board, str(wd), str(bdir))
+    monkeypatch.setitem(spec, "sha256", hashlib.sha256(b"other bytes").hexdigest())
+    out = mod.cmd_preserve(wd.name, board, str(wd), str(bdir))
+    assert out["is_legacy"] is True and out["models"] == [spec["filename"]] and (bdir / "legacy" / "models" / spec["filename"]).read_bytes() == b"other bytes"
+    assert side.read_bytes() == b"other bytes"
+
+def test_unverifiable_engine_beside_deployment_dir_is_ignored(tmp_path: Path) -> None:
+    mod, wd = _load_tool("fs_side_engine"), tmp_path / "fire-smoke-vision" / "jetson_fire_smoke"
+    _seed_legacy(wd, mod.LEGACY_JETSON_COMPOSE, mod.LEGACY_JETSON_CONFIG); (wd.parent / "models").mkdir(); (wd.parent / "models" / mod.TRT_ENGINE_NAME).write_bytes(b"engine")
+    with pytest.raises(ValueError, match="missing valid offline legacy model"): mod.cmd_preserve(wd.name, "jetson", str(wd), str(tmp_path / "root" / wd.name), verify_engine_fn=lambda p: True)
+
+def test_legacy_model_behind_a_symlinked_directory_is_refused(tmp_path: Path, monkeypatch) -> None:
+    mod, wd, bdir = _load_tool("fs_side_link"), tmp_path / "fire-smoke-vision" / "rk3588_fire_smoke", tmp_path / "root" / "rk3588_fire_smoke"
+    spec = mod.LEGACY_RK_MODELS["rk3588"]; monkeypatch.setitem(spec, "sha256", hashlib.sha256(b"right bytes").hexdigest())
+    _seed_legacy(wd, mod.LEGACY_RK_COMPOSE, mod._legacy_rk_config("rk3588").decode())
+    other = tmp_path / "other"; other.mkdir(); (other / spec["filename"]).write_bytes(b"right bytes"); (wd.parent / "models").symlink_to(other)
+    with pytest.raises(ValueError, match="Expected real directory"): mod.cmd_preserve(wd.name, "rk3588", str(wd), str(bdir))
+    assert not (bdir / "legacy").exists() and not (bdir / "pre-upload").exists()
+
+def test_legacy_model_copy_stays_in_the_checked_directory(tmp_path: Path, monkeypatch) -> None:
+    mod, wd, bdir = _load_tool("fs_side_swap"), tmp_path / "fire-smoke-vision" / "rk3588_fire_smoke", tmp_path / "root" / "rk3588_fire_smoke"
+    spec = mod.LEGACY_RK_MODELS["rk3588"]; monkeypatch.setitem(spec, "sha256", hashlib.sha256(b"right bytes").hexdigest())
+    _seed_legacy(wd, mod.LEGACY_RK_COMPOSE, mod._legacy_rk_config("rk3588").decode()); side = wd.parent / "models"; side.mkdir(); (side / spec["filename"]).write_bytes(b"right bytes")
+    real = mod._prepare_models_dir
+    def _swap(*a): side.rename(tmp_path / "moved"); side.mkdir(); (side / spec["filename"]).write_bytes(b"swapped"); real(*a)
+    monkeypatch.setattr(mod, "_prepare_models_dir", _swap)
+    assert mod.cmd_preserve(wd.name, "rk3588", str(wd), str(bdir))["models"] == [spec["filename"]]
+    assert (bdir / "legacy" / "models" / spec["filename"]).read_bytes() == b"right bytes"
+
+class _ModelsDir:
+    """A current stack with one backup. uids maps directory inodes to a pretended owner, as seen by fstat."""
+    def __init__(self, tmp_path: Path, monkeypatch) -> None:
+        self.mod, self.wd = _load_tool("fs_models_dir"), tmp_path / "fire-smoke-vision" / "rk3588_fire_smoke"
+        self.bdir, self.models, self.uids, self.fds, real = tmp_path / "root" / self.wd.name, self.wd / "models", {}, [], os.fstat
+        shutil.copytree(RK_COMPOSE.parent, self.wd); self.models.mkdir(mode=0o700)
+        def _fstat(fd):
+            st = real(fd); return os.stat_result((*st[:4], self.uids.get(st.st_ino, st.st_uid), *st[5:]))
+        monkeypatch.setattr(os, "fstat", _fstat)
+        assert self.preserve()["preserved"]; self.before = self.backup()
+    def own(self, uid: int) -> None:
+        self.fds.append(os.open(self.models, os.O_RDONLY)); self.uids[self.models.stat().st_ino] = uid  # the open handle keeps the inode from being reused
+    def preserve(self) -> dict: return self.mod.cmd_preserve(self.wd.name, "rk3588", str(self.wd), str(self.bdir))
+    def backup(self) -> dict:
+        return {str(p.relative_to(self.bdir)): os.readlink(p) if p.is_symlink() else p.read_bytes() for p in self.bdir.rglob("*") if p.is_symlink() or p.is_file()}
+
+@pytest.fixture
+def models_dir(tmp_path: Path, monkeypatch):
+    if os.geteuid() == 0: pytest.fail("run these tests as a normal user")
+    m = _ModelsDir(tmp_path, monkeypatch); yield m
+    for fd in m.fds: os.close(fd)
+
+def test_only_an_empty_models_dir_owned_by_root_is_replaced(models_dir: _ModelsDir) -> None:
+    m = models_dir; ino = m.models.stat().st_ino
+    for uid in (os.geteuid(), os.geteuid() + 1):  # our own directory, and another user's empty directory
+        m.own(uid); assert m.preserve()["preserved"] and m.models.stat().st_ino == ino
+    m.own(0); (m.models / "user.rknn").write_bytes(b"x")
+    assert m.preserve()["preserved"] and m.models.stat().st_ino == ino and (m.models / "user.rknn").read_bytes() == b"x"
+    (m.models / "user.rknn").unlink(); assert m.preserve()["preserved"]
+    st = m.models.stat(); assert stat.S_IMODE(st.st_mode) == 0o755 and not any(m.models.iterdir())
+
+@pytest.mark.parametrize("uid, files", [(None, []), (None, ["user.rknn"]), (1, []), (0, ["user.rknn"])], ids=["ours-empty", "ours", "other-user-empty", "root"])
+def test_an_existing_models_dir_must_be_writable(models_dir: _ModelsDir, uid: int | None, files: list[str]) -> None:
+    m = models_dir; ino = m.models.stat().st_ino
+    for f in files: (m.models / f).write_bytes(b"x")
+    if uid is not None: m.own(uid)
+    m.models.chmod(0o555)
+    for _ in range(2):
+        with pytest.raises(PermissionError, match="Cannot write to"): m.preserve()
+        assert m.backup() == m.before and m.models.stat().st_ino == ino and sorted(os.listdir(m.models)) == files
+    m.models.chmod(0o755); assert m.preserve()["preserved"] and m.models.stat().st_ino == ino and m.backup() != m.before
+
+def test_reinstall_with_a_read_only_models_dir_keeps_metadata_and_backup(models_dir: _ModelsDir, monkeypatch) -> None:
+    m = models_dir; (m.models / "user.rknn").write_bytes(b"x"); m.models.chmod(0o555); monkeypatch.setenv("INPUT_RTSP_URL", "rtsp://192.0.2.7/new")
+    for p in ("docker-compose.yml", "config/config.yaml", "config/mosquitto.conf"): (m.wd / p).unlink()
+    for _ in range(2):
+        with pytest.raises(PermissionError, match="Cannot write to"): m.preserve()
+        assert m.backup() == m.before
+    m.models.chmod(0o755); assert m.preserve()["reason"] == "fresh_install" and m.backup() != m.before and (m.models / "user.rknn").read_bytes() == b"x"
+
+@pytest.mark.parametrize("swap", ["workdir", "models"])
+def test_a_replaced_directory_is_left_alone(models_dir: _ModelsDir, tmp_path: Path, monkeypatch, swap: str) -> None:
+    m = models_dir; m.own(0); ino = m.models.stat().st_ino; moved = tmp_path / "moved"
+    def _replace(d: Path) -> None: d.rename(moved); shutil.copytree(moved, d)
+    if swap == "workdir":
+        prepare = m.mod._prepare_models_dir
+        monkeypatch.setattr(m.mod, "_prepare_models_dir", lambda *a: (_replace(m.wd), prepare(*a)))
+    else:  # right after the directory was found empty
+        listdir = os.listdir
+        def _listdir(p):
+            out = listdir(p)
+            if isinstance(p, int) and os.fstat(p).st_ino == ino and not moved.exists(): _replace(m.models)
+            return out
+        monkeypatch.setattr(os, "listdir", _listdir)
+    with pytest.raises(ValueError, match="changed"): m.preserve()
+    assert moved.is_dir() and stat.S_IMODE(m.models.stat().st_mode) == 0o700 and m.backup() == m.before
+
+@pytest.mark.parametrize(("case", "error"), [("root", "Cannot write to"), ("read-only", "Cannot write to"), ("symlink", None), ("create-fails", "No space"), ("ours", "")])
+def test_models_dir_recreated_by_another_process(models_dir: _ModelsDir, tmp_path: Path, monkeypatch, case: str, error: str | None) -> None:
+    m = models_dir; m.own(0); real = os.mkdir
+    def _mkdir(p, mode=0o777, *, dir_fd=None):
+        if p != "models" or dir_fd is None: return real(p, mode, dir_fd=dir_fd)
+        if case == "create-fails": raise OSError(errno.ENOSPC, "No space left on device")
+        if case == "symlink": (tmp_path / "elsewhere").mkdir(exist_ok=True); m.models.symlink_to(tmp_path / "elsewhere")
+        else: real(m.models, 0o555 if case == "read-only" else 0o755)
+        if case == "root": m.own(0)
+        return real(p, mode, dir_fd=dir_fd)
+    with monkeypatch.context() as mp:
+        mp.setattr(os, "mkdir", _mkdir)
+        if case == "ours": assert m.preserve()["preserved"] and m.models.is_dir(); return
+        with pytest.raises(OSError, match=error): m.preserve()
+    assert m.backup() == m.before  # pointer, previous generation and metadata
+    if case == "symlink": m.models.unlink()
+    if case == "read-only":  # a retry without a repair finds our own directory, still read-only
+        for _ in range(2):
+            with pytest.raises(PermissionError, match="Cannot write to"): m.preserve()
+            assert m.backup() == m.before
+        m.models.chmod(0o755)
+    assert m.preserve()["preserved"] and os.access(m.models, os.W_OK) and m.backup() != m.before
