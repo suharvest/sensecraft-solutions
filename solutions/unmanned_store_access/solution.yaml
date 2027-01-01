@@ -128,7 +128,7 @@ intro:
       port: 1883
       topic: access/v1/commands/{door_id}
       description: >-
-        Remote unlock, hold-open and lock; preset B accepts unlock only. The
+        Remote unlock, hold-open and lock; presets A and B accept unlock only. The
         gate is strict: an exact field
         set, a UUIDv4 command id, an RFC3339 "issued_at" with a timezone, a TTL
         bound, and a per-identity replay table. A redelivered command does not
@@ -139,7 +139,7 @@ intro:
       payload_example: '{"command_id":"6f1a2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","door_id":"door-front","action":"unlock","params":{"pulse_ms":1500},"issued_at":"2026-09-06T03:20:11Z","ttl":30,"identity":"console-operator"}'
       description_i18n:
         zh: >-
-          远程开门、常开与锁定；套餐 B 只接受开门。闸门是严格的：字段集必须精确匹配、command_id 必须是
+          远程开门、常开与锁定；套餐 A 和 B 只接受开门。闸门是严格的：字段集必须精确匹配、command_id 必须是
           UUIDv4、「issued_at」 必须是带时区的 RFC3339、TTL 有上界，并有按身份隔离的
           重放表。重复投递不会第二次开门——它回放原来那张回执，调用方仍拿得到可对账的
           凭据。绝不 retained：retained 的开门指令会在每次重连时重放一遍。
@@ -343,9 +343,9 @@ intro:
       name: A. reCamera Pro at the Door
       name_i18n:
         zh: A. reCamera Pro 直控
-      description: Preview, not deployable yet — the reCamera Pro recognises on-camera and drives the relay from its own GPIO. Choose B or C for a door you want to run now.
+      description: A reCamera Pro recognises on-camera and drives the relay from its own GPIO — no network hop.
       description_i18n:
-        zh: 预览套餐，暂不能部署——reCamera Pro 在摄像头上识别，用自身 GPIO 驱动继电器。现在就要用的门请选套餐 B 或 C。
+        zh: reCamera Pro 在摄像头上识别判定，用自身 GPIO 驱动继电器，不经网络。
       device_groups:
         - id: cloud
           name: Cloud Host
@@ -356,6 +356,28 @@ intro:
           options:
             - device_ref: external_cloud_host
           default: external_cloud_host
+        - id: face_service
+          name: Face Service Host (for enrolment)
+          name_i18n:
+            zh: 人脸服务主机（注册用）
+          description: >-
+            Optional. Enrolling people needs a face service. It can run on your
+            own server, next to the console, so no extra host is needed; or add
+            one of these hosts to run it. One serves all doors.
+          description_i18n:
+            zh: >-
+              可选。注册人员时需要一个人脸服务，可以和管理界面跑在你自己的同一台
+              服务器上，不用另买主机；也可以另购这里的一台来运行。全部门共用一个。
+          # `multiple`, not `single`: the app preselects the first option of a single
+          # group even when the group is optional.
+          type: multiple
+          required: false
+          default_selections: []
+          options:
+            - device_ref: recomputer_rk3576
+            - device_ref: recomputer_rk3588
+            - device_ref: recomputer_j30
+            - device_ref: recomputer_j40
         - id: door
           name: Door Camera
           name_i18n:

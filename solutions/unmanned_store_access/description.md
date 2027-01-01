@@ -53,9 +53,8 @@ over the tested range.
 | Where the relay sits | On the device's own GPIO | On baseboard header D1 (sysfs GPIO 490) | On the host's own output |
 | Does the unlock path go over the network | No | No | Not when the relay is wired to the host |
 
-**Choose B**: there is no camera at the door yet. Enrolling people also needs a face service, which can run on your own server.
+**Choose A or B**: there is no camera at the door yet; pick by the camera you have or want. Enrolling people also needs a face service, which can run on your own server.
 **Choose C**: the door already has a camera. Each host serves one camera and one door.
-**Preset A is a preview and cannot be deployed yet.**
 
 ## Usage Notes
 
@@ -67,8 +66,7 @@ over the tested range.
 - The bundled MQTT broker gives every device an account of its own but does not encrypt. Keep the server and the door devices on a controlled network.
 - **Deleting a person also removes the earlier library versions that contain them** from the server; those versions can no longer be rolled back to. Host backups and volume snapshots are not touched.
 - On reComputer RK3588 / RK3576 hosts, keep **Door Device = AI host** in Step 1 so the cloud face library signs `MODEL_TAG=insightface:scrfd500m+mbf512@onnx-fp32`, matching the on-box SCRFD-500M + ArcFace MBF512 + MiniFASNet FP16 RKNN models.
-- Cloud enrolment for the reCamera Pro does not produce a usable library yet.
-- **Preset B needs a face service when you enrol people.** It can run on your own server together with the console, or on a separate reComputer RK3588, RK3576, J30 or J40; one serves all doors. It can be switched off afterwards; the doors keep recognising people.
+- **Presets A and B need a face service when you enrol people.** It can run on your own server together with the console, or on a separate reComputer RK3588, RK3576, J30 or J40; one serves all doors. It can be switched off afterwards; the doors keep recognising people.
 
 ## Licensing note
 
