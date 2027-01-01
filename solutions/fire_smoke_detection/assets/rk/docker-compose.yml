@@ -1,4 +1,6 @@
-# Host librknnrt.so is bind-mounted (not baked into the image) to match kernel NPU driver ABI.
+# Rockchip RK3576 / RK3588 fire & smoke detection stack.
+# Backend and unprivileged UI share one image digest and talk over a private tmpfs IPC volume + localhost MQTT.
+# Host librknnrt, MPP and RGA are bind-mounted read-only (zero host Python mounts).
 services:
   mosquitto:
     image: eclipse-mosquitto:2.0
@@ -6,29 +8,69 @@ services:
     restart: unless-stopped
     volumes:
       - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-    logging:
+    logging: &logging
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
 
   fire-smoke-vision:
-    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-ippfix@sha256:8d6aebcd593e11bb9cc3ced304df97c0e5f8fedfe9a6cffbfece066b4235347a
+    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.2.0-f01e0ba8@sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd
     network_mode: host
     restart: unless-stopped
     privileged: true
+    devices:
+      - "/dev/dri:/dev/dri"
+    environment:
+      GST_PLUGIN_PATH: "/opt/vb/host-gst"
+      GST_PLUGIN_SYSTEM_PATH: "/usr/lib/aarch64-linux-gnu/gstreamer-1.0"
+      LD_LIBRARY_PATH: "/opt/vb/host-gst-runtime:/opt/vb/bin:/opt/vb/host-libs:/opt/onnxruntime/lib:/usr/lib/aarch64-linux-gnu:/usr/lib"
+      GST_REGISTRY_1_0: "/tmp/gst-registry.bin"
+      RTSP_URL: "${RTSP_URL:-}"
+      MODEL_PATH: "${FIRE_SMOKE_MODEL_PATH:-}"
+      MODEL_SHA256: "${FIRE_SMOKE_MODEL_SHA256:-}"
+    tmpfs:
+      - /root/.cache
+      - /run/fire-smoke-private:size=4m,mode=0700
     volumes:
-      - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
+      - /lib/aarch64-linux-gnu/gstreamer-1.0/libgstrockchipmpp.so:/opt/vb/host-gst/libgstrockchipmpp.so:ro
+      - /lib/aarch64-linux-gnu/gstreamer-1.0/libgstvideoparsersbad.so:/opt/vb/host-gst/libgstvideoparsersbad.so:ro
+      - /lib/aarch64-linux-gnu/libgstreamer-1.0.so.0:/opt/vb/host-gst-runtime/libgstreamer-1.0.so.0:ro
+      - /lib/aarch64-linux-gnu/libgstbase-1.0.so.0:/opt/vb/host-gst-runtime/libgstbase-1.0.so.0:ro
+      - /lib/aarch64-linux-gnu/libgstvideo-1.0.so.0:/opt/vb/host-gst-runtime/libgstvideo-1.0.so.0:ro
+      - /lib/aarch64-linux-gnu/libgstallocators-1.0.so.0:/opt/vb/host-gst-runtime/libgstallocators-1.0.so.0:ro
+      - /lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0:/usr/lib/aarch64-linux-gnu/libgstcodecparsers-1.0.so.0:ro
+      - /usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1:/usr/lib/aarch64-linux-gnu/librockchip_mpp.so.1:ro
+      - /usr/lib/aarch64-linux-gnu/librga.so.2:/opt/vb/host-libs/librga.so.2:ro
+      - /usr/lib/aarch64-linux-gnu/librga.so.2:/opt/vb/host-libs/librga.so:ro
+      - /usr/lib/aarch64-linux-gnu/librga.so.2:/usr/lib/aarch64-linux-gnu/librga.so.2:ro
+      - ${FIRE_SMOKE_RKNNRT_LIB:-/usr/lib/librknnrt.so}:/opt/vb/host-libs/librknnrt.so:ro
       - ./config/config.yaml:/app/config.yaml:ro
       - ./models:/app/models:ro
       - ./data:/app/data
-    tmpfs:
-      - /root/.cache:size=64m
+      - fire-smoke-ipc:/run/fire-smoke-ipc
+    entrypoint: ["python3", "-m", "fire_smoke_app.launcher"]
+    command: ["--board", "/app/config.yaml"]
+    healthcheck: {interval: 15s, timeout: 5s, retries: 5, start_period: 20s, test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8099/healthz', timeout=2)"]}
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
-    environment:
-      - RTSP_URL=${RTSP_URL:-}
-    command: ["python3", "ui/server.py", "--board", "/app/config.yaml", "--mqtt", "127.0.0.1"]
+
+  fire-smoke-web:
+    image: sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.2.0-f01e0ba8@sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd
+    user: "10001:10001"
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./config/config.yaml:/app/config.yaml:ro
+      - fire-smoke-ipc:/run/fire-smoke-ipc
+    entrypoint: ["python3", "-m", "fire_smoke_web.server"]
+    command: ["--board", "/app/config.yaml", "--host", "0.0.0.0", "--port", "8082"]
+    logging: *logging
+
+volumes:
+  fire-smoke-ipc:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=16m,mode=0755"}

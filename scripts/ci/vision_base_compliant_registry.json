@@ -256,7 +256,7 @@
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson",
       "pinned_digest": "sha256:fb786bd46df19b347dbba78c953539f1899ecd45d5fd7e9fc96eeec67b91793c",
       "allowed_env_vars": [],
-      "status": "staged"
+      "status": "active"
     },
     {
       "solution": "fire_smoke_detection",
@@ -265,7 +265,7 @@
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson",
       "pinned_digest": "sha256:fb786bd46df19b347dbba78c953539f1899ecd45d5fd7e9fc96eeec67b91793c",
       "allowed_env_vars": [],
-      "status": "staged"
+      "status": "active"
     },
     {
       "solution": "fire_smoke_detection",
@@ -274,7 +274,7 @@
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
       "pinned_digest": "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd",
       "allowed_env_vars": [],
-      "status": "staged"
+      "status": "active"
     },
     {
       "solution": "fire_smoke_detection",
@@ -283,7 +283,7 @@
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
       "pinned_digest": "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd",
       "allowed_env_vars": [],
-      "status": "staged"
+      "status": "active"
     },
     {
       "solution": "fire_smoke_detection",
@@ -292,7 +292,7 @@
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
       "pinned_digest": "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd",
       "allowed_env_vars": [],
-      "status": "staged"
+      "status": "active"
     },
     {
       "solution": "fire_smoke_detection",
@@ -301,7 +301,7 @@
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
       "pinned_digest": "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd",
       "allowed_env_vars": [],
-      "status": "staged"
+      "status": "active"
     }
   ]
 }
