@@ -108,6 +108,17 @@
         "build_record": "orin-nano-w1-3-20261231"
       }
     },
+    "sha256:db8102ac00233acc79d88f8ddccfe8a0a6da6035e62717406d7aaef03ad63f9b": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/app-retail-jetson",
+      "tag": "0.2.1-856f12c5",
+      "provenance_status": "verified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/vision-base",
+        "base_commit": "856f12c51eef1337e23a2f375f95ce9f3394180c",
+        "base_image_digest": "sha256:05b5e2f724e57d93d7313f3d58f1babb5a84d544aca2265e24cc165c0aedcfc7",
+        "build_record": "spark-heatmap-jetson-20270101"
+      }
+    },
     "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd": {
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
       "tag": "0.2.0-f01e0ba8",
