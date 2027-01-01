@@ -96,7 +96,7 @@
 
 直接在 **reCamera Pro**（`vision-generic` 0.1.1，RV1126B NPU）或 **reCamera 2002**（`vision-edge`，SG2002 TPU）上运行明火烟雾检测与滑窗防抖（`vb.config/1` + `temporal_debounce` + `fire_smoke_v1`），无需外接边缘计算主机。
 
-**重要提示**：本可部署方案不是认证消防报警或人身安全设备。reCamera Pro 端到端实机验证尚在进行中；reCamera 2002 已标注 `verified: [hardware]`。
+**重要提示**：本可部署方案不是认证消防报警或人身安全设备。reCamera Pro 与 reCamera 2002 的端到端实机验证尚未完成。
 
 ## 步骤 1: 在 AI 摄像头上部署明火烟雾运行时 {#deploy_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_fire_smoke.yaml}
 

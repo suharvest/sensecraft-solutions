@@ -4,5 +4,5 @@ models:
   - id: viol_clip
 hardware_runs:
   - presets: [ip_camera_box]
-    device: "reComputer J4012, 2026-12-08 (compose stack with web monitor) and image 0.1.0-ippfix (RTSP input, MQTT alerts). Recorded video"
+    device: "reComputer J4012, two separate tests: 2026-12-08, compose stack with the web monitor; later in December 2026, image 0.1.0-ippfix, RTSP input to MQTT alerts. Recorded video, no real camera. The released image was rebuilt afterwards"
     source: "https://github.com/suharvest/sensecraft-solutions/pull/289; image: https://github.com/suharvest/sensecraft-solutions/pull/317"
