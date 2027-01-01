@@ -1,6 +1,6 @@
 ---
 name: extend-vision-solution
-description: 把一个只支持单一设备的 AI 视觉方案扩展到多个边缘平台（reCamera / RK / Jetson / Hailo 等）：先判断能否直接用 retail-vision 基座，按统一的仓库结构分层让业务逻辑只有一份，定好多设备的数据契约，再移植运行时，最后产出可横向比较的实测数据。适用于：给现有 vision solution 增加设备 preset、新建多设备方案仓库、跨平台共享推理基座、设计多设备 MQTT 契约、跨平台性能对比、修正不可比的测量数据。
+description: 把一个只支持单一设备的 AI 视觉方案扩展到多个边缘平台（reCamera / RK / Jetson / Hailo 等）：先判断能否直接用 vision-base 基座，按统一的仓库结构分层让业务逻辑只有一份，定好多设备的数据契约，再移植运行时，最后产出可横向比较的实测数据。适用于：给现有 vision solution 增加设备 preset、新建多设备方案仓库、跨平台共享推理基座、设计多设备 MQTT 契约、跨平台性能对比、修正不可比的测量数据。
 argument-hint: "<solution_id> [目标平台，如 rk3588,hailo,jetson]"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
@@ -29,12 +29,13 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 ## Phase 0：先判断值不值得扩
 
-**先看 retail-vision 基座能不能直接用**，再回答后面三个问题：
+**先看 [vision-base](https://github.com/Seeed-Solution/vision-base) 基座能不能直接用**，再回答后面三个问题：
 
 | 方案 | 做法 |
 |---|---|
 | 单阶段检测 + 规则（越线、区域、停留、计数、车位等） | **必须用基座**。仓库里只有配置、模型清单、输出格式和业务钩子，不另写取流、跟踪、规则和发布 |
-| 多模型串联（先找框、从原图裁剪、再跑第二个模型，如 OCR、人脸、车牌） | 自己保留 `core/`；盒子版取流仍用基座的，且必须能拿到原分辨率画面 |
+| 两阶段文字识别（先找框、再识别框内文字，如车牌） | **先用基座的 `stage2`**，在原生运行时里裁剪和识别，不需要自己取流 |
+| 其他多模型串联（从原图裁剪后跑第二个模型，如人脸） | 自己保留 `core/`；盒子版取流用 `retail-vision` 的 `retail_core` 取流模块，且必须能拿到原分辨率画面 |
 
 基座缺能力时**先给基座提 PR**，合并后再固定到那个版本，不在方案仓库里绕开。
 基座的能力边界和核对方法见 `references/repo-layout.md`。
@@ -69,7 +70,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 |---|---|---|
 | `contracts/`（schema + 标准样例） | 全平台共享 | 语言无关 |
 | `core/`（业务逻辑、多模型串联） | 按语言家族共享 | 不碰厂商 SDK，不知道自己跑在哪个平台 |
-| `backends/<芯片>/` | 不共享 | **只做取帧和推理**：取帧接基座的源并支持按框裁剪原图，推理接厂商运行时 |
+| `backends/<芯片>/` | 不共享 | **只做取帧和推理**：Python 取帧用 `retail-vision` 的 `retail_core` 取流模块（固定提交号，不在基座里）并支持按框裁剪原图，推理接厂商运行时 |
 | `boards/<设备>/` | 不共享 | 只有配置和 compose，**不放代码** |
 
 检测 + 规则的方案没有 `core/` 和 `backends/`，这两层由基座提供。
@@ -83,7 +84,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 | `runtime` | 主循环 | 取帧 | 推理 |
 |---|---|---|---|
-| `box`（RK / Jetson / Hailo / CPU） | 方案程序或基座 | 程序自己拉流，用基座的源 | 基座或 `backends/` |
+| `box`（RK / Jetson / Hailo / CPU） | 方案程序或基座 | 用基座时由原生运行时拉流；自带 `core/` 时程序用 `retail_core` 取流模块拉流 | 基座或 `backends/` |
 | `recamera-pro` | 固件 kit | kit 提供共享相机帧 | 经 kit 调用，NPU 由固件调度 |
 | `recamera-2002` | `app_framework` | `on_frame` 回调给帧 | sscma / cvimodel |
 
@@ -204,7 +205,7 @@ uv run skills/extend-vision-solution/scripts/check_solution_repo.py <方案仓�
 
 - **厂商 NPU 用户态库从宿主挂载**，不要 baked 进镜像：它必须和板子的内核驱动版本匹配
 - 厂商 Python 包先拷到暂存目录再挂载；`PYTHONPATH` 追加，不要覆盖
-- 盒子的硬件解码用基座的源。启动后查实际使用的解码路径，静默退回软件解码很常见
+- 盒子的硬件解码：原生运行时用基座（`vision-base`）自带的取流，Python 程序用 `retail-vision` 的 `retail_core` 取流模块。启动后查实际使用的解码路径，静默退回软件解码很常见
 - Jetson 直连宿主 TensorRT，不要为执行 `.engine` 装推理框架
 - 做镜像前先问清 registry 的单层大小上限
 

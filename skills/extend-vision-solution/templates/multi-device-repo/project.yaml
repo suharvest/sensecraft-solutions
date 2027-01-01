@@ -14,7 +14,7 @@ pipeline: multi_model
 # modes: [attributes, drowsiness]
 
 base:
-  repo: https://github.com/Seeed-Solution/retail-vision
+  repo: https://github.com/Seeed-Solution/vision-base
   ref: <tag-or-commit>
 
 contracts:

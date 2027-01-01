@@ -28,6 +28,22 @@ Legacy allowlist ratchet (entries may be deleted, never added):
   - Downgrades, a different digest for the same tag, dropping a digest and switching
     repositories fail.
 
+Active compliant service upgrade (image records are never edited or removed):
+  - `pinned_digest` of an `active` service may only move to an image already registered on
+    the base commit, `verified`, built from Seeed-Solution/vision-base, in the same
+    repository. Every other service field stays frozen.
+  - The registered `tag` must be strictly higher, compared with the same version rules as
+    above plus two tag forms used by published images:
+      a. `<version>-<8-hex commit>` ranks as `<version>`; commits have no order, so a
+         rebuild needs a higher version.
+      b. `w<wave>-<item>-<8-hex commit>` ranks below every version, so it can be left once
+         and never returned to.
+  - Compose and registry move in one PR.
+
+Registered tags: a new image, a new service, an activation and an upgrade all need an
+image whose `tag` is a valid Docker tag, and the compose tag of an active service must
+equal it. Older records without a `tag` stay readable but cannot back a new binding.
+
 Two-step reviewed registration workflow (M1):
   - Step 1 (registration-only PR): modifies ONLY
     `scripts/ci/vision_base_compliant_registry.json` (protected by CODEOWNERS),
@@ -58,6 +74,16 @@ POLICY_FILENAMES = {
     "legacy": "vision_base_legacy_allowlist.json",
 }
 
+# Only the canonical repo may back a new image, a new service or an activation.
+# retail-vision entries stay readable because published images carry that label.
+CANONICAL_BASE_REPO = "Seeed-Solution/vision-base"
+HISTORICAL_BASE_REPO = "Seeed-Solution/retail-vision"
+ACCEPTED_BASE_REPOS = {CANONICAL_BASE_REPO.lower(), HISTORICAL_BASE_REPO.lower()}
+
+COMPLIANT_SERVICE_FIELDS = frozenset(
+    {"solution", "device_id", "service", "image_repo", "pinned_digest", "allowed_env_vars", "status"}
+)
+
 COMPLIANT_REGISTRY_REL = "scripts/ci/vision_base_compliant_registry.json"
 PROVENANCE_VERIFIED = "verified"
 PROVENANCE_GRANDFATHERED = "grandfathered_pre_gate_unverified"
@@ -72,6 +98,10 @@ VERSION_TAG_RE = re.compile(
 )
 # Release stages in ascending order; None is the final release.
 VERSION_STAGES = ("dev", "alpha", "beta", "rc", None)
+# A tag Docker accepts; whether it can be ordered is a separate question.
+IMAGE_TAG_RE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
+COMMIT_SUFFIX_RE = re.compile(r"-[0-9a-f]{8}\Z")
+MILESTONE_TAG_RE = re.compile(r"w[0-9]+-[0-9]+-[0-9a-f]{8}")
 TEMPLATE_VAR_RE = re.compile(r"\{\{[^}]+\}\}")
 ENV_EXPR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:[-?]|[-?])([^}]*))?\}|\$([A-Za-z_][A-Za-z0-9_]*)")
 FORBIDDEN_HOST_PYTHON_RE = re.compile(
@@ -419,9 +449,10 @@ def _validate_image_provenance(img_meta: dict[str, Any], where: str) -> list[str
         errs.append(f"{where}: base_provenance.build_record is required")
 
     base_repo = str(prov.get("base_repo") or "")
-    if base_repo.lower() != "seeed-solution/retail-vision":
+    if base_repo.lower() not in ACCEPTED_BASE_REPOS:
         errs.append(
-            f"{where}: base_provenance.base_repo must be 'Seeed-Solution/retail-vision', got {base_repo!r}"
+            f"{where}: base_provenance.base_repo must be {CANONICAL_BASE_REPO!r} "
+            f"(or the historical {HISTORICAL_BASE_REPO!r}), got {base_repo!r}"
         )
 
     if status == PROVENANCE_VERIFIED:
@@ -494,6 +525,10 @@ def load_compliant_registry(
         if not isinstance(item, dict):
             errors.append(f"{where}: must be an object")
             continue
+        unknown = sorted(set(item) - COMPLIANT_SERVICE_FIELDS)
+        if unknown:
+            errors.append(f"{where}: unknown field(s) {unknown}")
+            continue
         sol = item.get("solution")
         dev = item.get("device_id")
         svc = item.get("service")
@@ -531,6 +566,7 @@ def load_compliant_registry(
         svc_map[key] = {
             **item,
             "status": svc_status,
+            "image_tag": valid_images[digest].get("tag"),
             "provenance_status": valid_images[digest].get("provenance_status"),
             "base_provenance": valid_images[digest].get("base_provenance"),
         }
@@ -624,7 +660,16 @@ def _parse_version_tag(tag: str | None) -> tuple[int, int, int, int, int] | None
     return int(major), int(minor), int(patch), VERSION_STAGES.index(stage), int(number or 0)
 
 
-def _image_ref_change_error(base_ref: str, cand_ref: str) -> str | None:
+def _parse_registered_tag(tag: Any) -> tuple[int, int, int, int, int] | None:
+    """_parse_version_tag for compliant images, whose tags may end in a build commit."""
+    if not isinstance(tag, str):
+        return None
+    if MILESTONE_TAG_RE.fullmatch(tag):
+        return (-1, 0, 0, 0, 0)
+    return _parse_version_tag(COMMIT_SUFFIX_RE.sub("", tag))
+
+
+def _image_ref_change_error(base_ref: str, cand_ref: str, parse_tag=_parse_version_tag) -> str | None:
     """Return why an image_ref change is forbidden and how to fix it, or None if allowed."""
     if cand_ref == base_ref:
         return None
@@ -642,14 +687,48 @@ def _image_ref_change_error(base_ref: str, cand_ref: str) -> str | None:
             "or publish the new image under a higher version tag"
         )
     expected = "is not a comparable version (MAJOR.MINOR.PATCH, optionally with -dev/-alpha/-beta/-rc and a number)"
-    b_version = _parse_version_tag(b_tag)
+    b_version = parse_tag(b_tag)
     if b_version is None:
         return f"tag {b_tag!r} {expected}; this entry can only keep its tag or migrate to vision-base"
-    c_version = _parse_version_tag(c_tag)
+    c_version = parse_tag(c_tag)
     if c_version is None:
         return f"tag {c_tag!r} {expected}; use a version tag higher than {b_tag!r}"
     if c_version <= b_version:
         return f"tag {c_tag!r} is not higher than {b_tag!r}; use a higher version tag"
+    return None
+
+
+def _binding_image_error(meta: dict[str, Any], what: str) -> str | None:
+    """New images, new services, activations and active upgrades share this one rule."""
+    status = meta.get("provenance_status")
+    repo = (meta.get("base_provenance") or {}).get("base_repo")
+    if status != PROVENANCE_VERIFIED or repo != CANONICAL_BASE_REPO:
+        return (
+            f"ratchet: {what} requires a 'verified' image with base_repo={CANONICAL_BASE_REPO!r} "
+            f"(got provenance_status={status!r}, base_repo={repo!r}; historical entries are read-only)"
+        )
+    tag = meta.get("tag")
+    if not isinstance(tag, str) or not IMAGE_TAG_RE.fullmatch(tag):
+        return f"ratchet: {what} requires a registered image tag (got tag={tag!r}); the compose tag is checked against it"
+    return None
+
+
+def _active_upgrade_error(
+    b_entry: dict[str, Any], c_entry: dict[str, Any], base_imgs: dict[str, dict[str, Any]]
+) -> str | None:
+    """Return why an active service may not move to c_entry's digest, or None if allowed."""
+    key = (c_entry["solution"], c_entry["device_id"], c_entry["service"])
+    what = f"upgrading active compliant service {key}"
+    target = base_imgs.get(c_entry["pinned_digest"])
+    if target is None:
+        return f"ratchet: {what} requires an image already registered on the base commit; register it first"
+    if err := _binding_image_error(target, what):
+        return err
+    if _parse_registered_tag(b_entry["image_tag"]) is None:
+        return f"ratchet: {what}: registered tag {b_entry['image_tag']!r} has no defined version order"
+    b_ref, c_ref = (f"{e['image_repo']}:{e['image_tag']}@{e['pinned_digest']}" for e in (b_entry, c_entry))
+    if err := _image_ref_change_error(b_ref, c_ref, _parse_registered_tag):
+        return f"ratchet: {what} ({b_ref!r} -> {c_ref!r}): {err}"
     return None
 
 
@@ -728,7 +807,8 @@ def _compare_ratchet_policies(
 
     # 3. Compliant registry monotonic & two-step registration-only rules (M1 + B2):
     #    - Existing base images/services cannot be mutated or removed (except one-way
-    #      status transition 'staged' -> 'active' during a Step-2 migration PR).
+    #      status transition 'staged' -> 'active' during a Step-2 migration PR, and a
+    #      forward pinned_digest upgrade of a service that stays 'active').
     #    - New images/services are ONLY allowed in a registration-only PR where
     #      changed_files == {scripts/ci/vision_base_compliant_registry.json}, every
     #      new image has provenance_status == 'verified', and every new service has
@@ -746,21 +826,27 @@ def _compare_ratchet_policies(
             errors.append(f"ratchet: candidate removed existing compliant service {key}")
             continue
         c_entry = cand_comp_svcs[key]
-        same_binding = (
-            c_entry["image_repo"] == b_entry["image_repo"]
-            and c_entry["pinned_digest"] == b_entry["pinned_digest"]
-            and c_entry.get("allowed_env_vars", []) == b_entry.get("allowed_env_vars", [])
-        )
-        if not same_binding:
+        b_status = b_entry["status"]
+        c_status = c_entry["status"]
+        # The whole record is frozen; only `status`, or the digest of a service that stays
+        # active, may move, and only as checked below.
+        movable = {"status", "pinned_digest"} if b_status == c_status == "active" else {"status"}
+        if any(c_entry.get(f) != b_entry.get(f) for f in COMPLIANT_SERVICE_FIELDS - movable):
             errors.append(
                 f"ratchet: candidate mutated existing compliant service binding for {key}; "
                 "register new digests via standalone registration PR"
             )
             continue
-        b_status = b_entry["status"]
-        c_status = c_entry["status"]
-        if b_status == "staged" and c_status == "active":
+        if c_entry["pinned_digest"] != b_entry["pinned_digest"]:
+            err = _active_upgrade_error(b_entry, c_entry, base_comp_imgs)
+            if err:
+                errors.append(err)
+            effective_comp[key] = c_entry
+        elif b_status == "staged" and c_status == "active":
             # Allowed one-way activation in Step-2 migration PR
+            err = _binding_image_error(cand_comp_imgs[c_entry["pinned_digest"]], f"activating compliant service {key}")
+            if err:
+                errors.append(err)
             effective_comp[key] = c_entry
         elif b_status != c_status:
             errors.append(
@@ -788,6 +874,8 @@ def _compare_ratchet_policies(
                         f"ratchet: new compliant image {digest} must have provenance_status='verified' "
                         "(new grandfathered_pre_gate_unverified entries are forbidden)"
                     )
+                elif err := _binding_image_error(meta, f"new compliant image {digest}"):
+                    errors.append(err)
             for key in sorted(new_comp_svcs):
                 c_entry = cand_comp_svcs[key]
                 if c_entry["status"] != "staged":
@@ -799,6 +887,10 @@ def _compare_ratchet_policies(
                     errors.append(
                         f"ratchet: newly registered compliant service {key} must reference a 'verified' image"
                     )
+                elif err := _binding_image_error(
+                    cand_comp_imgs[c_entry["pinned_digest"]], f"new compliant service {key}"
+                ):
+                    errors.append(err)
                 effective_comp[key] = c_entry
 
     return base_aux, effective_comp, cand_legacy, errors
@@ -1018,7 +1110,7 @@ def run_gate(
                 # Still in legacy_allowlist -> fall through to legacy_allowlist check below
             else:
                 seen_comp_keys.add(rec.key)
-                repo, _, digest = split_image_ref(rec.effective_image)
+                repo, tag, digest = split_image_ref(rec.effective_image)
                 allowed_vars = set(comp_spec.get("allowed_env_vars", []))
                 if rec.env_vars_used:
                     disallowed = set(rec.env_vars_used) - allowed_vars
@@ -1031,6 +1123,11 @@ def run_gate(
                     errors.append(
                         f"compliant {rec.key}: effective image {rec.effective_image!r} does not match "
                         f"registered {comp_spec['image_repo']}@{comp_spec['pinned_digest']}"
+                    )
+                elif comp_spec["image_tag"] is not None and tag != comp_spec["image_tag"]:
+                    errors.append(
+                        f"compliant {rec.key}: image tag {tag!r} does not match registered tag "
+                        f"{comp_spec['image_tag']!r} for {digest}"
                     )
                 if rec.host_python_mounts:
                     errors.append(

@@ -495,12 +495,13 @@ def test_case5_b2_provenance_validation_and_m1_three_step_workflow(tmp_path):
     reg = json.loads(reg_path.read_text())
     reg["images"][VALID_DIGEST_B] = {
         "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-thin-app",
+        "tag": "0.2.0",
         "provenance_status": "verified",
         "base_provenance": {
-            "base_repo": "Seeed-Solution/retail-vision",
+            "base_repo": "Seeed-Solution/vision-base",
             "base_commit": VALID_COMMIT,
             "base_image_digest": VALID_BASE_IMG_DIGEST,
-            "build_record": "verified build of fire-thin-app on retail-vision",
+            "build_record": "verified build of fire-thin-app on vision-base",
         },
     }
     reg["services"].append({
@@ -711,10 +712,11 @@ def test_case6_m2_frozen_snapshot_copy_edit_and_migration_decoupled_from_live_tr
     reg_b_path = mig_base / "scripts" / "ci" / "vision_base_compliant_registry.json"
     reg_b = json.loads(reg_b_path.read_text())
     reg_b["images"][VALID_DIGEST_B] = {
+        "tag": "0.2.0",
         "image_repo": "sensecraft-missionpack.seeed.cn/solution/retail-vision-vb",
         "provenance_status": "verified",
         "base_provenance": {
-            "base_repo": "Seeed-Solution/retail-vision",
+            "base_repo": "Seeed-Solution/vision-base",
             "base_commit": VALID_COMMIT,
             "base_image_digest": VALID_BASE_IMG_DIGEST,
             "build_record": "W1-3 verified build",
@@ -805,7 +807,7 @@ def test_case7_external_repo_lifecycle_rename_shrink_and_forbid_restore(tmp_path
 
     pre_errs = checker.check(app, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision")
     assert len(pre_errs) == 2
-    assert any("vision_base/: collides with retail-vision vision_base package" in e for e in pre_errs)
+    assert any("vision_base/: collides with the vision-base package; depend on a pinned release" in e for e in pre_errs)
     assert any("backends/sources.py:4: own stream capture" in e for e in pre_errs)
 
     shutil.move(str(app / "vision_base" / "showcase"), str(app / "sensecraft_showcase"))
@@ -1136,3 +1138,363 @@ def test_case11_upgrade_does_not_loosen_other_legacy_rules(tmp_path):
     assert any("added forbidden host-python mounts" in e for e in errors)
     errors = _run_legacy_change(tmp_path / "mount_unlisted", old, new, compose_extra=compose_mount)
     assert any("newly added forbidden host-Python mount" in e for e in errors)
+
+
+# --- vision-base is the only source for new bindings; retail-vision is read-only ---
+
+OLD_REPO, NEW_REPO = "Seeed-Solution/retail-vision", "Seeed-Solution/vision-base"
+IMAGE_REPO = "sensecraft-missionpack.seeed.cn/solution/fire-thin-app"
+FIRE = {"solution": "fire_demo", "device_id": "jetson_fire", "service": "fire-vision"}
+
+
+def _image(kind: str) -> dict:
+    if kind == "old_grandfathered":
+        return {"image_repo": IMAGE_REPO, "provenance_status": "grandfathered_pre_gate_unverified",
+                "base_provenance": {"base_repo": OLD_REPO, "base_commit": None, "base_image_digest": None,
+                                    "first_pinned_solutions_commit": VALID_COMMIT,
+                                    "first_pinned_date": "2026-12-31", "build_record": "pre-gate"}}
+    repo = {"old_verified": OLD_REPO, "new_verified": NEW_REPO}.get(kind, kind)
+    return {"image_repo": IMAGE_REPO, "tag": "t", "provenance_status": "verified",
+            "base_provenance": {"base_repo": repo, "base_commit": VALID_COMMIT,
+                                "base_image_digest": VALID_BASE_IMG_DIGEST, "build_record": "record"}}
+
+
+def _service(status: str) -> dict:
+    return {**FIRE, "image_repo": IMAGE_REPO, "pinned_digest": VALID_DIGEST_B,
+            "allowed_env_vars": [], "status": status}
+
+
+def _ratchet(tmp_path: Path, base_edit, cand_edit, *, migrate: bool = False) -> list[str]:
+    """Apply base_edit to the trusted registry and cand_edit on top of it; return gate errors."""
+    root = _make_mini_solutions_repo(tmp_path / "repo", real_scripts=True)
+    reg_path = root / "scripts" / "ci" / "vision_base_compliant_registry.json"
+    reg = json.loads(reg_path.read_text())
+    base_edit(reg)
+    _write_json(reg_path, reg)
+    trusted = tmp_path / "trusted"
+    shutil.copytree(root / "scripts" / "ci", trusted)
+    cand_edit(reg)
+    _write_json(reg_path, reg)
+    changed = ["scripts/ci/vision_base_compliant_registry.json"]
+    if migrate:
+        compose = root / "solutions" / "fire_demo" / "assets" / "jetson" / "docker-compose.yml"
+        compose.write_text(f"services:\n  fire-vision:\n    image: {IMAGE_REPO}:t@{VALID_DIGEST_B}\n")
+        al_path = root / "scripts" / "ci" / "vision_base_legacy_allowlist.json"
+        al = json.loads(al_path.read_text())
+        al["entries"] = [e for e in al["entries"] if e["device_id"] != "jetson_fire"]
+        _write_json(al_path, al)
+        changed += ["scripts/ci/vision_base_legacy_allowlist.json",
+                    "solutions/fire_demo/assets/jetson/docker-compose.yml"]
+    return gate.run_gate(root, mode="ratchet", base_dir=trusted, changed_files=changed).errors
+
+
+def _add_image(kind):
+    return lambda reg: reg["images"].update({VALID_DIGEST_B: _image(kind)})
+
+
+def _add_service(status):
+    return lambda reg: reg["services"].append(_service(status))
+
+
+def _activate(reg):
+    reg["services"][-1]["status"] = "active"
+
+
+KINDS = [("old_verified", False), ("old_grandfathered", False), ("new_verified", True)]
+
+
+@pytest.mark.parametrize("kind, allowed", KINDS)
+def test_new_staged_service_on_existing_image(tmp_path, kind, allowed):
+    errors = _ratchet(tmp_path, _add_image(kind), _add_service("staged"))
+    assert (errors == []) is allowed, errors
+    assert allowed or any("newly registered" in e or "new compliant service" in e for e in errors)
+
+
+@pytest.mark.parametrize("kind, allowed", KINDS)
+def test_activation_of_staged_service(tmp_path, kind, allowed):
+    def base(reg):
+        _add_image(kind)(reg)
+        _add_service("staged")(reg)
+
+    errors = _ratchet(tmp_path, base, _activate, migrate=True)
+    assert (errors == []) is allowed, errors
+    assert allowed or (len(errors) == 1 and "activating compliant service" in errors[0]), errors
+
+
+@pytest.mark.parametrize("kind", [k for k, _ in KINDS])
+def test_existing_active_service_stays_valid(tmp_path, kind):
+    def base(reg):
+        reg["images"][VALID_DIGEST_A] = {
+            **_image(kind), "tag": "20261223-global", "image_repo": reg["images"][VALID_DIGEST_A]["image_repo"]}
+
+    assert _ratchet(tmp_path, base, lambda reg: None) == []
+
+
+@pytest.mark.parametrize("repo", [
+    OLD_REPO, "seeed-solution/vision-base", "Seeed-Solution/vision-base ", "evil/vision-base",
+    "https://github.com/Seeed-Solution/vision-base", "Seeed-Solution/vision-base.git", ""])
+def test_new_image_requires_exact_canonical_repo(tmp_path, repo):
+    assert _ratchet(tmp_path, lambda reg: None, _add_image(repo)) != []
+
+
+@pytest.mark.parametrize("edit", [
+    lambda s: s.update(note="x"),
+    lambda s: s.update(provenance_status="verified"),
+    lambda s: s.update(base_provenance={"base_repo": NEW_REPO}),
+    lambda s: s.update(allowed_env_vars=[]),
+    lambda s: s.pop("allowed_env_vars"),
+    lambda s: s.update(image_repo="other/repo"),
+    lambda s: s.update(pinned_digest=VALID_DIGEST_B),
+    lambda s: s.update(status="staged"),
+])
+def test_existing_service_record_is_frozen(tmp_path, edit):
+    errors = _ratchet(tmp_path, _add_image("new_verified"), lambda reg: edit(reg["services"][0]))
+    assert errors != []
+
+
+# --- forward-only digest upgrade of an active service ---
+
+PARKING_REPO = "sensecraft-missionpack.seeed.cn/solution/nrd-parking-rk"
+OLD_TAG, NEW_TAG = "w1-3-b7252074", "0.2.1-856f12c5"
+
+
+def _run_active_upgrade(
+    tmp_path: Path,
+    old_tag: str | None = OLD_TAG,
+    new_tag: str | None = NEW_TAG,
+    *,
+    kind: str = "new_verified",
+    old_kind: str = "old_verified",
+    new_repo: str = PARKING_REPO,
+    registered: bool = True,
+    compose_ref: str | None = None,
+    edit=lambda reg: None,
+    changed: tuple[str, ...] = ("solutions/parking_demo/assets/docker-compose.yml",),
+) -> list[str]:
+    """Move parking_demo from VALID_DIGEST_A to VALID_DIGEST_B in registry and compose."""
+    root = _make_mini_solutions_repo(tmp_path / "repo")
+    reg_path = root / "scripts" / "ci" / "vision_base_compliant_registry.json"
+    compose = root / "solutions" / "parking_demo" / "assets" / "docker-compose.yml"
+
+    def _set(reg: dict, ref: str) -> None:
+        _write_json(reg_path, reg)
+        compose.write_text(f"services:\n  parking:\n    image: ${{PARKING_IMAGE:-{ref}}}\n", encoding="utf-8")
+
+    def _img(kind: str, repo: str, tag: str | None) -> dict:
+        image = {**_image(kind), "image_repo": repo, "tag": tag}
+        if tag is None:
+            del image["tag"]
+        return image
+
+    reg = json.loads(reg_path.read_text())
+    reg["images"][VALID_DIGEST_A] = _img(old_kind, PARKING_REPO, old_tag)
+    new_image = {VALID_DIGEST_B: _img(kind, new_repo, new_tag)}
+    if registered:
+        reg["images"].update(new_image)
+    _set(reg, _ref(old_tag or "t", VALID_DIGEST_A, PARKING_REPO))
+    trusted = tmp_path / "trusted"
+    shutil.copytree(root / "scripts" / "ci", trusted)
+    assert gate.run_gate(root, mode="ratchet", base_dir=trusted, changed_files=[]).errors == []
+
+    reg["images"].update(new_image)
+    reg["services"][0].update(pinned_digest=VALID_DIGEST_B, image_repo=new_repo)
+    edit(reg)
+    _set(reg, compose_ref or _ref(new_tag or "t", VALID_DIGEST_B, new_repo))
+    files = ["scripts/ci/vision_base_compliant_registry.json", *changed]
+    return gate.run_gate(root, mode="ratchet", base_dir=trusted, changed_files=files).errors
+
+
+@pytest.mark.parametrize(("old_tag", "new_tag", "old_kind"), [
+    pytest.param(OLD_TAG, NEW_TAG, "old_verified", id="milestone-to-version"),
+    pytest.param(OLD_TAG, "0.2.1", "old_verified", id="milestone-to-plain-version"),
+    pytest.param("0.2.0-f01e0ba8", NEW_TAG, "old_verified", id="patch"),
+    pytest.param("0.9.0-ffffffff", "0.10.0-00000000", "new_verified", id="numeric-not-lexical"),
+    pytest.param("0.2.1-rc1", NEW_TAG, "new_verified", id="rc-to-release"),
+    pytest.param("0.2.1-rc.2-ffffffff", "0.2.1-rc.10-00000000", "new_verified", id="rc-number"),
+    pytest.param("0.1.0", "0.2.1", "old_grandfathered", id="from-grandfathered"),
+])
+def test_active_upgrade_allowed(tmp_path, old_tag, new_tag, old_kind):
+    assert _run_active_upgrade(tmp_path, old_tag, new_tag, old_kind=old_kind) == []
+
+
+@pytest.mark.parametrize(("old_tag", "new_tag", "expected"), [
+    pytest.param("0.2.2-856f12c5", NEW_TAG, "is not higher than", id="downgrade"),
+    pytest.param("0.2.1", "0.2.1-rc1", "is not higher than", id="release-to-rc"),
+    pytest.param("0.2.1-00000000", "0.2.1-ffffffff", "is not higher than", id="same-version-other-commit"),
+    pytest.param("0.2.1", NEW_TAG, "is not higher than", id="same-version-commit-added"),
+    pytest.param(NEW_TAG, NEW_TAG, "already pinned to", id="same-tag-new-digest"),
+    pytest.param(NEW_TAG, OLD_TAG, "is not higher than", id="version-to-milestone"),
+    pytest.param(OLD_TAG, "w2-1-856f12c5", "is not higher than", id="milestone-to-milestone"),
+    pytest.param(OLD_TAG, "latest", "is not a comparable version", id="to-latest"),
+    pytest.param(OLD_TAG, "0.2.1-rk", "is not a comparable version", id="to-variant"),
+    pytest.param(OLD_TAG, "0.2.1-856f12c", "is not a comparable version", id="short-commit"),
+    pytest.param(OLD_TAG, "0.2.1-856f12c5\n", "requires a registered image tag", id="trailing-newline"),
+    pytest.param(OLD_TAG, None, "requires a registered image tag", id="target-tag-unregistered"),
+    pytest.param("20261223-global", NEW_TAG, "has no defined version order", id="from-date-tag"),
+    pytest.param(None, NEW_TAG, "has no defined version order", id="from-unregistered-tag"),
+])
+def test_active_upgrade_rejects_version(tmp_path, old_tag, new_tag, expected):
+    errors = _run_active_upgrade(
+        tmp_path, old_tag, new_tag, compose_ref=_ref((new_tag or "t").strip(), VALID_DIGEST_B, PARKING_REPO))
+    assert any("upgrading active compliant service" in e and expected in e for e in errors), errors
+
+
+@pytest.mark.parametrize("kind", ["old_verified", "old_grandfathered"])
+def test_active_upgrade_rejects_noncanonical_image(tmp_path, kind):
+    errors = _run_active_upgrade(tmp_path, kind=kind)
+    assert len(errors) == 1 and "historical entries are read-only" in errors[0], errors
+
+
+def test_active_upgrade_rejects_other_repository(tmp_path):
+    errors = _run_active_upgrade(tmp_path, new_repo=PARKING_REPO + "-v2")
+    assert any("mutated existing compliant service binding" in e for e in errors), errors
+    # Keeping image_repo while pointing at another repository's digest fails as well.
+    errors = _run_active_upgrade(
+        tmp_path / "hidden", new_repo=PARKING_REPO + "-v2",
+        edit=lambda reg: reg["services"][0].update(image_repo=PARKING_REPO))
+    assert any("does not match images[" in e for e in errors), errors
+
+
+@pytest.mark.parametrize("changed", [(), ("solutions/parking_demo/assets/docker-compose.yml",)])
+def test_active_upgrade_requires_image_registered_on_base(tmp_path, changed):
+    errors = _run_active_upgrade(tmp_path, registered=False, changed=changed)
+    assert any("already registered on the base commit" in e for e in errors), errors
+
+
+@pytest.mark.parametrize(("compose_ref", "expected"), [
+    pytest.param(_ref(NEW_TAG, None, PARKING_REPO), "does not match registered", id="digest-dropped"),
+    pytest.param(_ref(OLD_TAG, VALID_DIGEST_A, PARKING_REPO), "does not match registered", id="compose-not-moved"),
+    pytest.param(_ref(OLD_TAG, VALID_DIGEST_B, PARKING_REPO), "does not match registered tag", id="compose-old-tag"),
+    pytest.param(f"{PARKING_REPO}@{VALID_DIGEST_B}", "does not match registered tag", id="compose-tag-dropped"),
+])
+def test_active_upgrade_requires_matching_pinned_compose(tmp_path, compose_ref, expected):
+    errors = _run_active_upgrade(tmp_path, compose_ref=compose_ref)
+    assert len(errors) == 1 and expected in errors[0], errors
+
+
+@pytest.mark.parametrize(("edit", "expected"), [
+    pytest.param(lambda reg: reg["services"][0].update(allowed_env_vars=["PARKING_IMAGE", "X"]),
+                 "mutated existing compliant service binding", id="env-added"),
+    pytest.param(lambda reg: reg["services"][0].update(allowed_env_vars=[]),
+                 "mutated existing compliant service binding", id="env-removed"),
+    pytest.param(lambda reg: reg["services"][0].pop("allowed_env_vars"),
+                 "mutated existing compliant service binding", id="env-key-dropped"),
+    pytest.param(lambda reg: reg["services"][0].update(status="staged"),
+                 "mutated existing compliant service binding", id="status-to-staged"),
+    pytest.param(lambda reg: reg["services"][0].update(pinned_digest="0.2.1"),
+                 "pinned_digest must be sha256", id="digest-not-pinned"),
+    pytest.param(lambda reg: reg["images"].pop(VALID_DIGEST_A), "removed existing compliant image", id="old-removed"),
+    pytest.param(lambda reg: reg["images"][VALID_DIGEST_A].update(tag="0.0.1"),
+                 "mutated existing compliant image", id="old-image-edited"),
+    pytest.param(lambda reg: reg["images"][VALID_DIGEST_B].update(tag="9.9.9"),
+                 "mutated existing compliant image", id="new-image-edited"),
+])
+def test_active_upgrade_does_not_loosen_other_rules(tmp_path, edit, expected):
+    errors = _run_active_upgrade(tmp_path, edit=edit)
+    assert any(expected in e for e in errors), errors
+
+
+def test_same_digest_retag_and_staged_digest_change_are_rejected(tmp_path):
+    def keep_digest(reg):
+        reg["services"][0]["pinned_digest"] = VALID_DIGEST_A
+
+    # No upgrade happens: the digest stays and only the compose tag moves.
+    errors = _run_active_upgrade(
+        tmp_path / "retag", edit=keep_digest, compose_ref=_ref(NEW_TAG, VALID_DIGEST_A, PARKING_REPO))
+    assert len(errors) == 1 and "does not match registered tag" in errors[0], errors
+
+    def base(reg):
+        reg["images"][VALID_DIGEST_A] = {**_image("new_verified"), "image_repo": PARKING_REPO}
+        reg["images"][VALID_DIGEST_B] = {**_image("new_verified"), "image_repo": PARKING_REPO, "tag": "0.2.1"}
+        reg["services"].append({**_service("staged"), "image_repo": PARKING_REPO, "pinned_digest": VALID_DIGEST_A})
+
+    for status in ("staged", "active"):
+        errors = _ratchet(tmp_path / status, base, lambda reg: reg["services"][-1].update(
+            pinned_digest=VALID_DIGEST_B, status=status))
+        assert any("mutated existing compliant service binding" in e for e in errors), errors
+
+
+# --- every new binding needs a registered tag ---
+
+MISSING = object()
+BAD_TAGS = [
+    pytest.param(tag, id=name) for name, tag in {
+        "missing": MISSING, "null": None, "empty": "", "blank": "  ", "number": 1, "list": ["0.2.1"],
+        "inner-space": "0.2 .1", "newline": "0.2.1\n", "slash": "a/b", "colon": "a:b", "at-digest": "t@sha256",
+        "leading-dot": ".1", "leading-dash": "-1", "non-ascii": "版本1", "too-long": "a" * 129,
+    }.items()
+]
+
+
+def _set_tag(tag):
+    def edit(reg):
+        reg["images"][VALID_DIGEST_B]["tag"] = tag
+        if tag is MISSING:
+            del reg["images"][VALID_DIGEST_B]["tag"]
+    return edit
+
+
+def _edits(*edits):
+    return lambda reg: [edit(reg) for edit in edits]
+
+
+@pytest.mark.parametrize("tag", BAD_TAGS)
+def test_new_bindings_require_registered_tag(tmp_path, tag):
+    untagged = _edits(_add_image("new_verified"), _set_tag(tag))
+    staged = _edits(untagged, _add_service("staged"))
+    for name, base, cand, migrate, what in (
+        ("image", lambda reg: None, untagged, False, "new compliant image"),
+        ("service", untagged, _add_service("staged"), False, "new compliant service"),
+        ("activate", staged, _activate, True, "activating compliant service"),
+    ):
+        errors = _ratchet(tmp_path / name, base, cand, migrate=migrate)
+        assert any(what in e and "requires a registered image tag" in e for e in errors), (name, errors)
+
+
+@pytest.mark.parametrize("tag", ["latest", "20261223-global", "_x", "a" * 128])
+def test_valid_but_unordered_tag_can_be_registered(tmp_path, tag):
+    assert _ratchet(tmp_path, lambda reg: None, _edits(_add_image("new_verified"), _set_tag(tag))) == []
+
+
+@pytest.mark.parametrize("tag", [MISSING, None])
+def test_existing_active_service_without_tag_stays_readable(tmp_path, tag):
+    def base(reg):
+        reg["images"][VALID_DIGEST_A].pop("tag", None)
+        if tag is None:
+            reg["images"][VALID_DIGEST_A]["tag"] = None
+
+    assert _ratchet(tmp_path, base, lambda reg: None) == []
+
+
+def test_register_activate_then_retag_same_digest_is_rejected(tmp_path):
+    root = _make_mini_solutions_repo(tmp_path / "repo")
+    ci = root / "scripts" / "ci"
+    reg_path, al_path = ci / "vision_base_compliant_registry.json", ci / "vision_base_legacy_allowlist.json"
+    compose = root / "solutions" / "fire_demo" / "assets" / "jetson" / "docker-compose.yml"
+
+    def _step(name: str, change, *changed: str) -> list[str]:
+        trusted = tmp_path / name
+        shutil.copytree(ci, trusted)
+        change()
+        return gate.run_gate(root, mode="ratchet", base_dir=trusted, changed_files=list(changed)).errors
+
+    def _edit_registry(*edits):
+        reg = json.loads(reg_path.read_text())
+        _edits(*edits)(reg)
+        _write_json(reg_path, reg)
+
+    def _set_compose(tag: str):
+        compose.write_text(f"services:\n  fire-vision:\n    image: {IMAGE_REPO}:{tag}@{VALID_DIGEST_B}\n")
+
+    def _migrate():
+        _edit_registry(_activate)
+        al = json.loads(al_path.read_text())
+        al["entries"] = [e for e in al["entries"] if e["device_id"] != "jetson_fire"]
+        _write_json(al_path, al)
+        _set_compose("t")
+
+    registry, compose_rel = reg_path.relative_to(root).as_posix(), compose.relative_to(root).as_posix()
+    assert _step("register", lambda: _edit_registry(_add_image("new_verified"), _add_service("staged")), registry) == []
+    assert _step("activate", _migrate, registry, al_path.relative_to(root).as_posix(), compose_rel) == []
+    errors = _step("retag", lambda: _set_compose("9.9.9"), compose_rel)
+    assert len(errors) == 1 and "image tag '9.9.9' does not match registered tag 't'" in errors[0], errors
