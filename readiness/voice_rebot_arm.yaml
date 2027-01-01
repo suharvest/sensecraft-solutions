@@ -6,3 +6,7 @@ models:
   - id: silero
   - id: qwen_llm
   - id: oww
+hardware_runs:
+  - presets: [default]
+    device: "reComputer J4012, reBot Arm B601-DM and Orbbec Gemini 2, 2026-07-07 to 2026-07-15, arm image v1.0.0 and v1.1.0. Grasping was not recorded again for the newer images"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/4 (Verification status); https://github.com/suharvest/sensecraft-solutions/pull/10"

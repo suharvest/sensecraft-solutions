@@ -4,4 +4,4 @@ models:
 hardware_runs:
   - presets: [grove_vision_ai_v2]
     device: "Grove Vision AI Module V2"
-    source: "solutions/people_counting/description.md:35; guide.md:16"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/62 (measured on the module); solutions/people_counting/guide.md:16"
