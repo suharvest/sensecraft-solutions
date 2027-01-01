@@ -1,7 +1,7 @@
-# Pinned to the immutable published tag `booth-kiosk-display:v1.0.1`.
+# Pinned to the published tag `booth-kiosk-display:v1.0.1` and its digest (ARM64 only).
 services:
   booth-kiosk:
-    image: sensecraft-missionpack.seeed.cn/solution/booth-kiosk-display:v1.0.1
+    image: sensecraft-missionpack.seeed.cn/solution/booth-kiosk-display:v1.0.1@sha256:d4a1535d683dafa1e47f96e6e7ea405c481ebfa5d93a5c0e3bc82db3534900ad
     container_name: booth-kiosk-display
     restart: unless-stopped
     network_mode: host
