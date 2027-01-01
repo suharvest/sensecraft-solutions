@@ -149,25 +149,44 @@ The script cannot recognise a faked UI or an edited timeline. Watch the whole vi
 ### 5.1 Where to look, in this order
 
 1. **Own footage.** Best for people, conflict, falls and any recognisable place. Get written consent from everyone in the picture, and film once for reuse across solutions.
-2. **Stock sites** that allow commercial use: [Pexels](https://www.pexels.com/license/), [Coverr](https://coverr.co/license), [Pixabay](https://pixabay.com/service/license-summary/), [Mixkit](https://mixkit.co/license/) (only clips under its free licence; some are restricted).
+2. **Stock sites**, clip by clip, within the limits below.
 3. **Public datasets**, only when the licence covers showing the footage commercially.
+
+Stock site policies, read on 2027-01-01. Read them again before use:
+
+| Site | Use in a detection demo | Why |
+|---|---|---|
+| [Pexels](https://www.pexels.com/license/) | Neutral scenes only | Commercial use and editing are allowed. Identifiable people "may not appear in a bad light". Its [terms](https://www.pexels.com/terms-of-service/) ban bulk copying, and scraping for machine learning. |
+| [Pixabay](https://pixabay.com/service/license-summary/) | Neutral scenes only | Free use and editing are allowed. Its [terms](https://pixabay.com/service/terms/) ban immoral or illegal use, "especially" with a recognisable person, and scraping for machine learning. Clips showing brands or logos cannot be used commercially. |
+| [Coverr](https://coverr.co/license) | **No** | Nothing from Coverr may be used to "train, fine-tune, distill or evaluate AI models". Running a detector on a clip and showing the result is too close to evaluation. |
+| [Mixkit](https://mixkit.co/license/) | **Not for now** | Unclear: its free licence also depends on an Envato usage policy that could not be read. |
+
+Neutral scenes are, for example, traffic, parking, shelves or people walking by. Never use stock clips for fights, theft, falls, weapons or anything else that shows a person as an offender or a victim; film those yourself with consent that names the role.
 
 Search for the camera position the solution needs (height, angle, distance), not only the topic. Check that the event happens inside the picture, and run the clip through the device before recording.
 
 ### 5.2 Deciding whether it can be shown
 
-Read the licence on the **original** source. A copy on another site cannot grant rights the author did not give.
+Read the licence on the **original** source, together with any terms or policy it refers to. A copy on another site cannot grant rights the author did not give.
+
+Check five points, and quote the wording for each one that is restricted:
+
+1. **Commercial use:** may it appear on a product page?
+2. **Adaptation:** may it be cropped and have boxes and labels drawn on it?
+3. **Redistribution:** may the edited video be hosted on our CDN, and the clip be shipped in a package if the demo needs it?
+4. **People:** is there consent, and does it cover how the person is shown?
+5. **AI use:** is there any limit on training, evaluating, testing or processing with AI? Our demos run a model on the footage, so a ban on evaluation rules the clip out even when commercial use is allowed.
 
 | What you find | Record as |
 |---|---|
-| Own footage with consent; stock licence allowing commercial use; CC0, CC BY, MIT with the notice kept | `allowed` |
-| "Non-commercial", "academic", "research only", CC BY-NC, or prior approval required | `denied` |
-| No licence, unknown origin, or the page and its licence field disagree | `unclear` |
+| All five points pass, e.g. own footage with consent, or CC0, CC BY, MIT and Apache-2.0 with the notice kept | `allowed` |
+| "Non-commercial", "academic", "research only", CC BY-NC, prior approval required, or a ban on evaluating AI models | `denied` |
+| No licence, unknown origin, a policy that cannot be opened, or the page and its licence field disagree | `unclear` |
 
 - Only `allowed` footage goes into a new video. Ask the project owner about the other two; do not decide alone.
-- A licence covers the author's copyright, not the people shown. Stock sites forbid showing recognisable people in a bad light, so do not use stock clips for violence, theft or weapons. Blur readable number plates and faces unless there is consent.
+- A licence covers the author's copyright, not the people shown. Blur readable number plates and faces unless there is consent.
 - The licence of a **model** is separate from the licence of the **footage**. Check both.
-- CC BY and MIT need attribution: put it in the record below and keep it with the published material.
+- CC BY, MIT and Apache-2.0 need attribution: put it in the record below and keep it with the published material.
 
 ### 5.3 Recording it
 
@@ -181,9 +200,9 @@ Every video and every screenshot showing third-party material gets one record, w
 | `source_url` | Page it was downloaded from (not needed for `own` and `generated`) |
 | `license` | Licence name as written there |
 | `license_url` | Page where the licence was read (not needed for `own` and `generated`) |
-| `commercial_use` | `allowed`, `denied` or `unclear` |
+| `commercial_use` | `allowed`, `denied` or `unclear`, judged on all five points in 5.2 |
 | `checked` | Date the licence was read |
-| `note` | Attribution text, consent, or what is still open |
+| `note` | Attribution text, consent, limits such as AI use, or what is still open |
 
 - Images inside a solution package: `solutions/<id>/gallery/ATTRIBUTION.md`, one table row per record.
 - Demo videos on the website: `media-sources.yaml` next to the reference design's `overlay.yaml` in the content hub, which checks that every demo video has a record.
