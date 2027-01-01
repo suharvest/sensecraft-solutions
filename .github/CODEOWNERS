@@ -1,3 +1,4 @@
+# temporary line: proves that protected files need a Code Owner review
 # Protected CI gate, policy baselines, and solution repo checker.
 # Repository Settings prerequisite (applied by admin after PR-B merge):
 #   - Branch protection on `main`
