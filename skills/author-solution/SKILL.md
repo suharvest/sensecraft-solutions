@@ -22,7 +22,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch
 所有 device YAML 字段、guide.md Step/Target/Mode 语法、`docker_deploy` 派生规则等**机器可读契约**以 **`spec/CONTRACT.md`** 为唯一权威来源（配套 `spec/*.json` schema）。本 skill 讲创作、校验与交付闭环，配套三份专题参考文档（改动或新建方案前必读）：
 - [`references/preset-mode-target-guide.md`](references/preset-mode-target-guide.md) — `Preset` / `Target` / `Mode` 拆分决策矩阵、`app_collaboration` 渲染机制与多套餐防复制粘贴指南
 - [`references/guide-readability-and-anti-leak.md`](references/guide-readability-and-anti-leak.md) — 部署指南可读性、新手前提、防内部工程/QA 信息泄漏与纯软件标题规范（对齐 CI Guide Lint）
-- [`references/verification-and-demo-video.md`](references/verification-and-demo-video.md) — `app_collaboration` 浏览器视觉验收、实机验证门槛与 Mode 1 / Mode 2 双语演示视频规范
+- [`references/verification-and-demo-video.md`](references/verification-and-demo-video.md) — `app_collaboration` 浏览器视觉验收、实机验证门槛、双语演示视频规范、测试素材授权与登记
 
 ---
 
@@ -616,11 +616,11 @@ uv run --package sensecraft-solutionctl solutionctl validate <solution_path> --s
 - **封面图与截图**：
   - 使用真实运行中的看板/画面实拍（1280×720，必须有真实数据，禁止空看板、loading 状态、SVG 框图或抠图当 `cover_image`）。
   - 截图界面语言必须匹配页面语言（通过 `gallery[].src_i18n` 和中英文文档分别引用对应语言截图）；禁止提交本地 `.gif`（改用动态 `.webp` 或 CDN）。
-- **演示视频（Mode 1 / Mode 2 规范）**：
-  - **只录有信息量的步骤**：跳过纯“点击部署 / 看进度条 / 点完成”等无信息操作，只录配置校准、实时视觉效果、语音对话或硬件压测。
-  - **Mode 1（结合界面的效果演示）**：聚焦真实业务 UI（裁掉空侧边栏与杂乱筛选条）；视觉类保持流畅前向推理画面（15+ fps，严禁把 1 Hz JPEG 轮询冒充实时视频，严禁倒放/往复循环）；语音类用**自然云端 TTS（如 MiniMax）模拟真人提问输入**，并**保留被测设备真实系统的语音输出**与界面字幕同步。
-  - **Mode 2（设备性能与支持路数演示）**：压测前先停掉目标设备上的无关服务（测完恢复）；视觉类用全屏多路视频 + 紧凑半透明 HUD 叠加（≤6% 画面面积，展示路数、总/单路 FPS、推理延迟与 GPU/NPU 利用率）；语音类用 HUD 展示多路并发路数（单轨聚焦当前高亮路播报，避免叠音）或单路端到端延迟（`ASR / LLM TTFT / TTS TTFA / E2E / RTF`）。
-  - **强制双语交付**：默认产出纯中文（`_zh.mp4`）与纯英文（`_en.mp4`）两份视频（H.264 `yuv420p` + AAC），在 `solution.yaml` 的 `intro.gallery[]` 通过 `src` + `src_i18n.zh` 分别挂载，Mode 2 复用同一底片仅替换本地化 HUD。
+- **演示视频**（规则只在上述文件第 4、5 节维护，这里只列动作）：
+  1. 找测试素材并判断授权，登记来源；授权不是 `allowed` 的先问负责人。
+  2. 真机、真实时间轴一次录完；可以裁剪画面、叠加标注，不可以改时间轴或重画界面。
+  3. 中英文各出一条，用 `scripts/qa_video.sh` 检查，卡顿阈值按本方案实测帧率传 `--content-fps`。
+  4. 完整看一遍成片和脚本生成的缩略图。
 
 **Step 14**：确保 description / guide 文件完整。所有文件存在、步骤定义齐全。
 
@@ -684,7 +684,8 @@ sh scripts/public-repo-guard.sh
 |---|---|
 | `references/preset-mode-target-guide.md` | `Preset` / `Target` / `Mode` 决策矩阵、`app_collaboration` 渲染机制、防多套餐复制粘贴 |
 | `references/guide-readability-and-anti-leak.md` | 部署指南可读性、防内部工程/QA 泄漏清单、新手前提、可执行命令与标题规范 |
-| `references/verification-and-demo-video.md` | `app_collaboration` 浏览器视觉验收、实机验证门槛、Mode 1 / Mode 2 双语演示视频规范 |
+| `references/verification-and-demo-video.md` | `app_collaboration` 浏览器视觉验收、实机验证门槛、双语演示视频规范、测试素材授权与登记 |
+| `scripts/qa_video.sh` / `scripts/render_hud.mjs` | 演示视频发布前检查 / 透明标注层与界面截图渲染 |
 | `spec/CONTRACT.md` | 机器可读契约：device/solution schema 字段、guide.md Step/Target/Mode 语法、docker_deploy 派生规则、heading 关键字 |
 | `docs/guide-heading-keywords.md` | 权威标题关键字与 Target/Mode 互斥规范 |
 | `spec/*.json` | solution / device / capabilities / plugin schema |
