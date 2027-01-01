@@ -148,4 +148,3 @@ uv run --package sensecraft-solutionctl solutionctl deploy jetson_voice_assistan
 ## 许可证
 
 [Apache-2.0](LICENSE)。
-
