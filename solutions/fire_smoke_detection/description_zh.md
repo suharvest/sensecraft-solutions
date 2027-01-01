@@ -42,7 +42,7 @@
   - **reComputer J40 / J30（Jetson Orin NX / Orin Nano）**：适合 NVIDIA Jetson 主机，通过 JetPack 6 只读 CUDA/TRT 挂载直接在设备端构建 TensorRT 10.3 FP16 引擎运行。`0.1.0-ippfix` 已在 reComputer J40 实机验收；reComputer J30 复用同一容器栈（已在 `solution.yaml` 标注 `verified: [hardware]`，JetPack 6.2 CUDA/TRT/cuDLA 包已核实与 J40 一致，J30 `0.1.0-ippfix` 吞吐数据待补充）。
 - **边缘 AI 摄像头（`ai_camera`）**：
   - **reCamera Pro（`vision-generic` 0.1.1）**：通过应用中心在 RV1126B NPU 上直接运行 INT8 明火烟雾模型（`fire_smoke_yolo11n.rv1126b.int8.rknn`）与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（端到端实机验证待补充）。
-  - **reCamera 2002（`vision-edge`）**：直接在摄像头端运行 INT8 明火烟雾模型与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（已在 `solution.yaml` 标注 `verified: [hardware]`）。
+  - **reCamera 2002（`vision-edge`）**：直接在摄像头端运行 INT8 明火烟雾模型与 `temporal_debounce` 防抖，按相同的 `fire_smoke.alert/1` MQTT 契约上报，无需外接计算主机（端到端实机验证待补充）。
 
 ## 使用边界
 

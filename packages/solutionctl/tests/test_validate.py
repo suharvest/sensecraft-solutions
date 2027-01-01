@@ -2132,7 +2132,11 @@ def test_wave2_batch2_mode_cross_deployer_merge():
             for g in pr_meta["device_groups"]:
                 assert g.get("role") in valid_roles, (sol_id, g["id"], g.get("role"))
                 for o in g.get("options") or []:
-                    assert not o.get("verified"), (sol_id, g["id"], o["device_ref"])
+                    # Source: hardware_runs in readiness/rehab_posture_analysis.yaml
+                    if (sol_id, o["device_ref"]) == ("rehab_posture_analysis", "recamera_pro"):
+                        assert o.get("verified") == ["hardware"]
+                    else:
+                        assert not o.get("verified"), (sol_id, g["id"], o["device_ref"])
 
             primary = groups_by_id[spec_cfg["primary_group"]]
             assert primary["role"] == spec_cfg["primary_role"]

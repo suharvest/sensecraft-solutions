@@ -6,3 +6,7 @@ issues:
     text: {en: "Squat counting was only checked with videos.", zh: "深蹲计数只用视频测过。"}
     fix: {en: "Test with a real person first.", zh: "先用真人测一遍。"}
     source: "solutions/rehab_posture_analysis/description.md Limits"
+hardware_runs:
+  - presets: [ai_camera]
+    device: "reCamera Pro, firmware V1.3.4, app 0.4.1, 2026-12-31. Each guide step passed on the camera separately; the guide was not run from start to finish in one go"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/381 (Checked); app: https://github.com/Seeed-Studio/recamera-pro-ext-api/pull/65"

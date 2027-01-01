@@ -2,3 +2,7 @@
 models:
   - id: yolox_coco
   - id: reid
+hardware_runs:
+  - presets: [ip_camera_box]
+    device: "reComputer J3011, image jetson-v1.0.3, 2026-12-24 and 2026-12-28. Ran on the bundled demo video; no real camera was connected"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/336 (Validation); https://files.seeedstudio.com/ReferenceDesign/landpage_asset/mall_customer_flow/mall_customer_flow_real_en-4dd549df.mp4"

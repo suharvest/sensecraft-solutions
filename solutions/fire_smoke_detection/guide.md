@@ -96,7 +96,7 @@ Confirm live video detections and debounced alerts in the SenseCraft Web Monitor
 
 Run fire & smoke detection with temporal debouncing (`vb.config/1` + `temporal_debounce` + `fire_smoke_v1`) directly on a **reCamera Pro** (`vision-generic` 0.1.1, RV1126B NPU) or **reCamera 2002** (`vision-edge`, SG2002 TPU) without an external compute host.
 
-**Important**: This deployable solution is not a certified life-safety or fire-alarm system. Hardware end-to-end verification on reCamera Pro is pending; reCamera 2002 is tagged `verified: [hardware]`.
+**Important**: This deployable solution is not a certified life-safety or fire-alarm system. Hardware end-to-end verification on reCamera Pro and reCamera 2002 is pending.
 
 ## Step 1: Deploy Fire & Smoke Runtime on AI Camera {#deploy_ai_camera type=recamera_pro_app required=true config=devices/recamera_pro_fire_smoke.yaml}
 

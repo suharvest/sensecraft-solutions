@@ -18,7 +18,7 @@ The worst reason decides the level. The worst three reasons are shown when the u
 |---|---|
 | `readiness/models.yaml` | Licence evidence per model. / 每个模型的许可依据 |
 | `readiness/<solution id>.yaml` | Models the solution installs, known issues, sources of hardware runs. / 方案装了哪些模型、已知问题、真机记录出处 |
-| `solution.yaml` → `verified` | `hardware`: a maintainer ran it on the device. `results`: a maintainer accepted the results on real data. / 真机跑过；效果验收过 |
+| `solution.yaml` → `verified` | `hardware`: a maintainer ran it on the device or on a board with the same chip, see below. `results`: a maintainer accepted the results on real data. / 在设备或同芯片开发板上跑过（见下）；效果验收过 |
 | `solution.yaml` → `readiness` | **Generated.** Do not edit. / 自动生成，不要手改 |
 
 `readiness/` is outside `solutions/`, so it is not shipped. `readiness/` 不进发布包。
@@ -26,6 +26,24 @@ The worst reason decides the level. The worst three reasons are shown when the u
 After a change run `python scripts/readiness.py --write`. `scripts/check.py` fails when a label is out of date, when a model file named in `devices/**/*.yaml` is not covered, or when evidence is incomplete. Models packed inside container images, app packages and firmware cannot be detected: list them by hand.
 
 修改后运行 `python scripts/readiness.py --write`。标签过期、设备配置里的模型没有登记、依据不完整时，检查不通过。镜像、应用包和固件里的模型检查不到，要手动登记。
+
+## What counts as a run on real hardware / 什么算真机记录
+
+All three are needed: every required step of the guide was carried out and passed on the device, the date and version are known, and there is evidence that can be opened. A benchmark of one model or one part does not count.
+
+三条都要有：在设备上把指南的必做步骤走完并通过；有日期和版本；有能打开的证据。只有单个模型或单项性能数据的，不算。
+
+**A development board with the same chip counts as the product.** Name the board that was used in `device`, for example `"Radxa ROCK 5T (stands for reComputer RK3588)"`.
+
+**同芯片的开发板等同于正式型号。** `device` 里写明实际用的是哪块开发板。
+
+| Development board / 开发板 | Stands for / 等同于 |
+|---|---|
+| Radxa ROCK 5T | reComputer RK3588 |
+| EmbedFire LubanCat-3 / 鲁班猫 3 | reComputer RK3576 |
+| Raspberry Pi 5 + Hailo-8 / 树莓派 5 + Hailo-8 | reComputer R2000 (Hailo-8) |
+
+Boards with another chip do not count, for example a Raspberry Pi 5 for a reComputer R1000, or an Orin Nano for an Orin NX. 芯片不同的不算，例如树莓派 5 不能代表 reComputer R1000，Orin Nano 不能代表 Orin NX。
 
 ## `commercial_use` of a model / 模型的取值
 

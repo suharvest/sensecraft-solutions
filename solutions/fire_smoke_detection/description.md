@@ -42,7 +42,7 @@ Takes an RTSP IP camera stream (or local MP4 feed), detects `smoke` and `fire` i
   - **reComputer J40 / J30 (Jetson Orin NX / Orin Nano)**: Use TensorRT 10.3 FP16 compiled directly on the target Jetson (`libcudart.so` + JetPack 6 read-only host CUDA/TRT mounts). End-to-end `0.1.0-ippfix` deployment verified on reComputer J40; reComputer J30 uses the same Jetson compose stack (tagged `verified: [hardware]` in `solution.yaml`, JetPack 6.2 CUDA/TRT/cuDLA packages verified identical to J40; J30 `0.1.0-ippfix` throughput benchmark to be added).
 - **Smart AI Camera (`ai_camera`)**:
   - **reCamera Pro (`vision-generic` 0.1.1)**: Run INT8 fire & smoke detection (`fire_smoke_yolo11n.rv1126b.int8.rknn`) and `temporal_debounce` directly on the RV1126B NPU via App Center, publishing `fire_smoke.alert/1` over MQTT without an external compute host. Hardware end-to-end verification on reCamera Pro is pending.
-  - **reCamera 2002 (`vision-edge`)**: Run INT8 fire & smoke detection and `temporal_debounce` directly on the camera, publishing the same `fire_smoke.alert/1` MQTT payload without a separate compute box (tagged `verified: [hardware]` in `solution.yaml`).
+  - **reCamera 2002 (`vision-edge`)**: Run INT8 fire & smoke detection and `temporal_debounce` directly on the camera, publishing the same `fire_smoke.alert/1` MQTT payload without a separate compute box (hardware end-to-end verification pending).
 
 ## Usage Notes
 
