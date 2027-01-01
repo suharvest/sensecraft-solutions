@@ -1,10 +1,11 @@
 ## Preset: IP Camera + Edge AI Box {#ip_camera_box}
 
-Detection, assembly comparison, dimension measurement, Modbus TCP and MQTT all run on one edge AI host (`reComputer J30` / `reComputer J40` running TensorRT on Orin GPU, `reComputer RK3588` / `reComputer RK3576` running precompiled INT8 RKNN on Rockchip NPU, or `reComputer R2000` running precompiled INT8 HEF on Hailo-8). Jetson and Hailo targets accept RTSP/ONVIF cameras, USB cameras (with device pass-through) or recorded files; RK3588 / RK3576 targets accept RTSP/RTSPS cameras or recorded files staged under `data/` (`/data/<filename>`).
+Full inspection on `reComputer J30 / J40`, `reComputer R2000` (Hailo-8), or `reComputer RK3588 / RK3576`: defect, missing-part, ArUco dimension, Modbus 502, MQTT, and HTTP 8080 panel.
 
-- **Model:** The shipped model is trained on DeepPCB, a bare-board copper-defect dataset, and only proves the chain end to end; a real station needs a model trained on your own images.
-- **Known limits:** Expected-item ROIs are picture coordinates, so moving the camera invalidates the template; a tilted part or a calibration reference outside the measured plane biases measurements; all cameras share one Modbus register bank, so per-stream results come from MQTT only.
-- **Network:** The camera is reachable from the inspection host, and the PLC can reach port 502 on the host. On RK3588 / RK3576, the bundled Mosquitto broker binds `127.0.0.1:1883` for local commissioning; point `mqtt.host` in `config/config.json` at an authenticated external broker for remote MES consumers.
+- **Compliance:** Only DeepPCB (MIT) demo weights (never NEU-DET); push your model and ROIs via SenseCraft host (Step 3).
+- **Setup:** Fix camera before setting ROIs; free ports 502/1883/8080.
+
+> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 3.
 
 ## Step 1: Deploy the Inspection Runtime {#deploy_assembly type=docker_deploy required=true config=devices/jetson_assembly.yaml}
 
@@ -14,8 +15,11 @@ Downloads or verifies the model, prepares the runtime (builds the TensorRT engin
 
 > 📖 **Engineering Reference:** For site survey constraints and wiring details, see [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/edge-assembly-inspection/#how-to-deploy-on-site).
 
-- Ports 1883, 502 and 8080 free on the device.
-- The RTSP address tested in VLC.
+- Ports 1883, 502 and 8080 free on the host.
+- Primary assembly camera URI (`source_uri`, tested in VLC for RTSP) and optional second camera URI (`dimension_source_uri`) framed on the part plus an in-plane ArUco marker for dimension checks.
+- **Supported camera inputs by platform:** Jetson (`reComputer J30 / J40`) and Hailo-8 (`reComputer R2000`) accept RTSP/ONVIF cameras, USB cameras (`/dev/videoN` with device pass-through), or recordings under `/data/<file>`; `reComputer RK3588 / RK3576` accept RTSP/RTSPS cameras or recordings staged under `data/` (`/data/<file>`) only (no USB camera input).
+- **reComputer J30 / J40:** JetPack 6.x with TensorRT dev packages (`/usr/src/tensorrt/bin/trtexec`), NVIDIA Docker runtime, and >= 10 GB free disk.
+- **reComputer R2000 (Hailo-8):** Raspberry Pi OS bookworm (Python 3.11), HailoRT 4.21.x with its Python binding (`apt-mark hold hailort hailort-pcie-driver`), `/dev/hailo0` present, `force_desc_page_size=4096` for `hailo_pci`, and >= 4 GB free disk.
 
 ### Troubleshooting
 
@@ -28,6 +32,7 @@ Downloads or verifies the model, prepares the runtime (builds the TensorRT engin
 | `No /dev/hailo0` or `libhailort.so.4.21.0 not found` (Hailo) | Check the accelerator is seated (`lspci`/`dmesg`), install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), and match host Python 3.11 (Pi OS bookworm) |
 | `librknnrt.so not found` or `rknnlite is not importable` (RK3588 / RK3576) | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy |
 | Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, pre-load `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` / set `INSPECTION_RKNN_IMAGE` and stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`, sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`, or `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`, sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`, under `assets/rk/models/` or `/home/<user>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`, or supply a custom `model_url`) |
+| `libhailort.so.4 not found` or `Python binding ... was not found` (Hailo) | The runtime image uses the host's HailoRT files and Python 3.11: use Raspberry Pi OS bookworm with the HailoRT 4.21 packages (trixie ships Python 3.13) |
 | `configure(hef)` crashes after clean identify (Hailo) | Add `force_desc_page_size=4096` for `hailo_pci` in `/etc/modprobe.d/` and reboot |
 | ONNX / HEF checksum mismatch | Delete the model file and deploy again so it is downloaded again |
 | No video from the camera | Test the RTSP URL in VLC and check the path and credentials |
@@ -99,26 +104,81 @@ Optional, only needed for the dimension check. When skipped, the dimension secti
 
 ## Step 3: Watch the Verdicts {#preview_assembly type=web_dashboard required=false config=devices/preview_assembly.yaml}
 
-Opens the panel on port 8080 with live counters, recent events and a preview with detection boxes and assembly ROIs.
+Opens the page on port 8080 with the live preview, detection boxes and assembly ROIs. On Jetson and Hailo-8 the `/healthz` counters appear below it as text, and recent events are listed at `/events`. On RK3588 / RK3576 the page shows both as a panel.
 
 ### Deployment Complete
 
 The station publishes one MQTT event per frame and keeps the Modbus registers and coils current.
 
+#### ⚠️ Before connecting a PLC: protect against a lost stream
+
+In current versions, the OK signal may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. **Do not release parts on the OK signal alone.**
+
+| Coil 0 (NG) | Coil 1 (OK) | Meaning |
+|---|---|---|
+| 1 | 0 | NG |
+| 0 | 1 | OK, but first confirm it is a new result |
+| 0 | 0 | No result; do not release |
+
+Add protection in the PLC program. Treat any of the following as "no result", and stop the line or switch to manual inspection:
+
+- A Modbus read fails or times out.
+- The heartbeat (HR 6–7) stops changing.
+- No new result arrives for more than 5 seconds.
+
+**How to tell whether a result is new:** the heartbeat only shows that the program is running, and it keeps advancing when the picture is frozen. Modbus has no register that marks a new result, so check one of these:
+
+- MQTT topic `<station-name>/inspection/<stream-id>/results`: one message per processed frame. Time each camera separately; if `frame_id` does not change for 5 seconds, there is no new result. `frame_id` starts again from 0 after a restart, so check that it changed, not that it increased.
+- `frames_processed` at `http://<device-ip>:8080/healthz`: if it does not increase for 5 seconds, there is no new result. It is the total for all cameras, so use it only with a single camera.
+
+If the PLC cannot read either one directly, have a gateway or host computer check it and notify the PLC. If that is not possible, do not release parts automatically. The MQTT service bundled on RK3588 / RK3576 is reachable only on the device itself; use an external broker to subscribe from elsewhere.
+
+**After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
+
+**Network-loss test (do this before connecting actuators):**
+
+1. Disconnect the reject, release and other actuators, leaving the PLC only reading signals.
+2. Place a good part and confirm that coil 1 is 1 and that `frame_id` or `frames_processed` is changing.
+3. Unplug the camera's network cable (or the USB cable for a USB camera) and wait at least 1 minute. The PLC should stop the line or switch to manual after about 5 seconds, even if coil 1 is still 1 and the heartbeat is still advancing.
+4. Swap in a defective part, then plug the cable back in. Confirm that the PLC does not resume automatic release, and check the first few parts by hand.
+5. Once everything is back to normal, unplug the network cable between the PLC and the device. The PLC should treat this as a read failure and stop the line or switch to manual.
+6. Reconnect the actuators only after every check passes.
+
 #### Quick verification
 
-1. Open `http://<device-ip>:8080/healthz`: `frames_processed` increases and `mqtt_rejected` stays at 0.
-2. Run `mosquitto_sub -h <device-ip> -t '<station-name>/inspection/#' -C 5` (on RK3588 / RK3576 the bundled Mosquitto binds `127.0.0.1:1883` only, so run `mosquitto_sub -h 127.0.0.1 -t '<station-name>/inspection/#' -C 5` directly on the board or via an SSH tunnel): each event carries `assembly`, `dimension` and `verdict_reasons`.
-3. Take one expected part off the fixture: `missing_count` rises and `verdict` becomes `NG`.
-4. Connect a Modbus client to port 502, unit 1: Coil 0 (NG) and Coil 1 (OK) are mutually exclusive, and HR 8 equals the missing count.
+**A. Out-of-box pipeline check (bundled DeepPCB demo weights & example template):**
 
-#### Configuring the expected-item list
+1. Open `http://<device-ip>:8080/` and `http://<device-ip>:8080/healthz`: confirm the MJPEG preview loads with assembly ROIs rendered, `frames_processed` increases, and `mqtt.rejected` stays at 0 (detection boxes appear when feeding a known-positive DeepPCB-compatible bare-board sample; clean boards or unrelated assemblies may legitimately show zero boxes).
+2. Run `mosquitto_sub -h <device-ip> -t '<station-name>/inspection/#' -C 5` (on RK3588 / RK3576 the bundled Mosquitto binds `127.0.0.1:1883` only, so run `mosquitto_sub -h 127.0.0.1 -t '<station-name>/inspection/#' -C 5` directly on the board or via an SSH tunnel): confirm each stream publishes events carrying `verdict`, `verdict_reasons`, `assembly`, and `dimension`.
+3. Connect a Modbus TCP client to port 502, unit 1: confirm Coil 0 (NG) and Coil 1 (OK) are mutually exclusive and HR 6/7 heartbeat advances. Because all streams share one Modbus register bank (holding the latest verdict), correlate Modbus HR 8 (`assembly.missing_count`) or HR 10/11 (measured mm x100 / tolerance code) against MQTT with **one active source** at a time (or subscribe to that source's specific `<station-name>/inspection/<stream-id>/results` topic when verifying multi-stream MQTT delivery separately).
 
-Configure `assembly` and `dimension` per camera under `sources[]` in `config/config.json`:
+**B. Production missing-part acceptance (after pushing your own retrained model and `assembly.expected[]` template below):**
 
-- `assembly.expected[]`: one entry per part slot with `class` (one of the model classes), `roi` (`[x1, y1, x2, y2]` normalised to this camera's picture), `min_count` and `label` (the name shown when the part is missing).
-- `dimension`: on the source that sees the calibration reference; `calibration` bounds the reference, and each `measurements[]` entry has an ROI, nominal size and `tolerance_mm`.
-- `rules.ng_on_defect`, `ng_on_missing`, `ng_on_extra` and `ng_on_dimension` decide which reasons fail a board.
+4. Set `rules.ng_on_defect` to `false` in a full `config.json` when your model's classes are parts: the shipped `true` counts every detected part as a defect, so a good assembly never reads OK. With the assembly camera as the single active Modbus source (or checking its dedicated MQTT topic), place a known-good assembly in the fixed view and confirm all expected slots match (`missing_count = 0`) and `verdict` is `OK`; remove one expected component and confirm `missing_count` rises, `verdict` flips to `NG`, and Modbus HR 8 equals `missing_count`.
+
+#### Updating models and assembly/ROI configuration
+
+**Recommended — SenseCraft companion host one-click push:**
+
+Use the SenseCraft companion host to push your own production-retrained model weights (`.engine` for reComputer J30 / J40, `.hef` for reComputer R2000 Hailo-8) together with your `assembly.expected[]` slot template, ArUco calibration ROI, and `measurements[]` tolerances in one click. On RK3588 / RK3576, replace the model by hand as described below. Remember: out-of-box packages contain only commercial-safe DeepPCB (MIT) demo weights (bare-board copper defects; see `LICENSES.md`) and never ship non-commercial validation weights such as NEU-DET.
+
+**Advanced fallback — manual model/config replacement and offline scripts:**
+
+For air-gapped or scripted stations, stage your own model and edit `config/config.json` in the active deployment directory:
+
+- **Active deployment directories:**
+  - **reComputer J30 / J40:** remote SSH `~/edge-inspection-assembly/jetson_assembly`, local `assets/jetson` (or `.`), project `edge_inspection_assembly`.
+  - **reComputer R2000 (Hailo-8):** remote SSH `~/edge-inspection-assembly-hailo/hailo_assembly`, local `assets/rpi-hailo` (or `.`), project `edge_inspection_assembly_hailo`.
+  - **reComputer RK3588 / RK3576:** remote SSH `~/edge-inspection-assembly-rk3588/rk3588_assembly` or `~/edge-inspection-assembly-rk3576/rk3576_assembly`, local `assets/rk` (or `.`), project `edge_inspection_assembly_rk3588` or `edge_inspection_assembly_rk3576`.
+- **Model replacement:**
+  - **reComputer J30 / J40:** Copy your retrained YOLOX `.onnx` into `models/`, build an FP16 TensorRT engine on the Jetson (`/usr/src/tensorrt/bin/trtexec --onnx=models/<name>.onnx --saveEngine=models/<name>.engine --fp16 --skipInference --builderOptimizationLevel=3`), and set `model.path` to `/models/<name>.engine` plus your `classes[]` list in `config/config.json`.
+  - **reComputer R2000 (Hailo-8):** Place your HailoRT 4.21.x-compatible INT8 `.hef` (compiled with DFC 3.31.x) into `models/`, and set `model.path` to `/models/<name>.hef` plus your `classes[]` list in `config/config.json`.
+  - **reComputer RK3588 / RK3576:** Stage your target-matched `.rknn` into `models/` (or pass `model_url` on redeploy), and update `model.path` (`/models/<name>.rknn`) and `classes[]` in `config/config.json`.
+- **Expected-item & dimension config:** Edit `sources[]` in `config/config.json` (or generate `assembly.expected[]` offline via the SAM2 script in Step 4):
+  - `assembly.expected[]`: one entry per part slot with `class` (matching `classes[]`), `roi` (`[x1, y1, x2, y2]` normalised to this camera's picture), `min_count` and `label`.
+  - `dimension`: on the source seeing the ArUco marker; `calibration` bounds the marker and each `measurements[]` entry sets ROI, nominal size and `tolerance_mm`.
+  - `rules.ng_on_defect`, `ng_on_missing`, `ng_on_extra` and `ng_on_dimension` select which conditions trigger NG. Keep `ng_on_defect` at `true` only when the model's classes are defects.
+- **Apply changes and verify reload:** Run `docker compose -p <project> restart inspection` from the active deployment directory above (e.g. `edge_inspection_assembly`, `edge_inspection_assembly_hailo`, `edge_inspection_assembly_rk3588`, or `edge_inspection_assembly_rk3576`; use `up -d --force-recreate inspection` if environment variables also changed), then re-check `http://<device-ip>:8080/healthz` and `docker logs --tail 30 edge-inspection-assembly-app` to confirm the new model loaded cleanly and `frames_processed` advances.
 
 #### Reading the outputs
 
@@ -138,7 +198,7 @@ When `HR 10 = 0`, read HR 11 first. MQTT publishes on `<station-name>/inspection
 
 #### Next steps
 
-- Replace the example expected list with your own slots and retrain the model on your own images.
+- Replace the example DeepPCB demo weights and expected-slot list via the SenseCraft companion host (or manual fallback above) before going live on production parts.
 - Point `mqtt.host` at an authenticated external broker as a post-deployment step for remote MES consumers (on RK3588 / RK3576, non-loopback `mqtt` settings in `config/config.json` — including `host`, `port`, custom `topic`, credentials, and TLS — are preserved across redeploys, while the bundled loopback-only Mosquitto uses `<station-name>/inspection/<stream-id>/results`; Jetson and Hailo expose their bundled broker on the host network for local debugging).
 - Add cameras by appending to `sources[]`. A reComputer J30 series unit (Orin Nano 8GB) ran 8 streams at 10 fps stably with MQTT and Modbus disabled; plan for fewer with the full I/O path, and measure one stream on Hailo-8 before adding more.
 
@@ -152,9 +212,9 @@ When `HR 10 = 0`, read HR 11 first. MQTT publishes on `<station-name>/inspection
 | Everything is NG the moment the line starts | The expected list is still the shipped example; rebuild it for your station |
 | `dimension.enabled` is false in every event | That source has no `dimension` block; check the events from the calibration camera's source |
 
-## Step 4: Generate Expected List and ROIs with SAM2 (Optional) {#annotate_sam2 type=manual required=false config=devices/annotate_with_sam2.yaml}
+## Step 4: Generate Expected List and ROIs with SAM2 (Optional Fallback) {#annotate_sam2 type=manual required=false config=devices/annotate_with_sam2.yaml}
 
-Optional. Runs the upstream semi-automatic annotation tool (`tools/annotation/`) on a GPU workstation to generate the `assembly.expected[]` template and ROI profile from your own images instead of hand-writing ROIs. Nothing in this step runs on the inspection device.
+Optional offline fallback for air-gapped or batch workflows. Prefer the SenseCraft companion host one-click ROI/model push from Step 3 for routine setup; use this step when generating `assembly.expected[]` on a GPU workstation via `tools/annotation/`. Nothing here runs on the inspection device.
 
 ### Prerequisites
 
@@ -173,54 +233,114 @@ Optional. Runs the upstream semi-automatic annotation tool (`tools/annotation/`)
 
 ## Preset: reCamera Pro {#recamera_pro}
 
-Detection, the OK/NG verdict, Modbus TCP and MQTT all run on the reCamera Pro; no host is needed.
+Lightweight standalone defect detection on reCamera Pro (no host): Modbus 502 and optional MQTT. **No missing-part or ArUco dimension checks** (use `IP Camera + Edge AI Box`).
 
-- **Known limits:** This preset only detects defects; it does not compare assemblies or measure dimensions (choose the IP Camera + Edge AI Box preset for those). The camera runs one App Center application at a time, so activating this one stops the running app.
-- **Account:** Admin credentials for the camera's web console.
-- **Network:** The PLC can reach port 502 on the camera; prepare a broker address if you want MQTT.
+- **Delivery & Compliance:** Signed `inspection-assembly` via App Center/factory pre-install; only DeepPCB (MIT) demo weights (never NEU-DET). The model is part of the app and changes with an app update.
+
+> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 1.
 
 ## Step 1: Deploy the Inspection Node on reCamera Pro {#deploy_recamera_pro_assembly type=recamera_pro_app required=true config=devices/recamera_pro_assembly.yaml}
 
-Install `inspection-assembly` from the App Center on the camera's web console first; this step applies your settings and makes it the active app. About 20 MB free on `/userdata` is needed.
+Configure and activate the signed `inspection-assembly` app on reCamera Pro, binding Modbus TCP 502 and optional external MQTT reporting.
 
-Fill in a device name, and a broker address if you want verdicts on a broker. With the broker empty, verdicts still leave the device over Modbus TCP.
+### Prerequisites
+
+- **Signed package delivery:** Install the signed `inspection-assembly` package, version 0.1.4 or later, from the camera Web Console **App Center** (or use a factory pre-installed unit). Keep at least 20 MB free on `/userdata`. The package contains the model.
+- **Single active app:** The App Center runs one application at a time, so activating `inspection-assembly` stops any currently active app.
+- **Inputs:** Set `device_name` (used in MQTT payloads and topic `inspection/<device-name>/results`); leave `mqtt_host` empty for Modbus-only operation or provide an external broker address to forward verdicts to MES.
 
 ### Wiring
 
 > 📖 **Engineering Reference:** Siting constraints and on-site wiring guidelines are documented in the [Engineering Wiki · Deployment Guide](https://wiki.seeedstudio.com/solutions/edge-assembly-inspection/#how-to-deploy-on-site).
 
-With a broker configured, every processed frame publishes one JSON record to `inspection/<device name>/results` (QoS 0) carrying the verdict, defect count, boxes and inference time.
+With an external broker configured, every processed frame publishes one JSON record to `inspection/<device-name>/results` (QoS 0) carrying the OK/NG verdict, defect count, boxes and inference latency.
 
 #### What the PLC reads
 
-Modbus TCP on port 502, unit 1: coil 0 is NG, coil 1 is OK, and holding registers 0-11 carry the class, defect count, primary box, heartbeat and the assembly and dimension counters.
+Modbus TCP on port 502, unit 1: Coil 0 is NG, Coil 1 is OK (mutually exclusive), and HR 0–7 carry primary defect class, defect count, primary box (`cx, cy, w, h` x10000) and Unix-second heartbeat. HR 8–10 remain 0 and HR 11 reads 4 (not calibrated), because missing-part comparison and ArUco dimension measurement are not part of the reCamera Pro standalone edition.
+
+#### Changing the model
+
+The model is part of the signed `inspection-assembly` app. It is the commercial-safe DeepPCB (MIT) demo model (see `LICENSES.md`). To change it, install an app version that contains the new model from the camera **App Center**. The app restarts during the update, and inspection stops for that time.
+
+The SenseCraft companion host cannot push a model to reCamera Pro. To run your own retrained model, choose the `IP Camera + Edge AI Box` preset.
+
+### Deployment Complete
+
+#### ⚠️ Before connecting a PLC: protect against a lost stream
+
+In current versions, the OK signal may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. **Do not release parts on the OK signal alone.**
+
+| Coil 0 (NG) | Coil 1 (OK) | Meaning |
+|---|---|---|
+| 1 | 0 | NG |
+| 0 | 1 | OK, but first confirm it is a new result |
+| 0 | 0 | No result; do not release |
+
+Add protection in the PLC program. Treat any of the following as "no result", and stop the line or switch to manual inspection:
+
+- A Modbus read fails or times out.
+- The heartbeat (HR 6–7) stops changing.
+- No new result arrives for more than 5 seconds.
+
+**How to tell whether a result is new:** the heartbeat only shows that the program is running, and it keeps advancing when the picture is frozen. Modbus has no register that marks a new result, so use MQTT:
+
+- Topic `inspection/<device name>/results` carries one message per processed frame. If `frame_id` does not change for 5 seconds, there is no new result. `frame_id` starts again from 0 after the app restarts, so check that it changed, not that it increased.
+- This needs a broker address, entered during deployment. If the PLC cannot read MQTT directly, have a gateway or host computer check it and notify the PLC. Without a broker there is no way to tell whether a result is new, so do not release parts automatically.
+
+**After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
+
+**Network-loss test (do this before connecting actuators):**
+
+1. Disconnect the reject, release and other actuators, leaving the PLC only reading signals.
+2. Place a good part and confirm that coil 1 is 1 and that `frame_id` is changing.
+3. Stop the MQTT broker while the camera and PLC stay connected. The PLC should stop the line or switch to manual after about 5 seconds, even if coil 1 is still 1 and the heartbeat is still advancing.
+4. Restore the broker, then unplug the camera's network cable and wait at least 1 minute. The PLC should treat this as a read failure and stop the line or switch to manual.
+5. Swap in a defective part, then plug the cable back in. Confirm that the PLC does not resume automatic release, and check the first few parts by hand.
+6. Reconnect the actuators only after every check passes.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |------|------|
-| The app is not in the App Center list | Install `inspection-assembly` from the App Center first |
+| The app is not in the App Center list | Install the signed `inspection-assembly` package from the camera App Center (or confirm factory pre-installation) first |
 | Activation stops another app | Expected; the App Center runs one application at a time |
-| No events on the broker, but the panel shows frames processed | Check the broker address and credentials, and `mqtt.last_error` on the status panel |
-| Nothing on Modbus 502 | Confirm the app is the active one and nothing else on the camera holds port 502 |
+| No events on the broker, but the panel shows frames processed | Check the broker address and credentials, and inspect `mqtt.last_error` on the camera status panel |
+| Nothing on Modbus 502 | Confirm `inspection-assembly` is active and nothing else on the camera holds port 502 |
 
 ## Step 2: Confirm One Verdict Leaves the Camera {#verify_recamera_pro_assembly type=manual required=true verify=true config=devices/verify_recamera_pro_assembly.yaml}
 
-Read Modbus TCP from the network to confirm verdicts are leaving the camera.
+Confirm that an NG/OK verdict leaves the camera over Modbus TCP 502.
 
-1. Point the camera at the station so a board is in frame
-2. From any machine on the network, read coil 0/1 and holding registers 0-11 on port 502, unit 1
-3. Read them again a second later
+1. Show the camera a defective board, then a clean board.
+2. From any machine on the network, read Coil 0/1 and HR 0–11 on `<camera-ip>:502`, unit 1, twice per board, 1 second apart.
 
-The check passes when the heartbeat in HR 6/7 has advanced between the two reads and exactly one of coil 0 and coil 1 is set. With a defective board in frame, coil 0 is set and HR 1 is the defect count; with a clean board, coil 1 is set and HR 1 is 0.
+**Pass:** the HR 6/7 heartbeat advances, the defective board sets only Coil 0 (NG), and the clean board sets only Coil 1 (OK). Check every value below; if you configured a broker, verify MQTT too.
+
+### Wiring
+
+- **Heartbeat:** HR 6/7 advances between the two reads.
+- **Coils:** Coil 0 and Coil 1 stay mutually exclusive.
+- **Defective board:** Coil 0 = 1, Coil 1 = 0 and HR 1 > 0.
+- **Clean board:** Coil 0 = 0, Coil 1 = 1 and HR 1 = 0.
+- **Reserved registers:** on both boards HR 8–10 read 0 and HR 11 reads 4 (not calibrated) in standalone defect mode.
+
+#### MQTT check (if broker configured)
+
+Subscribe to `inspection/<device-name>/results` (e.g. `mosquitto_sub -h <broker-ip> -t 'inspection/<device-name>/results' -C 5`) on both the defective and clean boards, confirming one JSON event per frame where `verdict` matches Coil 0/1 (NG/OK), `defect_count` matches HR 1, and `detections` and `inference_time_ms` are present.
+
+#### After an app update
+
+An app update can bring a new model. Repeat the Modbus check, and the MQTT check if you use a broker.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |------|------|
-| Connection refused on 502 | Confirm the app is the active one and no other process holds the port |
+| Connection refused on 502 | Confirm `inspection-assembly` is the active app and no other process holds port 502 |
 | The heartbeat does not advance | The app reads the RTSP substream from the camera's built-in `rkipc`; confirm `rkipc` is running |
-| Both coils read 0 | The first frame has not completed yet; read again |
+| Both coils read 0 | The first frame has not completed yet; read again after 1 second |
+| MQTT receives no messages while Modbus works | Verify `mqtt_host`, port, credentials, and network reachability from the camera to the external broker |
 
 ### Next Steps
 - [View Full Engineering Wiki and Integration Guide](https://wiki.seeedstudio.com/solutions/edge-assembly-inspection/)

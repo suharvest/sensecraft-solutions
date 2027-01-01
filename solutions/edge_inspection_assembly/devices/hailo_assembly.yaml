@@ -63,6 +63,17 @@ actions:
           ls /usr/lib/libhailort.so.* 2>/dev/null >&2 || true
           exit 1
         fi
+        # The runtime image runs Python 3.11 and borrows these two from the host.
+        # Docker would create a missing one as an empty root-owned directory.
+        if [ ! -e "${HOST_LIBHAILORT_SONAME:-/usr/lib/libhailort.so.4}" ]; then
+          echo "/usr/lib/libhailort.so.4 not found — run: sudo ln -s libhailort.so.4.21.0 /usr/lib/libhailort.so.4" >&2
+          exit 1
+        fi
+        if ! ls "${HOST_HAILO_PY:-/usr/lib/python3/dist-packages/hailo_platform}"/pyhailort/_pyhailort.cpython-311-*.so >/dev/null 2>&1; then
+          echo "The HailoRT 4.21 Python binding for Python 3.11 was not found in /usr/lib/python3/dist-packages." >&2
+          echo "This host runs $(python3 --version 2>&1); use Raspberry Pi OS bookworm (Python 3.11) with the HailoRT 4.21 packages." >&2
+          exit 1
+        fi
         command -v hailortcli >/dev/null 2>&1 && hailortcli --version || true
         command -v hailortcli >/dev/null 2>&1 && hailortcli fw-control identify 2>/dev/null | head -4 || true
         if ! grep -qs force_desc_page_size=4096 /etc/modprobe.d/*.conf; then
@@ -433,6 +444,17 @@ remote_overrides:
             ls /usr/lib/libhailort.so.* 2>/dev/null >&2 || true
             exit 1
           fi
+          # The runtime image runs Python 3.11 and borrows these two from the host.
+          # Docker would create a missing one as an empty root-owned directory.
+          if [ ! -e "${HOST_LIBHAILORT_SONAME:-/usr/lib/libhailort.so.4}" ]; then
+            echo "/usr/lib/libhailort.so.4 not found — run: sudo ln -s libhailort.so.4.21.0 /usr/lib/libhailort.so.4" >&2
+            exit 1
+          fi
+          if ! ls "${HOST_HAILO_PY:-/usr/lib/python3/dist-packages/hailo_platform}"/pyhailort/_pyhailort.cpython-311-*.so >/dev/null 2>&1; then
+            echo "The HailoRT 4.21 Python binding for Python 3.11 was not found in /usr/lib/python3/dist-packages." >&2
+            echo "This host runs $(python3 --version 2>&1); use Raspberry Pi OS bookworm (Python 3.11) with the HailoRT 4.21 packages." >&2
+            exit 1
+          fi
           command -v hailortcli >/dev/null 2>&1 && hailortcli --version || true
           command -v hailortcli >/dev/null 2>&1 && hailortcli fw-control identify 2>/dev/null | head -4 || true
           if ! grep -qs force_desc_page_size=4096 /etc/modprobe.d/*.conf; then
@@ -447,7 +469,8 @@ remote_overrides:
       # The runtime image is published (2026-09-07, linux/arm64, 9 layers,
       # 104,619,382 B compressed, digest
       # sha256:695aa8011186595764e0cbb680c2cad6b88d6c0fe54e075ad6e19eae3d33f944).
-      # It has never been run on a board. This step pulls it if it is not local,
+      # Run on a Raspberry Pi 5 with Hailo-8 on 2027-01-01 (one looped file, 10 fps).
+      # This step pulls it if it is not local,
       # so a registry problem fails here rather than inside the compose pull.
       - name: Check the runtime image is available
         run: |
