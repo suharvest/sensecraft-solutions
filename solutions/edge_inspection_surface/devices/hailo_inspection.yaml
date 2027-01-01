@@ -58,7 +58,7 @@ actions:
   before:
     - name: Back up the current configuration
       env:
-        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.2.3@sha256:@@DIGEST_SH@@"
+        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.2.3@sha256:b30a0c7842b67ad666baac598a333dd42c368c88d61480e69f349ffa597c960f"
         INPUT_STREAM_ID: "{{stream_id}}"
         INPUT_SOURCE_URI: "{{source_uri}}"
       run: |

@@ -61,7 +61,7 @@ actions:
   before:
     - name: Back up the current configuration
       env:
-        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:@@DIGEST_AJ@@"
+        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:708567e038f01483959ee3fe7416891d59b65c747aa0c37d0d4a4199f87a71bd"
         INPUT_STREAM_ID: "{{stream_id}}"
         INPUT_SOURCE_URI: "{{source_uri}}"
       run: |
@@ -94,7 +94,7 @@ actions:
     - name: Check the runtime image is available
       run: |
         set -e
-        IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:@@DIGEST_AJ@@}"
+        IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:708567e038f01483959ee3fe7416891d59b65c747aa0c37d0d4a4199f87a71bd}"
         if docker image inspect "$IMAGE" >/dev/null 2>&1; then
           echo "present: $IMAGE"
           docker images "$IMAGE"
@@ -343,7 +343,7 @@ remote_overrides:
       - name: Check the runtime image is available
         run: |
           set -e
-          IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:@@DIGEST_AJ@@}"
+          IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:708567e038f01483959ee3fe7416891d59b65c747aa0c37d0d4a4199f87a71bd}"
           if docker image inspect "$IMAGE" >/dev/null 2>&1; then
             echo "image present:"
             docker images "$IMAGE"

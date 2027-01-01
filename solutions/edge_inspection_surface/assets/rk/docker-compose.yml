@@ -9,7 +9,7 @@
 # INSPECTION_RKNN_IMAGE when using a custom or air-gapped local build.
 services:
   inspection:
-    image: ${INSPECTION_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:@@DIGEST_RK@@}
+    image: ${INSPECTION_RKNN_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168}
     container_name: edge-inspection-app
     command: ["--config", "/app/config/config.json", "--device", "${DEVICE_NAME:-rk-surface}"]
     restart: unless-stopped

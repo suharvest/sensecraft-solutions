@@ -6,13 +6,13 @@
 #
 # 独立 project 名 edge_inspection_assembly（与 devices/jetson_assembly.yaml 一致），不与设备上
 # 其它 compose project 混用。
-# 镜像已发布到 registry，@@PUSH_DATE@@ 推送，校验值见下面的 image 一行，
+# 镜像已发布到 registry，2027-01-02 推送，校验值见下面的 image 一行，
 # linux/arm64，gzip 压缩后约 96 MB。基座是 ubuntu:22.04，TensorRT 与 CUDA
 # 仍然从宿主机挂载，镜像里不含 GPU 组件。要用自建 tag 就设 INSPECTION_IMAGE 覆盖；
 # devices/jetson_assembly.yaml 的 before 动作会先检查镜像在不在本机。
 services:
   inspection:
-    image: ${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:@@DIGEST_AJ@@}
+    image: ${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:708567e038f01483959ee3fe7416891d59b65c747aa0c37d0d4a4199f87a71bd}
     container_name: edge-inspection-assembly-app
     command: ["--config", "/app/config/config.json", "--device", "${DEVICE_NAME:-line1}"]
     restart: unless-stopped

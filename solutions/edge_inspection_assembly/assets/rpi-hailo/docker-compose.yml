@@ -11,14 +11,14 @@
 # Dataflow Compiler 对得上。本仓库的 HEF 由 DFC 3.31.0 / HailoRT 4.21.0 编出
 # （models/hef.manifest.json 的 dfc 段），所以设备侧必须是 HailoRT **4.21.x**，
 # 并且 `apt-mark hold hailort hailort-pcie-driver` 两个都 hold（同 #15）。
-# 镜像已发布到 registry，@@PUSH_DATE@@ 推送，校验值见下面的 image 一行，
+# 镜像已发布到 registry，2027-01-02 推送，校验值见下面的 image 一行，
 # linux/arm64，gzip 压缩后约 106 MB。镜像内 python3 与 Pi OS bookworm 的
 # hailo_platform 绑定同一个 minor。0.2.3 于 2027-01-01 在 Raspberry Pi 5 + Hailo-8 上测过（RTSP，含断流）。
 # 要用自建 tag 就设 INSPECTION_IMAGE 覆盖；devices/hailo_assembly.yaml 的
 # before 动作会先检查镜像在不在本机。
 services:
   inspection:
-    image: ${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.2.3@sha256:@@DIGEST_AH@@}
+    image: ${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.2.3@sha256:f86d7942bdedad97b1330f1279ce39a1a5c8a7b27ce2138058da1828aff8e5a6}
     container_name: edge-inspection-assembly-app
     command: ["--config", "/app/config/config.json", "--device", "${DEVICE_NAME:-line1}"]
     restart: unless-stopped

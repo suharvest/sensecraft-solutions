@@ -141,7 +141,7 @@ def test_vision_expand_industrial_and_security_contract():
 
     expected_rknn_image = (
         "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3"
-        "@sha256:@@DIGEST_RK@@"
+        "@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
     )
     expected_shas = {
         ("edge_inspection_assembly", "devices/rk3576_assembly.yaml"): (
@@ -388,7 +388,7 @@ def test_vision_expand_operator_config_and_remote_overlay(tmp_path):
             # R11-M2: Empty INSPECTION_RKNN_IMAGE="" in process env MUST resolve to default published digest image (matching Compose!), NOT .env
             default_rknn_img = (
                 "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3"
-                "@sha256:@@DIGEST_RK@@"
+                "@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
             )
             docker_log.write_text("", encoding="utf-8")
             r_empty_env = subprocess.run(
@@ -1120,7 +1120,7 @@ def test_vision_expand_operator_config_and_remote_overlay(tmp_path):
         )
         assert json.loads(out_empty)["services"]["inspection"]["image"] == (
             "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3"
-            "@sha256:@@DIGEST_RK@@"
+            "@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
         )
 
 

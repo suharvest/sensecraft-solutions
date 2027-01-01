@@ -23,7 +23,7 @@ device_class: rk3588
 # SFTP fetch is declared so air-gapped pre-staged and internal-mirror SSH
 # deployments work without public CDN access) and the shared ARM64 runtime image
 # is digest-pinned at
-# sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:@@DIGEST_RK@@.
+# sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168.
 # Full containerized E2E on a reComputer RK3588 chassis is pending, so
 # verified: [hardware] is withheld.
 
@@ -92,7 +92,7 @@ actions:
 
     - name: Back up the current configuration
       env:
-        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:@@DIGEST_RK@@"
+        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
       run: |
         set -e
         if [ -d "assets/rk" ]; then WORKDIR="assets/rk"; TOOLS="assets"; else WORKDIR="."; TOOLS=".."; fi
@@ -434,7 +434,7 @@ actions:
 
         # Resolve effective image with exact Compose precedence:
         # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
-        default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:@@DIGEST_RK@@"
+        default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
         if "INSPECTION_RKNN_IMAGE" in os.environ:
             image = os.environ["INSPECTION_RKNN_IMAGE"] or default_image
         else:
@@ -1375,7 +1375,7 @@ remote_overrides:
 
           # Resolve effective image with exact Compose precedence:
           # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
-          default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:@@DIGEST_RK@@"
+          default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
           if "INSPECTION_RKNN_IMAGE" in os.environ:
               image = os.environ["INSPECTION_RKNN_IMAGE"] or default_image
           else:

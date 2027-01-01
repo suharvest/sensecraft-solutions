@@ -61,7 +61,7 @@ actions:
   before:
     - name: Back up the current configuration
       env:
-        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.2.3@sha256:@@DIGEST_SJ@@"
+        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.2.3@sha256:5713c5d412bfeff5ff32f5e81f7b1f3ac7f323fa33b35d78c90a2700909e8c5d"
         INPUT_STREAM_ID: "{{stream_id}}"
         INPUT_SOURCE_URI: "{{source_uri}}"
       run: |
