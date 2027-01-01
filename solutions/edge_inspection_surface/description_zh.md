@@ -78,4 +78,4 @@ EfficientAD-S 只用无缺陷参考图训练，标出与参考图不像的区域
 
 ## 许可说明
 
-运行时代码与模型代码（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。该许可不覆盖随附权重和训练数据。Jetson、Hailo-8 与 Rockchip RK3588 / RK3576 目标部署时直接从 Seeed CDN 下载校验后的 ONNX / HEF / RKNN 模型（reCamera Pro 所需的 RV1126B RKNN 权重亦托管于 Seeed CDN，签名 `inspection-surface` 应用包在应用中心目录发布前通过本地上传安装）。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（许可文件是 MIT，说明页写明仅限研究使用，商用许可待确认）。随附权重仅供验证；商用前需换成用自有产线图像训练的模型，需要定制训练可联系我们。
+运行时代码与模型代码（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。该许可不覆盖随附权重和训练数据。Jetson、Hailo-8 与 Rockchip RK3588 / RK3576 目标部署时直接从 Seeed CDN 下载校验后的 ONNX / HEF / RKNN 模型（reCamera Pro 所需的 RV1126B RKNN 权重亦托管于 Seeed CDN，签名 `inspection-surface` 应用包在应用中心目录发布前通过本地上传安装）。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB。随附权重仅供验证；商用前需换成用自有产线图像训练的模型，需要定制训练可联系我们。

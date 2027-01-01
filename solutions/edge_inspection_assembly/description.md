@@ -1,4 +1,4 @@
-> ⚠️ **Licence & Scope Notice: the bundled demo model is trained on DeepPCB, and its commercial use is not confirmed.** The DeepPCB repository has an MIT licence file, but its README says the dataset is for research purposes only. Before commercial use, get confirmation from the DeepPCB author or switch to your own model. DeepPCB covers bare-board copper defects, not real assembly missing-part data. NEU-DET weights are not bundled. For a real production station, retrain on your own assembly data (real PCBA plus caliper measurements) and replace the model on the Edge AI Box.
+> ⚠️ **Compliance & Scope Notice: Out-of-box packages ship with demo weights trained on DeepPCB — a bare-board copper-defect dataset, not real assembly missing-part data.** NEU-DET weights are not bundled. For a real production station, retrain on your own assembly data (real PCBA plus caliper measurements) and replace the model on the Edge AI Box.
 
 ## What it does
 
@@ -83,4 +83,4 @@ For advanced offline workflows, `tools/annotation/` in the upstream repository r
 
 ## Licensing & Compliance
 
-Runtime code and the YOLOX detector are Apache-2.0, with zero Ultralytics code or weights. Out-of-box factory firmware and deployment packages bundle only demo weights trained on DeepPCB, and no NEU-DET weights. **Commercial use of the DeepPCB weights is not confirmed**: the repository's licence file is MIT, while its README limits the dataset to research. Ask the author or use your own model before commercial use. Customers deploy their own retrained production weights on the Edge AI Box edition. Full component and dataset records are in `LICENSES.md` and `gallery/ATTRIBUTION.md`.
+Runtime code and the YOLOX detector are Apache-2.0, with zero Ultralytics code or weights. Out-of-box factory firmware and deployment packages bundle **only demo weights trained on DeepPCB** and no NEU-DET weights. Customers deploy their own retrained production weights on the Edge AI Box edition. Full component and dataset records are in `LICENSES.md` and `gallery/ATTRIBUTION.md`.
