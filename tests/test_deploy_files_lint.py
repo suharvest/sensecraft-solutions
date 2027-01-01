@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import getpass
 import hashlib
 import os
 import subprocess
@@ -82,10 +83,15 @@ def test_file_names_built_from_variables_are_recognised() -> None:
     assert not lint._mentions('echo "$NAME" $1', "model_rk3588.onnx")
 
 
-def _steps(path: Path, view: str) -> tuple[dict, dict]:
+def _steps(path: Path, view: str) -> list[dict]:
+    """The folder step (when there is one) and the download step."""
     device = yaml.safe_load(path.read_text(encoding="utf-8"))
     actions = device["actions"] if view == "local" else device["remote_overrides"]["actions"]
-    return tuple(actions["before"] + actions.get("after_upload", []))
+    return [
+        step
+        for step in actions["before"] + actions.get("after_upload", [])
+        if step["name"].startswith(("Prepare the folders", "Download and check"))
+    ]
 
 
 def _run(step: dict, deploy_dir: Path) -> subprocess.CompletedProcess:
@@ -118,7 +124,7 @@ def test_unwritable_folder_is_replaced_only_while_empty(tmp_path: Path, path: Pa
     (models / "keep.onnx").write_text("x")
     models.chmod(0o555)
     blocked = _run(prepare, models.parent)
-    assert blocked.returncode == 1 and "Cannot write to" in blocked.stderr
+    assert blocked.returncode == 1 and f'sudo chown -R {getpass.getuser()} "{models}"' in blocked.stderr
     assert (models / "keep.onnx").read_text() == "x"
     assert [p.name for p in models.parent.glob("models.*")] == []
 
@@ -143,3 +149,62 @@ def test_download_step_keeps_good_files_and_rejects_bad_ones(tmp_path: Path) -> 
     assert run(digest, source.as_uri()) == 0 and target.read_text() == "model"
     assert run(digest, "file:///missing") == 0  # already in place, so nothing is downloaded
     assert [p.name for p in target.parent.iterdir()] == ["a.onnx"]
+
+
+GUN = REPO_ROOT / "solutions" / "gun_detection_frigate"
+GUN_DEVICES = [GUN / "devices" / f"{name}_deploy.yaml" for name in ("jetson", "r2000_hailo")]
+
+
+@pytest.mark.parametrize("path", DEVICES + GUN_DEVICES, ids=lambda p: f"{p.parts[-3]}-{p.stem}")
+def test_old_service_runs_until_the_downloads_are_done(path: Path) -> None:
+    # The engine removes containers with a fixed name before the first step.
+    device = yaml.safe_load(path.read_text(encoding="utf-8"))
+    compose = yaml.safe_load((path.parents[1] / device["docker"]["compose_file"]).read_text(encoding="utf-8"))
+    assert [name for name, service in compose["services"].items() if "container_name" in service] == []
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can write everywhere")
+@pytest.mark.parametrize("path", GUN_DEVICES, ids=lambda p: p.stem)
+def test_gun_detection_never_writes_to_the_folders_frigate_owns(tmp_path: Path, path: Path) -> None:
+    device = yaml.safe_load(path.read_text(encoding="utf-8"))
+    compose = yaml.safe_load((path.parents[1] / device["docker"]["compose_file"]).read_text(encoding="utf-8"))
+    mounts = {v["source"] for s in compose["services"].values() for v in s["volumes"] if isinstance(v, dict) and v.get("source")}
+    assert mounts == {f"./{entry['remote_path']}" for entry in device["files"]}
+
+    [fetch] = _steps(path, "local")
+    for folder in ("storage", "config/model_cache"):  # as an earlier version left them
+        (tmp_path / folder).mkdir(parents=True)
+        (tmp_path / folder / "frigate.db").write_text("recordings")
+        (tmp_path / folder).chmod(0o555)
+    (tmp_path / "curl").write_text("#!/bin/sh\nwhile [ $# -gt 1 ]; do [ \"$1\" = -o ] && echo x > \"$2\"; shift; done\n")
+    (tmp_path / "sha256sum").write_text("#!/bin/sh\nread -r _ file; [ -s \"$file\" ]\n")
+    for tool in ("curl", "sha256sum"):
+        (tmp_path / tool).chmod(0o755)
+    fetch = {"run": f'PATH="{tmp_path}:$PATH"\n{fetch["run"]}'}
+    done = _run(fetch, tmp_path)
+    for folder in ("storage", "config/model_cache"):
+        (tmp_path / folder).chmod(0o755)
+    assert done.returncode == 0, done.stderr
+    assert all((tmp_path / entry["remote_path"]).is_file() for entry in device["files"])
+    assert (tmp_path / "storage" / "frigate.db").read_text() == "recordings"
+
+
+@pytest.mark.parametrize("path", DEVICES + GUN_DEVICES, ids=lambda p: f"{p.parts[-3]}-{p.stem}")
+def test_compose_v1_is_refused_with_a_reason(tmp_path: Path, path: Path) -> None:
+    device = yaml.safe_load(path.read_text(encoding="utf-8"))
+    for actions in (device["actions"], device["remote_overrides"]["actions"]):
+        check = actions["before"][0]
+        assert check["name"] == "Check the Docker Compose version"
+
+        def run(plugin: int, standalone: str) -> subprocess.CompletedProcess:
+            (tmp_path / "docker").write_text(f"#!/bin/sh\nexit {plugin}\n")
+            (tmp_path / "docker-compose").write_text(f"#!/bin/sh\n{standalone}\n")
+            for tool in ("docker", "docker-compose"):
+                (tmp_path / tool).chmod(0o755)
+            return _run({"run": f'PATH="{tmp_path}:$PATH"\n{check["run"]}'}, tmp_path)
+
+        old = run(1, "echo 1.29.2")
+        assert old.returncode == 1 and "needs Docker Compose v2" in old.stderr
+        assert run(0, "echo 1.29.2").returncode == 0  # the v2 plugin is used
+        assert run(1, "echo 2.24.0").returncode == 0
+        assert run(1, "exit 127").returncode == 0  # the engine handles a missing Compose

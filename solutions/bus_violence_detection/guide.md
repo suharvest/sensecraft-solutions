@@ -8,7 +8,7 @@ Deploy 2-stage violence detection on an edge AI host (`reComputer RK3576`, `reCo
 | reComputer J40 (Jetson Orin NX) | Runs 2-stage TensorRT FP16 inference, MQTT publisher, and SenseCraft Web UI |
 | IP Camera | Existing RTSP CCTV or bus cabin camera supplying the video stream |
 
-**Important**: Not a life-safety certification. Model licence: non-commercial (training data CC BY-NC 4.0 and RWF-2000; detector YOLO11n AGPL-3.0). For commercial use, the models can be retrained on your own site data; contact us.
+**Important**: Not a life-safety certification. The bundled models are for evaluation only and must not be used commercially (training data CC BY-NC 4.0 and RWF-2000; detector YOLO11n AGPL-3.0). For commercial use, the models can be retrained on your own site data; contact us.
 
 ## Step 1: Deploy Violence Detection Stack {#deploy_host type=docker_deploy required=true config=devices/rk3576_violence.yaml}
 

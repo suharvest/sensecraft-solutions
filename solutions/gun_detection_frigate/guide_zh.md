@@ -59,7 +59,7 @@
 | 找不到 NPU 或硬解设备节点（RK3588 / RK3576） | 确认目标运行带瑞芯微 NPU/MPP 驱动的系统镜像（`ls /dev/rknpu /dev/dri`） |
 | 磁盘空间不足 | Jetson 至少需要 15 GB（镜像解压 12.7 GB + 引擎缓存），R21 / RK3588 / RK3576 至少需要 4 GB；先执行 `docker system df` 排查占用并清理无用容器或镜像 |
 | 端口 5000 被占用 | 先执行 `docker ps --filter publish=5000 --format 'table {{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Ports}}'` 排查占用容器，再执行 `docker stop <container_name>` 停止指定容器 |
-| 容器反复重启 | 查看日志：Jetson `docker logs frigate`；R21 Hailo `docker logs frigate-hailo`；RK3588 `docker compose -p gun-detection-rk3588 logs`（远程 `~/gun-detection-rk3588/rk3588_deploy` 或本机 `assets/rk3588/`）；RK3576 `docker compose -p gun-detection-rk3576 logs`（远程 `~/gun-detection-rk3576/rk3576_deploy` 或本机 `assets/rk3576/`） |
+| 容器反复重启 | 查看日志：Jetson `docker compose -p gun-detection-frigate logs`；R21 Hailo `docker compose -p gun-detection-r2000-hailo logs`；RK3588 `docker compose -p gun-detection-rk3588 logs`（远程 `~/gun-detection-rk3588/rk3588_deploy` 或本机 `assets/rk3588/`）；RK3576 `docker compose -p gun-detection-rk3576 logs`（远程 `~/gun-detection-rk3576/rk3576_deploy` 或本机 `assets/rk3576/`） |
 | RTSP 摄像头未显示 | 用 VLC 验证地址，按步骤 3 修改 `config/config.yml` 后重启（本机 Jetson 与本机 R21 Hailo 必须按步骤 3 手动添加） |
 
 ### 部署目标 {#j30_remote type=remote device=recomputer_j30 device_name="reComputer J30" config=devices/jetson_deploy.yaml}

@@ -55,6 +55,19 @@ post_deployment:
 # A local deployment does not use files:, so it downloads them here.
 actions:
   before:
+    - name: Check the Docker Compose version
+      name_i18n:
+        zh: 检查 Docker Compose 版本
+      run: &check_compose |
+        set -e
+        # Without any Compose the engine installs it or says so itself.
+        if ! docker compose version >/dev/null 2>&1 &&
+           docker-compose version --short 2>/dev/null | grep -Eq '^v?1\.'; then
+          echo "This solution needs Docker Compose v2, and this device has v1." >&2
+          echo "Install the docker-compose-plugin or docker-compose-v2 package, then deploy again." >&2
+          exit 1
+        fi
+
     - name: Prepare the folders for the downloaded files
       name_i18n:
         zh: 准备存放下载文件的目录
@@ -71,7 +84,7 @@ actions:
           chmod 755 "$new"
           if ! mv -fT "$new" "$dir"; then
             rmdir "$new"
-            echo "Cannot write to $dir. Run: sudo chown -R $(id -un) $dir" >&2
+            echo "Cannot write to $dir. Run: sudo chown -R $(id -un) \"$(cd "$dir" && pwd)\"" >&2
             exit 1
           fi
         done
@@ -121,6 +134,11 @@ remote_overrides:
     method: network_scan
   actions:
     before:
+      - name: Check the Docker Compose version
+        name_i18n:
+          zh: 检查 Docker Compose 版本
+        run: *check_compose
+
       - name: Prepare the folders for the downloaded files
         name_i18n:
           zh: 准备存放下载文件的目录

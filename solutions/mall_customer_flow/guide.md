@@ -4,7 +4,7 @@ Deploy MallFlow on an edge AI host (`reComputer J40` / `reComputer J30` with Ten
 
 ## Step 1: Deploy MallFlow Stack {#deploy_host type=docker_deploy required=true config=devices/jetson.yaml}
 
-Starts `mallflow-jetson` (`jetson-v1.0.3`, host CUDA/TensorRT mounts) or `mallflow-rk` (`rk-v1.0.3`, `/dev/dri` and `/usr/lib/librknnrt.so` mounts) on port `8000` with Apache-2.0 **YOLOX-Tiny** detection, **OpenVINO `person-reidentification-retail-0287`** Re-ID (default, calibrated `reid_threshold=0.25`; set `REID_BACKEND=histogram` for zero-weight MIT color-histogram fallback at `0.90`), and 3 overlapping CC0 demo streams auto-downloaded with SHA256 verification.
+Starts the `mallflow` service (`jetson-v1.0.3`, host CUDA/TensorRT mounts; or `rk-v1.0.3`, `/dev/dri` and `/usr/lib/librknnrt.so` mounts) on port `8000` with Apache-2.0 **YOLOX-Tiny** detection, **OpenVINO `person-reidentification-retail-0287`** Re-ID (default, calibrated `reid_threshold=0.25`; set `REID_BACKEND=histogram` for zero-weight MIT color-histogram fallback at `0.90`), and 3 overlapping CC0 demo streams auto-downloaded with SHA256 verification.
 
 > **Offline Demo Disclosure**: The bundled offline demo clips (`demo_overlap_{west,center,east}.mp4`) are split from a single CC0 wide-angle clip into 3 spatially overlapping virtual sub-cameras (44%–50% FOV overlap) with exact projective ground-plane homographies to demonstrate real cross-camera ID merging and continuous trajectories out of the box. Replace with live multi-angle RTSP streams and site calibration for production deployments.
 
@@ -52,4 +52,4 @@ Open the SenseCraft UI console (`http://localhost:8000/` locally or `http://<hos
 
 ### Troubleshooting
 
-- If the console does not load, verify the container is running with `docker ps | grep mallflow` and check `docker logs mallflow-jetson` or `docker logs mallflow-rk`.
+- If the console does not load, verify the container is running with `docker ps | grep mallflow` and read its log with `docker compose -p <project> logs`. The project is `mall_customer_flow` on Jetson, `mall_customer_flow_rk3588` or `mall_customer_flow_rk3576` on Rockchip.
