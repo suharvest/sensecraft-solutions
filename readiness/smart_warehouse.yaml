@@ -1,0 +1,19 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: scrfd_mcu
+    optional: true
+    presets: [sensecraft_cloud, private_cloud, private_cloud_multi, edge_computing]
+  - id: swift
+    optional: true
+    presets: [sensecraft_cloud, private_cloud, private_cloud_multi, edge_computing]
+  - id: insight
+    optional: true
+    presets: [private_cloud, private_cloud_multi, edge_computing]
+  - id: qwen_asr
+    presets: [private_cloud_multi, edge_computing]
+  - id: matcha
+    presets: [private_cloud_multi, edge_computing]
+  - id: silero
+    presets: [private_cloud_multi, edge_computing]
+  - id: qwen_llm
+    presets: [edge_computing]

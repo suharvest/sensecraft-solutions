@@ -1,0 +1,813 @@
+# Licence evidence for every model a solution installs. Not shown to users.
+# Values and rules: docs/readiness.md. Checked on 2027-01-01; not legal advice.
+# 每个模型的许可依据，不显示给用户。取值和规则见 docs/readiness.md。
+
+qwen_llm:
+  name: "Qwen3 / Qwen3.5 language model"
+  label: {en: "Qwen language", zh: "Qwen 语言"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/Qwen/Qwen3.5-4B
+  origin: "Qwen（转换件在 harvestsu/* 制品仓）"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/Qwen/Qwen3.5-4B，https://www.modelscope.cn/models/Qwen/Qwen3-4B-AWQ（2B、4B 均为 apache-2.0）"
+
+qwen_asr:
+  name: "Qwen3-ASR 0.6B speech recognition"
+  label: {en: "Qwen3-ASR", zh: "Qwen3-ASR"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/Qwen/Qwen3-ASR-0.6B
+  origin: "Qwen（转换件在 harvestsu/* 制品仓）"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/Qwen/Qwen3-ASR-0.6B"
+
+qwen_tts:
+  name: "Qwen3-TTS speech synthesis"
+  label: {en: "Qwen3-TTS", zh: "Qwen3-TTS"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-0.6B-Base
+  origin: "Qwen"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-0.6B-Base，https://www.modelscope.cn/models/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
+
+matcha:
+  name: "Matcha-TTS voice (matcha-icefall-zh-en)"
+  label: {en: "Matcha voice", zh: "Matcha 音色"}
+  commercial_use: unconfirmed
+  files: ["matcha-s64*", "model-steps-3*", "vocos-16khz*"]
+  origin: "sherpa-onnx 发布；ModelScope dengcunqin/matcha_tts_zh_en 系列"
+  training_data: "未查到（可能含标贝 Baker 语料，未证实）"
+  code_licence: "MIT（Matcha-TTS）/ Apache-2.0（sherpa-onnx）"
+  weights_licence: "说法冲突：衍生仓库 matcha_tts_zh_en_20251010 标 Apache-2.0 并写“权重免费可商用”；另有说法认为 Baker 语料限非商用"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/dengcunqin/matcha_tts_zh_en_20251010；solutions/home-assistant-local-voice-hub/description.md（“licence … has not been cleared”）"
+
+moss:
+  name: "MOSS-TTS-Nano speech synthesis"
+  label: {en: "MOSS-TTS", zh: "MOSS-TTS"}
+  commercial_use: allowed
+  source: https://github.com/OpenMOSS/MOSS-TTS-Nano/blob/main/LICENSE
+  origin: "OpenMOSS"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0（ModelScope 模型卡）"
+  data_licence: "未查到"
+  evidence: "https://github.com/OpenMOSS/MOSS-TTS-Nano/blob/main/LICENSE，https://www.modelscope.cn/models/openmoss/MOSS-TTS-Nano"
+
+kokoro:
+  name: "Kokoro-82M speech synthesis"
+  label: {en: "Kokoro", zh: "Kokoro"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/hexgrad/Kokoro-82M
+  origin: "hexgrad"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/hexgrad/Kokoro-82M"
+
+silero:
+  name: "Silero VAD voice activity detection"
+  label: {en: "Silero VAD", zh: "Silero VAD"}
+  commercial_use: allowed
+  source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
+  files: ["silero_vad*"]
+  origin: "snakers4/silero-vad"
+  training_data: "未公开"
+  code_licence: "MIT"
+  weights_licence: "MIT"
+  data_licence: "未查到"
+  evidence: "https://github.com/snakers4/silero-vad/blob/master/LICENSE"
+
+paraformer:
+  name: "Paraformer speech recognition"
+  label: {en: "Paraformer", zh: "Paraformer"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-online
+  origin: "阿里 FunASR"
+  training_data: "6 万小时工业普通话数据（未公开）"
+  code_licence: "MIT（FunASR）"
+  weights_licence: "Apache-2.0（ModelScope 模型卡）"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/iic/speech_paraformer-large_asr_nat-zh-cn-16k-common-vocab8404-online"
+
+ctpunc:
+  name: "CT-Transformer punctuation"
+  label: {en: "punctuation", zh: "标点恢复"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch
+  origin: "阿里 FunASR"
+  training_data: "未公开"
+  code_licence: "MIT（FunASR）"
+  weights_licence: "Apache-2.0（ModelScope 模型卡）"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch"
+
+sensevoice:
+  name: "SenseVoice-Small speech recognition"
+  label: {en: "SenseVoice", zh: "SenseVoice"}
+  commercial_use: unconfirmed
+  source: https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE
+  files: ["sense-voice-encoder*"]
+  origin: "FunAudioLLM / 阿里"
+  training_data: "未公开"
+  code_licence: "MIT（FunASR）"
+  weights_licence: "FunASR Model License v1.1（允许使用、修改、分享，须署名；全文没有“商用”字样，并写“仅供参考和学习”）"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/iic/SenseVoiceSmall（license: other），https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE"
+
+campp:
+  name: "CAM++ speaker embedding"
+  label: {en: "CAM++", zh: "CAM++"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/iic/speech_campplus_sv_zh-cn_16k-common
+  files: ["campplus*", "3dspeaker_speech_campplus*"]
+  origin: "阿里 3D-Speaker"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0（ModelScope 模型卡）"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/iic/speech_campplus_sv_zh-cn_16k-common"
+
+whisper:
+  name: "Whisper speech recognition"
+  label: {en: "Whisper", zh: "Whisper"}
+  commercial_use: allowed
+  source: https://github.com/openai/whisper#license
+  origin: "OpenAI"
+  training_data: "未公开"
+  code_licence: "MIT"
+  weights_licence: "MIT（README 写明代码和权重均为 MIT）"
+  data_licence: "未查到"
+  evidence: "https://github.com/openai/whisper#license"
+
+oww:
+  name: "openWakeWord wake word"
+  label: {en: "openWakeWord", zh: "openWakeWord 唤醒词"}
+  commercial_use: not_allowed
+  source: https://github.com/dscripka/openWakeWord#license
+  origin: "dscripka/openWakeWord（hey_jarvis）"
+  training_data: "含许可不明或受限的数据集"
+  code_licence: "Apache-2.0"
+  weights_licence: "CC BY-NC-SA 4.0"
+  data_licence: "受限（上游 README 说明）"
+  evidence: "https://github.com/dscripka/openWakeWord#license"
+
+kws:
+  name: "sherpa-onnx keyword spotting (zipformer zh-en 3M)"
+  label: {en: "wake word", zh: "唤醒词"}
+  commercial_use: unconfirmed
+  origin: "k2-fsa/sherpa-onnx"
+  training_data: "未查到"
+  code_licence: "Apache-2.0"
+  weights_licence: "未查到"
+  data_licence: "未查到"
+  evidence: "solutions/conversational_voice_ai/assets/docker/agent-config.yaml:89"
+
+zipformer:
+  name: "Zipformer speech recognition (sherpa-onnx)"
+  label: {en: "Zipformer", zh: "Zipformer"}
+  commercial_use: unconfirmed
+  origin: "k2-fsa/sherpa-onnx"
+  training_data: "未查到"
+  code_licence: "Apache-2.0"
+  weights_licence: "未查到"
+  data_licence: "未查到"
+  evidence: "solutions/jetson_voice_assistant/devices/（English Only 选项）"
+
+deepseek:
+  name: "DeepSeek-R1-Distill-Qwen language model"
+  label: {en: "DeepSeek-R1", zh: "DeepSeek-R1"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
+  origin: "DeepSeek（1.5B / 7B 转换为 RKLLM）"
+  training_data: "未公开"
+  code_licence: "MIT"
+  weights_licence: "MIT"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B"
+
+qwen25vl:
+  name: "Qwen2.5-VL-3B vision-language model"
+  label: {en: "Qwen2.5-VL-3B", zh: "Qwen2.5-VL-3B"}
+  commercial_use: not_allowed
+  source: https://www.modelscope.cn/models/Qwen/Qwen2.5-VL-3B-Instruct/file/view/master/LICENSE
+  origin: "Qwen（转换为 RKLLM）"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Qwen Research License（研究 / 非商用）"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/Qwen/Qwen2.5-VL-3B-Instruct（LICENSE 首行）"
+
+gptoss:
+  name: "gpt-oss-20b language model"
+  label: {en: "gpt-oss", zh: "gpt-oss"}
+  commercial_use: allowed
+  source: https://github.com/openai/gpt-oss/blob/main/LICENSE
+  origin: "OpenAI（GGUF Q4_K，打包在第三方镜像 chenduola6/got-oss-20b）"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/openai-mirror/gpt-oss-20b"
+
+zimage:
+  name: "Z-Image-Turbo image generation"
+  label: {en: "Z-Image", zh: "Z-Image"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/Tongyi-MAI/Z-Image-Turbo
+  origin: "通义 MAI"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/Tongyi-MAI/Z-Image-Turbo"
+
+da3:
+  name: "Depth Anything V3 (DA3METRIC-LARGE)"
+  label: {en: "Depth Anything V3", zh: "Depth Anything V3"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/depth-anything/DA3METRIC-LARGE
+  origin: "ByteDance Depth Anything 3"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0（仅 METRIC-LARGE；同系列其他权重另有条款）"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/depth-anything/DA3METRIC-LARGE"
+
+kev:
+  name: "Kev command ranking model (Qwen3.5-0.8B)"
+  label: {en: "Kev", zh: "Kev"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/Qwen/Qwen3.5-0.8B-Base
+  files: ["model.rkllm", "kev_head*"]
+  origin: "jaredpalmer/kev-0.8b + Qwen3.5-0.8B-Base"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "solutions/edge_command_workbench/assets/licenses/NOTICE"
+
+laya:
+  name: "laya-multilingual command ranking model"
+  label: {en: "laya", zh: "laya"}
+  commercial_use: allowed
+  source: https://github.com/NandhaKishorM/laya/blob/main/LICENSE
+  files: ["model.rknn"]
+  origin: "ConvAI Innovations"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "solutions/edge_command_workbench/assets/licenses/NOTICE，https://github.com/NandhaKishorM/laya"
+
+siglip:
+  name: "SigLIP 2 open-vocabulary classifier"
+  label: {en: "SigLIP 2", zh: "SigLIP 2"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/google/siglip2-base-patch16-224
+  files: ["siglip2*", "prototypes-*"]
+  origin: "Google"
+  training_data: "WebLI（未公开）"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/google/siglip2-base-patch16-224；edge-waste-sorting/tracks/open_vocab/PROVENANCE.md"
+
+yolo_det:
+  name: "YOLOv8 / YOLO11 object detection"
+  label: {en: "YOLO detection", zh: "YOLO 检测"}
+  commercial_use: paid_licence
+  source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+  files: ["yolov8n*", "yolo8n*", "yolo11n*", "yolo26n*"]
+  origin: "Ultralytics 官方权重及其转换件"
+  training_data: "COCO"
+  code_licence: "AGPL-3.0"
+  weights_licence: "AGPL-3.0 或 Ultralytics 企业许可"
+  data_licence: "标注 CC BY 4.0，图片归各作者"
+  evidence: "https://github.com/ultralytics/ultralytics/blob/main/LICENSE"
+
+yolo_pose:
+  name: "YOLOv8 / YOLO11 pose estimation"
+  label: {en: "YOLO pose", zh: "YOLO 姿态"}
+  commercial_use: paid_licence
+  source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+  files: ["yolo11*pose*", "yolov8s_pose*"]
+  origin: "Ultralytics 官方权重及其转换件；HEF 来自 Hailo Model Zoo"
+  training_data: "COCO"
+  code_licence: "AGPL-3.0"
+  weights_licence: "AGPL-3.0 或 Ultralytics 企业许可"
+  data_licence: "标注 CC BY 4.0，图片归各作者"
+  evidence: "https://github.com/ultralytics/ultralytics/blob/main/LICENSE"
+
+yoloe:
+  name: "YOLOE-26s open-vocabulary detector"
+  label: {en: "YOLOE", zh: "YOLOE"}
+  commercial_use: paid_licence
+  source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+  files: ["yoloe-26s*", "text_encoder_pe*"]
+  origin: "Ultralytics YOLOE 与配套文本编码器"
+  training_data: "COCO"
+  code_licence: "AGPL-3.0"
+  weights_licence: "AGPL-3.0 或 Ultralytics 企业许可"
+  data_licence: "标注 CC BY 4.0，图片归各作者"
+  evidence: "https://github.com/ultralytics/ultralytics/blob/main/LICENSE"
+
+fire:
+  name: "Fire and smoke detector (YOLO11n)"
+  label: {en: "fire and smoke", zh: "烟火检测"}
+  commercial_use: paid_licence
+  source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+  files: ["fire_smoke_yolo11n*"]
+  origin: "Seeed 自训"
+  training_data: "D-Fire"
+  pretrained_on: "COCO"
+  code_licence: "AGPL-3.0（Ultralytics）"
+  weights_licence: "AGPL-3.0（YOLO11 微调件）"
+  data_licence: "部分图片来自网络和第三方数据集，上游提示商用前自行核对"
+  evidence: "https://github.com/gaia-solutions-on-demand/DFireDataset；fire-smoke-vision/data/data.yaml"
+
+gun11:
+  name: "Gun detector (YOLO11s)"
+  label: {en: "gun detection", zh: "枪支检测"}
+  commercial_use: paid_licence
+  source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+  files: ["yolo11s_gun*", "yolov11s*"]
+  origin: "Seeed 自训（RKNN）；yolov11s.hef 来源未查到"
+  training_data: "未查到"
+  pretrained_on: "COCO"
+  code_licence: "AGPL-3.0（Ultralytics）"
+  weights_licence: "AGPL-3.0（YOLO11 微调件）"
+  data_licence: "未查到"
+  evidence: "solutions/gun_detection_frigate/devices/rk3588_deploy.yaml:69"
+
+viol_yolo:
+  name: "Person detector for violence detection (YOLO11n)"
+  label: {en: "violence detection", zh: "暴力识别"}
+  commercial_use: not_allowed
+  source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+  files: ["violence_yolo11n*"]
+  origin: "Seeed 自训"
+  training_data: "Bus Violence 等"
+  pretrained_on: "COCO"
+  code_licence: "AGPL-3.0（Ultralytics）"
+  weights_licence: "AGPL-3.0（YOLO11 微调件）"
+  data_licence: "CC BY-NC 4.0"
+  evidence: "solutions/bus_violence_detection/description.md:44-46"
+
+gun4:
+  name: "Gun detector (YOLOv4-tiny)"
+  label: {en: "gun detection (Jetson)", zh: "枪支检测（Jetson）"}
+  commercial_use: unconfirmed
+  files: ["yolov4-tiny*"]
+  origin: "Seeed OSS 托管的 yolov4-tiny-288_best_v3.weights"
+  training_data: "未查到"
+  code_licence: "Darknet（上游自定许可）"
+  weights_licence: "未查到"
+  data_licence: "未查到"
+  evidence: "solutions/gun_detection_frigate/assets/jetson/download_yolo.sh:132"
+
+viol_clip:
+  name: "Violence clip classifier (MobileNetV3)"
+  label: {en: "violence detection", zh: "暴力识别"}
+  commercial_use: not_allowed
+  source: https://doi.org/10.5281/zenodo.7044203
+  files: ["violence_clip_mbv3*"]
+  origin: "Seeed 自训"
+  training_data: "Bus Violence、RWF-2000"
+  pretrained_on: "ImageNet"
+  code_licence: "Apache-2.0"
+  weights_licence: "非商用"
+  data_licence: "CC BY-NC 4.0；RWF-2000 仅研究"
+  evidence: "solutions/bus_violence_detection/description.md:44-46"
+
+crayfish:
+  name: "Crayfish detection and behaviour models"
+  label: {en: "crayfish", zh: "小龙虾"}
+  commercial_use: not_allowed
+  files: ["crayfish_det*"]
+  origin: "Seeed 自训（crayfish-fight）"
+  training_data: "公开数据集与现场图像"
+  pretrained_on: "COCO"
+  code_licence: "Apache-2.0；YOLO11 为 AGPL-3.0"
+  weights_licence: "CC BY-NC 4.0"
+  data_licence: "含 CC BY 4.0；现场图像已获同意"
+  evidence: "crayfish-fight/NOTICE-WEIGHTS.md"
+
+neu:
+  name: "Steel surface defect detectors (NEU-DET)"
+  label: {en: "steel defect", zh: "钢材缺陷"}
+  commercial_use: unconfirmed
+  files: ["yolox_tiny_neu6*", "dfine_s_neu6*", "rtdetrv2_s_neu6*"]
+  origin: "Seeed 自训（YOLOX-Tiny 默认；D-FINE-S、RT-DETRv2-S 可选）"
+  training_data: "NEU-DET（Roboflow 转存），COCO 预训练起步"
+  pretrained_on: "COCO"
+  code_licence: "Apache-2.0"
+  weights_licence: "未查到；源仓库写“不得用于商业物料”"
+  data_licence: "原始发布未见许可；转存页的 CC BY 4.0 是转发者声明"
+  evidence: "edge-inspection-surface/README.md:3-7，data/DATASET.md:5-76"
+
+pcb_anom:
+  name: "PCB anomaly model (EfficientAD-S)"
+  label: {en: "PCB anomaly", zh: "PCB 异常检测"}
+  commercial_use: unconfirmed
+  files: ["efficientad_s_pcb*"]
+  origin: "Seeed 自训（anomalib EfficientAD），默认关闭"
+  training_data: "DeepPCB；teacher 为 anomalib 发布"
+  pretrained_on: "not stated"
+  code_licence: "Apache-2.0"
+  weights_licence: "未查到"
+  data_licence: "DeepPCB MIT；teacher 训练数据许可未查到"
+  evidence: "edge-inspection-surface/tracks/anomaly/PROVENANCE.md"
+
+deeppcb:
+  name: "PCB defect detector (DeepPCB)"
+  label: {en: "DeepPCB", zh: "DeepPCB"}
+  commercial_use: allowed
+  source: https://github.com/tangsanli5201/DeepPCB/blob/master/LICENSE
+  files: ["yolox_tiny_deeppcb6*"]
+  origin: "Seeed 自训（YOLOX-Tiny）"
+  training_data: "DeepPCB；COCO 预训练起步"
+  pretrained_on: "COCO"
+  code_licence: "Apache-2.0"
+  weights_licence: "Seeed 自有；起步权重随 YOLOX Apache-2.0 发布"
+  data_licence: "DeepPCB MIT；COCO 标注 CC BY 4.0，图片归各作者"
+  evidence: "edge-inspection-assembly/README.md:31-34,87；data/DATASET.md:15；solutions/edge_inspection_assembly/LICENSES.md（#377 已合入）"
+
+waste:
+  name: "Waste classifier (EfficientNet-Lite0)"
+  label: {en: "waste", zh: "垃圾分类"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/timm/efficientnet_lite0.ra_in1k
+  files: ["efficientnet_lite0_waste8*"]
+  origin: "Seeed 自训（timm 预训练起步）"
+  training_data: "TrashNet、Garbage Classification 3；ImageNet 预训练"
+  pretrained_on: "ImageNet"
+  code_licence: "Apache-2.0"
+  weights_licence: "基础权重 Apache-2.0（timm）；微调件未单独声明"
+  data_licence: "MIT、CC BY 4.0；ImageNet 未查到（官网本次打不开，未核对）"
+  evidence: "edge-waste-sorting/README.md:29-70；solutions/edge_waste_sorting/gallery/ATTRIBUTION.md；https://www.modelscope.cn/models/timm/efficientnet_lite0.ra_in1k"
+
+sku110k:
+  name: "Shelf product detector (SKU-110K)"
+  label: {en: "shelf product", zh: "商品检测"}
+  commercial_use: not_allowed
+  source: https://github.com/eg4000/SKU110K_CVPR19
+  files: ["yolox_tiny_sku110k*"]
+  origin: "Seeed 自训；不随方案提供，用户自备"
+  training_data: "SKU-110K"
+  pretrained_on: "COCO"
+  code_licence: "Apache-2.0"
+  weights_licence: "academic-only（源仓库模型卡）"
+  data_licence: "仅学术 / 非商用"
+  evidence: "edge-retail-recognition/models/MODEL-CARD.yolox_tiny_sku110k_640.json；https://github.com/eg4000/SKU110K_CVPR19"
+
+p10k:
+  name: "Product embedding model (Products-10K)"
+  label: {en: "product matching", zh: "商品比对"}
+  commercial_use: not_allowed
+  source: https://products-10k.github.io/challenge.html
+  files: ["dinov2*products10k*"]
+  origin: "Seeed 自训（DINOv2 起步）；不随方案提供，用户自备"
+  training_data: "Products-10K"
+  code_licence: "Apache-2.0"
+  weights_licence: "非商用"
+  data_licence: "仅非商业研究与教育"
+  evidence: "edge-retail-recognition/data/DATASET-embed.md §4.1"
+
+yolox_coco:
+  name: "YOLOX-Tiny object detection (COCO)"
+  label: {en: "YOLOX", zh: "YOLOX 检测"}
+  commercial_use: unconfirmed
+  source: https://github.com/Megvii-BaseDetection/YOLOX/blob/main/LICENSE
+  files: ["yolox_tiny_coco*", "vehicle416*", "vehicle_416*", "vehicle640*", "vehicle_640*"]
+  origin: "Megvii YOLOX 官方权重转换"
+  training_data: "COCO 2017"
+  code_licence: "Apache-2.0"
+  weights_licence: "随 Apache-2.0 仓库发布，未单独声明；源仓库 2026-09-26 决策写明“不据此写权重可商用”"
+  data_licence: "标注 CC BY 4.0，图片归各 Flickr 作者"
+  evidence: "edge-parking-vision/LICENSES.md（三层分列）"
+
+reid:
+  name: "Person re-identification (person-reidentification-retail-0287)"
+  label: {en: "person re-identification", zh: "行人重识别"}
+  commercial_use: allowed
+  source: https://github.com/openvinotoolkit/open_model_zoo/blob/master/LICENSE
+  files: ["person_reid_retail_0287*"]
+  origin: "Intel Open Model Zoo"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://github.com/openvinotoolkit/open_model_zoo"
+
+fastplate:
+  name: "Global plate recognition (fast-plate-ocr)"
+  label: {en: "plate reading", zh: "车牌识别"}
+  commercial_use: allowed
+  source: https://github.com/ankandrew/fast-plate-ocr/blob/master/LICENSE
+  files: ["cct_s_v2_global*", "cct_xs_v2_global*"]
+  origin: "ankandrew/fast-plate-ocr"
+  training_data: "约 60 万张私有车牌图（作者声明不含 GPL/AGPL/CC BY-NC）"
+  code_licence: "MIT"
+  weights_licence: "MIT（作者在 issue #97/#99 声明）"
+  data_licence: "私有，未公开审计；2026-12-23 负责人批准交付"
+  evidence: "solutions/edge-anpr-plate-recognition/LICENSES.md:29,37"
+
+platedet:
+  name: "Plate detection and CN plate recognition models"
+  label: {en: "plate detection", zh: "车牌检测"}
+  commercial_use: unconfirmed
+  files: ["plate_det_*", "plate_rec_cn*"]
+  origin: "Seeed 自训"
+  training_data: "CCPD、Open Images V7、合成图；COCO 预训练起步"
+  pretrained_on: "COCO (plate detection only)"
+  code_licence: "Apache-2.0"
+  weights_licence: "待核实"
+  data_licence: "CCPD MIT；Open Images 图片 CC BY 2.0、标注 CC BY 4.0"
+  evidence: "solutions/edge-anpr-plate-recognition/LICENSES.md:25-28,36-40"
+
+car_park:
+  name: "Parking space detector"
+  label: {en: "parking", zh: "车位检测"}
+  commercial_use: unconfirmed
+  files: ["1766720118235*", "model.cvimodel"]
+  origin: "SenseCraft 平台训练件"
+  training_data: "未查到"
+  code_licence: "未查到"
+  weights_licence: "未查到"
+  data_licence: "未查到"
+  evidence: "solutions/recamera_parking_monitor/devices/recamera.yaml:19"
+
+sheep:
+  name: "Sheep detector (YOLO)"
+  label: {en: "sheep", zh: "绵羊检测"}
+  commercial_use: unconfirmed
+  origin: "打包在 recamera-sheep-counter-lora deb 内"
+  training_data: "未查到"
+  code_licence: "未查到（说明写 YOLO）"
+  weights_licence: "未查到"
+  data_licence: "未查到"
+  evidence: "solutions/recamera_sheep_counter_lora/devices/recamera.yaml:25"
+
+swift:
+  name: "Person detector (Swift-YOLO Nano)"
+  label: {en: "person detection", zh: "人体检测"}
+  commercial_use: unconfirmed
+  files: ["swift_yolo*"]
+  origin: "Seeed SSCMA"
+  training_data: "未查到"
+  code_licence: "未查到（ModelAssistant 仓库无 LICENSE 识别结果）"
+  weights_licence: "未查到"
+  data_licence: "未查到"
+  evidence: "solutions/people_counting/devices/grove_himax.yaml:34；https://github.com/Seeed-Studio/ModelAssistant"
+
+scrfd_mcu:
+  name: "SCRFD face detection and MobileFaceNet face recognition"
+  label: {en: "face recognition", zh: "人脸识别"}
+  commercial_use: not_allowed
+  source: https://github.com/deepinsight/insightface#license
+  files: ["scrfd_500m*", "mobilefacenet*"]
+  origin: "Seeed 转换 / 由 InsightFace glint360k_r100 蒸馏"
+  training_data: "InsightFace 人脸数据（MS1M、Glint360K 等）"
+  code_licence: "MIT"
+  weights_licence: "非商业研究"
+  data_licence: "非商业研究"
+  evidence: "grove-vision-face-embedding/README.md:18-21；https://github.com/deepinsight/insightface#license"
+
+insight:
+  name: "InsightFace face detection and recognition"
+  label: {en: "face recognition", zh: "人脸识别"}
+  commercial_use: not_allowed
+  source: https://github.com/deepinsight/insightface#license
+  files: ["scrfd*", "arcface*"]
+  origin: "InsightFace 模型库"
+  training_data: "MS1M、WebFace 等"
+  code_licence: "MIT"
+  weights_licence: "非商业研究"
+  data_licence: "非商业研究"
+  evidence: "unmanned-store-access/MODEL_LICENSE.md §1；https://github.com/deepinsight/insightface#license"
+
+minifas:
+  name: "MiniFASNet liveness (Silent-Face)"
+  label: {en: "liveness", zh: "活体检测"}
+  commercial_use: allowed
+  source: https://github.com/minivision-ai/Silent-Face-Anti-Spoofing/blob/master/LICENSE
+  files: ["liveness_minifasnet*"]
+  origin: "MiniVision"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "unmanned-store-access/MODEL_LICENSE.md §2"
+
+yunet:
+  name: "YuNet face detection"
+  label: {en: "face detection", zh: "人脸检测"}
+  commercial_use: not_allowed
+  source: https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
+  files: ["yunet_face*"]
+  origin: "OpenCV Zoo"
+  training_data: "WIDER FACE"
+  code_licence: "MIT / BSD-3-Clause（训练代码）"
+  weights_licence: "MIT"
+  data_licence: "CC BY-NC-ND"
+  evidence: "https://github.com/ShiqiYu/libfacedetection.train，http://shuoyang1213.me/WIDERFACE/"
+
+facemesh:
+  name: "MediaPipe Face Mesh"
+  label: {en: "face mesh", zh: "人脸关键点"}
+  commercial_use: allowed
+  source: https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE
+  files: ["facemesh_468*", "face_landmark*"]
+  origin: "Google MediaPipe"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://github.com/Seeed-Solution/edge-face-runtime/blob/main/NOTICE"
+
+sixd:
+  name: "6DRepNet head pose"
+  label: {en: "head pose", zh: "头部姿态"}
+  commercial_use: not_allowed
+  source: https://ibug.doc.ic.ac.uk/resources/300-W/
+  files: ["sixdrepnet*"]
+  origin: "thohemp/6DRepNet"
+  training_data: "300W-LP"
+  pretrained_on: "not stated"
+  code_licence: "MIT"
+  weights_licence: "仓库 MIT，未单独声明"
+  data_licence: "仅研究，不得用于训练商用算法"
+  evidence: "https://github.com/Seeed-Solution/edge-face-runtime/blob/main/NOTICE"
+
+fairface:
+  name: "FairFace age, gender and race classifier"
+  label: {en: "demographics", zh: "人群属性"}
+  commercial_use: unconfirmed
+  source: https://github.com/dchen236/FairFace
+  files: ["fairface_r34*"]
+  origin: "dchen236/FairFace"
+  training_data: "FairFace"
+  pretrained_on: "ImageNet"
+  code_licence: "未查到（仓库无 LICENSE）"
+  weights_licence: "未查到"
+  data_licence: "CC BY 4.0"
+  evidence: "https://github.com/Seeed-Solution/edge-face-runtime/blob/main/NOTICE"
+
+dexrace:
+  name: "Age, gender and race classifier (MobileNetV2)"
+  label: {en: "demographics", zh: "人群属性"}
+  commercial_use: unconfirmed
+  files: ["dex_race_mnv2*"]
+  origin: "未查到（文件名含 DEX）"
+  training_data: "未查到"
+  code_licence: "未查到"
+  weights_licence: "未查到"
+  data_licence: "未查到"
+  evidence: "solutions/recamera_face_analysis/devices/recamera_face_analysis.yaml"
+
+hsemo:
+  name: "HSEmotion facial expression"
+  label: {en: "expression", zh: "表情识别"}
+  commercial_use: unconfirmed
+  source: https://github.com/sb-ai-lab/EmotiEffLib
+  files: ["enet_b0_8_best_afew*", "hsemotion*"]
+  origin: "sb-ai-lab/EmotiEffLib"
+  training_data: "AffectNet、AFEW"
+  code_licence: "Apache-2.0"
+  weights_licence: "未单独声明"
+  data_licence: "未查到"
+  evidence: "https://github.com/sb-ai-lab/EmotiEffLib；recamera-apps-vision-edge/solutions/face-analysis/HANDOFF.md:57"
+
+y8face:
+  name: "YOLOv8-face detection"
+  label: {en: "face detection", zh: "人脸检测"}
+  commercial_use: not_allowed
+  source: https://github.com/derronqi/yolov8-face
+  files: ["yolov8n_face*"]
+  origin: "derronqi/yolov8-face"
+  training_data: "WIDER FACE"
+  code_licence: "GPL-3.0；上游 AGPL-3.0"
+  weights_licence: "GPL-3.0"
+  data_licence: "CC BY-NC-ND"
+  evidence: "recamera-apps-vision-edge/solutions/face-analysis/HANDOFF.md:55；http://shuoyang1213.me/WIDERFACE/"
+
+d1001face:
+  name: "On-device face model in the D1001 firmware"
+  label: {en: "face", zh: "人脸"}
+  commercial_use: unconfirmed
+  origin: "打包在 D1001 固件分区"
+  training_data: "未查到"
+  code_licence: "未查到"
+  weights_licence: "未查到"
+  data_licence: "未查到"
+  evidence: "solutions/smart_space_assistant/devices/d1001_esp32.yaml:19"
+
+blaze:
+  name: "MediaPipe Pose (BlazePose)"
+  label: {en: "pose", zh: "姿态"}
+  commercial_use: allowed
+  source: https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE
+  files: ["blazepose*"]
+  origin: "Google MediaPipe"
+  training_data: "未公开"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "solutions/rehab_posture_analysis/overlay.yaml:198"
+
+ppocr:
+  name: "PaddleOCR text detection and recognition"
+  label: {en: "PaddleOCR", zh: "PaddleOCR"}
+  commercial_use: allowed
+  source: https://www.modelscope.cn/models/PaddlePaddle/PP-OCRv5_server_rec
+  files: ["ppocr*"]
+  origin: "PaddlePaddle PP-OCRv3 / v4 / v5"
+  training_data: "未公开"
+  pretrained_on: "not stated"
+  code_licence: "Apache-2.0"
+  weights_licence: "Apache-2.0"
+  data_licence: "未查到"
+  evidence: "https://www.modelscope.cn/models/PaddlePaddle/PP-OCRv5_server_det，https://www.modelscope.cn/models/PaddlePaddle/PP-OCRv4_mobile_det，https://www.modelscope.cn/models/PaddlePaddle/PP-OCRv3_mobile_det"
+
+fastdepth:
+  name: "FastDepth monocular depth"
+  label: {en: "depth", zh: "深度估计"}
+  commercial_use: unconfirmed
+  source: https://github.com/dwofk/fast-depth
+  files: ["fastdepth*"]
+  origin: "dwofk/fast-depth，经 PINTO_model_zoo 转换"
+  training_data: "NYU Depth V2"
+  pretrained_on: "ImageNet"
+  code_licence: "MIT"
+  weights_licence: "MIT 仓库，未单独声明"
+  data_licence: "未查到"
+  evidence: "recamera-apps-vision-edge/tools/model_conversion/fastdepth/README.md:41"
+
+weather:
+  name: "Weather classifier (MobileNetV3)"
+  label: {en: "weather", zh: "天气分类"}
+  commercial_use: unconfirmed
+  files: ["weather_mobilenetv3*"]
+  origin: "Love4yzp/weather_classification_recamera"
+  training_data: "未查到"
+  code_licence: "未查到（仓库无 LICENSE）"
+  weights_licence: "未查到"
+  data_licence: "未查到"
+  evidence: "solutions/recamera_ecosystem/packages/WEATHER_BUILD_NOTES.md:94"
+
+soarm:
+  name: "Screw hole pose and classifier models"
+  label: {en: "screw inspection", zh: "螺丝检测"}
+  commercial_use: unconfirmed
+  origin: "打包在第三方镜像 chenduola6/soarm-screw-inspection"
+  training_data: "未查到"
+  code_licence: "未查到"
+  weights_licence: "未查到（清单写 release_clearance: confirmed，没有附依据）"
+  data_licence: "未查到"
+  evidence: "solutions/soarm_screw_inspection/assets/docker/release-manifest.json"
+
+falltemp:
+  name: "Fall classifier (temporal)"
+  label: {en: "fall", zh: "跌倒判断"}
+  commercial_use: unconfirmed
+  files: ["temporal-*"]
+  origin: "Seeed 自训（edgefallkit）"
+  training_data: "GMDCSA-24、RealBiomFall（需核实）"
+  code_licence: "Apache-2.0"
+  weights_licence: "未查到"
+  data_licence: "GMDCSA-24 MIT；RealBiomFall 未查到"
+  evidence: "edgefallkit/THIRD_PARTY_NOTICES.md；solutions/fall_detection/gallery/ATTRIBUTION.md"
+
+lgbm:
+  name: "Load forecasting model (LightGBM)"
+  label: {en: "load forecast", zh: "负荷预测"}
+  commercial_use: unconfirmed
+  source: https://github.com/intelligent-environments-lab/CityLearn
+  origin: "planetai-energy global_lgbm.pkl（镜像内）"
+  training_data: "CityLearn Challenge 2022"
+  code_licence: "未查到"
+  weights_licence: "未查到"
+  data_licence: "MIT"
+  evidence: "solutions/edge_energy_dispatch/gallery/ATTRIBUTION.md"
+
+policy:
+  name: "Starter policy template"
+  label: {en: "policy template", zh: "策略模板"}
+  commercial_use: unconfirmed
+  files: ["model.onnx"]
+  origin: "部署时由 rebot-scene init 生成"
+  training_data: "无（模板）"
+  code_licence: "未查到"
+  weights_licence: "未查到"
+  data_licence: "不适用"
+  evidence: "solutions/rebot_agent_arm/devices/policy_training.yaml"

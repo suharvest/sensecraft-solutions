@@ -1,0 +1,8 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: blaze
+issues:
+  - level: pilot
+    text: {en: "Squat counting was only checked with videos.", zh: "深蹲计数只用视频测过。"}
+    fix: {en: "Test with a real person first.", zh: "先用真人测一遍。"}
+    source: "solutions/rehab_posture_analysis/description.md Limits"

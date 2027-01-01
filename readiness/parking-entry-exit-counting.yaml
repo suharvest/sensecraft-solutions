@@ -1,0 +1,6 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: yolox_coco
+    presets: [ip_camera_box]
+  - id: yolo_det
+    presets: [ai_camera]

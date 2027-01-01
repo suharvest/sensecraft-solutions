@@ -1,0 +1,7 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: gptoss
+hardware_runs:
+  - presets: [jetson_got_oss]
+    device: "reComputer J40"
+    source: "solutions/gpt_oss_20b/description.md:25"

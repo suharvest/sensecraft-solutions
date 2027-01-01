@@ -1,0 +1,17 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: qwen_asr
+  - id: matcha
+  - id: kokoro
+  - id: qwen_tts
+  - id: silero
+  - id: kws
+    optional: true
+  - id: zipformer
+    presets: [cloud_llm]
+  - id: qwen_llm
+    presets: [local_llm]
+hardware_runs:
+  - presets: [cloud_llm]
+    device: "reComputer RK3576 only, 2026-09-06 and 2026-09-08"
+    source: "solutions/conversational_voice_ai/docs/internal-status.md:18"

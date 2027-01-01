@@ -5,7 +5,7 @@ Full inspection on `reComputer J30 / J40`, `reComputer R2000` (Hailo-8), or `reC
 - **Compliance:** Only DeepPCB (MIT) demo weights (never NEU-DET); push your model and ROIs via SenseCraft host (Step 3).
 - **Setup:** Fix camera before setting ROIs; free ports 502/1883/8080.
 
-> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 3.
+> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. With an H.265 camera, a broken picture may also be judged OK; use H.264. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 3.
 
 ## Step 1: Deploy the Inspection Runtime {#deploy_assembly type=docker_deploy required=true config=devices/jetson_assembly.yaml}
 
@@ -133,6 +133,15 @@ Add protection in the PLC program. Treat any of the following as "no result", an
 
 If the PLC cannot read either one directly, have a gateway or host computer check it and notify the PLC. If that is not possible, do not release parts automatically. The MQTT service bundled on RK3588 / RK3576 is reachable only on the device itself; use an external broker to subscribe from elsewhere.
 
+**With an H.265 camera, a broken picture may be judged OK.** This affects the images published so far: `edge-inspection-assembly-jetson:0.1.0-dev`, `edge-inspection-assembly-rpi-hailo:0.1.0-dev` / `0.2.1`, `edge-inspection-rknn:0.1.0`. After every connection to the camera, at startup and after a network drop, the decoded picture can be grey until the next keyframe. The model finds no defects in a grey picture and reports OK. Set up the camera before connecting a PLC:
+
+- Set the camera's video encoding to **H.264**. Turn off smart encoding (named H.264+, H.265+, Smart and so on) and intra refresh.
+- Set the keyframe interval (I-frame interval) to 1 to 2 seconds. At 10 frames per second, that is 10 to 20.
+- Use a resolution of 1920×1080 or lower.
+- Keep video on TCP, which is the default. Do not change it to UDP.
+
+**"Nothing detected" does not mean the picture is normal.** Even with H.264, a covered lens, a black or blurred picture, or a misplaced part may still be judged OK. Before releasing parts automatically, confirm separately that the part is in place and the picture is sharp.
+
 **After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
 
 **Network-loss test (do this before connecting actuators):**
@@ -237,7 +246,7 @@ Lightweight standalone defect detection on reCamera Pro (no host): Modbus 502 an
 
 - **Delivery & Compliance:** Signed `inspection-assembly` via App Center/factory pre-install; only DeepPCB (MIT) demo weights (never NEU-DET). The model is part of the app and changes with an app update.
 
-> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 1.
+> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. With an H.265 camera, a broken picture may also be judged OK; use H.264. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 1.
 
 ## Step 1: Deploy the Inspection Node on reCamera Pro {#deploy_recamera_pro_assembly type=recamera_pro_app required=true config=devices/recamera_pro_assembly.yaml}
 
@@ -287,6 +296,14 @@ Add protection in the PLC program. Treat any of the following as "no result", an
 
 - Topic `inspection/<device name>/results` carries one message per processed frame. If `frame_id` does not change for 5 seconds, there is no new result. `frame_id` starts again from 0 after the app restarts, so check that it changed, not that it increased.
 - This needs a broker address, entered during deployment. If the PLC cannot read MQTT directly, have a gateway or host computer check it and notify the PLC. Without a broker there is no way to tell whether a result is new, so do not release parts automatically.
+
+**With the camera set to H.265, a broken picture may be judged OK.** Measured on `inspection-assembly` 0.1.6 with the camera set to H.265: 567 of 750 frames were broken. Treat earlier versions as affected too. The model finds no defects in a broken picture and reports OK. Set up the camera's video settings before connecting a PLC:
+
+- Set the camera's video encoding to **H.264**. Turn off smart encoding (named H.264+, H.265+, Smart and so on) and intra refresh.
+- Set the keyframe interval (I-frame interval) to 1 to 2 seconds. At 10 frames per second, that is 10 to 20.
+- Use a resolution of 1920×1080 or lower.
+
+**"Nothing detected" does not mean the picture is normal.** Even with H.264, a covered lens, a black or blurred picture, or a misplaced part may still be judged OK. Before releasing parts automatically, confirm separately that the part is in place and the picture is sharp.
 
 **After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
 

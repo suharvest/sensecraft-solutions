@@ -1,4 +1,4 @@
-> **模型许可**：开源模型（Apache-2.0），可直接部署。权重基于公开数据集 NEU-DET（东北大学表面缺陷数据库）训练，署名见 gallery/ATTRIBUTION.md；需要基于自有产线数据训练模型，可联系我们。
+> **随附模型仅供验证。** 可用来验证相机、PLC 和 MQTT 链路。模型用 NEU-DET（东北大学表面缺陷数据库）训练，该数据集未查到正式许可，署名见 gallery/ATTRIBUTION.md。商用前需换成用自有产线图像训练的模型；需要定制训练可联系我们。
 
 ## 这个方案做什么
 
@@ -78,4 +78,4 @@ EfficientAD-S 只用无缺陷参考图训练，标出与参考图不像的区域
 
 ## 许可说明
 
-运行时代码与全部模型（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。Jetson、Hailo-8 与 Rockchip RK3588 / RK3576 目标部署时直接从 Seeed CDN 下载校验后的 ONNX / HEF / RKNN 模型（reCamera Pro 所需的 RV1126B RKNN 权重亦托管于 Seeed CDN，签名 `inspection-surface` 应用包在应用中心目录发布前通过本地上传安装）。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（MIT）。商用可基于你的产线图像重新训练，联系我们。
+运行时代码与模型代码（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。该许可不覆盖随附权重和训练数据。Jetson、Hailo-8 与 Rockchip RK3588 / RK3576 目标部署时直接从 Seeed CDN 下载校验后的 ONNX / HEF / RKNN 模型（reCamera Pro 所需的 RV1126B RKNN 权重亦托管于 Seeed CDN，签名 `inspection-surface` 应用包在应用中心目录发布前通过本地上传安装）。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（MIT）。随附权重仅供验证；商用前需换成用自有产线图像训练的模型，需要定制训练可联系我们。

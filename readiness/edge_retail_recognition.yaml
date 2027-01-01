@@ -1,0 +1,13 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: sku110k
+  - id: p10k
+issues:
+  - level: pilot
+    text: {en: "The bundled MQTT server has no password.", zh: "自带的 MQTT 服务器没有密码。"}
+    fix: {en: "Switch to one with accounts before going live.", zh: "上线前换成带账号的。"}
+    source: "solutions/edge_retail_recognition/description.md Usage Notes"
+hardware_runs:
+  - presets: [p3_jetson_orin]
+    device: "reComputer J40 and J30, checkout video replay"
+    source: "solutions/edge_retail_recognition/description.md:46-47; devices/jetson_trt_build.yaml:8"
