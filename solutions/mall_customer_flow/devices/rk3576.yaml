@@ -42,34 +42,106 @@ post_deployment:
   open_browser: true
   url: "http://localhost:8000/"
 
+# A local deployment does not use files:, so it downloads them here.
+actions:
+  before:
+    - name: Prepare the folders for the downloaded files
+      name_i18n:
+        zh: 准备存放下载文件的目录
+      env: {DEPLOY_DIR: "assets/rk"}
+      # Docker creates a missing mount folder as root, and then nothing can be
+      # uploaded to it. Replace such a folder while it is empty.
+      run: &prepare_folders |
+        for name in models data; do
+          dir="$DEPLOY_DIR/$name"
+          [ -d "$dir" ] || mkdir -p "$dir" || exit 1
+          [ -w "$dir" ] && continue
+          new=$(mktemp -d "$dir.XXXXXX") && chmod 755 "$new" || exit 1
+          if ! mv -fT "$new" "$dir"; then
+            rmdir "$new"
+            echo "Cannot write to $dir. Run: sudo chown -R $(id -un) $dir" >&2
+            exit 1
+          fi
+        done
+
+    - name: Download and check the models and demo videos
+      name_i18n:
+        zh: 下载并校验模型和演示视频
+      timeout: 900
+      env: {DEPLOY_DIR: "assets/rk"}
+      run: &fetch_files |
+        set -e
+        fetch() {
+          dest="$DEPLOY_DIR/$1"
+          if echo "$2  $dest" | sha256sum -c - >/dev/null 2>&1; then
+            echo "$1 is in place"
+            return 0
+          fi
+          echo "Downloading $1 ..."
+          mkdir -p "$(dirname "$dest")"
+          curl -fSL --retry 3 -o "$dest.part" "$3"
+          if ! echo "$2  $dest.part" | sha256sum -c -; then
+            rm -f "$dest.part"
+            return 1
+          fi
+          mv -f "$dest.part" "$dest"
+        }
+        fetch models/yolox_tiny_coco_640_rk3576.rknn c036d763711b50438f773b01610346108c7a1c44b63a481b04e5a5be9cc8b4fe \
+          https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/models/yolox_tiny_coco_640_rk3576.rknn
+        fetch models/reid/person_reid_retail_0287_rk3576.rknn 088690bfcd67f1658c73aebbf3a1e4cf30cff02615d2e198cc3444b42df1b9dd \
+          https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/models/person_reid_retail_0287_rk3576.rknn
+        fetch data/demo/demo_overlap_west.mp4 f0c06352fb1312ba2b6852c94869ef00ac35df5c455208e3dbf46f86ce2d1a33 \
+          https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/demo_overlap_west.mp4
+        fetch data/demo/demo_overlap_center.mp4 122993defd0943eed64440178bfaa1ba9c2ccbe33894fdc74eaac7acd7f8b598 \
+          https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/demo_overlap_center.mp4
+        fetch data/demo/demo_overlap_east.mp4 8b9abb14d1eb05d65a430d3d83c6697b4e776567a59d82befe24adf54b3d56f2 \
+          https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/demo_overlap_east.mp4
+        fetch data/demo/SOURCES.csv 39fd5cb73d1e4b9ee167fd8b7aed5d4f7ccff1c31d06f915e82680f461d8b3b8 \
+          https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/SOURCES.csv
+
 files:
   - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/models/yolox_tiny_coco_640_rk3576.rknn
-    remote_path: /home/{{username}}/mall_customer_flow_rk3576/models/yolox_tiny_coco_640_rk3576.rknn
+    remote_path: models/yolox_tiny_coco_640_rk3576.rknn
     checksum:
       sha256: c036d763711b50438f773b01610346108c7a1c44b63a481b04e5a5be9cc8b4fe
   - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.1/models/person_reid_retail_0287_rk3576.rknn
-    remote_path: /home/{{username}}/mall_customer_flow_rk3576/models/reid/person_reid_retail_0287_rk3576.rknn
+    remote_path: models/reid/person_reid_retail_0287_rk3576.rknn
     checksum:
       sha256: 088690bfcd67f1658c73aebbf3a1e4cf30cff02615d2e198cc3444b42df1b9dd
   - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/demo_overlap_west.mp4
-    remote_path: /home/{{username}}/mall_customer_flow_rk3576/data/demo/demo_overlap_west.mp4
+    remote_path: data/demo/demo_overlap_west.mp4
     checksum:
       sha256: f0c06352fb1312ba2b6852c94869ef00ac35df5c455208e3dbf46f86ce2d1a33
   - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/demo_overlap_center.mp4
-    remote_path: /home/{{username}}/mall_customer_flow_rk3576/data/demo/demo_overlap_center.mp4
+    remote_path: data/demo/demo_overlap_center.mp4
     checksum:
       sha256: 122993defd0943eed64440178bfaa1ba9c2ccbe33894fdc74eaac7acd7f8b598
   - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/demo_overlap_east.mp4
-    remote_path: /home/{{username}}/mall_customer_flow_rk3576/data/demo/demo_overlap_east.mp4
+    remote_path: data/demo/demo_overlap_east.mp4
     checksum:
       sha256: 8b9abb14d1eb05d65a430d3d83c6697b4e776567a59d82befe24adf54b3d56f2
   - url: https://sensecraft-statics.seeed.cc/solution-app/mall_customer_flow/v1.0.3/demo-videos/SOURCES.csv
-    remote_path: /home/{{username}}/mall_customer_flow_rk3576/data/demo/SOURCES.csv
+    remote_path: data/demo/SOURCES.csv
     checksum:
       sha256: 39fd5cb73d1e4b9ee167fd8b7aed5d4f7ccff1c31d06f915e82680f461d8b3b8
 
 remote_overrides:
+  # The engine deploys to <remote_path>/<id>; a relative path in files: starts there.
   remote_path: /home/{{username}}/mall_customer_flow_rk3576
   post_deployment:
     open_browser: true
     url: "http://{{host}}:8000/"
+  actions:
+    before:
+      - name: Prepare the folders for the downloaded files
+        name_i18n:
+          zh: 准备存放下载文件的目录
+        env: {DEPLOY_DIR: "/home/{{username}}/mall_customer_flow_rk3576/rk3576"}
+        run: *prepare_folders
+    after_upload:
+      - name: Download and check the models and demo videos
+        name_i18n:
+          zh: 下载并校验模型和演示视频
+        timeout: 900
+        env: {DEPLOY_DIR: "/home/{{username}}/mall_customer_flow_rk3576/rk3576"}
+        run: *fetch_files

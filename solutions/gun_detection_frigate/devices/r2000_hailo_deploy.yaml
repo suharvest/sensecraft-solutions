@@ -54,6 +54,38 @@ post_deployment:
 name_i18n:
   zh: reComputer AI Industrial R21 + Hailo
 
+# A local deployment does not use files:, so it downloads them here.
+actions:
+  before:
+    - name: Download and check the model and demo videos
+      name_i18n:
+        zh: 下载并校验模型和演示视频
+      timeout: 900
+      env: {DEPLOY_DIR: "assets/r2000-hailo"}
+      run: |
+        set -e
+        fetch() {
+          dest="$DEPLOY_DIR/$1"
+          if echo "$2  $dest" | sha256sum -c - >/dev/null 2>&1; then
+            echo "$1 is in place"
+            return 0
+          fi
+          echo "Downloading $1 ..."
+          mkdir -p "$(dirname "$dest")"
+          curl -fSL --retry 3 -o "$dest.part" "$3"
+          if ! echo "$2  $dest.part" | sha256sum -c -; then
+            rm -f "$dest.part"
+            return 1
+          fi
+          mv -f "$dest.part" "$dest"
+        }
+        fetch config/model_cache/yolov11s.hef c221c193b74c7372aa8e5d411660d2a05f568fe5a5e78906f80220a2f689041a \
+          https://sensecraft-statics.seeed.cc/solution-app/gun_detection_frigate/models/yolov11s.hef
+        fetch storage/handgun.mp4 a0f9f66b05fefab3efce023db3519010f22ec9bc4195382ece5f6a9ccf9996f5 \
+          https://sensecraft-statics.seeed.cc/solution-app/gun_detection_frigate/media/handgun.mp4
+        fetch storage/machinegun.mov e6219f9df566aa09a9cae49eac7c2e3ce59e92aa5afad20aecf7e6c76d438da7 \
+          https://sensecraft-statics.seeed.cc/solution-app/gun_detection_frigate/media/machinegun.mov
+
 files:
   - url: https://sensecraft-statics.seeed.cc/solution-app/gun_detection_frigate/models/yolov11s.hef
     remote_path: /home/{{username}}/gun-detection-r2000-hailo/r2000_hailo_deploy/config/model_cache/yolov11s.hef

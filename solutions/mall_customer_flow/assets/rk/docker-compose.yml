@@ -17,7 +17,19 @@ services:
       - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
       - /dev/dri/renderD129:/dev/dri/renderD129
       - /proc/device-tree/compatible:/proc/device-tree/compatible:ro
-      - ./models:/opt/mall_tracking/models:ro
-      - ./data:/opt/mall_tracking/data:ro
+      - type: bind
+        source: ./models
+        target: /opt/mall_tracking/models
+        read_only: true
+        bind:
+          # Stop instead of starting with an empty folder.
+          create_host_path: false
+      - type: bind
+        source: ./data
+        target: /opt/mall_tracking/data
+        read_only: true
+        bind:
+          # Stop instead of starting with an empty folder.
+          create_host_path: false
       # Optional: mount ./configs:/opt/mall_tracking/configs:ro to override cameras/homographies.
       - ./logs:/opt/mall_tracking/logs

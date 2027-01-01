@@ -23,7 +23,18 @@ services:
       - /usr/lib/python3.10/dist-packages/tensorrt_dispatch:/usr/lib/python3.10/dist-packages/tensorrt_dispatch:ro
       - /usr/lib/python3.10/dist-packages/tensorrt_lean:/usr/lib/python3.10/dist-packages/tensorrt_lean:ro
       - /usr/src/tensorrt/bin/trtexec:/usr/src/tensorrt/bin/trtexec:ro
-      - ./models:/opt/mall_tracking/models
-      - ./data:/opt/mall_tracking/data:ro
+      - type: bind
+        source: ./models
+        target: /opt/mall_tracking/models
+        bind:
+          # Stop instead of starting with an empty folder.
+          create_host_path: false
+      - type: bind
+        source: ./data
+        target: /opt/mall_tracking/data
+        read_only: true
+        bind:
+          # Stop instead of starting with an empty folder.
+          create_host_path: false
       # Optional: mount ./configs:/opt/mall_tracking/configs:ro to override cameras/homographies.
       - ./logs:/opt/mall_tracking/logs
