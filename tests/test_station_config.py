@@ -284,9 +284,9 @@ def test_the_image_is_fetched_before_the_program_is_removed(tmp_path, dotenv, en
         [f"pull -q {pulled}"] if pulled else [])
 
 
-@pytest.mark.parametrize("device", ["jetson_assembly", "hailo_assembly"])
+@pytest.mark.parametrize("device", [d for d in DEVICES if not d.startswith("rk")])
 def test_the_image_step_names_the_image_of_the_compose_file(device):
-    package = ROOT / "edge_inspection_assembly"
+    package = ROOT / f"edge_inspection_{DEVICES[device][0]}"
     doc = yaml.safe_load((package / f"devices/{device}.yaml").read_text())
     image = yaml.safe_load((package / doc["docker"]["compose_file"]).read_text())["services"]["inspection"]["image"]
     steps = doc["remote_overrides"]["actions"]["before"]

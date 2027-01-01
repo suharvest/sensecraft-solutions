@@ -143,11 +143,12 @@ In these cases the deployment stops before it changes anything on the device, an
 
 - `config.json` is damaged. The message gives the location of the backup and the command to restore it.
 - Your own model file is missing, or its number of classes does not match `classes`.
+- The image cannot be downloaded, when you deploy to Jetson or Hailo-8 from a computer.
 
 **Is the old program still running after the deployment stops?**
 
 - Deployed from a computer, in the cases above: yes.
-- Deployed from a computer, but a later step failed (for example, the image download, or a duplicate stream ID on RK3588 / RK3576): no, and it does not come back by itself.
+- Deployed from a computer, but a later step failed (for example, the image download on RK3588 / RK3576, or a duplicate stream ID there): no, and it does not come back by itself.
 - Deployed directly on the device: no. It is stopped at the very beginning and does not come back by itself.
 
 While the program is stopped, PLC reads fail. Fix the problem and deploy again to bring it back.
