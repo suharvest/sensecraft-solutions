@@ -17,7 +17,7 @@
 - 主质检相机地址（`source_uri`，RTSP 地址先用 VLC 测试通过）；需要尺寸测量时准备第二路相机地址（`dimension_source_uri`，画面同时包含被测件与共面 ArUco 标定物）。
 - **各平台支持的视频输入：** Jetson（`reComputer J30 / J40`）与 Hailo-8（`reComputer R2000`）支持 RTSP/ONVIF 摄像头、USB 摄像头（需透传 `/dev/videoN`）或 `/data/<文件名>` 录制文件；`reComputer RK3588 / RK3576` 仅支持 RTSP/RTSPS 摄像头或放在 `data/` 下的录制文件（`/data/<文件名>`，不支持 USB 摄像头）。
 - **reComputer J30 / J40：** JetPack 6.x 并装有 TensorRT dev 包（`/usr/src/tensorrt/bin/trtexec`）、Docker 已配 NVIDIA runtime，至少 10 GB 可用磁盘。
-- **reComputer R2000（Hailo-8）：** HailoRT 4.21.x（`apt-mark hold hailort hailort-pcie-driver`）、`/dev/hailo0` 存在、已为 `hailo_pci` 配置 `force_desc_page_size=4096`，至少 4 GB 可用磁盘。
+- **reComputer R2000（Hailo-8）：** Raspberry Pi OS bookworm（Python 3.11）、HailoRT 4.21.x 及其 Python 绑定（`apt-mark hold hailort hailort-pcie-driver`）、`/dev/hailo0` 存在、已为 `hailo_pci` 配置 `force_desc_page_size=4096`，至少 4 GB 可用磁盘。
 
 ### 故障排查
 
@@ -30,6 +30,7 @@
 | `No /dev/hailo0` 或 `libhailort.so.4.21.0 not found`（Hailo） | 检查加速卡是否插好（`lspci`/`dmesg`），把驱动、库与绑定装成 HailoRT 4.21.x（`apt-mark hold hailort hailort-pcie-driver`），且宿主 Python 为 3.11（Pi OS bookworm） |
 | `librknnrt.so not found` 或 `rknnlite is not importable`（RK3588 / RK3576） | 安装 Rockchip `rknpu2` 运行时（2.3.x）并在系统 `python3` 下安装 `rknn_toolkit_lite2` 后重试 |
 | 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 确认设备可访问 `sensecraft-statics.seeed.cc` 与 `sensecraft-missionpack.seeed.cn`（离线设备请预先加载 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` 或设置 `INSPECTION_RKNN_IMAGE`，并将 `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`（sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`）或 `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`（sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`）放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`，或填写自定义 `model_url`） |
+| `libhailort.so.4 not found` 或 `Python binding ... was not found`（Hailo） | 运行镜像使用宿主机的 HailoRT 文件与 Python 3.11：请使用 Raspberry Pi OS bookworm 并安装 HailoRT 4.21 软件包（trixie 自带 Python 3.13） |
 | identify 正常但 `configure(hef)` 崩（Hailo） | 在 `/etc/modprobe.d/` 里给 `hailo_pci` 加 `force_desc_page_size=4096` 并重启 |
 | ONNX / HEF 校验和不符 | 删掉模型文件，重新部署让它重新下载 |
 | 摄像头没有画面 | 用 VLC 测 RTSP 地址，检查路径和用户名密码 |
@@ -111,13 +112,13 @@
 
 **A. 开箱链路验收（随包 DeepPCB 演示权重与示例模板）：**
 
-1. 打开 `http://<设备IP>:8080/` 与 `http://<设备IP>:8080/healthz`：确认 MJPEG 预览正常加载并叠加缺件 ROI，`frames_processed` 在增长、`mqtt_rejected` 为 0（输入已知含缺陷的 DeepPCB 兼容裸板样本时会显示检测框；合格板或非裸板装配体无检测框属正常）。
+1. 打开 `http://<设备IP>:8080/` 与 `http://<设备IP>:8080/healthz`：确认 MJPEG 预览正常加载并叠加缺件 ROI，`frames_processed` 在增长、`mqtt.rejected` 为 0（输入已知含缺陷的 DeepPCB 兼容裸板样本时会显示检测框；合格板或非裸板装配体无检测框属正常）。
 2. 执行 `mosquitto_sub -h <设备IP> -t '<工位名>/inspection/#' -C 5`（RK3588 / RK3576 随包 Mosquitto 仅监听 `127.0.0.1:1883`，请在板卡本机或通过 SSH 隧道执行 `mosquitto_sub -h 127.0.0.1 -t '<工位名>/inspection/#' -C 5`）：确认每路流均正常发布包含 `verdict`、`verdict_reasons`、`assembly` 与 `dimension` 的事件。
 3. 用 Modbus TCP 客户端连 502 端口、从站 1：确认 Coil 0（NG）与 Coil 1（OK）互斥且 HR 6/7 心跳递增。由于多路视频流共用同一组 Modbus 寄存器（保留最新一帧判定），将 Modbus HR 8（`assembly.missing_count`）或 HR 10/11（测量值 mm ×100 / 公差判定码）与 MQTT 逐项比对时，请**仅启用单路输入**验证；多路并发时请按具体主题 `<工位名>/inspection/<流编号>/results` 单独验收各路 MQTT 事件。
 
 **B. 真实产线缺件验收（按下方步骤替换为自有重训模型与 `assembly.expected[]` 模板后执行）：**
 
-4. 仅启用装配质检单路（或按该路独立 MQTT 主题核对），在固定机位下放入合格装配体并确认所有期望槽位匹配（`missing_count = 0`）；拿走一个期望件后，确认 `missing_count` 上升、`verdict` 翻转为 `NG` 且 Modbus HR 8 等于 `missing_count`。
+4. 模型类别是零件时，在完整 `config.json` 中把 `rules.ng_on_defect` 设为 `false`：随包默认值 `true` 会把检测到的每个零件都算作缺陷，合格件永远不会判 OK。仅启用装配质检单路（或按该路独立 MQTT 主题核对），在固定机位下放入合格装配体并确认所有期望槽位匹配（`missing_count = 0`）且 `verdict` 为 `OK`；拿走一个期望件后，确认 `missing_count` 上升、`verdict` 翻转为 `NG` 且 Modbus HR 8 等于 `missing_count`。
 
 #### 替换模型与配置期望件清单 / ROI
 
@@ -140,7 +141,7 @@
 - **期望件清单与尺寸配置：** 编辑 `config/config.json` 的 `sources[]`（或使用步骤 4 离线 SAM2 脚本生成 `assembly.expected[]`）：
   - `assembly.expected[]`：一个装配位一条，填 `class`（与 `classes[]` 一致）、`roi`（归一化 `[x1, y1, x2, y2]`）、`min_count` 与 `label`。
   - `dimension`：挂在看得到 ArUco 标定物的那一路，`calibration` 框住标定物，`measurements[]` 每项填 ROI、名义尺寸与 `tolerance_mm`。
-  - `rules.ng_on_defect`、`ng_on_missing`、`ng_on_extra`、`ng_on_dimension` 分别控制哪些原因判 NG。
+  - `rules.ng_on_defect`、`ng_on_missing`、`ng_on_extra`、`ng_on_dimension` 分别控制哪些原因判 NG。只有模型类别是缺陷时才保留 `ng_on_defect` 为 `true`。
 - **重载生效与复验：** 在上述对应部署目录执行 `docker compose -p <项目名> restart inspection`（分别对应 `edge_inspection_assembly`、`edge_inspection_assembly_hailo`、`edge_inspection_assembly_rk3588` 或 `edge_inspection_assembly_rk3576`；若同时修改了环境变量，请改用 `up -d --force-recreate inspection`），随后复查 `http://<设备IP>:8080/healthz` 与 `docker logs --tail 30 edge-inspection-assembly-app`，确认新模型成功加载且 `frames_processed` 持续递增。
 
 #### 读取输出

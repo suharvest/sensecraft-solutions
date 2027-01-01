@@ -17,7 +17,7 @@ Downloads or verifies the model, prepares the runtime (builds the TensorRT engin
 - Primary assembly camera URI (`source_uri`, tested in VLC for RTSP) and optional second camera URI (`dimension_source_uri`) framed on the part plus an in-plane ArUco marker for dimension checks.
 - **Supported camera inputs by platform:** Jetson (`reComputer J30 / J40`) and Hailo-8 (`reComputer R2000`) accept RTSP/ONVIF cameras, USB cameras (`/dev/videoN` with device pass-through), or recordings under `/data/<file>`; `reComputer RK3588 / RK3576` accept RTSP/RTSPS cameras or recordings staged under `data/` (`/data/<file>`) only (no USB camera input).
 - **reComputer J30 / J40:** JetPack 6.x with TensorRT dev packages (`/usr/src/tensorrt/bin/trtexec`), NVIDIA Docker runtime, and >= 10 GB free disk.
-- **reComputer R2000 (Hailo-8):** HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), `/dev/hailo0` present, `force_desc_page_size=4096` for `hailo_pci`, and >= 4 GB free disk.
+- **reComputer R2000 (Hailo-8):** Raspberry Pi OS bookworm (Python 3.11), HailoRT 4.21.x with its Python binding (`apt-mark hold hailort hailort-pcie-driver`), `/dev/hailo0` present, `force_desc_page_size=4096` for `hailo_pci`, and >= 4 GB free disk.
 
 ### Troubleshooting
 
@@ -30,6 +30,7 @@ Downloads or verifies the model, prepares the runtime (builds the TensorRT engin
 | `No /dev/hailo0` or `libhailort.so.4.21.0 not found` (Hailo) | Check the accelerator is seated (`lspci`/`dmesg`), install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), and match host Python 3.11 (Pi OS bookworm) |
 | `librknnrt.so not found` or `rknnlite is not importable` (RK3588 / RK3576) | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy |
 | Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, pre-load `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` / set `INSPECTION_RKNN_IMAGE` and stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`, sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`, or `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`, sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`, under `assets/rk/models/` or `/home/<user>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`, or supply a custom `model_url`) |
+| `libhailort.so.4 not found` or `Python binding ... was not found` (Hailo) | The runtime image uses the host's HailoRT files and Python 3.11: use Raspberry Pi OS bookworm with the HailoRT 4.21 packages (trixie ships Python 3.13) |
 | `configure(hef)` crashes after clean identify (Hailo) | Add `force_desc_page_size=4096` for `hailo_pci` in `/etc/modprobe.d/` and reboot |
 | ONNX / HEF checksum mismatch | Delete the model file and deploy again so it is downloaded again |
 | No video from the camera | Test the RTSP URL in VLC and check the path and credentials |
@@ -111,13 +112,13 @@ The station publishes one MQTT event per frame and keeps the Modbus registers an
 
 **A. Out-of-box pipeline check (bundled DeepPCB demo weights & example template):**
 
-1. Open `http://<device-ip>:8080/` and `http://<device-ip>:8080/healthz`: confirm the MJPEG preview loads with assembly ROIs rendered, `frames_processed` increases, and `mqtt_rejected` stays at 0 (detection boxes appear when feeding a known-positive DeepPCB-compatible bare-board sample; clean boards or unrelated assemblies may legitimately show zero boxes).
+1. Open `http://<device-ip>:8080/` and `http://<device-ip>:8080/healthz`: confirm the MJPEG preview loads with assembly ROIs rendered, `frames_processed` increases, and `mqtt.rejected` stays at 0 (detection boxes appear when feeding a known-positive DeepPCB-compatible bare-board sample; clean boards or unrelated assemblies may legitimately show zero boxes).
 2. Run `mosquitto_sub -h <device-ip> -t '<station-name>/inspection/#' -C 5` (on RK3588 / RK3576 the bundled Mosquitto binds `127.0.0.1:1883` only, so run `mosquitto_sub -h 127.0.0.1 -t '<station-name>/inspection/#' -C 5` directly on the board or via an SSH tunnel): confirm each stream publishes events carrying `verdict`, `verdict_reasons`, `assembly`, and `dimension`.
 3. Connect a Modbus TCP client to port 502, unit 1: confirm Coil 0 (NG) and Coil 1 (OK) are mutually exclusive and HR 6/7 heartbeat advances. Because all streams share one Modbus register bank (holding the latest verdict), correlate Modbus HR 8 (`assembly.missing_count`) or HR 10/11 (measured mm x100 / tolerance code) against MQTT with **one active source** at a time (or subscribe to that source's specific `<station-name>/inspection/<stream-id>/results` topic when verifying multi-stream MQTT delivery separately).
 
 **B. Production missing-part acceptance (after pushing your own retrained model and `assembly.expected[]` template below):**
 
-4. With the assembly camera as the single active Modbus source (or checking its dedicated MQTT topic), place a known-good assembly in the fixed view and confirm all expected slots match (`missing_count = 0`); remove one expected component and confirm `missing_count` rises, `verdict` flips to `NG`, and Modbus HR 8 equals `missing_count`.
+4. Set `rules.ng_on_defect` to `false` in a full `config.json` when your model's classes are parts: the shipped `true` counts every detected part as a defect, so a good assembly never reads OK. With the assembly camera as the single active Modbus source (or checking its dedicated MQTT topic), place a known-good assembly in the fixed view and confirm all expected slots match (`missing_count = 0`) and `verdict` is `OK`; remove one expected component and confirm `missing_count` rises, `verdict` flips to `NG`, and Modbus HR 8 equals `missing_count`.
 
 #### Updating models and assembly/ROI configuration
 
@@ -140,7 +141,7 @@ For air-gapped or scripted stations, stage your own model and edit `config/confi
 - **Expected-item & dimension config:** Edit `sources[]` in `config/config.json` (or generate `assembly.expected[]` offline via the SAM2 script in Step 4):
   - `assembly.expected[]`: one entry per part slot with `class` (matching `classes[]`), `roi` (`[x1, y1, x2, y2]` normalised to this camera's picture), `min_count` and `label`.
   - `dimension`: on the source seeing the ArUco marker; `calibration` bounds the marker and each `measurements[]` entry sets ROI, nominal size and `tolerance_mm`.
-  - `rules.ng_on_defect`, `ng_on_missing`, `ng_on_extra` and `ng_on_dimension` select which conditions trigger NG.
+  - `rules.ng_on_defect`, `ng_on_missing`, `ng_on_extra` and `ng_on_dimension` select which conditions trigger NG. Keep `ng_on_defect` at `true` only when the model's classes are defects.
 - **Apply changes and verify reload:** Run `docker compose -p <project> restart inspection` from the active deployment directory above (e.g. `edge_inspection_assembly`, `edge_inspection_assembly_hailo`, `edge_inspection_assembly_rk3588`, or `edge_inspection_assembly_rk3576`; use `up -d --force-recreate inspection` if environment variables also changed), then re-check `http://<device-ip>:8080/healthz` and `docker logs --tail 30 edge-inspection-assembly-app` to confirm the new model loaded cleanly and `frames_processed` advances.
 
 #### Reading the outputs
