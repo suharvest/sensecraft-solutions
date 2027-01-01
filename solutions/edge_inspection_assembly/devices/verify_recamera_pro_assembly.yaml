@@ -78,15 +78,14 @@ steps:
       processed frame on both the defective and clean boards: verdict matches
       Coil 0/1 (NG/OK), defect_count matches HR 1, and detections and
       inference_time_ms are present in the payload. With no broker configured,
-      the Modbus verification above completes acceptance. After pushing your own
-      retrained .rknn model via SenseCraft companion host (/api/appMgr/putModel),
-      re-run both checks to confirm live verdicts.
+      the Modbus verification above completes acceptance. Repeat
+      both checks after an app update, which can bring a new model.
     description_i18n:
       zh: >-
         只有在上一步填了外部 broker 地址时才做。订阅
         inspection/<设备名称>/results，分别在缺陷板与合格板上确认每处理一帧到达
         一条 JSON 记录：verdict 与线圈 0/1（NG/OK）一致、defect_count 与 HR 1
         一致，且 payload 包含有效的 detections 与 inference_time_ms。没配 broker
-        时上面的 Modbus 验收即完成；后续通过 SenseCraft 上位机（/api/appMgr/putModel）
-        免签名推送自有重训 .rknn 模型后，可重复这两项复验。
+        时上面的 Modbus 验收即完成。应用更新可能带来新
+        模型，更新后请重做这两项验收。
     optional: true

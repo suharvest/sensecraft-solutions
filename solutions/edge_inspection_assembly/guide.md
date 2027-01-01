@@ -199,7 +199,7 @@ Optional offline fallback for air-gapped or batch workflows. Prefer the SenseCra
 
 Lightweight standalone defect detection on reCamera Pro (no host): Modbus 502 and optional MQTT. **No missing-part or ArUco dimension checks** (use `IP Camera + Edge AI Box`).
 
-- **Delivery & Compliance:** Signed `inspection-assembly` via App Center/factory pre-install; only DeepPCB (MIT) demo weights (never NEU-DET). Push `.rknn` via `/api/appMgr/putModel`.
+- **Delivery & Compliance:** Signed `inspection-assembly` via App Center/factory pre-install; only DeepPCB (MIT) demo weights (never NEU-DET). The model is part of the app and changes with an app update.
 
 ## Step 1: Deploy the Inspection Node on reCamera Pro {#deploy_recamera_pro_assembly type=recamera_pro_app required=true config=devices/recamera_pro_assembly.yaml}
 
@@ -207,7 +207,7 @@ Configure and activate the signed `inspection-assembly` app on reCamera Pro, bin
 
 ### Prerequisites
 
-- **Signed package delivery:** Install the signed `inspection-assembly` package, version 0.1.4 or later, from the camera Web Console **App Center** (or use a factory pre-installed unit). Keep at least 20 MB free on `/userdata`; model weights live outside the signed package under `/userdata/local/models/inspection-assembly/`.
+- **Signed package delivery:** Install the signed `inspection-assembly` package, version 0.1.4 or later, from the camera Web Console **App Center** (or use a factory pre-installed unit). Keep at least 20 MB free on `/userdata`. The package contains the model.
 - **Single active app:** The App Center runs one application at a time, so activating `inspection-assembly` stops any currently active app.
 - **Inputs:** Set `device_name` (used in MQTT payloads and topic `inspection/<device-name>/results`); leave `mqtt_host` empty for Modbus-only operation or provide an external broker address to forward verdicts to MES.
 
@@ -221,9 +221,11 @@ With an external broker configured, every processed frame publishes one JSON rec
 
 Modbus TCP on port 502, unit 1: Coil 0 is NG, Coil 1 is OK (mutually exclusive), and HR 0–7 carry primary defect class, defect count, primary box (`cx, cy, w, h` x10000) and Unix-second heartbeat. HR 8–10 remain 0 and HR 11 reads 4 (not calibrated), because missing-part comparison and ArUco dimension measurement are not part of the reCamera Pro standalone edition.
 
-#### Replacing the `.rknn` model without re-signing
+#### Changing the model
 
-Out-of-box weights are commercial-safe DeepPCB (MIT) demo weights (see `LICENSES.md`; no non-commercial validation weights such as NEU-DET are bundled). To deploy your own production-retrained RV1126B `.rknn` model, use the **SenseCraft companion host one-click model push**, which uploads the unsigned `.rknn` file through the camera console endpoint `/api/appMgr/putModel` directly into `/userdata/local/models/inspection-assembly/` and reloads inference without re-signing or reinstalling the App Center package.
+The model is part of the signed `inspection-assembly` app. It is the commercial-safe DeepPCB (MIT) demo model (see `LICENSES.md`). To change it, install an app version that contains the new model from the camera **App Center**. The app restarts during the update, and inspection stops for that time.
+
+The SenseCraft companion host cannot push a model to reCamera Pro. To run your own retrained model, choose the `IP Camera + Edge AI Box` preset.
 
 ### Troubleshooting
 
@@ -231,7 +233,6 @@ Out-of-box weights are commercial-safe DeepPCB (MIT) demo weights (see `LICENSES
 |------|------|
 | The app is not in the App Center list | Install the signed `inspection-assembly` package from the camera App Center (or confirm factory pre-installation) first |
 | Activation stops another app | Expected; the App Center runs one application at a time |
-| `/api/appMgr/putModel` upload fails or new model does not load | Confirm the `.rknn` model is compiled for RV1126B, `/userdata` has free space, and the target app ID is `inspection-assembly` |
 | No events on the broker, but the panel shows frames processed | Check the broker address and credentials, and inspect `mqtt.last_error` on the camera status panel |
 | Nothing on Modbus 502 | Confirm `inspection-assembly` is active and nothing else on the camera holds port 502 |
 
@@ -256,9 +257,9 @@ Confirm that an NG/OK verdict leaves the camera over Modbus TCP 502.
 
 Subscribe to `inspection/<device-name>/results` (e.g. `mosquitto_sub -h <broker-ip> -t 'inspection/<device-name>/results' -C 5`) on both the defective and clean boards, confirming one JSON event per frame where `verdict` matches Coil 0/1 (NG/OK), `defect_count` matches HR 1, and `detections` and `inference_time_ms` are present.
 
-#### Model-swap check (optional)
+#### After an app update
 
-After pushing your own retrained `.rknn` model via SenseCraft companion host (`/api/appMgr/putModel`), repeat the Modbus and MQTT checks to confirm the updated model drives live verdicts.
+An app update can bring a new model. Repeat the Modbus check, and the MQTT check if you use a broker.
 
 ### Troubleshooting
 

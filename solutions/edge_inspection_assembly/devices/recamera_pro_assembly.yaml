@@ -12,13 +12,9 @@ type: recamera_pro_app
 # Delivery & Compliance:
 # - The signed `inspection-assembly` package is delivered via the reCamera Pro
 #   App Center or factory pre-installation (one active app at a time).
-# - Model weights are NOT embedded inside the signed app package. They reside
-#   at /userdata/local/models/inspection-assembly/ and out-of-box commercial
-#   shipments contain ONLY commercial-safe DeepPCB (MIT) demo weights — never
-#   non-commercial validation weights such as NEU-DET (see LICENSES.md).
-# - Customers replace the demo weights with their own retrained RV1126B .rknn
-#   model via the SenseCraft companion host one-click push endpoint
-#   `/api/appMgr/putModel`, without re-signing or reinstalling the app package.
+# - The model is embedded in the signed app package: ONLY commercial-safe
+#   DeepPCB (MIT) demo weights, never non-commercial validation weights such as
+#   NEU-DET (see LICENSES.md). It changes with an app update.
 #
 # Hardware benchmark notes (2026-09-08 bench run): over the 205-image DeepPCB
 # validation split the INT8 model reached mAP50 0.9870 against 0.9876 for the
@@ -68,13 +64,13 @@ user_inputs:
     type: text
     default: "recamera-pro"
     required: true
-    description: Goes into every defect-detection event payload and into the default topic inspection/<name>/results, so several cameras on one broker stay separable. Update the .rknn weights anytime via /api/appMgr/putModel without re-signing.
+    description: Goes into every defect-detection event payload and into the default topic inspection/<name>/results, so several cameras on one broker stay separable.
     validation:
       pattern: "^[A-Za-z0-9_-]+$"
     name_i18n:
       zh: 设备名称
     description_i18n:
-      zh: 会写入每条缺陷检测事件的 payload 与默认主题 inspection/<名称>/results，方便同一 broker 区分多台相机；后续可通过 /api/appMgr/putModel 免签名替换自有 .rknn 模型
+      zh: 会写入每条缺陷检测事件的 payload 与默认主题 inspection/<名称>/results，方便同一 broker 区分多台相机
   - id: mqtt_host
     name: MQTT Broker Address (optional)
     type: text

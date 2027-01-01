@@ -199,7 +199,7 @@ Modbus TCP，unit 1，端口 502：
 
 轻量工业缺陷检测单机版，直接跑在 reCamera Pro 机载 NPU 上（免主机），输出 Modbus TCP 502 与可选 MQTT。**不含缺件比对与 ArUco 尺寸测量**（这两项请选边缘 AI 主机完整版）。
 
-- **交付与合规：** 签名 `inspection-assembly` 通过应用中心或出厂预装交付；开箱仅预置可商用 DeepPCB（MIT）演示权重（绝不含 NEU-DET），后续经上位机 `/api/appMgr/putModel` 一键免签名推送 `.rknn` 模型。
+- **交付与合规：** 签名 `inspection-assembly` 通过应用中心或出厂预装交付；开箱仅预置可商用 DeepPCB（MIT）演示权重（绝不含 NEU-DET）。模型包含在应用内，随应用更新更换。
 
 ## 步骤 1: 在 reCamera Pro 上部署质检节点 {#deploy_recamera_pro_assembly type=recamera_pro_app required=true config=devices/recamera_pro_assembly.yaml}
 
@@ -207,7 +207,7 @@ Modbus TCP，unit 1，端口 502：
 
 ### 前置条件
 
-- **签名包交付：** 在相机 Web 控制台的**应用中心**安装签名的 `inspection-assembly` 应用包（0.1.4 或更高版本；或使用已出厂预装的整机）。`/userdata` 需保留约 20 MB 可用空间；模型权重独立存放在 `/userdata/local/models/inspection-assembly/`，不打进签名包内部。
+- **签名包交付：** 在相机 Web 控制台的**应用中心**安装签名的 `inspection-assembly` 应用包（0.1.4 或更高版本；或使用已出厂预装的整机）。`/userdata` 需保留约 20 MB 可用空间。模型包含在应用包内。
 - **单应用互斥：** 应用中心同一时刻只运行一个应用，激活 `inspection-assembly` 会自动停止当前运行中的其他应用。
 - **参数填写：** 填写 `device_name`（写入事件 payload 与主题 `inspection/<设备名称>/results`）；仅需 Modbus TCP 时 `mqtt_host` 留空，需向 MES 转发事件时填写外部 broker 地址。
 
@@ -221,9 +221,11 @@ Modbus TCP，unit 1，端口 502：
 
 Modbus TCP 端口 502、从站 1：线圈 0 为 NG、线圈 1 为 OK（互斥），保持寄存器 HR 0–7 依次为主缺陷类别、缺陷数、主缺陷框（`cx, cy, w, h` ×10000）与 Unix 秒心跳。HR 8–10 保持为 0，HR 11 为 4（未标定），因为 reCamera Pro 轻量单机版不含缺件比对与 ArUco 尺寸测量。
 
-#### 上位机一键免签名推送新训 `.rknn` 模型
+#### 更换模型
 
-开箱仅预置可商用 DeepPCB（MIT）演示权重（详见 `LICENSES.md`，绝不打包 NEU-DET 等非商用验证集权重）。客户产线重训模型后，可通过 **SenseCraft 上位机一键推送**，经相机控制台接口 `/api/appMgr/putModel` 直接将新的 RV1126B `.rknn` 权重写入 `/userdata/local/models/inspection-assembly/` 并生效，全程无需对应用中心签名包重新签名或重装。
+模型包含在签名的 `inspection-assembly` 应用内，为可商用的 DeepPCB（MIT）演示模型（详见 `LICENSES.md`）。要更换模型，请在相机**应用中心**安装包含新模型的应用版本。更新时应用会重启，检测会中断。
+
+SenseCraft 上位机不能向 reCamera Pro 推送模型。要使用自有重训模型，请选「摄像头 + 边缘 AI 主机」套餐。
 
 ### 故障排查
 
@@ -231,7 +233,6 @@ Modbus TCP 端口 502、从站 1：线圈 0 为 NG、线圈 1 为 OK（互斥）
 |------|------|
 | 应用中心里没有 `inspection-assembly` | 先在相机 Web 控制台应用中心安装签名发布包（或确认设备为出厂预装版本） |
 | 激活后另一个应用停了 | 属正常，应用中心同一时刻只运行一个应用 |
-| `/api/appMgr/putModel` 推送失败或新模型未生效 | 确认模型已按 RV1126B 目标编译为 `.rknn`、`/userdata` 有足够空间，且目标应用 ID 为 `inspection-assembly` |
 | broker 上收不到事件，但面板显示在处理帧 | 检查外部 broker 地址、凭据及相机状态面板中的 `mqtt.last_error` |
 | Modbus 502 上什么都没有 | 确认 `inspection-assembly` 为当前活动应用，且相机上无其他进程占用 502 端口 |
 
@@ -256,9 +257,9 @@ Modbus TCP 端口 502、从站 1：线圈 0 为 NG、线圈 1 为 OK（互斥）
 
 分别在缺陷板与合格板上执行 `mosquitto_sub -h <brokerIP> -t 'inspection/<设备名称>/results' -C 5`，确认每处理一帧收到一条 JSON 记录：`verdict` 与线圈 0/1（NG/OK）一致、`defect_count` 与 HR 1 一致，且 payload 包含有效的 `detections` 与 `inference_time_ms`。
 
-#### 模型替换复验（可选）
+#### 应用更新后
 
-通过 SenseCraft 上位机（`/api/appMgr/putModel`）推送自有重训 `.rknn` 模型后，重复 Modbus 与 MQTT 验收，确认新模型正常输出判定。
+应用更新可能带来新模型。请重做 Modbus 验收；使用 broker 时也重做 MQTT 验收。
 
 ### 故障排查
 
