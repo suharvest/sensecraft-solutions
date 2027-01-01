@@ -12,6 +12,7 @@
 
 - **Jetson（reComputer J40 / J30）**：首次启动时入口脚本会自动从下载的 ONNX 构建 TensorRT FP16 引擎（`yolox_tiny_coco_640.engine` 与 `models/reid/person_reid_retail_0287_fp16.engine`，约 1 分钟）。接入现场 RTSP 摄像头时，可挂载自定义 `configs/` 目录替换摄像头与单应矩阵配置。
 - **RK3588 / RK3576**：部署阶段会自动下载并校验对应板卡的 FP16 RKNN 模型（`yolox_tiny_coco_640_rk3588/rk3576.rknn` 与 `models/reid/person_reid_retail_0287_rk3588/rk3576.rknn`）。如需零权重外观匹配，可设置 `REID_BACKEND=histogram`。
+- **部署失败，端口 `8000` 已被占用**：本方案固定使用 `8000` 端口。运行 `sudo ss -ltnp "sport = :8000"` 查看是哪个程序在用。不需要它就先停掉，再重新部署；需要保留它，就把本方案部署到另一台设备。
 - 控制台默认监听 `127.0.0.1:8000`；在受信任局域网远程访问时，请在部署环境变量中设置 `API_HOST=0.0.0.0`（或前置反向代理）。
 
 ### 部署目标 {#j40_remote type=remote device=recomputer_j40 device_name="reComputer J40" config=devices/jetson.yaml default=true}
