@@ -6,7 +6,7 @@ An edge AI box (`reComputer J40` / `reComputer J30` running TensorRT FP16, `reCo
 - **Bundled models: validation only.** The default model this step installs is trained on NEU-DET, for which no formal licence was found. Use it to check the camera, PLC and MQTT link. Before commercial use, replace it with a model trained on images from your own line (contact us for custom training). Crazing has the lowest accuracy of the six classes and changing the threshold does not improve it; frame-level false alarms have to be measured on your own line images.
 - **Network:** The PLC can reach port 502 (Modbus) on the device. On RK3588 / RK3576, the bundled Mosquitto broker binds `127.0.0.1:1883` for local commissioning; point `mqtt.host` in `config/config.json` at an authenticated external broker for remote MES consumers.
 
-> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 2.
+> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. With an H.265 camera, a broken picture may also be judged OK; use H.264. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 2.
 
 ## Step 1: Deploy Surface Inspection {#deploy_inspection type=docker_deploy required=true config=devices/jetson_inspection.yaml}
 
@@ -107,6 +107,15 @@ Add protection in the PLC program. Treat any of the following as "no result", an
 - `frames_processed` at `http://<device-ip>:8080/healthz`: if it does not increase for 5 seconds, there is no new result. It is the total for all cameras, so use it only with a single camera.
 
 If the PLC cannot read either one directly, have a gateway or host computer check it and notify the PLC. If that is not possible, do not release parts automatically. The MQTT service bundled on RK3588 / RK3576 is reachable only on the device itself; use an external broker to subscribe from elsewhere.
+
+**With an H.265 camera, a broken picture may be judged OK.** This affects the images published so far: `edge-inspection-jetson:0.1.1-dev`, `edge-inspection-rpi-hailo:0.1.0-dev`, `edge-inspection-rknn:0.1.0`. After every connection to the camera, at startup and after a network drop, the decoded picture can be grey until the next keyframe. The model finds no defects in a grey picture and reports OK. Set up the camera before connecting a PLC:
+
+- Set the camera's video encoding to **H.264**. Turn off smart encoding (named H.264+, H.265+, Smart and so on) and intra refresh.
+- Set the keyframe interval (I-frame interval) to 1 to 2 seconds. At 10 frames per second, that is 10 to 20.
+- Use a resolution of 1920×1080 or lower.
+- Keep video on TCP, which is the default. Do not change it to UDP.
+
+**"Nothing detected" does not mean the picture is normal.** Even with H.264, a covered lens, a black or blurred picture, or a misplaced part may still be judged OK. Before releasing parts automatically, confirm separately that the part is in place and the picture is sharp.
 
 **After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
 
@@ -227,7 +236,7 @@ Surface defect detection (`yolox_tiny_neu6` INT8), the OK/NG verdict and Modbus 
 - **Account:** Admin credentials for the camera's web console.
 - **Network:** The PLC can reach port 502 on the camera; prepare a broker address if you want MQTT.
 
-> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 1.
+> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. With an H.265 camera, a broken picture may also be judged OK; use H.264. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 1.
 
 ## Step 1: Deploy the Inspection Node on reCamera Pro {#deploy_recamera_pro_inspection type=recamera_pro_app required=true config=devices/recamera_pro_inspection.yaml}
 
@@ -270,6 +279,14 @@ Add protection in the PLC program. Treat any of the following as "no result", an
 
 - Topic `inspection/<device name>/results` carries one message per processed frame. If `frame_id` does not change for 5 seconds, there is no new result. `frame_id` starts again from 0 after the app restarts, so check that it changed, not that it increased.
 - This needs a broker address, entered during deployment. If the PLC cannot read MQTT directly, have a gateway or host computer check it and notify the PLC. Without a broker there is no way to tell whether a result is new, so do not release parts automatically.
+
+**With the camera set to H.265, a broken picture may be judged OK.** Measured on the same camera with `inspection-assembly` 0.1.6: with H.265 set, 567 of 750 frames were broken. Treat `inspection-surface` as affected too. The model finds no defects in a broken picture and reports OK. Set up the camera's video settings before connecting a PLC:
+
+- Set the camera's video encoding to **H.264**. Turn off smart encoding (named H.264+, H.265+, Smart and so on) and intra refresh.
+- Set the keyframe interval (I-frame interval) to 1 to 2 seconds. At 10 frames per second, that is 10 to 20.
+- Use a resolution of 1920×1080 or lower.
+
+**"Nothing detected" does not mean the picture is normal.** Even with H.264, a covered lens, a black or blurred picture, or a misplaced part may still be judged OK. Before releasing parts automatically, confirm separately that the part is in place and the picture is sharp.
 
 **After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
 
