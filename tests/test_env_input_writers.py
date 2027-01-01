@@ -120,6 +120,26 @@ def test_panel_host_password_and_webhook_round_trip(tmp_path):
     _same(conf["notifiers"][0]["options"]["url"], WEBHOOK)
 
 
+@pytest.mark.parametrize("rel", [*ALARM_PANELS, "fall_detection/devices/panel_host.yaml"])
+def test_alarm_panel_password_registers_an_operator(tmp_path, rel):
+    """A deployed panel must accept confirm and dismiss, and a new password must replace the old one."""
+    action, defaults = _action(ROOT / rel, "Set the alarm panel password")
+    assert action["env"] == {"INPUT_PANEL_PASSWORD": "{{panel_password}}"}
+    script = re.sub(r"^WORKDIR=.*$", f"WORKDIR={tmp_path}", action["run"], flags=re.M)
+    script = re.sub(r"\{\{(\w+)\}\}", lambda m: defaults[m.group(1)], script)
+    env_file = tmp_path / ".env"
+    env_file.write_text("STREAMS=\"a|rtsp://x\"\n", encoding="utf-8")
+    for password in ("first-Pass.1", "second%Pass+=@2"):
+        subprocess.run(
+            ["sh", "-c", script], check=True, capture_output=True,
+            env={**os.environ, "INPUT_PANEL_PASSWORD": password},
+        )
+    lines = env_file.read_text(encoding="utf-8").splitlines()
+    assert lines[:2] == ['STREAMS="a|rtsp://x"', "ELDERCARE_OPERATORS=operator:second%Pass+=@2"]
+    assert lines[2:] in ([], ["PANEL_PORT=8080"])
+    assert env_file.stat().st_mode & 0o077 == 0
+
+
 def test_go2rtc_stream_urls_round_trip(tmp_path):
     conf = tmp_path / "go2rtc.yaml"
     conf.write_text("api:\n  listen: :1984\nstreams: {}\n", encoding="utf-8")

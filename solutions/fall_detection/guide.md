@@ -119,6 +119,7 @@ Only relevant if you installed the panel in the previous step.
 
 #### Quick verification
 
+- Sign in with any user name and the Alarm Panel Password from the deploy step.
 - The overview page lists the room you named, with its camera and zone counts.
 - An empty alarm list on a quiet site is the correct result — it means the
   service is up and answering.
@@ -138,7 +139,9 @@ Only relevant if you installed the panel in the previous step.
 | Symptom | Action |
 |---|---|
 | Page does not load | Check the Panel Port matches what the deploy step used, and that the host firewall allows it. |
-| A login screen appears | The deployment set `ELDERCARE_API_TOKEN`. Enter that token plus an operator name — the name goes on confirm and dismiss receipts. |
+| Login is rejected | Enter the Alarm Panel Password you set in the deploy step. The user name can be anything; receipts show the name `operator`. |
+| Confirm or dismiss fails | The panel was deployed without a password by an earlier version. Run the deploy step again and set the Alarm Panel Password. |
+| Receipts need the name of each person | In the deployment folder on the device, edit `ELDERCARE_OPERATORS` in `.env`, for example `ann:password1,ben:password2`, then run `docker compose up -d alarm-panel`. Deploying again resets it. |
 | A room reads unknown and stream-lost | The panel host cannot reach that camera; check the network. The last-frame time on the card shows when a frame last arrived. |
 
 ## Step 5: Voice Check-in (optional) {#voice_checkin_recamera type=manual required=false verify=true config=devices/voice_checkin.yaml}
@@ -299,6 +302,7 @@ Only relevant if you installed the panel in the previous step.
 
 #### Quick verification
 
+- Sign in with any user name and the Alarm Panel Password from the deploy step.
 - The overview page lists the room you named, with its camera and zone counts.
 - An empty alarm list on a quiet site is the correct result — it means the
   service is up and answering.
@@ -318,7 +322,9 @@ Only relevant if you installed the panel in the previous step.
 | Symptom | Action |
 |---|---|
 | Page does not load | Check the Panel Port matches what the deploy step used, and that the host firewall allows it. |
-| A login screen appears | The deployment set `ELDERCARE_API_TOKEN`. Enter that token plus an operator name — the name goes on confirm and dismiss receipts. |
+| Login is rejected | Enter the Alarm Panel Password you set in the deploy step. The user name can be anything; receipts show the name `operator`. |
+| Confirm or dismiss fails | The panel was deployed without a password by an earlier version. Run the deploy step again and set the Alarm Panel Password. |
+| Receipts need the name of each person | In the deployment folder on the device, edit `ELDERCARE_OPERATORS` in `.env`, for example `ann:password1,ben:password2`, then run `docker compose up -d alarm-panel`. Deploying again resets it. |
 | A room reads unknown and stream-lost | The panel host cannot reach that camera; check the network. The last-frame time on the card shows when a frame last arrived. |
 
 ## Step 6: Voice Check-in (optional) {#voice_checkin_recamera_pro type=manual required=false verify=true config=devices/voice_checkin.yaml}
@@ -447,6 +453,7 @@ The alarm panel was deployed with the detector in Step 1 on the same device, por
 
 #### Quick verification
 
+- Sign in with any user name and the Alarm Panel Password from the deploy step.
 - The overview page lists the zone you named in the deploy form.
 - An empty alarm list on a quiet site is the correct result — it means the
   service is up and answering.
@@ -467,7 +474,9 @@ The alarm panel was deployed with the detector in Step 1 on the same device, por
 | Symptom | Action |
 |---|---|
 | Page does not load | Check the Alarm Panel Port matches what the deploy step used, and that the device firewall allows it. |
-| A login screen appears | The deployment set `ELDERCARE_API_TOKEN`. Enter that token plus an operator name — the name goes on confirm and dismiss receipts. |
+| Login is rejected | Enter the Alarm Panel Password you set in the deploy step. The user name can be anything; receipts show the name `operator`. |
+| Confirm or dismiss fails | The panel was deployed without a password by an earlier version. Run the deploy step again and set the Alarm Panel Password. |
+| Receipts need the name of each person | In the deployment folder on the device, edit `ELDERCARE_OPERATORS` in `.env`, for example `ann:password1,ben:password2`, then run `docker compose up -d alarm-panel`. Deploying again resets it. |
 | Falls raise alarms but no-person alarms never do | The detector config ships `publish_empty_frames: true`, which that timeout depends on. If you replaced `config/config.json` with the device's own copy, set the key again. |
 
 ## Step 4: Voice Check-in (optional) {#voice_checkin_jetson type=manual required=false verify=true config=devices/voice_checkin.yaml}
@@ -588,6 +597,7 @@ The alarm panel was deployed with the detector in Step 1 on the same device, por
 
 #### Quick verification
 
+- Sign in with any user name and the Alarm Panel Password from the deploy step.
 - The overview page lists the zone you named in the deploy form.
 - An empty alarm list on a quiet site is the correct result — it means the
   service is up and answering.
@@ -608,7 +618,9 @@ The alarm panel was deployed with the detector in Step 1 on the same device, por
 | Symptom | Action |
 |---|---|
 | Page does not load | Check the Alarm Panel Port matches what the deploy step used, and that the device firewall allows it. |
-| A login screen appears | The deployment set `ELDERCARE_API_TOKEN`. Enter that token plus an operator name — the name goes on confirm and dismiss receipts. |
+| Login is rejected | Enter the Alarm Panel Password you set in the deploy step. The user name can be anything; receipts show the name `operator`. |
+| Confirm or dismiss fails | The panel was deployed without a password by an earlier version. Run the deploy step again and set the Alarm Panel Password. |
+| Receipts need the name of each person | In the deployment folder on the device, edit `ELDERCARE_OPERATORS` in `.env`, for example `ann:password1,ben:password2`, then run `docker compose up -d alarm-panel`. Deploying again resets it. |
 | Falls raise alarms but no-person alarms never do | That timeout needs the detector to publish on frames with nobody in view; confirm the MQTT topic still gets messages when nobody is in front of the camera. |
 
 ## Step 4: Voice Check-in (optional) {#voice_checkin_rk type=manual required=false verify=true config=devices/voice_checkin.yaml}
@@ -731,6 +743,7 @@ The alarm panel was deployed with the detector in Step 1 on the same device, por
 
 #### Quick verification
 
+- Sign in with any user name and the Alarm Panel Password from the deploy step.
 - The overview page lists the zone you named in the deploy form.
 - An empty alarm list on a quiet site is the correct result — it means the
   service is up and answering.
@@ -751,7 +764,9 @@ The alarm panel was deployed with the detector in Step 1 on the same device, por
 | Symptom | Action |
 |---|---|
 | Page does not load | Check the Alarm Panel Port matches what the deploy step used, and that the device firewall allows it. |
-| A login screen appears | The deployment set `ELDERCARE_API_TOKEN`. Enter that token plus an operator name — the name goes on confirm and dismiss receipts. |
+| Login is rejected | Enter the Alarm Panel Password you set in the deploy step. The user name can be anything; receipts show the name `operator`. |
+| Confirm or dismiss fails | The panel was deployed without a password by an earlier version. Run the deploy step again and set the Alarm Panel Password. |
+| Receipts need the name of each person | In the deployment folder on the device, edit `ELDERCARE_OPERATORS` in `.env`, for example `ann:password1,ben:password2`, then run `docker compose up -d alarm-panel`. Deploying again resets it. |
 | Falls raise alarms but no-person alarms never do | Check that the zone's stream id matches the Stream ID from the deploy form. |
 
 ## Step 4: Voice Check-in (optional) {#voice_checkin_hailo type=manual required=false verify=true config=devices/voice_checkin.yaml}
