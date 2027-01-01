@@ -236,12 +236,28 @@ Out-of-box weights are commercial-safe DeepPCB (MIT) demo weights (see `LICENSES
 
 ## Step 2: Confirm One Verdict Leaves the Camera {#verify_recamera_pro_assembly type=manual required=true verify=true config=devices/verify_recamera_pro_assembly.yaml}
 
-Verify end-to-end Modbus TCP 502 and optional MQTT outputs from the reCamera Pro inspection node.
+Confirm that an NG/OK verdict leaves the camera over Modbus TCP 502.
 
-1. **Frame both sample types:** Point the camera at the inspection station with both a defective board and a clean board ready to verify an NG/OK verdict transition.
-2. **Verify Modbus TCP 502 (required):** From any machine on the network, read Coil 0/1 and HR 0–11 on `<camera-ip>:502`, unit 1, wait 1 second, and read them again — repeat for both the defective board and the clean board. Pass criteria: HR 6/7 heartbeat advances between reads, Coil 0 and Coil 1 stay mutually exclusive, the defective board sets Coil 0 = 1 / Coil 1 = 0 with HR 1 > 0, the clean board sets Coil 0 = 0 / Coil 1 = 1 with HR 1 = 0, and reserved registers HR 8–11 all read 0 on both boards in standalone defect mode.
-3. **Verify MQTT (if broker configured):** Subscribe to `inspection/<device-name>/results` (e.g. `mosquitto_sub -h <broker-ip> -t 'inspection/<device-name>/results' -C 5`) on both the defective and clean boards, confirming one JSON event per frame where `verdict` matches Coil 0/1 (NG/OK), `defect_count` matches HR 1, and `detections` and `inference_time_ms` are present.
-4. **Optional model-swap check:** After pushing your own retrained `.rknn` model via SenseCraft companion host (`/api/appMgr/putModel`), repeat checks 2–3 to confirm the updated model drives live verdicts.
+1. Show the camera a defective board, then a clean board.
+2. From any machine on the network, read Coil 0/1 and HR 0–11 on `<camera-ip>:502`, unit 1, twice per board, 1 second apart.
+
+**Pass:** the HR 6/7 heartbeat advances, the defective board sets only Coil 0 (NG), and the clean board sets only Coil 1 (OK). Check every value below; if you configured a broker, verify MQTT too.
+
+### Wiring
+
+- **Heartbeat:** HR 6/7 advances between the two reads.
+- **Coils:** Coil 0 and Coil 1 stay mutually exclusive.
+- **Defective board:** Coil 0 = 1, Coil 1 = 0 and HR 1 > 0.
+- **Clean board:** Coil 0 = 0, Coil 1 = 1 and HR 1 = 0.
+- **Reserved registers:** HR 8–11 all read 0 on both boards in standalone defect mode.
+
+#### MQTT check (if broker configured)
+
+Subscribe to `inspection/<device-name>/results` (e.g. `mosquitto_sub -h <broker-ip> -t 'inspection/<device-name>/results' -C 5`) on both the defective and clean boards, confirming one JSON event per frame where `verdict` matches Coil 0/1 (NG/OK), `defect_count` matches HR 1, and `detections` and `inference_time_ms` are present.
+
+#### Model-swap check (optional)
+
+After pushing your own retrained `.rknn` model via SenseCraft companion host (`/api/appMgr/putModel`), repeat the Modbus and MQTT checks to confirm the updated model drives live verdicts.
 
 ### Troubleshooting
 

@@ -236,12 +236,28 @@ Modbus TCP 端口 502、从站 1：线圈 0 为 NG、线圈 1 为 OK（互斥）
 
 ## 步骤 2: 确认判定真的出了设备 {#verify_recamera_pro_assembly type=manual required=true verify=true config=devices/verify_recamera_pro_assembly.yaml}
 
-端到端验收 reCamera Pro 单机节点的 Modbus TCP 502 与可选 MQTT 输出。
+确认 NG/OK 判定已通过 Modbus TCP 502 送出相机。
 
-1. **准备两类样品：** 将相机对准工位，准备缺陷板与合格板各一块用于验证 NG/OK 判定翻转。
-2. **Modbus TCP 502 验收（必做）：** 在同网段任意机器读取 `<相机IP>:502`、从站 1 的线圈 0/1 与保持寄存器 HR 0–11，等待 1 秒后再读一次，并分别对缺陷板与合格板各测一次。通过标准：两次读取间 HR 6/7 心跳递增、线圈 0（NG）与线圈 1（OK）始终互斥；缺陷板时线圈 0 = 1、线圈 1 = 0 且 HR 1 > 0，合格板时线圈 0 = 0、线圈 1 = 1 且 HR 1 = 0，且两块板上预留寄存器 HR 8–11 均为 0（单机缺陷版）。
-3. **MQTT 验收（配置了外部 broker 时）：** 分别在缺陷板与合格板上执行 `mosquitto_sub -h <brokerIP> -t 'inspection/<设备名称>/results' -C 5`，确认每处理一帧收到一条 JSON 记录：`verdict` 与线圈 0/1（NG/OK）一致、`defect_count` 与 HR 1 一致，且 payload 包含有效的 `detections` 与 `inference_time_ms`。
-4. **模型替换复验（可选）：** 通过 SenseCraft 上位机（`/api/appMgr/putModel`）推送自有重训 `.rknn` 模型后，重复第 2–3 步确认新模型正常输出判定。
+1. 让相机先后拍到一块缺陷板和一块合格板。
+2. 在同网段任意机器上，每块板都读取 `<相机IP>:502`、从站 1 的线圈 0/1 与保持寄存器 HR 0–11，间隔 1 秒读两次。
+
+**通过标准：** HR 6/7 心跳递增，缺陷板仅线圈 0（NG）为 1，合格板仅线圈 1（OK）为 1。逐项数值见下方；配置了外部 broker 时还需验收 MQTT。
+
+### 接线
+
+- **心跳：** 两次读取间 HR 6/7 递增。
+- **线圈：** 线圈 0 与线圈 1 始终互斥。
+- **缺陷板：** 线圈 0 = 1、线圈 1 = 0 且 HR 1 > 0。
+- **合格板：** 线圈 0 = 0、线圈 1 = 1 且 HR 1 = 0。
+- **预留寄存器：** 两块板上 HR 8–11 均为 0（单机缺陷版）。
+
+#### MQTT 验收（配置了外部 broker 时）
+
+分别在缺陷板与合格板上执行 `mosquitto_sub -h <brokerIP> -t 'inspection/<设备名称>/results' -C 5`，确认每处理一帧收到一条 JSON 记录：`verdict` 与线圈 0/1（NG/OK）一致、`defect_count` 与 HR 1 一致，且 payload 包含有效的 `detections` 与 `inference_time_ms`。
+
+#### 模型替换复验（可选）
+
+通过 SenseCraft 上位机（`/api/appMgr/putModel`）推送自有重训 `.rknn` 模型后，重复 Modbus 与 MQTT 验收，确认新模型正常输出判定。
 
 ### 故障排查
 
