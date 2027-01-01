@@ -6,6 +6,8 @@ Detection, assembly comparison, dimension measurement, Modbus TCP and MQTT all r
 - **Known limits:** Expected-item ROIs are picture coordinates, so moving the camera invalidates the template; a tilted part or a calibration reference outside the measured plane biases measurements; all cameras share one Modbus register bank, so per-stream results come from MQTT only.
 - **Network:** The camera is reachable from the inspection host, and the PLC can reach port 502 on the host. On RK3588 / RK3576, the bundled Mosquitto broker binds `127.0.0.1:1883` for local commissioning; point `mqtt.host` in `config/config.json` at an authenticated external broker for remote MES consumers.
 
+> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 3.
+
 ## Step 1: Deploy the Inspection Runtime {#deploy_assembly type=docker_deploy required=true config=devices/jetson_assembly.yaml}
 
 Downloads or verifies the model, prepares the runtime (builds the TensorRT engine on first deploy on Jetson in about five minutes, stages host `rknnlite` on RK3588/RK3576, or checks HailoRT and downloads the precompiled HEF on Hailo-8), then starts the runtime and its MQTT broker.
@@ -105,6 +107,40 @@ Opens the panel on port 8080 with live counters, recent events and a preview wit
 
 The station publishes one MQTT event per frame and keeps the Modbus registers and coils current.
 
+#### ⚠️ Before connecting a PLC: protect against a lost stream
+
+In current versions, the OK signal may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. **Do not release parts on the OK signal alone.**
+
+| Coil 0 (NG) | Coil 1 (OK) | Meaning |
+|---|---|---|
+| 1 | 0 | NG |
+| 0 | 1 | OK, but first confirm it is a new result |
+| 0 | 0 | No result; do not release |
+
+Add protection in the PLC program. Treat any of the following as "no result", and stop the line or switch to manual inspection:
+
+- A Modbus read fails or times out.
+- The heartbeat (HR 6–7) stops changing.
+- No new result arrives for more than 5 seconds.
+
+**How to tell whether a result is new:** the heartbeat only shows that the program is running, and it keeps advancing when the picture is frozen. Modbus has no register that marks a new result, so check one of these:
+
+- MQTT topic `<station-name>/inspection/<stream-id>/results`: one message per processed frame. Time each camera separately; if `frame_id` does not change for 5 seconds, there is no new result. `frame_id` starts again from 0 after a restart, so check that it changed, not that it increased.
+- `frames_processed` at `http://<device-ip>:8080/healthz`: if it does not increase for 5 seconds, there is no new result. It is the total for all cameras, so use it only with a single camera.
+
+If the PLC cannot read either one directly, have a gateway or host computer check it and notify the PLC. If that is not possible, do not release parts automatically. The MQTT service bundled on RK3588 / RK3576 is reachable only on the device itself; use an external broker to subscribe from elsewhere.
+
+**After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
+
+**Network-loss test (do this before connecting actuators):**
+
+1. Disconnect the reject, release and other actuators, leaving the PLC only reading signals.
+2. Place a good part and confirm that coil 1 is 1 and that `frame_id` or `frames_processed` is changing.
+3. Unplug the camera's network cable (or the USB cable for a USB camera) and wait at least 1 minute. The PLC should stop the line or switch to manual after about 5 seconds, even if coil 1 is still 1 and the heartbeat is still advancing.
+4. Swap in a defective part, then plug the cable back in. Confirm that the PLC does not resume automatic release, and check the first few parts by hand.
+5. Once everything is back to normal, unplug the network cable between the PLC and the device. The PLC should treat this as a read failure and stop the line or switch to manual.
+6. Reconnect the actuators only after every check passes.
+
 #### Quick verification
 
 1. Open `http://<device-ip>:8080/healthz`: `frames_processed` increases and `mqtt_rejected` stays at 0.
@@ -179,6 +215,8 @@ Detection, the OK/NG verdict, Modbus TCP and MQTT all run on the reCamera Pro; n
 - **Account:** Admin credentials for the camera's web console.
 - **Network:** The PLC can reach port 502 on the camera; prepare a broker address if you want MQTT.
 
+> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 1.
+
 ## Step 1: Deploy the Inspection Node on reCamera Pro {#deploy_recamera_pro_assembly type=recamera_pro_app required=true config=devices/recamera_pro_assembly.yaml}
 
 Install `inspection-assembly` from the App Center on the camera's web console first; this step applies your settings and makes it the active app. About 20 MB free on `/userdata` is needed.
@@ -194,6 +232,40 @@ With a broker configured, every processed frame publishes one JSON record to `in
 #### What the PLC reads
 
 Modbus TCP on port 502, unit 1: coil 0 is NG, coil 1 is OK, and holding registers 0-11 carry the class, defect count, primary box, heartbeat and the assembly and dimension counters.
+
+### Deployment Complete
+
+#### ⚠️ Before connecting a PLC: protect against a lost stream
+
+In current versions, the OK signal may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. **Do not release parts on the OK signal alone.**
+
+| Coil 0 (NG) | Coil 1 (OK) | Meaning |
+|---|---|---|
+| 1 | 0 | NG |
+| 0 | 1 | OK, but first confirm it is a new result |
+| 0 | 0 | No result; do not release |
+
+Add protection in the PLC program. Treat any of the following as "no result", and stop the line or switch to manual inspection:
+
+- A Modbus read fails or times out.
+- The heartbeat (HR 6–7) stops changing.
+- No new result arrives for more than 5 seconds.
+
+**How to tell whether a result is new:** the heartbeat only shows that the program is running, and it keeps advancing when the picture is frozen. Modbus has no register that marks a new result, so use MQTT:
+
+- Topic `inspection/<device name>/results` carries one message per processed frame. If `frame_id` does not change for 5 seconds, there is no new result. `frame_id` starts again from 0 after the app restarts, so check that it changed, not that it increased.
+- This needs a broker address, entered during deployment. If the PLC cannot read MQTT directly, have a gateway or host computer check it and notify the PLC. Without a broker there is no way to tell whether a result is new, so do not release parts automatically.
+
+**After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
+
+**Network-loss test (do this before connecting actuators):**
+
+1. Disconnect the reject, release and other actuators, leaving the PLC only reading signals.
+2. Place a good part and confirm that coil 1 is 1 and that `frame_id` is changing.
+3. Stop the MQTT broker while the camera and PLC stay connected. The PLC should stop the line or switch to manual after about 5 seconds, even if coil 1 is still 1 and the heartbeat is still advancing.
+4. Restore the broker, then unplug the camera's network cable and wait at least 1 minute. The PLC should treat this as a read failure and stop the line or switch to manual.
+5. Swap in a defective part, then plug the cable back in. Confirm that the PLC does not resume automatic release, and check the first few parts by hand.
+6. Reconnect the actuators only after every check passes.
 
 ### Troubleshooting
 
