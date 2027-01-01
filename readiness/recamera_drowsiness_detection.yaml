@@ -1,0 +1,14 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: y8face
+    presets: [ai_camera]
+  - id: facemesh
+  - id: yunet
+    presets: [ip_camera_box]
+  - id: sixd
+    optional: true
+    presets: [ip_camera_box]
+hardware_runs:
+  - presets: [ai_camera]
+    device: "reCamera 2002 only, recorded video for the one-person figures"
+    source: "solutions/recamera_drowsiness_detection/description.md:27"

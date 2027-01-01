@@ -4370,15 +4370,6 @@
             "title": "Id",
             "type": "string"
           },
-          "included_models": {
-            "default": [],
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Included Models",
-            "type": "array"
-          },
           "includes_demos": {
             "default": [],
             "items": {

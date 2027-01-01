@@ -35,25 +35,6 @@ intro:
       caption: Full console view — per-stage detection, Re-ID, and fusion latency telemetry with bilingual EN/ZH switching
       caption_i18n:
         zh: 完整控制台视图——分阶段检测、Re-ID 与融合耗时监控，支持中/英双语切换
-  included_models:
-    - name: "YOLOX-Tiny object detection (COCO)"
-      name_i18n:
-        zh: "YOLOX-Tiny 目标检测（COCO）"
-      commercial_use: unconfirmed
-      note: "Trained on COCO, whose images belong to their individual authors; commercial terms for the weights are not confirmed. Before commercial use, have this reviewed or retrain on your own images."
-      note_i18n:
-        zh: "用 COCO 训练，图片版权归各作者，权重的商用条件未确认。商用前需完成许可审核，或用自有图像重新训练。"
-      source: https://github.com/Megvii-BaseDetection/YOLOX/blob/main/LICENSE
-      files: ["yolox_tiny_coco*"]
-    - name: "Person re-identification (person-reidentification-retail-0287)"
-      name_i18n:
-        zh: "行人重识别（person-reidentification-retail-0287）"
-      commercial_use: allowed
-      note: "Apache-2.0."
-      note_i18n:
-        zh: "Apache-2.0 许可。"
-      source: https://github.com/openvinotoolkit/open_model_zoo/blob/master/LICENSE
-      files: ["person_reid_retail_0287*"]
   category: vision_video_ai
   solution_type: solution
   tags:

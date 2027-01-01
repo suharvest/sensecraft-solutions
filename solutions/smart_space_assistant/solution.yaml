@@ -24,34 +24,6 @@ intro:
       caption: Display System Architecture
       caption_i18n:
         zh: 投屏系统架构
-  included_models:
-    - name: "SCRFD face detection and MobileFaceNet face recognition"
-      name_i18n:
-        zh: "SCRFD 人脸检测与 MobileFaceNet 人脸识别"
-      commercial_use: validation_only
-      note: "InsightFace models are for non-commercial research only. Before commercial use, get a licence from InsightFace, or replace the model and enrol faces again."
-      note_i18n:
-        zh: "InsightFace 模型仅限非商业研究。商用前需取得 InsightFace 授权，或换用可商用的人脸模型并重新录入人脸。"
-      source: https://github.com/deepinsight/insightface#license
-      presets: [face_recognition]
-      files: ["scrfd_500m*", "mobilefacenet*"]
-    - name: "Person detector (Swift-YOLO Nano)"
-      name_i18n:
-        zh: "人体检测（Swift-YOLO Nano）"
-      commercial_use: unconfirmed
-      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
-      note_i18n:
-        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
-      presets: [face_recognition]
-      files: ["swift_yolo*"]
-    - name: "On-device face model in the D1001 firmware"
-      name_i18n:
-        zh: "D1001 固件内置人脸模型"
-      commercial_use: unconfirmed
-      note: "No licence for the weights was found. Before commercial use, confirm the terms with the publisher or replace the model."
-      note_i18n:
-        zh: "未查到权重许可。商用前请向发布方确认，或换用许可明确的模型。"
-      presets: [d1001_touch_agent]
   category: interactive_smart_display
   solution_type: solution
   tags:

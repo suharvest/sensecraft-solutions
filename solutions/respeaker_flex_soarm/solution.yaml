@@ -8,46 +8,6 @@ intro:
   summary: Speak natural language commands to control a SO-ARM101 6-DoF robotic arm. Fully on-device voice stack — Paraformer/Matcha ASR/TTS + Qwen3-4B-AWQ on TensorRT-Edge-LLM — running on Jetson Orin NX. Exposes a HTTP observation endpoint so other solutions can read live joint state.
   description_file: description.md
   cover_image: https://files.seeedstudio.com/wiki/reSpeaker_flex/lerobot_flex.png
-  included_models:
-    - name: "Qwen3-ASR 0.6B speech recognition"
-      name_i18n:
-        zh: "Qwen3-ASR 0.6B 语音识别"
-      commercial_use: allowed
-      note: "Apache-2.0."
-      note_i18n:
-        zh: "Apache-2.0 许可。"
-      source: https://www.modelscope.cn/models/Qwen/Qwen3-ASR-0.6B
-    - name: "Matcha-TTS voice (matcha-icefall-zh-en)"
-      name_i18n:
-        zh: "Matcha-TTS 音色（matcha-icefall-zh-en）"
-      commercial_use: unconfirmed
-      note: "The source of the training recordings is not confirmed. Before commercial use, replace it with a voice you are licensed to use."
-      note_i18n:
-        zh: "训练录音的来源未确认。商用前请换成已获商用授权的音色。"
-    - name: "Silero VAD voice activity detection"
-      name_i18n:
-        zh: "Silero VAD 语音活动检测"
-      commercial_use: allowed
-      note: "MIT."
-      note_i18n:
-        zh: "MIT 许可。"
-      source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
-    - name: "Qwen3 / Qwen3.5 language model"
-      name_i18n:
-        zh: "Qwen3 / Qwen3.5 大语言模型"
-      commercial_use: allowed
-      note: "Apache-2.0."
-      note_i18n:
-        zh: "Apache-2.0 许可。"
-      source: https://www.modelscope.cn/models/Qwen/Qwen3.5-4B
-    - name: "openWakeWord wake word"
-      name_i18n:
-        zh: "openWakeWord 唤醒词"
-      commercial_use: validation_only
-      note: "CC BY-NC-SA 4.0, non-commercial. Before commercial use, train a wake word on data you are licensed to use or replace the engine."
-      note_i18n:
-        zh: "CC BY-NC-SA 4.0，仅限非商用。商用前需用已获授权的数据自训唤醒词，或换用其他唤醒引擎。"
-      source: https://github.com/dscripka/openWakeWord#license
   category: acoustic_audio_ai
   solution_type: technical
   tags: [voice, robot, so-arm, lerobot, jetson, respeaker, local-llm, qwen3, edge-llm, asr, tts, offline]

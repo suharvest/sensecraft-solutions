@@ -15,15 +15,6 @@ intro:
   description_file_i18n:
     zh: description_zh.md
   cover_image: gallery/cover.webp
-  included_models:
-    - name: "Crayfish detection and behaviour models"
-      name_i18n:
-        zh: "小龙虾检测与行为模型"
-      commercial_use: validation_only
-      note: "CC BY-NC 4.0, non-commercial; derived from Ultralytics YOLO11 (AGPL-3.0). Before commercial use, contact the publisher and clear the Ultralytics licence."
-      note_i18n:
-        zh: "CC BY-NC 4.0，仅限非商用；基于 Ultralytics YOLO11（AGPL-3.0）。商用前需联系发布方授权，并处理 Ultralytics 许可。"
-      files: ["crayfish_det*"]
   category: vision_video_ai
   solution_type: solution
   tags:

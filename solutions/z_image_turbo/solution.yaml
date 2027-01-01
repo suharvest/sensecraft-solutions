@@ -14,15 +14,6 @@ intro:
       caption: image-to-image comparison — reference (left) vs output with red collar prompt (right)
       caption_i18n:
         zh: 图生图对比——左为参考图，右为加上红色项圈提示词的输出
-  included_models:
-    - name: "Z-Image-Turbo image generation"
-      name_i18n:
-        zh: "Z-Image-Turbo 图像生成"
-      commercial_use: allowed
-      note: "Apache-2.0."
-      note_i18n:
-        zh: "Apache-2.0 许可。"
-      source: https://www.modelscope.cn/models/Tongyi-MAI/Z-Image-Turbo
   category: on_device_lm
   solution_type: technical
   tags: [jetson, image-generation, tensorrt, docker, edge-ai]

@@ -19,13 +19,6 @@ intro:
       caption: TensorRT engine generation
       caption_i18n:
         zh: TensorRT 引擎生成过程
-  included_models:
-    - name: "Depth Anything V3 (DA3METRIC-LARGE)"
-      commercial_use: allowed
-      note: "Apache-2.0."
-      note_i18n:
-        zh: "Apache-2.0 许可。"
-      source: https://www.modelscope.cn/models/depth-anything/DA3METRIC-LARGE
   category: vision_video_ai
   solution_type: technical
   tags: [jetson, depth-estimation, docker, edge-ai]

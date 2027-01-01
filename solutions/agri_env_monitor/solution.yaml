@@ -45,7 +45,6 @@ intro:
       caption: The Custom Ops Dashboard preset — a standalone receive-only console (live readings, trends, wind rose, map, mesh messages) served by a single container subscribed to your own MQTT broker
       caption_i18n:
         zh: 自定义运维看板套餐——一个独立的仅接收控制台（实时读数、趋势、风向玫瑰、地图、Mesh 消息），由订阅你自己 MQTT broker 的单个容器提供
-  included_models: []
   category: environmental_sensing
   solution_type: solution
   tags:

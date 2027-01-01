@@ -12,7 +12,6 @@ intro:
   description_file_i18n:
     zh: description_zh.md
   cover_image: gallery/cover.svg
-  included_models: []
   category: interactive_smart_display
   solution_type: technical
   tags:

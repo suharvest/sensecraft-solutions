@@ -711,85 +711,6 @@
       "title": "DeviceTarget",
       "type": "object"
     },
-    "IncludedModel": {
-      "description": "A model this solution ships or downloads, and whether it may be used commercially",
-      "properties": {
-        "commercial_use": {
-          "default": "unconfirmed",
-          "description": "allowed | validation_only | unconfirmed. Anything but `allowed` is shown as validation only.",
-          "title": "Commercial Use",
-          "type": "string"
-        },
-        "files": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "type": "array",
-          "description": "File name patterns this entry covers; read by the content checks only.",
-          "title": "Files"
-        },
-        "name": {
-          "title": "Name",
-          "type": "string"
-        },
-        "name_i18n": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "default": {},
-          "type": "object",
-          "title": "Name I18N"
-        },
-        "note": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Note"
-        },
-        "note_i18n": {
-          "additionalProperties": {
-            "type": "string"
-          },
-          "default": {},
-          "type": "object",
-          "title": "Note I18N"
-        },
-        "presets": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "type": "array",
-          "description": "Preset ids that install this model; empty means every preset.",
-          "title": "Presets"
-        },
-        "source": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "URL of the licence or model card the value is based on.",
-          "title": "Source"
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "title": "IncludedModel",
-      "type": "object"
-    },
     "InputRequirement": {
       "description": "Input requirement for solutions needing external data",
       "properties": {
@@ -1328,6 +1249,17 @@
           "title": "Name I18N",
           "type": "object"
         },
+        "readiness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PresetReadiness"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "section": {
           "anyOf": [
             {
@@ -1389,6 +1321,29 @@
         }
       },
       "title": "PresetLinks",
+      "type": "object"
+    },
+    "PresetReadiness": {
+      "description": "How far a preset can be used: derived from the evidence in sensecraft-solutions, never written by hand",
+      "properties": {
+        "level": {
+          "description": "ready | pilot | demo",
+          "title": "Level",
+          "type": "string"
+        },
+        "reasons": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ReadinessReason"
+          },
+          "title": "Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "level"
+      ],
+      "title": "PresetReadiness",
       "type": "object"
     },
     "PreviewConfig": {
@@ -1592,6 +1547,47 @@
       "title": "PreviewVideoConfig",
       "type": "object"
     },
+    "ReadinessReason": {
+      "description": "Why a preset is not at a better readiness level, and what closes the gap",
+      "properties": {
+        "fix": {
+          "title": "Fix",
+          "type": "string"
+        },
+        "fix_i18n": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Fix I18N",
+          "type": "object"
+        },
+        "kind": {
+          "description": "issue | licence | hardware | results",
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "text_i18n": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "title": "Text I18N",
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "fix"
+      ],
+      "title": "ReadinessReason",
+      "type": "object"
+    },
     "SolutionDeployment": {
       "description": "Deployment page content",
       "properties": {
@@ -1717,14 +1713,6 @@
             "$ref": "#/$defs/MediaItem"
           },
           "title": "Gallery",
-          "type": "array"
-        },
-        "included_models": {
-          "default": [],
-          "items": {
-            "$ref": "#/$defs/IncludedModel"
-          },
-          "title": "Included Models",
           "type": "array"
         },
         "includes_demos": {

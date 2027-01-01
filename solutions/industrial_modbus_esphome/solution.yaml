@@ -42,7 +42,6 @@ intro:
       caption: XY-MD02 DC power and RS485 A+/B- wiring reference
       caption_i18n:
         zh: XY-MD02 电源及 RS485 A+/B- 接线参考图
-  included_models: []
   category: industrial_control_automation
   solution_type: solution
   tags: [esphome, modbus, rs485, home-assistant, xiao, industrial-iot]

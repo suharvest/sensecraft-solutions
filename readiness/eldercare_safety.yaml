@@ -1,0 +1,6 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: yolo_pose
+  - id: falltemp
+  - id: sensevoice
+  - id: silero

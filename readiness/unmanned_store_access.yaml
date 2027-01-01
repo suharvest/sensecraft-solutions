@@ -1,0 +1,10 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: insight
+  - id: minifas
+issues:
+  - level: demo
+    presets: [a_ai_camera]
+    text: {en: "This preset cannot be deployed yet.", zh: "这个套餐还不能部署。"}
+    fix: {en: "Choose another preset.", zh: "先选其他套餐。"}
+    source: "solutions/unmanned_store_access/description.md:58"

@@ -1,0 +1,7 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: fastdepth
+hardware_runs:
+  - presets: [default]
+    device: "reCamera 2002"
+    source: "solutions/recamera_depth_estimation/description.md:17"

@@ -1,0 +1,19 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: yolo_det
+  - id: yolo_pose
+  - id: y8face
+    optional: true
+  - id: dexrace
+    optional: true
+  - id: hsemo
+    optional: true
+  - id: facemesh
+  - id: blaze
+  - id: ppocr
+  - id: fastdepth
+    optional: true
+  - id: weather
+    optional: true
+  - id: crayfish
+    optional: true

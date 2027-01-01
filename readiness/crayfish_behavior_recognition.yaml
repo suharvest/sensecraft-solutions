@@ -1,0 +1,3 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: crayfish

@@ -8,55 +8,6 @@ intro:
   summary: Say "Hey Jarvis, grab the water bottle" and a reBot B601-DM arm finds the object with an RGB-D wrist camera and picks it up in ~11 s. Grasps boxes, bottles, bananas, cups and oranges via an open-vocabulary detector (YOLOE on TensorRT GPU) + 3D shape-descriptor grasp planner. Fully on-device voice stack — Qwen3 streaming ASR + MOSS-TTS-Nano speech synthesis + Qwen3.5-4B-AWQ with MTP speculative decoding on TensorRT-Edge-LLM — on Jetson Orin NX.
   description_file: description.md
   cover_image: gallery/cover.webp
-  included_models:
-    - name: "YOLOE-26s open-vocabulary detector"
-      name_i18n:
-        zh: "YOLOE-26s 开放词汇检测"
-      commercial_use: validation_only
-      note: "Ultralytics AGPL-3.0. Before commercial use, meet the AGPL-3.0 source-code terms, buy an Ultralytics Enterprise License, or replace the model."
-      note_i18n:
-        zh: "Ultralytics AGPL-3.0。商用前需履行 AGPL-3.0 的开源义务、购买 Ultralytics 企业许可，或换用其他模型。"
-      source: https://github.com/ultralytics/ultralytics/blob/main/LICENSE
-    - name: "Qwen3-ASR 0.6B speech recognition"
-      name_i18n:
-        zh: "Qwen3-ASR 0.6B 语音识别"
-      commercial_use: allowed
-      note: "Apache-2.0."
-      note_i18n:
-        zh: "Apache-2.0 许可。"
-      source: https://www.modelscope.cn/models/Qwen/Qwen3-ASR-0.6B
-    - name: "MOSS-TTS-Nano speech synthesis"
-      name_i18n:
-        zh: "MOSS-TTS-Nano 语音合成"
-      commercial_use: allowed
-      note: "Apache-2.0."
-      note_i18n:
-        zh: "Apache-2.0 许可。"
-      source: https://github.com/OpenMOSS/MOSS-TTS-Nano/blob/main/LICENSE
-    - name: "Silero VAD voice activity detection"
-      name_i18n:
-        zh: "Silero VAD 语音活动检测"
-      commercial_use: allowed
-      note: "MIT."
-      note_i18n:
-        zh: "MIT 许可。"
-      source: https://github.com/snakers4/silero-vad/blob/master/LICENSE
-    - name: "Qwen3 / Qwen3.5 language model"
-      name_i18n:
-        zh: "Qwen3 / Qwen3.5 大语言模型"
-      commercial_use: allowed
-      note: "Apache-2.0."
-      note_i18n:
-        zh: "Apache-2.0 许可。"
-      source: https://www.modelscope.cn/models/Qwen/Qwen3.5-4B
-    - name: "openWakeWord wake word"
-      name_i18n:
-        zh: "openWakeWord 唤醒词"
-      commercial_use: validation_only
-      note: "CC BY-NC-SA 4.0, non-commercial. Before commercial use, train a wake word on data you are licensed to use or replace the engine."
-      note_i18n:
-        zh: "CC BY-NC-SA 4.0，仅限非商用。商用前需用已获授权的数据自训唤醒词，或换用其他唤醒引擎。"
-      source: https://github.com/dscripka/openWakeWord#license
   category: acoustic_audio_ai
   solution_type: technical
   tags: [voice, robot, grasping, rebot, jetson, orbbec, rgbd, yoloe, local-llm, qwen3, edge-llm, asr, tts, moss, offline]
