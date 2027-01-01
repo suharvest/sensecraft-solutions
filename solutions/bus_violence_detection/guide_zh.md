@@ -8,7 +8,7 @@
 | reComputer J40（Jetson Orin NX） | 运行两阶段 TensorRT FP16 推理、MQTT 发布与 SenseCraft Web 面板 |
 | IP 摄像头 | 现有 RTSP 监控或公交车厢摄像头，提供视频流输入 |
 
-**重要提示**：本方案不是人身安全认证产品。随附模型仅供评估，不能商用（训练数据 CC BY-NC 4.0 与 RWF-2000；检测器 YOLO11n 为 AGPL-3.0）；商用可基于你的现场数据重新训练，联系我们。
+**重要提示**：只适合演示。正常画面也可能误报，不要用告警触发动作。本方案不是人身安全认证产品。随附模型仅供评估，不能商用（训练数据 CC BY-NC 4.0 与 RWF-2000；检测器 YOLO11n 为 AGPL-3.0）；商用可基于你的现场数据重新训练，联系我们。
 
 ## 步骤 1: 部署暴力检测服务栈 {#deploy_host type=docker_deploy required=true config=devices/rk3576_violence.yaml}
 

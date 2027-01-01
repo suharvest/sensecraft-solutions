@@ -2,3 +2,7 @@
 models:
   - id: yolox_coco
   - id: reid
+hardware_runs:
+  - presets: [ip_camera_box]
+    device: "Jetson Orin Nano 8GB (same chip as reComputer J30), image jetson-v1.0.3, 2027-01-02. Deployed over SSH by sensecraft-engine 0.0.20, as a new install and over the published version. People were detected on all three views of the bundled demo video and the console showed tracks across cameras; the merges were not checked. No real camera"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/PRNUM (Hardware runs)"

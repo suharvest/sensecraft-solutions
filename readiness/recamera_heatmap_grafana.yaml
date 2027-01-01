@@ -1,3 +1,8 @@
 # Evidence behind the readiness label. Rules: docs/readiness.md
 models:
   - id: yolo_det
+hardware_runs:
+  # The preset does not offer the J30, so this run gives it no mark.
+  - presets: [jetson]
+    device: "Jetson Orin Nano 8GB (same chip as reComputer J30), image 0.2.1-856f12c5, 2027-01-02. Detector deployed over SSH by sensecraft-engine 0.0.20, as a new install and over the published version; the dashboard ran in a separate container on another machine. People counts and hotspots matched a recorded video streamed over RTSP. No real camera"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/PRNUM (Hardware runs)"

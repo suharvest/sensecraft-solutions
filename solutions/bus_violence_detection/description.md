@@ -4,7 +4,7 @@ Detects physical altercations on public buses and outdoor CCTV using a two-stage
 
 ## What you get
 
-- **Two-stage false-alarm suppression**: Crowded bus boarding with close proximity (`fight_prob = 0.06`) stays `NORMAL` while real aisle fights (`fight_prob = 1.00`) trigger `VIOLENCE ALERT`.
+- **Fight alerts over MQTT**: a recorded bus fight scores `0.98–1.00` and raises `VIOLENCE ALERT`.
 - **Drop-in RTSP camera integration**: Connects directly to onboard bus or outdoor CCTV streams without cloud round-trips.
 - **SenseCraft Web Showcase**: Bilingual (`zh`/`en`) live video overlay, 4 KPI cards, and per-person normalized coordinate table.
 
@@ -15,13 +15,14 @@ Detects physical altercations on public buses and outdoor CCTV using a two-stage
 
 ## How well it works
 
-> **Important**: Not a life-safety certification or commercial security product.
+> **Important**: For demonstration only. **Normal scenes raise false alerts**: in our test a recording of an ordinary bus ride kept the alert on the whole time. Do not use it to trigger actions or to call staff. Not a life-safety certification or commercial security product.
 
 | Metric | Value | Conditions | Source |
 |---|---|---|---|
 | Stage-1 `person` mAP@50 | 0.915 | Bus Violence + RWF-2000 val (3,163 frames) | Measured in this work |
 | Stage-2 8-frame clip accuracy | 85.69% (569/664) | Bus Violence + RWF-2000 video-level split val | Measured in this work |
-| Real bus fight vs normal clip | 1.00 vs 0.06 | `VIOLENCE_58.mp4` vs `NONVIOLENCE_100.mp4` | Measured in UI |
+| Recorded bus fight | Fight probability 0.98–1.00, alert raised | RK3588, looped 1.6 s clip | Measured in this work |
+| Recorded normal bus ride | **False alert during all 40 s** | RK3588, looped 1.6 s clip | Measured in this work |
 
 ## Output Interfaces
 

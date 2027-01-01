@@ -6,11 +6,11 @@ name_i18n:
 
 intro:
   summary: >-
-    Detect physical altercations on buses and outdoor CCTV in real time while
-    filtering crowded-cabin false alarms, with instant MQTT alerts.
+    Demonstrate fight detection on bus and outdoor CCTV video with MQTT alerts.
+    Normal scenes can raise false alerts.
   summary_i18n:
     zh: >-
-      在公交车厢与户外摄像头上实时识别肢体冲突，过滤拥挤乘车误报并即时推送 MQTT 告警。
+      演示公交车厢与户外视频中的打斗识别，并通过 MQTT 告警。正常画面也可能误报。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -26,11 +26,6 @@ intro:
       caption: English SenseCraft Web Monitor during active bus cabin altercation
       caption_i18n:
         zh: 英文界面实时展示公交车厢打斗告警状态
-    - type: image
-      src: https://files.seeedstudio.com/Solution/landpage_asset/bus-violence-detection/panel-dashboard-normal-en-2594f169.png
-      caption: Crowded bus fisheye view (NONVIOLENCE_100.mp4) — 6 passengers with close interaction (YES) yet 8-frame fight probability 0.06, status stays NORMAL
-      caption_i18n:
-        zh: 拥挤公交鱼眼录像（NONVIOLENCE_100.mp4）——6 名乘客近距离交互（是），但 8 帧冲突概率仅 0.06，保持正常乘车状态
   category: vision_video_ai
   solution_type: solution
   tags:
