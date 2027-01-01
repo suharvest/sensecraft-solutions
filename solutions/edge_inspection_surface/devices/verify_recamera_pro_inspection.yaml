@@ -7,7 +7,7 @@ type: manual
 
 # Same loopback-panel rationale as edge_inspection_assembly's
 # verify_recamera_pro_assembly.yaml: Modbus TCP on port 502 (unit 1, coils 0-1
-# and holding registers 0-7) proves capture, NPU inference, verdict and output
+# and holding registers 0-12) proves capture, NPU inference, verdict and output
 # in one network reading without requiring a broker or shell access.
 
 user_inputs:
@@ -38,22 +38,19 @@ steps:
     optional: false
 
   - id: read_modbus_twice
-    name: Read the Modbus registers twice
+    name: Read the coils with a defective and a good part
     name_i18n:
-      zh: 读两次 Modbus 寄存器
+      zh: 分别用不合格品和合格品读线圈
     description: >-
-      From any machine on the network, read coil 0 and coil 1 and holding
-      registers 0-7 at <Camera Address>:502, unit 1. Wait a second and read
-      them again. The node is working when the heartbeat in HR 6/7 has advanced
-      between the two reads and exactly one of the two coils is set. Coil 0 set
-      means NG and HR 1 carries the defect count; coil 1 set means OK and HR 1
-      is 0.
+      From any machine on the network, read coils 0-1 and holding registers 0-12
+      at <Camera Address>:502, unit 1. With a known defect in the picture, coil 0
+      must be 1. With a good part, coil 1 must be 1. If both are 0, there is no
+      result: open View results in the App Center to see the reason.
     description_i18n:
       zh: >-
-        在网络上任意一台机器读 <相机地址>:502、从站 1 的线圈 0、线圈 1 与保持
-        寄存器 0–7。等一秒再读一次。两次读之间 HR 6/7 的心跳递增、且两个线圈
-        恰有一个为 1，说明节点在工作。线圈 0 为 1 是 NG，HR 1 是缺陷数；线圈 1
-        为 1 是 OK，HR 1 为 0。
+        在网络上任意一台机器读 <相机地址>:502、从站 1 的线圈 0–1 和保持寄存器 0–12。
+        画面里是已知有缺陷的工件时，线圈 0 应为 1；换成合格的工件时，线圈 1 应为 1。
+        两个都为 0 表示没有结果，请在应用中心点「查看结果」看原因。
     optional: false
 
   - id: check_mqtt
@@ -63,7 +60,7 @@ steps:
     description: >-
       Only if you filled in a broker address in the previous step. Subscribe to
       inspection/<device name>/results and confirm one JSON record arrives per
-      processed frame, carrying the same verdict the coil showed.
+      judged picture, carrying the same verdict the coil showed.
     description_i18n:
       zh: >-
         只有在上一步填了 broker 地址时才做。订阅
