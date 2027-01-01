@@ -1,6 +1,6 @@
 ## What this solution does for you
 
-Conversations recorded on a reSpeaker Clip, such as meetings, consultations or counter service, normally go through the phone app and the cloud to become text. This solution syncs the recordings straight to your own reComputer (Jetson Orin NX or RK3576) and transcribes them there. Recordings stay on site; you read the transcripts on a local web page or pull them into your own system.
+Conversations recorded on a reSpeaker Clip, such as meetings, consultations or counter service, normally go through the phone app and the cloud to become text. This solution syncs the recordings straight to your own reComputer (Jetson Orin NX, RK3576, or RK3588) and transcribes them there. Recordings stay on site; you read the transcripts on a local web page or pull them into your own system.
 
 ## Key benefits
 
@@ -27,17 +27,18 @@ Conversations recorded on a reSpeaker Clip, such as meetings, consultations or c
 | Device | Description | Required |
 |--------|-------------|----------|
 | reSpeaker Clip | Wearable recorder | ✓ Required |
-| reComputer J40 (Jetson Orin NX, JetPack 6.2) or reComputer RK3576 (8 GB) | Syncs recordings, transcribes them and serves the results page | ✓ Required, one of the two |
-| Jetson wireless module (Wi-Fi + Bluetooth) | The host reaches the Clip over Bluetooth; choose it together with the reComputer J40. An RK3576 host needs Bluetooth as well | ✓ Required for J40 |
+| reComputer J40 (Jetson Orin NX, JetPack 6.2), reComputer RK3576 (8 GB), or reComputer RK3588 (8/16 GB) | Syncs recordings, transcribes them and serves the results page | ✓ Required, one of the three |
+| Jetson wireless module (Wi-Fi + Bluetooth) | The host reaches the Clip over Bluetooth; choose it together with the reComputer J40. Standard boxed reComputer RK3576 and RK3588 include onboard Wi-Fi 6 and Bluetooth 5.4 | ✓ Required for J40 |
 
 - Jetson: only the Jetson Orin NX module with JetPack 6.2 is supported; other Jetson modules and JetPack versions cannot be deployed.
 - RK3576: choose the 8 GB version; transcription needs about 1.6 GB of free memory, so other services on the board must leave that much free.
-- Free disk: at least 15 GB on Jetson, 5 GB on RK3576.
+- RK3588: 8 GB or 16 GB versions are supported; transcription needs about 2 GB of free memory.
+- Free disk: at least 15 GB on Jetson, 5 GB on RK3576 / RK3588.
 - A Clip can be bound to this host only, not to the phone app at the same time.
 
 ### Network requirements
 
-- The first deploy needs internet access to download the speech models (about 1.8 GB on Jetson, about 460 MB on RK3576) and runtime; transcription works offline after that.
+- The first deploy needs internet access to download the speech models (about 1.8 GB on Jetson, about 460 MB on RK3576, about 514 MB on RK3588) and runtime; transcription works offline after that.
 - The Clip syncs over Bluetooth by default and needs to be within Bluetooth range of the host.
 - Optional: with faster Wi-Fi sync turned on, the host joins the Clip's own hotspot to download recordings. When the host is on Ethernet, its built-in Wi-Fi is used; when the host uses Wi-Fi for its network, add a USB Wi-Fi adapter.
 - Optional: AI summaries need an AI chat service that accepts the OpenAI API format. With a cloud service, transcript text is sent to it (the recordings are not); with a service on your own network, all data stays on site.

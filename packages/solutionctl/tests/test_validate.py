@@ -1308,8 +1308,9 @@ def test_four_m0_repaired_solutions_are_clean():
 
     badge = yaml.safe_load((REPO_ROOT / "solutions/smart-badge-voice-transcription/solution.yaml").read_text(encoding="utf-8"))
     host_group = badge["intro"]["presets"][0]["device_groups"][0]
-    assert host_group["description"] == "Jetson Orin NX with JetPack 6.2, or RK3576 with 8 GB RAM; Bluetooth is required."
+    assert host_group["description"] == "Jetson Orin NX with JetPack 6.2, RK3576 (8 GB), or RK3588 (8/16 GB); Bluetooth is required."
     assert "or RK3576 with 8 GB RAM; Bluetooth is required." not in host_group
+    assert "or RK3588 (8/16 GB); Bluetooth is required." not in host_group
 
     wio = yaml.safe_load((REPO_ROOT / "solutions/wio_weather_station/solution.yaml").read_text(encoding="utf-8"))
     assert set(wio["intro"]["device_catalog"].keys()) >= {"wio_terminal", "grove_bmp280", "grove_dht11"}
