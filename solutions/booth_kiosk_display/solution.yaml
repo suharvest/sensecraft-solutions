@@ -59,12 +59,12 @@ intro:
 
   device_catalog:
     generic_arm64_host:
-      name: Generic ARM64 / Linux Host
+      name: Generic ARM64 Linux Host
       name_i18n:
-        zh: 通用 ARM64 / Linux 主机
-      description: Any ARM64 or x86_64 Linux host with Docker (Raspberry Pi 5, reComputer R10 Series, RK3576/RK3588, or Jetson Orin).
+        zh: 通用 ARM64 Linux 主机
+      description: Any ARM64 Linux host with Docker (Raspberry Pi 5, reComputer R10 Series, RK3576/RK3588, or Jetson Orin).
       description_i18n:
-        zh: 任意安装 Docker 的 ARM64 或 x86_64 Linux 主机（树莓派 5、reComputer R10 系列、RK3576/RK3588 或 Jetson Orin）。
+        zh: 任意安装 Docker 的 ARM64 Linux 主机（树莓派 5、reComputer R10 系列、RK3576/RK3588 或 Jetson Orin）。
     recomputer_r10:
       description: Edge gateway & display host (reComputer R1000 Series).
       description_i18n:
@@ -98,9 +98,9 @@ intro:
       name: Exhibition Booth Kiosk
       name_i18n:
         zh: 展会双栏演示看板
-      description: Deploy the dual-pane booth kiosk on any ARM64 / Linux host (reComputer R10 Series, RK3576/RK3588, Jetson Orin, or Raspberry Pi).
+      description: Deploy the dual-pane booth kiosk on any ARM64 Linux host (reComputer R10 Series, RK3576/RK3588, Jetson Orin, or Raspberry Pi).
       description_i18n:
-        zh: 部署展会双栏演示看板到任意 ARM64 / Linux 主机（reComputer R10 系列、RK3576/RK3588、Jetson Orin 或树莓派）。
+        zh: 部署展会双栏演示看板到任意 ARM64 Linux 主机（reComputer R10 系列、RK3576/RK3588、Jetson Orin 或树莓派）。
       device_groups:
         - id: display_host
           name: Display Host
