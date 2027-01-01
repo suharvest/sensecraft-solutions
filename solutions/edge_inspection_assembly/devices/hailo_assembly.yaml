@@ -50,6 +50,18 @@ files:
 
 actions:
   before:
+    - name: Back up the current configuration
+      env:
+        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.2.3@sha256:@@DIGEST_AH@@"
+        INPUT_STREAM_ID: "{{stream_id}}"
+        INPUT_SOURCE_URI: "{{source_uri}}"
+      run: |
+        set -e
+        if [ -d "assets/rpi-hailo" ]; then WORKDIR="assets/rpi-hailo"; TOOLS="assets"; else WORKDIR="."; TOOLS=".."; fi
+        python3 "$TOOLS/station_config.py" backup "$WORKDIR"
+      name_i18n:
+        zh: 备份现有配置
+
     - name: Validate the Hailo runtime
       run: |
         set -e
@@ -177,172 +189,25 @@ actions:
         INPUT_DEVICE_NAME: "{{device_name}}"
       run: |
         set -e
-        if [ -d "assets/rpi-hailo" ]; then WORKDIR="assets/rpi-hailo"; else WORKDIR="."; fi
-        CONFIG="$WORKDIR/config/config.json"
-        python3 - "$CONFIG" "$WORKDIR" <<'PY'
-        import json, os, sys
+        export PYTHONDONTWRITEBYTECODE=1
+        if [ -d "assets/rpi-hailo" ]; then WORKDIR="assets/rpi-hailo"; TOOLS="assets"; else WORKDIR="."; TOOLS=".."; fi
+        python3 - "$WORKDIR" "$TOOLS" <<'PY'
+        import os, sys
+        workdir = sys.argv[1]
+        sys.path.insert(0, sys.argv[2])
+        import station_config
 
-        path = sys.argv[1]
-        workdir = sys.argv[2]
-        with open(path) as handle:
-            config = json.load(handle)
-
-        def kind_of(uri: str) -> str:
-            if uri.startswith(("rtsp://", "rtsps://")):
-                return "rtsp"
-            if uri.startswith("/dev/video"):
-                return "usb"
-            return "file"
-
-        sources = config["sources"]
-        assembly_src = dict(sources[0])
-        assembly_src["stream_id"] = os.environ["INPUT_STREAM_ID"]
-        assembly_src["uri"] = os.environ["INPUT_SOURCE_URI"]
-        assembly_src["kind"] = kind_of(os.environ["INPUT_SOURCE_URI"])
-
-        dimension_backup_path = os.path.join(os.path.dirname(path), ".dimension_source.json")
-        if len(sources) > 1 and "dimension" in sources[1]:
-            try:
-                with open(dimension_backup_path, "w") as f:
-                    json.dump(sources[1], f, indent=2)
-            except Exception:
-                pass
-
-        dimension_uri = os.environ.get("INPUT_DIMENSION_SOURCE_URI", "").strip()
-        if dimension_uri:
-            dimension_src = None
-            if len(sources) > 1 and "dimension" in sources[1]:
-                dimension_src = dict(sources[1])
-            elif os.path.exists(dimension_backup_path):
-                try:
-                    with open(dimension_backup_path) as f:
-                        dimension_src = json.load(f)
-                except Exception:
-                    dimension_src = None
-            if not dimension_src:
-                dimension_src = {
-                    "stream_id": "gauge-cam",
-                    "kind": "usb",
-                    "dimension": {
-                        "calibration": {
-                            "ref_object_width_mm": 25.0,
-                            "detect": "aruco",
-                            "roi": [0.020695, 0.320312, 0.245305, 0.679688],
-                            "aruco_dict": "DICT_4X4_50",
-                            "aruco_id": 7,
-                        },
-                        "measurements": [
-                            {
-                                "name": "gauge-block",
-                                "roi": [0.401906, 0.2375, 0.894094, 0.7625],
-                                "nominal_width_mm": 60.0,
-                                "nominal_height_mm": 40.0,
-                                "tolerance_mm": 1.0,
-                            }
-                        ],
-                    },
-                }
-            dimension_src["stream_id"] = os.environ["INPUT_STREAM_ID"] + "-gauge"
-            dimension_src["uri"] = dimension_uri
-            dimension_src["kind"] = kind_of(dimension_uri)
-            dimension_src.pop("disabled", None)
-            config["sources"] = [assembly_src, dimension_src]
-        else:
-            config["sources"] = [assembly_src]
-
-        device_name = os.environ["INPUT_DEVICE_NAME"]
-        config["model"]["path"] = "/models/yolox_tiny_deeppcb6.hef"
-        config["model"]["accelerator"] = "hailo"
-        config.setdefault("mqtt", {})["topic"] = \
-            device_name + "/inspection/{stream_id}/results"
-
-        tmp = path + ".tmp"
-        with open(tmp, "w") as handle:
-            json.dump(config, handle, indent=2)
-            handle.write("\n")
-        os.replace(tmp, path)
-
-        env_file = os.path.join(workdir, ".env")
-        managed = {"DEVICE_NAME", "MODELS_DIR", "DATA_DIR"}
-        def _env_key(line: str) -> str:
-            text = line.strip()
-            if text.startswith("export"):
-                text = text[len("export"):].lstrip()
-            return text.split("=", 1)[0].strip() if "=" in text else ""
-
-        env_lines = []
-        if os.path.exists(env_file):
-            with open(env_file) as handle:
-                env_lines = [
-                    line for line in handle.read().splitlines()
-                    if _env_key(line) not in managed
-                ]
-        env_lines.extend([
-            f"DEVICE_NAME={device_name}",
-            "MODELS_DIR=./models",
-            "DATA_DIR=./data",
-        ])
-        with open(env_file, "w") as handle:
-            handle.write("\n".join(env_lines) + "\n")
-
-        usb_devices = [
-            s["uri"] for s in config["sources"]
-            if not s.get("disabled") and s.get("kind") == "usb" and s.get("uri", "").startswith("/dev/video")
-        ]
-        seen = set()
-        usb_devices = [d for d in usb_devices if not (d in seen or seen.add(d))]
-        mapped_devices = ["/dev/hailo0:/dev/hailo0"] + [f"{d}:{d}" for d in usb_devices]
-
-        for compose_name in ("docker-compose.yml", ".sensecraft-compose.yml"):
-            compose_file = os.path.join(workdir, compose_name)
-            if not os.path.exists(compose_file):
-                continue
-            with open(compose_file, "r") as f:
-                c_lines = f.read().splitlines()
-            out_lines = []
-            in_svc = False
-            skipping_devs = False
-            inserted = False
-            for line in c_lines:
-                stripped = line.lstrip()
-                indent = len(line) - len(stripped)
-                if in_svc and stripped and not stripped.startswith("#") and indent <= 2:
-                    in_svc = False
-                    skipping_devs = False
-                if not in_svc and indent == 2 and stripped == "inspection:":
-                    in_svc = True
-                    out_lines.append(line)
-                    if mapped_devices and not inserted:
-                        out_lines.append("    devices:")
-                        for dev in mapped_devices:
-                            out_lines.append(f'      - "{dev}"')
-                        inserted = True
-                    continue
-                if in_svc:
-                    if indent == 4 and stripped.startswith("devices:"):
-                        skipping_devs = True
-                        continue
-                    if skipping_devs:
-                        if not stripped or (stripped.startswith("#") and indent >= 4):
-                            continue
-                        if indent > 4 or (indent == 4 and stripped.startswith("-")):
-                            continue
-                        skipping_devs = False
-                out_lines.append(line)
-            tmp_compose = compose_file + ".tmp"
-            with open(tmp_compose, "w") as f:
-                f.write("\n".join(out_lines) + "\n")
-            os.replace(tmp_compose, compose_file)
-            print(f"compose  = {compose_file} (devices={mapped_devices})")
-
-        override_file = os.path.join(workdir, "docker-compose.override.yml")
-        if os.path.exists(override_file):
-            os.remove(override_file)
-
-        for source in config["sources"]:
-            print(f"source {source['stream_id']}: kind={source.get('kind')} "
-                  f"assembly={'assembly' in source} dimension={'dimension' in source} "
-                  f"disabled={source.get('disabled', False)}")
+        env = os.environ
+        uri = env["INPUT_SOURCE_URI"]
+        config = station_config.update(
+            workdir,
+            form={"stream_id": env["INPUT_STREAM_ID"], "uri": uri, "kind": station_config.kind_of(uri)},
+            gauge_uri=env["INPUT_DIMENSION_SOURCE_URI"].strip(),
+            model={"path": "/models/yolox_tiny_deeppcb6.hef", "accelerator": "hailo"},
+            device_name=env["INPUT_DEVICE_NAME"],
+        )
+        station_config.map_usb_cameras(workdir, config)
+        station_config.set_env(workdir, {"DEVICE_NAME": env["INPUT_DEVICE_NAME"], "MODELS_DIR": "./models", "DATA_DIR": "./data"})
         PY
       name_i18n:
         zh: 写入摄像头、MQTT 与质检配置
@@ -424,6 +289,23 @@ remote_overrides:
 
   actions:
     before:
+      # Before the upload: it replaces files on the device and keeps no copy.
+      - name: Send the configuration tool to the device
+        copy:
+          src: assets/station_config.py
+          dest: /home/{{username}}/edge-inspection-assembly-hailo/hailo_assembly/station_config.py
+          mode: "0644"
+        name_i18n:
+          zh: 把配置工具发送到设备
+
+      - name: Back up the current configuration
+        env:
+          INPUT_STREAM_ID: "{{stream_id}}"
+          INPUT_SOURCE_URI: "{{source_uri}}"
+        run: python3 "/home/{{username}}/edge-inspection-assembly-hailo/hailo_assembly/station_config.py" backup "/home/{{username}}/edge-inspection-assembly-hailo/hailo_assembly"
+        name_i18n:
+          zh: 备份现有配置
+
       # The three prerequisites below are the ones that fail late and
       # confusingly if they are not checked early: a Python minor mismatch
       # breaks the import of the host's _pyhailort .so, a HailoRT minor
@@ -469,8 +351,6 @@ remote_overrides:
       # The runtime image is published; its digest is in the reference below.
       # 0.2.3 was tested on a Raspberry Pi 5 with Hailo-8 on 2027-01-01 (RTSP,
       # including lost streams).
-      # This step pulls it if it is not local,
-      # so a registry problem fails here rather than inside the compose pull.
       - name: Check the runtime image is available
         run: |
           set -e
@@ -480,18 +360,7 @@ remote_overrides:
             docker images "$IMAGE"
             exit 0
           fi
-          echo "Image $IMAGE not local, pulling..."
-          if docker pull "$IMAGE"; then
-            docker images "$IMAGE"
-            exit 0
-          fi
-          echo "Could not pull $IMAGE." >&2
-          echo "Check this device can reach sensecraft-missionpack.seeed.cn, or build" >&2
-          echo "the tag from the upstream repository (on the board, or cross-built and" >&2
-          echo "loaded from a tar):" >&2
-          echo "  docker build -f platforms/rpi-hailo/Dockerfile -t $IMAGE ." >&2
-          echo "Its Python minor version must match this host's python3 --version." >&2
-          exit 1
+          echo "image not on this device yet: $IMAGE (the app pulls it, or loads it from the offline package)"
         name_i18n:
           zh: 检查运行镜像是否可用
 
@@ -557,56 +426,25 @@ remote_overrides:
           INPUT_DEVICE_NAME: "{{device_name}}"
         run: |
           set -e
+          export PYTHONDONTWRITEBYTECODE=1
           WORKDIR="/home/{{username}}/edge-inspection-assembly-hailo/hailo_assembly"
-          CONFIG="$WORKDIR/config/config.json"
-          cat > "$WORKDIR/.env" <<EOF
-          DEVICE_NAME={{device_name}}
-          MODELS_DIR=./models
-          DATA_DIR=./data
-          EOF
-          python3 - "$CONFIG" <<'PY'
-          import json, os, sys
+          python3 - "$WORKDIR" "$WORKDIR" <<'PY'
+          import os, sys
+          workdir = sys.argv[1]
+          sys.path.insert(0, sys.argv[2])
+          import station_config
 
-          path = sys.argv[1]
-          with open(path) as handle:
-              config = json.load(handle)
-
-          def kind_of(uri: str) -> str:
-              if uri.startswith(("rtsp://", "rtsps://")):
-                  return "rtsp"
-              if uri.startswith("/dev/video"):
-                  return "usb"
-              return "file"
-
-          sources = config["sources"]
-          assembly_src = dict(sources[0])
-          assembly_src["stream_id"] = os.environ["INPUT_STREAM_ID"]
-          assembly_src["uri"] = os.environ["INPUT_SOURCE_URI"]
-          assembly_src["kind"] = kind_of(os.environ["INPUT_SOURCE_URI"])
-          new_sources = [assembly_src]
-
-          dimension_uri = os.environ["INPUT_DIMENSION_SOURCE_URI"].strip()
-          if dimension_uri:
-              dimension_src = dict(sources[1])
-              dimension_src["stream_id"] = os.environ["INPUT_STREAM_ID"] + "-gauge"
-              dimension_src["uri"] = dimension_uri
-              dimension_src["kind"] = kind_of(dimension_uri)
-              new_sources.append(dimension_src)
-
-          config["sources"] = new_sources
-          config["model"]["path"] = "/models/yolox_tiny_deeppcb6.hef"
-          config["model"]["accelerator"] = "hailo"
-          config.setdefault("mqtt", {})["topic"] = \
-              os.environ["INPUT_DEVICE_NAME"] + "/inspection/{stream_id}/results"
-
-          tmp = path + ".tmp"
-          with open(tmp, "w") as handle:
-              json.dump(config, handle, indent=2)
-              handle.write("\n")
-          os.replace(tmp, path)
-          for source in config["sources"]:
-              print(f"source {source['stream_id']}: kind={source['kind']} "
-                    f"assembly={'assembly' in source} dimension={'dimension' in source}")
+          env = os.environ
+          uri = env["INPUT_SOURCE_URI"]
+          config = station_config.update(
+              workdir,
+              form={"stream_id": env["INPUT_STREAM_ID"], "uri": uri, "kind": station_config.kind_of(uri)},
+              gauge_uri=env["INPUT_DIMENSION_SOURCE_URI"].strip(),
+              model={"path": "/models/yolox_tiny_deeppcb6.hef", "accelerator": "hailo"},
+              device_name=env["INPUT_DEVICE_NAME"],
+          )
+          station_config.map_usb_cameras(workdir, config)
+          station_config.set_env(workdir, {"DEVICE_NAME": env["INPUT_DEVICE_NAME"], "MODELS_DIR": "./models", "DATA_DIR": "./data"})
           PY
         name_i18n:
           zh: 写入摄像头、MQTT 与质检配置

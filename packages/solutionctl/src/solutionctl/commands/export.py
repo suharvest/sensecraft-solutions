@@ -27,6 +27,8 @@ _JUNK_NAMES = {
     "Thumbs.db",
     "__pycache__",
     ".staged",
+    "config-backup",
+    ".dimension_source.json",
     "calibration.state.json",
     "deployment.state.json",
 }

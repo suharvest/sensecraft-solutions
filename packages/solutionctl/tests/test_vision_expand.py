@@ -83,6 +83,9 @@ def _copy_rk_assets(src: Path, dst: Path) -> None:
         dirs_exist_ok=True,
         ignore=shutil.ignore_patterns(".env", ".staged", ".tmp.*", "config.json", "calibration.state.json", "deployment.state.json", "models", "data"),
     )
+    # The shared tool: next to rk/ for a deployment on the same computer, sent into the folder over SSH.
+    for folder in (dst.parent, dst):
+        shutil.copy(src.parent / "station_config.py", folder)
 
 
 def _compute_tree_digest(root: Path) -> str:
