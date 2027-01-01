@@ -228,33 +228,6 @@
       "category_reason": "legacy_rknn_detector"
     },
     {
-      "solution": "fire_smoke_detection",
-      "device_id": "jetson_fire_smoke",
-      "service": "fire-smoke-vision",
-      "compose_file": "assets/jetson/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson:0.1.0-ippfix@sha256:336b5566f13c95781c8b2aec0355173b410cfacb5ad1918face5878d1014c74f",
-      "category_reason": "legacy_jetson_detector",
-      "legacy_host_python_mounts": [
-        "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
-      ]
-    },
-    {
-      "solution": "fire_smoke_detection",
-      "device_id": "rk3576_fire_smoke",
-      "service": "fire-smoke-vision",
-      "compose_file": "assets/rk/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-ippfix@sha256:8d6aebcd593e11bb9cc3ced304df97c0e5f8fedfe9a6cffbfece066b4235347a",
-      "category_reason": "legacy_rknn_detector"
-    },
-    {
-      "solution": "fire_smoke_detection",
-      "device_id": "rk3588_fire_smoke",
-      "service": "fire-smoke-vision",
-      "compose_file": "assets/rk/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk:0.1.0-ippfix@sha256:8d6aebcd593e11bb9cc3ced304df97c0e5f8fedfe9a6cffbfece066b4235347a",
-      "category_reason": "legacy_rknn_detector"
-    },
-    {
       "solution": "gun_detection_frigate",
       "device_id": "jetson_deploy",
       "service": "frigate",

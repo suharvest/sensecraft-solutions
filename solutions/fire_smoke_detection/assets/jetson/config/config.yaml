@@ -1,11 +1,12 @@
 device_id: orin-nx-fire-smoke
 stream_id: cam-01
-backend: tensorrt
-model_path: /app/models/fire_smoke_yolo11n.engine
+backend: trt
+model_path: /app/models/current/fire_smoke_yolo11n.engine
 input_size: 640
 conf_threshold: 0.35
 nms_threshold: 0.45
 publish_hz: 1.0
+decoder: {type: yolov8, num_classes: 2}
 debouncer:
   window_size: 8
   min_hits: 5
