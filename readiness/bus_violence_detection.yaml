@@ -4,7 +4,7 @@ models:
   - id: viol_clip
 issues:
   - level: demo
-    text: {en: "Normal scenes raise false alerts.", zh: "正常画面会误报。"}
+    text: {en: "Normal scenes raise false alerts and most fights are missed.", zh: "正常画面会误报，多数打斗报不出来。"}
     fix: {en: "Use it for demonstrations only.", zh: "只用于演示。"}
     source: "https://github.com/suharvest/sensecraft-solutions/pull/409 (Hardware runs)"
 hardware_runs:

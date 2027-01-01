@@ -7,10 +7,10 @@ name_i18n:
 intro:
   summary: >-
     Demonstrate fight detection on bus and outdoor CCTV video with MQTT alerts.
-    Normal scenes can raise false alerts.
+    Normal scenes raise false alerts and many fights are missed.
   summary_i18n:
     zh: >-
-      演示公交车厢与户外视频中的打斗识别，并通过 MQTT 告警。正常画面也可能误报。
+      演示公交车厢与户外视频中的打斗识别，并通过 MQTT 告警。正常画面会误报，也会漏掉不少打斗。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
@@ -18,14 +18,14 @@ intro:
   gallery:
     - type: image
       src: https://files.seeedstudio.com/Solution/landpage_asset/bus-violence-detection/panel-dashboard-alert-zh-a7dffb7f.png
-      caption: Real bus aisle fight footage (VIOLENCE_58.mp4) — 8-frame fight probability 1.00 triggering active alert (Chinese UI)
+      caption: Web monitor with an active alert, Chinese interface. The video is a clip the model was trained on, processed by the ONNX version, so it does not show accuracy
       caption_i18n:
-        zh: 真实公交过道打斗录像（VIOLENCE_58.mp4）——8 帧冲突概率 1.00 并触发暴力冲突告警（中文界面）
+        zh: 网页面板告警时的样子（中文界面）。画面是模型训练用过的片段，由 ONNX 版本处理，不能说明准确率
     - type: image
       src: https://files.seeedstudio.com/Solution/landpage_asset/bus-violence-detection/panel-dashboard-alert-en-de24cdce.png
-      caption: English SenseCraft Web Monitor during active bus cabin altercation
+      caption: Web monitor without an alert, English interface. Same training clip and ONNX version
       caption_i18n:
-        zh: 英文界面实时展示公交车厢打斗告警状态
+        zh: 网页面板没有告警时的样子（英文界面）。同样是训练片段和 ONNX 版本
   category: vision_video_ai
   solution_type: solution
   tags:

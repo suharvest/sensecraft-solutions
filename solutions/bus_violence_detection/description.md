@@ -4,7 +4,7 @@ Detects physical altercations on public buses and outdoor CCTV using a two-stage
 
 ## What you get
 
-- **Fight alerts over MQTT**: a recorded bus fight scores `0.98–1.00` and raises `VIOLENCE ALERT`.
+- **Fight alerts over MQTT**: when the program rates a scene as a fight, the web monitor shows `VIOLENCE ALERT` and the MQTT message carries `alarm.active: true`. Read the limits below first.
 - **Drop-in RTSP camera integration**: Connects directly to onboard bus or outdoor CCTV streams without cloud round-trips.
 - **SenseCraft Web Showcase**: Bilingual (`zh`/`en`) live video overlay, 4 KPI cards, and per-person normalized coordinate table.
 
@@ -15,14 +15,22 @@ Detects physical altercations on public buses and outdoor CCTV using a two-stage
 
 ## How well it works
 
-> **Important**: For demonstration only. **Normal scenes raise false alerts**: in our test a recording of an ordinary bus ride kept the alert on the whole time. Do not use it to trigger actions or to call staff. Not a life-safety certification or commercial security product.
+> **Important**: For demonstration only. The bundled models must not be used commercially. Do not use the alert to trigger actions or to call staff. Not a life-safety certification or commercial security product.
+
+**Known limits**
+
+- **Normal scenes raise false alerts.** On RK3588, a recording of an ordinary bus ride kept the alert on for the whole 40 s test.
+- **Most fights are missed.** Only 38% of 81 fight clips of 5 seconds raised an alert.
+- **Alerts stay on too long.** An alert is meant to end after 5 s. On RK3588 it lasted about 46 s.
+- **The picture falls behind the camera.** In 45 s the program processed about 4 to 6 s of a live stream, and the delay kept growing.
 
 | Metric | Value | Conditions | Source |
 |---|---|---|---|
 | Stage-1 `person` mAP@50 | 0.915 | Bus Violence + RWF-2000 val (3,163 frames) | Measured in this work |
-| Stage-2 8-frame clip accuracy | 85.69% (569/664) | Bus Violence + RWF-2000 video-level split val | Measured in this work |
-| Recorded bus fight | Fight probability 0.98–1.00, alert raised | RK3588, looped 1.6 s clip | Measured in this work |
-| Recorded normal bus ride | **False alert during all 40 s** | RK3588, looped 1.6 s clip | Measured in this work |
+| Fight clips of 5 s that raise an alert | 38% of 81 | Validation clips, the program's own steps replayed on a computer; most source videos were also used for training | Measured in this work |
+| Normal clips of 5 s that raise an alert | 8% of 80 | Same method | Measured in this work |
+| Time in alert on longer normal videos | 20% of 301 s, in 4 of 8 videos | Same method; stations, streets, school halls and one bus | Measured in this work |
+| Time in alert on a normal bus ride | 100% of 40 s | RK3588, looped 1.6 s training clip | Measured in this work |
 
 ## Output Interfaces
 
