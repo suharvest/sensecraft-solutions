@@ -78,7 +78,7 @@ For advanced offline workflows, `tools/annotation/` in the upstream repository r
 - The bundled DeepPCB model and template are commissioning examples; replace them with your own product's slots and retrained model before going live.
 - Dimension measurement assumes a single plane: a tilted part, a reference at a different distance, or a low-contrast edge causes error or a failed measurement.
 - Reading coil and registers in two requests can span two verdicts; read registers first and treat the coil as the trigger.
-- Multiple streams share one register bank holding only the latest verdict; per-stream results come from MQTT.
+- With several cameras, the coils show the whole station: a defect on any camera reads NG, and OK needs a good result from every camera. Per-stream results come from MQTT.
 - The bundled Edge AI Box MQTT broker is local and anonymous; use an authenticated external broker in production.
 
 ## Licensing & Compliance

@@ -27,7 +27,7 @@
 | 容器里 `numpy.core.multiarray` 或 `cv2` 导入失败（Jetson） | 只挂载宿主的 `/usr/lib/python3.10/dist-packages/tensorrt`，不要挂整个 `dist-packages` |
 | 部署停在 `libhailort.so.4.21.0 not found` 或 `force_desc_page_size`（Hailo） | 安装 HailoRT 4.21.x（`apt-mark hold hailort hailort-pcie-driver`），按前置条件第 3 条加 modprobe 参数并重启 |
 | `librknnrt.so not found` 或 `rknnlite is not importable`（RK3588 / RK3576） | 安装 Rockchip `rknpu2` 运行时（2.3.x）并在系统 `python3` 下安装 `rknn_toolkit_lite2` 后重试 |
-| 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 确认设备可访问 `sensecraft-statics.seeed.cc` 与 `sensecraft-missionpack.seeed.cn`（离线设备请预先加载 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` 或设置 `INSPECTION_RKNN_IMAGE`，并将与 sha256 匹配的板卡 `.rknn` 放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`，或填写 `model_url`） |
+| 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 确认设备可访问 `sensecraft-statics.seeed.cc` 与 `sensecraft-missionpack.seeed.cn`（离线设备按步骤 2 的「离线设备」加载镜像；并将与 sha256 匹配的板卡 `.rknn` 放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`，或填写 `model_url`） |
 | 容器因 `_pyhailort` 导入错误退出（Hailo） | 宿主系统须为 Pi OS bookworm（Python 3.11）；宿主是 3.13 时用 `--build-arg RUNTIME_IMAGE=...trixie-slim` 重建镜像 |
 | 日志出现 `AssembleError` 或召回偏低（Hailo） | 核对 `yolox_tiny_neu6_o1.hef` 的 sha256 与 `assets/models/hef_o1.manifest.json` 一致 |
 | `docker compose` 读 `._docker-compose.yml` 报错 | 在 compose 目录执行 `find . -name '._*' -delete` |
@@ -109,6 +109,8 @@
 - 关闭「智能编码」（H.264+、H.265+、Smart 等名称）和逐行刷新。
 - **关闭画面上叠加的时间和文字。** 镜头被挡或黑屏时，只要画面上还有时间条，就仍会判为合格。
 - 分辨率不超过 1920×1080，视频用 TCP 传输（默认就是）。
+- 帧率不低于 1 帧/秒，否则一直没有结果。
+- H.264 的档次选 Main 或 High，不要选 Baseline，否则可能反复重连。
 
 H.264 和 H.265 都可以用。
 
@@ -128,15 +130,48 @@ H.264 和 H.265 都可以用。
 0.2.3 之前的版本都受影响，已发布的有：`edge-inspection-jetson:0.1.1-dev`、`edge-inspection-rpi-hailo:0.1.0-dev`、`edge-inspection-rknn:0.1.0`。断流后合格信号可能不清除，恢复后旧画面或坏画面可能判为合格。Jetson、Hailo-8、RK3588 和 RK3576 都要升级。
 
 1. 让 PLC 停机或转人工。
-2. 备份设备上的 `config/config.json`。Jetson 和 Hailo-8 重新部署时，视频源会改成部署页面上填的那一路，手动加的其他摄像头要再加回去。
-3. 如果设置过 `INSPECTION_IMAGE` 或 `INSPECTION_RKNN_IMAGE`，先删掉，否则还会用旧镜像。
-4. 重新部署本方案。模型不用换。
+2. 检查接收 MQTT 的程序：只有 `verdict` 为 `OK` 才算合格。0.2.3 在画面无效时会发 `PENDING`。
+3. 如果设置过 `INSPECTION_IMAGE` 或 `INSPECTION_RKNN_IMAGE`，先删掉，否则还会用旧镜像。它可能在部署目录的 `.env` 文件里，也可能在系统环境变量里。
+4. 重新部署本方案。
 5. 打开 `http://<设备IP>:8080/healthz`，确认 `version` 是 `0.2.3`。
 6. 重做上面的断网测试，再恢复自动放行。
 
+**重新部署会保留你的设置：** 手动加的摄像头、自己的模型和类别、判定规则、外部 broker 都不变，只更新部署页面上填的那一路摄像头和页面上的选项。部署前会把 `config/config.json` 备份到部署目录的 `config-backup/`，保留最近 5 份。备份里有摄像头密码，只有部署时用的账号能读。
+
+遇到下面的情况，部署会停下并说明原因。从电脑远程部署时，设备上的程序继续运行；直接在设备上部署时，程序已经停止，改好并重新部署后才恢复，期间 PLC 会读取失败：
+
+- `config.json` 损坏。提示里有备份的位置和恢复命令。
+- 自己的模型文件不见了，或者模型的类别数和 `classes` 对不上。
+
 接多路摄像头时，线圈的含义变了：旧版只表示最近判定的那一路，0.2.3 表示整个工位。任一路不合格，线圈 0 为 1；有一路断流，就不会给出合格。
 
-需要退回旧版时，把上面的变量设为旧镜像地址后重新部署，并改回旧版的 PLC 保护。
+需要退回旧版时，在部署目录的 `.env` 里把上面的变量设为旧镜像地址，重新部署，并改回旧版的 PLC 保护。
+
+#### 离线设备
+
+设备不能联网时，从一台电脑远程部署。只准备应用里的「离线包」还不够，镜像要另外加载一次：
+
+1. 电脑联网时，在应用的「离线包」里准备这一步，选对设备型号，并填好与部署时相同的参数。
+2. 在电脑上下载镜像并存成文件，镜像名见下表：
+
+   ```bash
+   docker pull --platform linux/arm64 <镜像名>
+   docker save -o inspection.tar <镜像名>
+   ```
+
+3. 把 `inspection.tar` 复制到设备上，运行 `docker load -i inspection.tar`。
+4. 在设备部署目录的 `.env` 文件里加一行 `<变量名>=<镜像名>`。没有这个目录和文件就先建好。
+5. 在应用里部署。
+
+| 设备 | 变量名 | 镜像名 |
+|---|---|---|
+| Jetson | `INSPECTION_IMAGE` | `sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.2.3` |
+| Hailo-8 | `INSPECTION_IMAGE` | `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.2.3` |
+| RK3588 / RK3576 | `INSPECTION_RKNN_IMAGE` | `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` |
+
+部署目录在设备用户的主目录下：Hailo-8 是 `~/edge-inspection-surface/hailo_inspection`、Jetson 是 `~/edge-inspection-surface/jetson_inspection`、RK3576 是 `~/edge-inspection-surface-rk3576/rk3576_inspection`、RK3588 是 `~/edge-inspection-surface-rk3588/rk3588_inspection`。
+
+以后升级时，重新准备离线包，加载新镜像，并改掉这一行。
 
 #### 快速验证
 
@@ -147,7 +182,14 @@ H.264 和 H.265 都可以用。
 
 #### MQTT 消息
 
-一帧一条，`verdict` 为 OK / NG，`defect_count` 为缺陷数，`detections[]` 为该帧所有检测框（`class_name`、`score`、归一化中心点宽高 `bbox`）。无缺陷时 `primary_class_id` 为 `-1`，对应的 Modbus 寄存器为 `0`。
+一帧一条。`verdict` 为 `OK`、`NG` 或 `PENDING`，**只有 `OK` 是合格**。`PENDING` 表示没有结果（例如画面无效），按没有检验处理，原因在 `pending_reason`。不能写成「不是 `NG` 就合格」。断流时不会发新消息，要自己判断超时：
+
+```python
+def is_good(event, seconds_since_last_message):
+    return seconds_since_last_message <= 5 and event["verdict"] == "OK"
+```
+
+`defect_count` 为缺陷数，`detections[]` 为该帧所有检测框（`class_name`、`score`、归一化中心点宽高 `bbox`）。无缺陷时 `primary_class_id` 为 `-1`，对应的 Modbus 寄存器为 `0`。
 
 #### 下一步
 
@@ -212,7 +254,7 @@ H.264 和 H.265 都可以用。
 | 502 端口连接被拒 | 检查设备上 `config/config.json` 里的 `modbus.enabled`，并确认容器已起 |
 | MQTT 有检测结果但寄存器全 0 | 核对从站号，或换一帧 NG 再读 |
 | 框的位置对不上 | HR 2-5 是归一化 x10000 的中心点与宽高，除以 10000 再乘画面尺寸 |
-| 接了多路相机却只有一组寄存器 | 只有一组寄存器，多路时以最后一次判定为准；逐路结果从 MQTT 取 |
+| 接了多路相机却只有一组寄存器 | 线圈表示整个工位：任一路不合格，线圈 0 为 1，寄存器写不合格的那一路；所有路都有新的合格结果，线圈 1 才为 1。逐路结果从 MQTT 取 |
 
 ---
 

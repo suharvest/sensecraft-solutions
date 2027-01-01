@@ -86,14 +86,16 @@ intro:
         than one message per box. Boxes are normalised [cx, cy, w, h]; "slot"
         is a within-frame index ordered by score, not a track id. Every message
         is validated against the contract schema before it is published; a
-        message that fails is counted and dropped rather than sent.
+        message that fails is counted and dropped rather than sent. "verdict" is
+        OK, NG or PENDING; only OK means good, PENDING means there is no result.
       schema_type: json
-      payload_example: '{"type":"surface_inspection_result","version":"1.0.0","device":"orin-nx","stream_id":"line1-cam1","frame_id":10423,"verdict":"NG","verdict_reason":"2 defect(s) >= min_defects=1","defect_count":2,"primary_class_id":1,"coordinate_space":"normalized_center_wh","inference_time_ms":6.4,"pipeline_ms":21.8,"detections":[{"slot":0,"class_id":1,"class_name":"inclusion","score":0.87,"bbox":[0.4125,0.5312,0.1094,0.2031]}]}'
+      payload_example: '{"type":"surface_inspection_result","version":"1.1.0","device":"orin-nx","stream_id":"line1-cam1","frame_id":10423,"verdict":"NG","verdict_reason":"2 defect(s) >= min_defects=1","defect_count":2,"primary_class_id":1,"coordinate_space":"normalized_center_wh","inference_time_ms":6.4,"pipeline_ms":21.8,"detections":[{"slot":0,"class_id":1,"class_name":"inclusion","score":0.87,"bbox":[0.4125,0.5312,0.1094,0.2031]}]}'
       description_i18n:
         zh: >-
           「IP 摄像头 + 边缘 AI 主机」套餐：一帧一条 JSON，判定与该帧内所有检测框放在同一条消息里，不逐框发。
           框是归一化的 [cx, cy, w, h]；「slot」 是帧内按分数降序的下标，不是 track id。
           每条消息发布前都过一遍契约 schema 校验，不合格的计数并丢弃，不发出去。
+          「verdict」 为 OK、NG 或 PENDING，只有 OK 是合格，PENDING 表示没有结果。
     - type: mqtt
       port: 1883
       topic: inspection/<device-name>/results

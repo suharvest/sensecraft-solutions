@@ -31,7 +31,7 @@ Downloads or verifies the model, prepares the runtime (builds the TensorRT engin
 | Engine build fails (Jetson) | Confirm `/usr/src/tensorrt/bin/trtexec` exists and 10 GB is free; delete a half-built `*.engine.part` before retrying |
 | `No /dev/hailo0` or `libhailort.so.4.21.0 not found` (Hailo) | Check the accelerator is seated (`lspci`/`dmesg`), install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), and match host Python 3.11 (Pi OS bookworm) |
 | `librknnrt.so not found` or `rknnlite is not importable` (RK3588 / RK3576) | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy |
-| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, pre-load `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` / set `INSPECTION_RKNN_IMAGE` and stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`, sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`, or `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`, sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`, under `assets/rk/models/` or `/home/<user>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`, or supply a custom `model_url`) |
+| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, load the image as described under "Devices without internet access" in Step 3, and stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`, sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`, or `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`, sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`, under `assets/rk/models/` or `/home/<user>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`, or supply a custom `model_url`) |
 | `libhailort.so.4 not found` or `Python binding ... was not found` (Hailo) | The runtime image uses the host's HailoRT files and Python 3.11: use Raspberry Pi OS bookworm with the HailoRT 4.21 packages (trixie ships Python 3.13) |
 | `configure(hef)` crashes after clean identify (Hailo) | Add `force_desc_page_size=4096` for `hailo_pci` in `/etc/modprobe.d/` and reboot |
 | ONNX / HEF checksum mismatch | Delete the model file and deploy again so it is downloaded again |
@@ -96,7 +96,7 @@ Optional, only needed for the dimension check. When skipped, the dimension secti
 
 | Symptom | Fix |
 |-------|----------|
-| `check_aruco.py` exits non-zero | Rebuild the image with `opencv-contrib-python-headless` |
+| `check_aruco.py` exits non-zero | Only the Jetson image contains this script. If it fails on Jetson, rebuild the image with `opencv-contrib-python-headless` |
 | `status: uncalibrated` | Check that `calibration.roi` bounds the reference and that `aruco_dict` and `aruco_id` match the printed marker |
 | `status: not_found` | Raise the contrast, or draw the measurement ROI around the right feature |
 | Measurement is consistently off by a few percent | Put the reference in the plane of the part and set `ref_object_width_mm` to the caliper width |
@@ -104,7 +104,7 @@ Optional, only needed for the dimension check. When skipped, the dimension secti
 
 ## Step 3: Watch the Verdicts {#preview_assembly type=web_dashboard required=false config=devices/preview_assembly.yaml}
 
-Opens the page on port 8080 with the live preview, detection boxes and assembly ROIs. On Jetson and Hailo-8 the `/healthz` counters appear below it as text, and recent events are listed at `/events`. On RK3588 / RK3576 the page shows both as a panel.
+Opens the page on port 8080 with the live preview, detection boxes and assembly ROIs. The page also shows the status and the most recent verdicts; the raw data is at `/healthz` and `/events`.
 
 ### Deployment Complete
 
@@ -134,6 +134,8 @@ If the program exits or a network cable is unplugged, the device cannot clear th
 - Turn off smart encoding (named H.264+, H.265+, Smart and so on) and intra refresh.
 - **Turn off the time and text overlay on the picture.** If the lens is covered or the picture is black, a time bar on it is enough for the result to be OK.
 - Use a resolution of 1920×1080 or lower, and keep video on TCP, which is the default.
+- Use at least 1 frame per second; below that there is never a result.
+- For H.264, choose the Main or High profile, not Baseline, which can cause repeated reconnects.
 
 Both H.264 and H.265 can be used.
 
@@ -153,15 +155,48 @@ Both H.264 and H.265 can be used.
 All versions before 0.2.3 are affected. The published ones are `edge-inspection-assembly-jetson:0.1.0-dev`, `edge-inspection-assembly-rpi-hailo` `0.1.0-dev`, `0.2.0` and `0.2.1`, and `edge-inspection-rknn:0.1.0`. The OK signal may not clear after the video drops, and an old or broken picture may be judged OK after it recovers. Upgrade on Jetson, Hailo-8, RK3588 and RK3576.
 
 1. Stop the line or switch the PLC to manual.
-2. Back up `config/config.json` on the device. On Jetson and Hailo-8, redeploying replaces the video sources with the one entered on the deployment page; add any other cameras back afterwards.
-3. If you set `INSPECTION_IMAGE` or `INSPECTION_RKNN_IMAGE`, remove it. Otherwise the old image is still used.
-4. Deploy this solution again. The model does not change.
+2. Check any program that receives the MQTT results: only `verdict` = `OK` means good. 0.2.3 sends `PENDING` when the picture is not usable.
+3. If you set `INSPECTION_IMAGE` or `INSPECTION_RKNN_IMAGE`, remove it. Otherwise the old image is still used. It can be in the `.env` file in the deployment folder or in the system environment.
+4. Deploy this solution again.
 5. Open `http://<device-ip>:8080/healthz` and confirm that `version` is `0.2.3`.
 6. Repeat the network-loss test above before turning automatic release back on.
 
+**Deploying again keeps your settings:** cameras you added, your own model and classes, the rules and an external broker stay as they are. Only the camera entered on the deployment page and the options on that page are updated. Before that, `config/config.json` is backed up to `config-backup/` in the deployment folder, and the last 5 copies are kept. The backups contain camera passwords; only the account used for the deployment can read them.
+
+In these cases the deployment stops and says why. When you deploy from a computer, the program on the device keeps running. When you deploy directly on the device, the program is already stopped and only returns after you fix the problem and deploy again; until then the PLC reads fail:
+
+- `config.json` is damaged. The message gives the location of the backup and the command to restore it.
+- Your own model file is missing, or its number of classes does not match `classes`.
+
 With several cameras, the meaning of the coils has changed. They used to show only the camera judged most recently; in 0.2.3 they show the whole station. If any camera sees a defect, coil 0 is 1. If any camera is lost, no OK is given.
 
-To go back, set the variable above to the old image, deploy again, and restore the PLC protection used with the old version.
+To go back, set the variable above to the old image in the `.env` file in the deployment folder, deploy again, and restore the PLC protection used with the old version.
+
+#### Devices without internet access
+
+Deploy from a computer. The offline package in the app is not enough on its own; the image has to be loaded separately:
+
+1. While the computer is online, prepare this step under "Offline packages" in the app. Choose the right device model and enter the same values as for the deployment.
+2. On the computer, download the image and save it to a file. The image names are in the table below:
+
+   ```bash
+   docker pull --platform linux/arm64 <image>
+   docker save -o inspection.tar <image>
+   ```
+
+3. Copy `inspection.tar` to the device and run `docker load -i inspection.tar`.
+4. Add the line `<variable>=<image>` to the `.env` file in the deployment folder on the device. Create the folder and the file if they do not exist.
+5. Deploy from the app.
+
+| Device | Variable | Image |
+|---|---|---|
+| Jetson | `INSPECTION_IMAGE` | `sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3` |
+| Hailo-8 | `INSPECTION_IMAGE` | `sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.2.3` |
+| RK3588 / RK3576 | `INSPECTION_RKNN_IMAGE` | `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` |
+
+The deployment folder is in the home directory of the user on the device: `~/edge-inspection-assembly-hailo/hailo_assembly` on Hailo-8, `~/edge-inspection-assembly/jetson_assembly` on Jetson, `~/edge-inspection-assembly-rk3576/rk3576_assembly` on RK3576, `~/edge-inspection-assembly-rk3588/rk3588_assembly` on RK3588.
+
+When you upgrade later, prepare the offline package again, load the new image and change this line.
 
 #### Quick verification
 
@@ -169,7 +204,7 @@ To go back, set the variable above to the old image, deploy again, and restore t
 
 1. Open `http://<device-ip>:8080/` and `http://<device-ip>:8080/healthz`: confirm the MJPEG preview loads with assembly ROIs rendered, `frames_processed` increases, and `mqtt.rejected` stays at 0 (detection boxes appear when feeding a known-positive DeepPCB-compatible bare-board sample; clean boards or unrelated assemblies may legitimately show zero boxes).
 2. Run `mosquitto_sub -h <device-ip> -t '<station-name>/inspection/#' -C 5` (on RK3588 / RK3576 the bundled Mosquitto binds `127.0.0.1:1883` only, so run `mosquitto_sub -h 127.0.0.1 -t '<station-name>/inspection/#' -C 5` directly on the board or via an SSH tunnel): confirm each stream publishes events carrying `verdict`, `verdict_reasons`, `assembly`, and `dimension`.
-3. Connect a Modbus TCP client to port 502, unit 1: confirm Coil 0 (NG) and Coil 1 (OK) are mutually exclusive and HR 6/7 heartbeat advances. Because all streams share one Modbus register bank (holding the latest verdict), correlate Modbus HR 8 (`assembly.missing_count`) or HR 10/11 (measured mm x100 / tolerance code) against MQTT with **one active source** at a time (or subscribe to that source's specific `<station-name>/inspection/<stream-id>/results` topic when verifying multi-stream MQTT delivery separately).
+3. Connect a Modbus TCP client to port 502, unit 1: confirm Coil 0 (NG) and Coil 1 (OK) are mutually exclusive and HR 6/7 heartbeat advances. With several cameras the coils show the whole station and the registers describe only one of them (the defective one, if any), so correlate Modbus HR 8 (`assembly.missing_count`) or HR 10/11 (measured mm x100 / tolerance code) against MQTT with **one active source** at a time (or subscribe to that source's specific `<station-name>/inspection/<stream-id>/results` topic when verifying multi-stream MQTT delivery separately).
 
 **B. Production missing-part acceptance (after pushing your own retrained model and `assembly.expected[]` template below):**
 
@@ -192,7 +227,7 @@ For air-gapped or scripted stations, stage your own model and edit `config/confi
 - **Model replacement:**
   - **reComputer J30 / J40:** Copy your retrained YOLOX `.onnx` into `models/`, build an FP16 TensorRT engine on the Jetson (`/usr/src/tensorrt/bin/trtexec --onnx=models/<name>.onnx --saveEngine=models/<name>.engine --fp16 --skipInference --builderOptimizationLevel=3`), and set `model.path` to `/models/<name>.engine` plus your `classes[]` list in `config/config.json`.
   - **reComputer R2000 (Hailo-8):** Place your HailoRT 4.21.x-compatible INT8 `.hef` (compiled with DFC 3.31.x) into `models/`, and set `model.path` to `/models/<name>.hef` plus your `classes[]` list in `config/config.json`.
-  - **reComputer RK3588 / RK3576:** Stage your target-matched `.rknn` into `models/` (or pass `model_url` on redeploy), and update `model.path` (`/models/<name>.rknn`) and `classes[]` in `config/config.json`.
+  - **reComputer RK3588 / RK3576:** Stage your target-matched `.rknn` into `models/` (`model_url` on the deployment page only changes where the bundled model is downloaded from; it cannot be your own model), and update `model.path` (`/models/<name>.rknn`) and `classes[]` in `config/config.json`.
 - **Expected-item & dimension config:** Edit `sources[]` in `config/config.json` (or generate `assembly.expected[]` offline via the SAM2 script in Step 4):
   - `assembly.expected[]`: one entry per part slot with `class` (matching `classes[]`), `roi` (`[x1, y1, x2, y2]` normalised to this camera's picture), `min_count` and `label`.
   - `dimension`: on the source seeing the ArUco marker; `calibration` bounds the marker and each `measurements[]` entry sets ROI, nominal size and `tolerance_mm`.
@@ -214,6 +249,13 @@ Modbus TCP, unit 1, port 502:
 | HR 11 | Tolerance code: 0 ok / 1 undersize / 2 oversize / 3 not_found / 4 uncalibrated |
 
 When `HR 10 = 0`, read HR 11 first. MQTT publishes on `<station-name>/inspection/<stream-id>/results`; `verdict = NG` does not imply `defect_count > 0`.
+
+`verdict` is `OK`, `NG` or `PENDING`, and **only `OK` means good**. `PENDING` means there is no result, for example because the picture is not usable. Treat the part as not inspected; `pending_reason` says why. Do not treat "not `NG`" as good. No messages arrive while the video is lost, so check the time as well:
+
+```python
+def is_good(event, seconds_since_last_message):
+    return seconds_since_last_message <= 5 and event["verdict"] == "OK"
+```
 
 #### Next steps
 

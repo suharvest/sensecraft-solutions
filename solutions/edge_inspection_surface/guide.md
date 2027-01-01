@@ -27,7 +27,7 @@ Deploys the inspector on your edge AI host. On Jetson Orin, allow about 10 minut
 | `numpy.core.multiarray` or `cv2` fails to import inside container (Jetson) | Mount only the host's `/usr/lib/python3.10/dist-packages/tensorrt`, not the whole `dist-packages` |
 | Deploy stops at `libhailort.so.4.21.0 not found` or `force_desc_page_size` (Hailo) | Install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), add the modprobe option from Prerequisite 3, and reboot |
 | `librknnrt.so not found` or `rknnlite is not importable` (RK3588 / RK3576) | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy |
-| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, pre-load `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` / set `INSPECTION_RKNN_IMAGE` and stage the matching `.rknn` under `assets/rk/models/` or `/home/<user>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`, or supply `model_url`) |
+| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, load the image as described under "Devices without internet access" in Step 2, and stage the matching `.rknn` under `assets/rk/models/` or `/home/<user>/edge-inspection-surface-rk<soc>/rk<soc>_inspection/models/`, or supply `model_url`) |
 | Container exits on `_pyhailort` import error (Hailo) | Host must run Pi OS bookworm (Python 3.11); on Python 3.13, rebuild with `--build-arg RUNTIME_IMAGE=...trixie-slim` |
 | `AssembleError` or low recall (Hailo) | Verify `yolox_tiny_neu6_o1.hef` sha256 against `assets/models/hef_o1.manifest.json` |
 | `docker compose` fails reading `._docker-compose.yml` | Run `find . -name '._*' -delete` in the compose directory |
@@ -109,6 +109,8 @@ If the program exits or a network cable is unplugged, the device cannot clear th
 - Turn off smart encoding (named H.264+, H.265+, Smart and so on) and intra refresh.
 - **Turn off the time and text overlay on the picture.** If the lens is covered or the picture is black, a time bar on it is enough for the result to be OK.
 - Use a resolution of 1920×1080 or lower, and keep video on TCP, which is the default.
+- Use at least 1 frame per second; below that there is never a result.
+- For H.264, choose the Main or High profile, not Baseline, which can cause repeated reconnects.
 
 Both H.264 and H.265 can be used.
 
@@ -128,15 +130,48 @@ Both H.264 and H.265 can be used.
 All versions before 0.2.3 are affected. The published ones are `edge-inspection-jetson:0.1.1-dev`, `edge-inspection-rpi-hailo:0.1.0-dev` and `edge-inspection-rknn:0.1.0`. The OK signal may not clear after the video drops, and an old or broken picture may be judged OK after it recovers. Upgrade on Jetson, Hailo-8, RK3588 and RK3576.
 
 1. Stop the line or switch the PLC to manual.
-2. Back up `config/config.json` on the device. On Jetson and Hailo-8, redeploying replaces the video sources with the one entered on the deployment page; add any other cameras back afterwards.
-3. If you set `INSPECTION_IMAGE` or `INSPECTION_RKNN_IMAGE`, remove it. Otherwise the old image is still used.
-4. Deploy this solution again. The model does not change.
+2. Check any program that receives the MQTT results: only `verdict` = `OK` means good. 0.2.3 sends `PENDING` when the picture is not usable.
+3. If you set `INSPECTION_IMAGE` or `INSPECTION_RKNN_IMAGE`, remove it. Otherwise the old image is still used. It can be in the `.env` file in the deployment folder or in the system environment.
+4. Deploy this solution again.
 5. Open `http://<device-ip>:8080/healthz` and confirm that `version` is `0.2.3`.
 6. Repeat the network-loss test above before turning automatic release back on.
 
+**Deploying again keeps your settings:** cameras you added, your own model and classes, the rules and an external broker stay as they are. Only the camera entered on the deployment page and the options on that page are updated. Before that, `config/config.json` is backed up to `config-backup/` in the deployment folder, and the last 5 copies are kept. The backups contain camera passwords; only the account used for the deployment can read them.
+
+In these cases the deployment stops and says why. When you deploy from a computer, the program on the device keeps running. When you deploy directly on the device, the program is already stopped and only returns after you fix the problem and deploy again; until then the PLC reads fail:
+
+- `config.json` is damaged. The message gives the location of the backup and the command to restore it.
+- Your own model file is missing, or its number of classes does not match `classes`.
+
 With several cameras, the meaning of the coils has changed. They used to show only the camera judged most recently; in 0.2.3 they show the whole station. If any camera sees a defect, coil 0 is 1. If any camera is lost, no OK is given.
 
-To go back, set the variable above to the old image, deploy again, and restore the PLC protection used with the old version.
+To go back, set the variable above to the old image in the `.env` file in the deployment folder, deploy again, and restore the PLC protection used with the old version.
+
+#### Devices without internet access
+
+Deploy from a computer. The offline package in the app is not enough on its own; the image has to be loaded separately:
+
+1. While the computer is online, prepare this step under "Offline packages" in the app. Choose the right device model and enter the same values as for the deployment.
+2. On the computer, download the image and save it to a file. The image names are in the table below:
+
+   ```bash
+   docker pull --platform linux/arm64 <image>
+   docker save -o inspection.tar <image>
+   ```
+
+3. Copy `inspection.tar` to the device and run `docker load -i inspection.tar`.
+4. Add the line `<variable>=<image>` to the `.env` file in the deployment folder on the device. Create the folder and the file if they do not exist.
+5. Deploy from the app.
+
+| Device | Variable | Image |
+|---|---|---|
+| Jetson | `INSPECTION_IMAGE` | `sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.2.3` |
+| Hailo-8 | `INSPECTION_IMAGE` | `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.2.3` |
+| RK3588 / RK3576 | `INSPECTION_RKNN_IMAGE` | `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` |
+
+The deployment folder is in the home directory of the user on the device: `~/edge-inspection-surface/hailo_inspection` on Hailo-8, `~/edge-inspection-surface/jetson_inspection` on Jetson, `~/edge-inspection-surface-rk3576/rk3576_inspection` on RK3576, `~/edge-inspection-surface-rk3588/rk3588_inspection` on RK3588.
+
+When you upgrade later, prepare the offline package again, load the new image and change this line.
 
 #### Quick verification
 
@@ -147,7 +182,14 @@ To go back, set the variable above to the old image, deploy again, and restore t
 
 #### The MQTT message
 
-One message per frame: `verdict` is OK / NG, `defect_count` is the number of defects, and `detections[]` lists every box in the frame (`class_name`, `score`, normalised centre/width/height `bbox`). With no defect, `primary_class_id` is `-1` while the matching Modbus register is `0`.
+One message per frame. `verdict` is `OK`, `NG` or `PENDING`, and **only `OK` means good**. `PENDING` means there is no result, for example because the picture is not usable. Treat the part as not inspected; `pending_reason` says why. Do not treat "not `NG`" as good. No messages arrive while the video is lost, so check the time as well:
+
+```python
+def is_good(event, seconds_since_last_message):
+    return seconds_since_last_message <= 5 and event["verdict"] == "OK"
+```
+
+`defect_count` is the number of defects, and `detections[]` lists every box in the frame (`class_name`, `score`, normalised centre/width/height `bbox`). With no defect, `primary_class_id` is `-1` while the matching Modbus register is `0`.
 
 #### Next steps
 
@@ -212,7 +254,7 @@ The register map on port 502 for your configured unit ID (default 1):
 | Connection refused on 502 | Check `modbus.enabled` in `config/config.json` on the device and confirm the container is up |
 | Registers all zero while MQTT shows detections | Check the unit id, or read again on an NG frame |
 | The box position is wrong | HR 2-5 are normalised x10000 centre/width/height; divide by 10000 and multiply by the frame size |
-| Several cameras but only one set of registers | There is one register block and the last verdict wins; take per-stream results from MQTT |
+| Several cameras but only one set of registers | The coils show the whole station: if any camera sees a defect, coil 0 is 1 and the registers describe that camera; coil 1 is 1 only when every camera has a new good result. Take per-stream results from MQTT |
 
 ---
 

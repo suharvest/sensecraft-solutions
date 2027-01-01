@@ -77,11 +77,11 @@ intro:
     - type: mqtt
       port: 1883
       topic: <device-name>/inspection/<stream-id>/results
-      description: IP Camera + Edge AI Box full edition — one JSON event per processed frame (schema 2.0.0) carrying verdict, defect boxes, assembly missing-part comparison and ArUco dimension measurements. Validated against the contract before publish.
+      description: IP Camera + Edge AI Box full edition — one JSON event per processed frame (schema 2.1.0) carrying verdict, defect boxes, assembly missing-part comparison and ArUco dimension measurements. Validated against the contract before publish. The verdict is OK, NG or PENDING; only OK means good, PENDING means there is no result.
       schema_type: json
-      payload_example: '{"type":"assembly_inspection_result","version":"2.0.0","stream_id":"line1-pcb","verdict":"NG","verdict_reasons":["defect","missing"],"defect_count":7,"assembly":{"enabled":true,"expected_count":6,"matched_count":0,"missing_count":6,"extra_count":0},"dimension":{"enabled":false,"calibrated":false,"out_of_tolerance_count":0,"measurements":[]}}'
+      payload_example: '{"type":"assembly_inspection_result","version":"2.1.0","stream_id":"line1-pcb","verdict":"NG","verdict_reasons":["defect","missing"],"defect_count":7,"assembly":{"enabled":true,"expected_count":6,"matched_count":0,"missing_count":6,"extra_count":0},"dimension":{"enabled":false,"calibrated":false,"out_of_tolerance_count":0,"measurements":[]}}'
       description_i18n:
-        zh: 「摄像头 + 边缘 AI 主机」完整版：每处理一帧发一条 JSON 事件（schema 2.0.0），包含判定、检测框、缺件比对（assembly）与尺寸测量（dimension）两段；发布前先过契约校验。
+        zh: 「摄像头 + 边缘 AI 主机」完整版：每处理一帧发一条 JSON 事件（schema 2.1.0），包含判定、检测框、缺件比对（assembly）与尺寸测量（dimension）两段；发布前先过契约校验。判定为 OK、NG 或 PENDING，只有 OK 是合格，PENDING 表示没有结果。
     - type: mqtt
       port: 1883
       topic: inspection/<device-name>/results
