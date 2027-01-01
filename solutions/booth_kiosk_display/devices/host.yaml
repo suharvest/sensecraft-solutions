@@ -1,8 +1,8 @@
 version: "1.0"
 id: host
-name: Generic ARM64 / Linux Docker Host
+name: Generic ARM64 Linux Docker Host
 name_i18n:
-  zh: 通用 ARM64 / Linux Docker 主机
+  zh: 通用 ARM64 Linux Docker 主机
 type: docker_deploy
 
 docker:
@@ -19,7 +19,7 @@ docker:
 
 ssh:
   port: 22
-  default_user: harvest
+  default_user: recomputer
   auth_methods:
     - password
   connection_timeout: 30
