@@ -21,8 +21,8 @@ Detects physical altercations on public buses and outdoor CCTV using a two-stage
 
 - **Normal scenes raise false alerts.** On RK3588, a recording of an ordinary bus ride kept the alert on for the whole 40 s test.
 - **Most fights are missed.** Only 38% of 81 fight clips of 5 seconds raised an alert.
-- **Alerts stay on too long.** An alert is meant to end after 5 s. On RK3588 it lasted about 46 s.
-- **The picture falls behind the camera.** In 45 s the program processed about 4 to 6 s of a live stream, and the delay kept growing.
+- **Alerts stay on too long.** An alert is meant to end after 5 s. Estimated from the processing speed on RK3588, it lasts about 46 s; in a 40 s recording on the device the alert was still on at the end.
+- **The picture falls behind the camera.** Tested on a computer at the speed of the device, the program got through about 4 to 6 s of a live stream in 45 s, and the delay kept growing.
 
 | Metric | Value | Conditions | Source |
 |---|---|---|---|
