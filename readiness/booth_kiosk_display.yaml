@@ -3,4 +3,4 @@ models: []
 hardware_runs:
   - presets: [standard]
     device: "Radxa ROCK 5T (RK3588, same chip as reComputer RK3588), image v1.0.1, 2027-01-01. Deployed over SSH by sensecraft-engine 0.0.20, both guide steps passed. The left pane showed the web page of another service on the same board"
-    source: "PRURL (Hardware run)"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/396 (Hardware run)"
