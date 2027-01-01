@@ -223,15 +223,16 @@ def test_code_only_scope_skips_project_yaml_and_checks_license(tmp_path):
     ]
 
 
-def test_vision_base_collision_blocked_except_retail_vision(tmp_path):
+def test_vision_base_collision_blocked(tmp_path):
     root = _make_standalone_repo(tmp_path)
     (root / "vision_base").mkdir()
     (root / "vision_base" / "__init__.py").write_text("", encoding="utf-8")
     # Blocked for non-retail-vision repos (even with self-declared files)
     errs = checker.check(root, scope="code-only", repo_id="Seeed-Solution/fire-smoke-vision")
-    assert errs == ["vision_base/: collides with retail-vision vision_base package"]
-    # Allowed only for trusted Seeed-Solution/retail-vision
-    assert checker.check(root, scope="code-only", repo_id="Seeed-Solution/retail-vision") == []
+    assert errs == ["vision_base/: collides with the vision-base package; depend on a pinned release"]
+    # A root-level copy is not the frozen one, so no identity makes it acceptable
+    for repo_id in ("Seeed-Solution/retail-vision", "Seeed-Solution/vision-base", None):
+        assert checker.check(root, scope="code-only", repo_id=repo_id) == errs
 
     # Nested subpackage pkg/vision_base/__init__.py is also blocked
     shutil.rmtree(root / "vision_base")
@@ -239,7 +240,59 @@ def test_vision_base_collision_blocked_except_retail_vision(tmp_path):
     nested.mkdir(parents=True)
     (nested / "__init__.py").write_text("", encoding="utf-8")
     errs_nested = checker.check(root, scope="code-only", repo_id="Seeed-Solution/violence-vision")
-    assert errs_nested == ["pkg/vision_base/: collides with retail-vision vision_base package"]
+    assert errs_nested == ["pkg/vision_base/: collides with the vision-base package; depend on a pinned release"]
+
+
+def test_only_frozen_retail_vision_copy_is_exempt(tmp_path):
+    root = _make_standalone_repo(tmp_path)
+    frozen = root / "core-py" / "vision_base"
+    frozen.mkdir(parents=True)
+    (frozen / "__init__.py").write_text("", encoding="utf-8")
+    error = "core-py/vision_base/: collides with the vision-base package; depend on a pinned release"
+    assert checker.check(root, scope="code-only", repo_id="Seeed-Solution/retail-vision") == []
+    for repo_id in ("Seeed-Solution/vision-base", "someone/retail-vision", "", None):
+        assert checker.check(root, scope="code-only", repo_id=repo_id) == [error]
+
+    # A git remote is not a trusted identity
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "-C", str(root), "remote", "add", "origin",
+                    "https://github.com/Seeed-Solution/retail-vision.git"], check=True)
+    assert checker.check(root, scope="code-only") == [error]
+
+    # Any other copy in retail-vision is still rejected
+    extra = root / "app" / "vision_base"
+    extra.mkdir(parents=True)
+    (extra / "__init__.py").write_text("", encoding="utf-8")
+    assert checker.check(root, scope="code-only", repo_id="Seeed-Solution/retail-vision") == [
+        "app/vision_base/: collides with the vision-base package; depend on a pinned release"]
+
+
+IDENTITIES = ("Seeed-Solution/retail-vision", None, "Seeed-Solution/fire-smoke-vision")
+
+
+@pytest.mark.parametrize("repo_id", IDENTITIES)
+@pytest.mark.parametrize("top", ["third_party", "tests", "tools", "training"])
+def test_vision_base_copy_in_offline_directory_is_rejected(tmp_path, top, repo_id):
+    root = _make_standalone_repo(tmp_path)
+    copy = root / top / "vision_base"
+    copy.mkdir(parents=True)
+    (copy / "__init__.py").write_text("", encoding="utf-8")
+    # The capture rule keeps ignoring these directories
+    (root / top / "grab.py").write_text("import cv2\ncv2.VideoCapture(0)\n", encoding="utf-8")
+    assert checker.check(root, scope="code-only", repo_id=repo_id) == [
+        f"{top}/vision_base/: collides with the vision-base package; depend on a pinned release"]
+
+
+@pytest.mark.parametrize("repo_id", IDENTITIES)
+def test_frozen_copy_is_rejected_once_the_exemption_ends(tmp_path, monkeypatch, repo_id):
+    """SS-2 removes the exemption; the former location must then fail for everyone."""
+    root = _make_standalone_repo(tmp_path)
+    frozen = root / "core-py" / "vision_base"
+    frozen.mkdir(parents=True)
+    (frozen / "__init__.py").write_text("", encoding="utf-8")
+    monkeypatch.setattr(checker, "FROZEN_BASE_COPY_REPO", object())
+    assert checker.check(root, scope="code-only", repo_id=repo_id) == [
+        "core-py/vision_base/: collides with the vision-base package; depend on a pinned release"]
 
 
 @pytest.mark.parametrize("rel, code", [

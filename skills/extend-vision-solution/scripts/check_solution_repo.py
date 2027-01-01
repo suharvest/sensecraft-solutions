@@ -30,7 +30,10 @@ CONFIG = {".json", ".yaml", ".yml", ".toml", ".conf", ".ini", ".env", ".md", ".t
 CONFIG_NAMES = {".env", ".env.example", ".gitkeep", ".gitignore"}
 SKIP = {".git", ".venv", "node_modules", "__pycache__"}
 OFFLINE = {"tests", "tools", "training", "third_party"}
-VISION_BASE_OWNER_REPO = "seeed-solution/retail-vision"
+# Transitional: retail-vision still carries the frozen pre-split copy. Remove both
+# constants once that copy is deleted; vision-base itself does not run this checker.
+FROZEN_BASE_COPY_REPO = "seeed-solution/retail-vision"
+FROZEN_BASE_COPY_DIR = "core-py/vision_base/"
 BASELINE_ALLOWED_RULES = {"capture", "npu_core_0"}
 
 PLATFORM = re.compile(
@@ -106,21 +109,6 @@ def normalize_repo_id(raw: str | None) -> str | None:
         if len(parts) == 2 and all(parts):
             return f"{parts[0].lower()}/{parts[1].lower()}"
     return s.lower()
-
-
-def resolve_repo_id(root: Path, explicit_repo_id: str | None = None) -> str | None:
-    if explicit_repo_id:
-        return normalize_repo_id(explicit_repo_id)
-    if (root / ".git").exists():
-        proc = subprocess.run(
-            ["git", "remote", "get-url", "origin"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-        )
-        if proc.returncode == 0:
-            return normalize_repo_id(proc.stdout)
-    return None
 
 
 # --- project.yaml ---------------------------------------------------------
@@ -289,18 +277,20 @@ def check_core(root: Path) -> list[str]:
 
 
 def check_vision_base_collision(root: Path, repo_id: str | None) -> list[Finding]:
-    """Disallow any vision_base/ package directory outside Seeed-Solution/retail-vision."""
-    if repo_id == VISION_BASE_OWNER_REPO:
-        return []
+    """Disallow any vision_base/ package directory; only the frozen retail-vision copy is exempt.
+
+    repo_id must come from the caller (CI passes github.repository), never from a git remote.
+    """
     colliding_dirs: set[str] = set()
     for path in files(root):
         rel = path.relative_to(root)
         parts = rel.parts
-        if parts[0] in OFFLINE:
-            continue
+        # OFFLINE directories are included: a copy there can still shadow the package.
         for idx, part in enumerate(parts[:-1]):
             if part == "vision_base":
-                colliding_dirs.add("/".join(parts[: idx + 1]) + "/")
+                found = "/".join(parts[: idx + 1]) + "/"
+                if not (repo_id == FROZEN_BASE_COPY_REPO and found == FROZEN_BASE_COPY_DIR):
+                    colliding_dirs.add(found)
                 break
     return [
         Finding(
@@ -308,7 +298,7 @@ def check_vision_base_collision(root: Path, repo_id: str | None) -> list[Finding
             path=d,
             lineno=None,
             symbol="vision_base",
-            message="collides with retail-vision vision_base package",
+            message="collides with the vision-base package; depend on a pinned release",
         )
         for d in sorted(colliding_dirs)
     ]
@@ -725,7 +715,6 @@ def check(
         return [f"scope: unsupported scope {scope!r} (expected 'full' or 'code-only')"]
 
     errors: list[str] = []
-    resolved_repo_id = resolve_repo_id(root, explicit_repo_id=repo_id)
 
     baseline_map: dict[tuple[str, str, str], int] | None = None
     if baseline is not None:
@@ -739,7 +728,7 @@ def check(
 
     capture_findings, capture_parse_errs = check_capture_findings(root)
     npu_findings, npu_parse_errs = check_npu_core_0(root)
-    collision_findings = check_vision_base_collision(root, resolved_repo_id)
+    collision_findings = check_vision_base_collision(root, normalize_repo_id(repo_id))
 
     # Deduplicate parse errors across scanners
     parse_errors: list[str] = []
