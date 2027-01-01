@@ -36,6 +36,7 @@ Choose the target that matches your edge AI host and deployment location.
 | Issue | Solution |
 |---|---|
 | `librknnrt.so` not found or mismatch (RK3576 / RK3588) | Match host kernel NPU driver and `/usr/lib/librknnrt.so` (`2.3.2`) bind-mount path |
+| Deployment fails and `mosquitto` keeps restarting: port `1883` is already in use | This solution always uses port `1883`. Run `sudo ss -ltnp "sport = :1883"` to see which program has it. If you do not need that program, stop it and deploy again. If you do, deploy this solution to another device. |
 | CUDA error 999 inside container (Jetson) | Verify `NVIDIA_VISIBLE_DEVICES=all` and `runtime: nvidia` |
 
 ### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_violence.yaml default=true}
