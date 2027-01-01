@@ -6,9 +6,9 @@ issues:
   - level: demo
     text: {en: "Normal scenes raise false alerts.", zh: "正常画面会误报。"}
     fix: {en: "Use it for demonstrations only.", zh: "只用于演示。"}
-    source: "https://github.com/suharvest/sensecraft-solutions/pull/PRNUM (Hardware runs)"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/409 (Hardware runs)"
 hardware_runs:
   # No mark: the alerts cannot be relied on.
   - presets: [ip_camera_box]
     device: "Radxa ROCK 5T (RK3588, same chip as reComputer RK3588), image 0.1.0-ippfix-nosamples, 2027-01-02. Deployed over SSH by sensecraft-engine 0.0.20 into a separate container with the NPU, not directly on the board. A recorded fight raised the alert; a recorded normal bus ride kept it on all the time. No real camera"
-    source: "https://github.com/suharvest/sensecraft-solutions/pull/PRNUM (Hardware runs)"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/409 (Hardware runs)"

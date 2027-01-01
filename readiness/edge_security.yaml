@@ -5,4 +5,4 @@ models:
 hardware_runs:
   - presets: [hub_only]
     device: "Radxa ROCK 5T (ARM64 host), hub image 0.1.0, 2027-01-02. Hub and one RK3588 detector (NPU and hardware decoding) deployed over SSH by sensecraft-engine 0.0.20, each in a separate container, not directly on the board. Zone, loitering and line alerts arrived with snapshots from a recorded video. No real camera"
-    source: "https://github.com/suharvest/sensecraft-solutions/pull/PRNUM (Hardware runs)"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/409 (Hardware runs)"
