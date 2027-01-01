@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "audited_commit": "d663a157",
-  "description": "Monotonic shrink-only allowlist of legacy vision detection services not yet migrated to vision-base. Metadata (compose_file, category_reason, legacy_host_python_mounts) is frozen; image_ref may only stay identical or tighten to a pinned digest of the same repo:tag. Entries must be deleted in the same PR when a service migrates to vision-base.",
+  "description": "Monotonic shrink-only allowlist of legacy vision detection services not yet migrated to vision-base. Metadata (compose_file, category_reason, legacy_host_python_mounts) is frozen; image_ref may only stay identical, gain a digest for the same repo:tag, or move to a higher version tag of the same repo pinned by digest (rules: check_vision_base_gate.py header). Entries must be deleted in the same PR when a service migrates to vision-base.",
   "entries": [
     {
       "solution": "bus_violence_detection",
