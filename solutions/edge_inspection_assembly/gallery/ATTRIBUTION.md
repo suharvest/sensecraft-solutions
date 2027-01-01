@@ -30,7 +30,8 @@ The underlying image comes from the **DeepPCB** dataset:
 
 > DeepPCB — A PCB defect dataset for detection
 > https://github.com/tangsanli5201/DeepPCB
-> Licensed under the MIT License.
+> Licence file: MIT License. The README says: "You can only use this dataset for
+> research purpose."
 
 Upstream MIT copyright and permission notice preserved verbatim:
 
@@ -58,9 +59,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-The MIT licence permits redistribution and commercial use and requires the
-copyright notice and permission notice to travel with copies and derivative
-works, which is preserved above and in `../LICENSES.md`. The images are
+The MIT licence requires the copyright notice and permission notice to travel
+with copies and derivative works, which is preserved above and in
+`../LICENSES.md`. The README's research-only statement conflicts with that
+licence, so commercial use of these images is not confirmed. The images are
 binarised greyscale scans of bare PCB copper layers; they contain no people and
 no customer-identifying content, so nothing is obscured.
 
@@ -91,7 +93,8 @@ nominal and 1.0 mm tolerance, verdict NG, Modbus HR 10 = 6225 and HR 11 = 2.
 Source file: `evaluation/runs/2026-09-05-m1-smoke/overlay_77000066_test.jpg`,
 640 × 640, copied unchanged apart from JPEG re-encoding. Same smoke script, same
 ONNX model and the same DeepPCB licence terms as `detection-overlay.jpg` above:
-DeepPCB is MIT-licensed and its images may be redistributed with attribution.
+the licence file is MIT, the README says research only, and commercial use is
+not confirmed.
 
 ## dimension-rotated.png
 
@@ -107,5 +110,5 @@ own output.
 `detection-overlay.jpg` (640 × 640) and `detection-overlay-2.jpg` (640 × 640)
 placed side by side at native resolution with an 8 px white gutter, 1288 × 640.
 Nothing was scaled. It is the cover, because a 640 px frame is too small to
-carry a page. Both source frames are DeepPCB (MIT); the two single files stay in
+carry a page. Both source frames are DeepPCB (terms above); the two single files stay in
 this directory.

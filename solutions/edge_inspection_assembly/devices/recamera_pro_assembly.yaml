@@ -12,9 +12,9 @@ type: recamera_pro_app
 # Delivery & Compliance:
 # - The signed `inspection-assembly` package is delivered via the reCamera Pro
 #   App Center or factory pre-installation (one active app at a time).
-# - The model is embedded in the signed app package: ONLY commercial-safe
-#   DeepPCB (MIT) demo weights, never non-commercial validation weights such as
-#   NEU-DET (see LICENSES.md). It changes with an app update.
+# - The model is embedded in the signed app package: DeepPCB demo weights, whose
+#   commercial use is not confirmed (see LICENSES.md), and no NEU-DET weights.
+#   It changes with an app update.
 #
 # Hardware benchmark notes (2026-09-08 bench run): over the 205-image DeepPCB
 # validation split the INT8 model reached mAP50 0.9870 against 0.9876 for the

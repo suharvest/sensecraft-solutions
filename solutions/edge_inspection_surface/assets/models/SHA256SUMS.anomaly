@@ -12,8 +12,10 @@
 # input               : input:batch_sizex3x256x256 opset14
 # outputs             : pred_score, pred_label, anomaly_map, pred_mask
 # train_device        : NVIDIA GB10
-# ok_dataset_id       : pcb (DeepPCB, MIT — NOT the same dataset as the
+# ok_dataset_id       : pcb (DeepPCB — NOT the same dataset as the
 #                        detector's NEU6; NEU6 has no defect-free images)
+# ok_dataset_licence  : licence file MIT, README says research only;
+#                        commercial use not confirmed
 # ok_definition       : *_temp.jpg (defect-free template scan of the same
 #                        board view — a template scan, not a photograph of
 #                        an OK board; see the solution page's caveat before
