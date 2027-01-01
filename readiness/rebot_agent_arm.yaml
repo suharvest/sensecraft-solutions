@@ -1,0 +1,16 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: yolo_det
+    presets: [default, armd_policy]
+  - id: policy
+    presets: [virtual_training, armd_policy]
+issues:
+  - level: pilot
+    presets: [default, armd_policy]
+    text: {en: "The arm has no emergency stop button.", zh: "机械臂没有急停按钮。"}
+    fix: {en: "Wire one into the power supply.", zh: "在供电上加装急停。"}
+    source: "solutions/rebot_agent_arm/description.md Safety"
+hardware_runs:
+  - presets: [default]
+    device: "reCamera 2002 with the B601-DM arm, all 7 motors powered"
+    source: "solutions/rebot_agent_arm/description.md:20,33"

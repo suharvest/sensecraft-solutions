@@ -1,0 +1,9 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: qwen_asr
+  - id: paraformer
+  - id: zipformer
+  - id: matcha
+  - id: kokoro
+  - id: qwen_tts
+  - id: silero

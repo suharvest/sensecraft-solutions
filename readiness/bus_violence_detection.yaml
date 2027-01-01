@@ -1,0 +1,4 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: viol_yolo
+  - id: viol_clip
