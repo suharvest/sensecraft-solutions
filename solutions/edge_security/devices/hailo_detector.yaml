@@ -245,13 +245,24 @@ actions:
         done
         echo "Hub did not answer on 8090 — check: docker compose logs hub" >&2
 
-    - name: Report the admin credential
+    - name: Show how to read the admin password
       name_i18n:
-        zh: 输出管理员登录信息
+        zh: 提示如何读取管理员密码
       ignore_error: true
       timeout: 60
       run: |
-        docker exec edge_security_hailo-hub-1 cat /data/initial-password.txt 2>/dev/null || docker logs edge_security_hailo-hub-1 2>&1 | grep -iE "password" | tail -3 || true
+        set -e
+        HUB=edge_security_hailo-hub-1
+        if docker exec "$HUB" test -s /data/initial-password.txt; then
+          echo "The initial admin password is not shown in this log. On this computer, run:"
+          echo "    docker exec $HUB cat /data/initial-password.txt"
+          echo "Line 1 is the user name, line 2 the password. If you already changed it, use your own."
+        elif docker exec "$HUB" test -s /data/hub.db; then
+          echo "The admin account already exists. Sign in with its password."
+        else
+          echo "No admin account was found in $HUB. Check: docker logs $HUB" >&2
+          exit 1
+        fi
 
     - name: Confirm the detector reached the accelerator
       # Deadline polling loop tolerates transient curl failures; explicit exit 1 on failure.
@@ -562,15 +573,26 @@ remote_overrides:
           done
           echo "Hub did not answer on 8090 — check: docker compose logs hub" >&2
 
-      - name: Report the admin credential
+      - name: Show how to read the admin password
         name_i18n:
-          zh: 输出管理员登录信息
+          zh: 提示如何读取管理员密码
         ignore_error: true
         timeout: 60
         run: |
-          # On a first boot with no HUB_ADMIN_PASSWORD the hub creates a random
-          # password, writes it to /data/initial-password.txt and logs it.
-          docker exec edge_security_hailo-hub-1 cat /data/initial-password.txt 2>/dev/null || docker logs edge_security_hailo-hub-1 2>&1 | grep -iE "password" | tail -3 || true
+          set -e
+          HUB=edge_security_hailo-hub-1
+          PORT="{{port}}"
+          case "$PORT" in ""|22) PORT="" ;; *) PORT="-p $PORT " ;; esac
+          if docker exec "$HUB" test -s /data/initial-password.txt; then
+            echo "The initial admin password is not shown in this log. On your computer, run:"
+            echo "    ssh ${PORT}{{username}}@{{host}} docker exec $HUB cat /data/initial-password.txt"
+            echo "Line 1 is the user name, line 2 the password. If you already changed it, use your own."
+          elif docker exec "$HUB" test -s /data/hub.db; then
+            echo "The admin account already exists. Sign in with its password."
+          else
+            echo "No admin account was found in $HUB. Check: docker logs $HUB" >&2
+            exit 1
+          fi
 
       - name: Confirm the detector reached the accelerator
         name_i18n:

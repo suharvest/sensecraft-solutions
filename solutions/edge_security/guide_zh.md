@@ -22,7 +22,7 @@
 ### 检查内容
 
 - Jetson 首次部署需等引擎构建打印 `Engine written:`，中途不要打断。
-- 部署输出会确认 hub 健康检查返回；请通过经认证的 SSH 会话直接从 hub 容器读取首次启动生成的随机 `admin` 密码（`docker exec <hub 容器> cat /data/initial-password.txt`）。
+- 部署输出会确认 hub 健康检查返回，并给出读取初始 `admin` 密码的命令。日志里不显示密码本身。
 - Jetson、RK3588 与 RK3576 显示 `"decode": "hw"`；Hailo-8 显示 `"decode": "sw"`（属正常，该板无 H.264 硬解）。
 
 ### 故障排查
@@ -92,7 +92,7 @@ broker、hub 和检测器已在这台机器上运行。
 #### 首次登录
 
 1. 打开 `http://<机器地址>:8090`。
-2. 用户名 `admin`，初始随机密码存放在 hub 容器的 `/data/initial-password.txt`（第二行为密码）。请通过经认证的 SSH 会话执行 `docker exec <hub 容器> cat /data/initial-password.txt`（容器名为 `edge_security-hub-1`、`edge_security_rk3588-hub-1`、`edge_security_rk3576-hub-1` 或 `edge_security_hailo-hub-1`）读取（RK3576 部署日志不打印明文凭据）。首次登录需修改密码。
+2. 读取初始密码。部署在本机：在终端运行 `docker exec <hub 容器> cat /data/initial-password.txt`。通过 SSH 部署：在自己的电脑上运行 `ssh <用户名>@<设备IP> docker exec <hub 容器> cat /data/initial-password.txt`（macOS、Linux 或 Windows PowerShell 都可以）。部署日志里有完整命令；容器名为 `edge_security-hub-1`、`edge_security_rk3588-hub-1`、`edge_security_rk3576-hub-1` 或 `edge_security_hailo-hub-1`。第一行是用户名 `admin`，第二行是密码。首次登录需修改密码。
 3. 打开**设备**页：Jetson、RK3588 与 RK3576 应显示在线、解码为 `hw`；Hailo-8 显示解码为 `sw`（`fallback_active: false`），属正常。
 
 #### 画第一条规则
@@ -136,7 +136,7 @@ broker、hub 和检测器已在这台机器上运行。
 
 | 现象 | 处理 |
 |------|------|
-| 登录时密码不对 | 通过经认证的 SSH 会话在板卡上读取 hub 容器内的 `/data/initial-password.txt`（`docker exec <hub 容器> cat /data/initial-password.txt`）。 |
+| 登录时密码不对 | 用「首次登录」第 2 步的命令重新读取初始密码。修改密码后，初始密码不再有效。 |
 | 规则编辑器只有灰底、没有画面 | 把 `config/detector.yaml` 里的 `preview_advertise_host` 改成机器的局域网地址，不要用 `127.0.0.1`。 |
 | 告警没有快照缩略图 | 查看检测器日志；broker 重启过的话等 30 秒让检测器重连。 |
 | 越线时不报警 | 在设备页确认检测速率正常，人被持续检测到。 |
@@ -188,7 +188,7 @@ hub 已运行，在 1883 端口等待检测器接入。
 #### 首次登录
 
 1. 打开 `http://<机器地址>:8090`。
-2. 用户名 `admin`，密码是部署步骤打印的随机密码（也在 hub 容器的 `/data/initial-password.txt`），按提示修改密码。
+2. 读取初始密码。Hub 在本机：在终端运行 `docker exec edge_security_hub-hub-1 cat /data/initial-password.txt`。Hub 通过 SSH 部署：在自己的电脑上运行 `ssh <用户名>@<Hub 的 IP> docker exec edge_security_hub-hub-1 cat /data/initial-password.txt`（macOS、Linux 或 Windows PowerShell 都可以）。第一行是用户名 `admin`，第二行是密码。登录后按提示修改密码。
 3. 检测器接入之前**设备**页为空。
 
 #### 接入检测器

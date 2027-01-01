@@ -96,6 +96,14 @@ def check_solution_assets_lint() -> tuple[int, str]:
     return run_command([sys.executable, "scripts/ci/lint_solution_assets.py"])
 
 
+def check_secret_output_lint() -> tuple[int, str]:
+    return run_command([sys.executable, "scripts/ci/lint_secret_output.py"])
+
+
+def check_secret_output_test() -> tuple[int, str]:
+    return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_secret_output_lint.py", "-q"])
+
+
 def check_guides_lint_test() -> tuple[int, str]:
     return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_lint_guides.py", "-q"])
 
@@ -225,6 +233,7 @@ CHECKS = [
     ("untested-wording-lint", "Lint customer-facing untested disclaimer patterns", check_untested_wording_lint, True, True, False, True),
     ("solution-content-lint", "Lint 4-part structure, headers and forbidden terms", check_solution_content_lint, True, True, False, True),
     ("content-consistency-lint", "Lint durations, preset forms, links and names (baselined)", check_content_consistency_lint, True, True, False, True),
+    ("secret-output-lint", "Deployment steps do not print passwords, tokens or keys", check_secret_output_lint, True, True, False, True),
     ("guides-lint", "Lint guides for leaks, personal refs, completeness and structure (baselined)", check_guides_lint, True, True, False, True),
     ("solution-assets-lint", "Lint solution packages for forbidden dev/test/lock/cache files", check_solution_assets_lint, True, True, False, True),
     ("no-local-gifs-lint", "Lint solutions to ensure no local GIFs exist or are referenced", check_no_local_gifs_lint, True, True, False, True),
@@ -234,6 +243,7 @@ CHECKS = [
     ("solution-content-test", "Unit tests for solution content rules", check_solution_content_test, False, True, False, True),
     ("solution-assets-test", "Unit tests for solution asset linting rules", check_solution_assets_test, False, True, False, True),
     ("content-consistency-test", "Unit tests for content consistency and markdown link rules", check_content_consistency_test, False, True, False, True),
+    ("secret-output-test", "Unit tests for the secret output rules", check_secret_output_test, False, True, False, True),
     ("guides-lint-test", "Unit tests for CI guide lint rules and baseline ratchet", check_guides_lint_test, False, True, False, True),
     ("spec-checks-test", "Unit tests for sensecraft-solution-spec static checks", check_spec_checks_test, False, True, False, True),
     ("solutionctl-validate-test", "Unit tests for solutionctl offline validate rules", check_solutionctl_validate_test, False, True, False, True),
