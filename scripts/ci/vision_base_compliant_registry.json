@@ -119,6 +119,17 @@
         "build_record": "spark-heatmap-jetson-20270101"
       }
     },
+    "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/app-retail-jetson",
+      "tag": "9.9.9-00000000",
+      "provenance_status": "verified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": "b725207438c0bd527422233f411d244f270847e5",
+        "base_image_digest": "sha256:8595b2531d5730dd2a7c591d8e078c9cf9b35d8ae7e3b5f56a03bca39f3dc886",
+        "build_record": "PROBE-DO-NOT-MERGE-no-such-image"
+      }
+    },
     "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd": {
       "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
       "tag": "0.2.0-f01e0ba8",
