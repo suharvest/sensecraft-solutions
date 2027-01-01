@@ -173,6 +173,7 @@ def own_model(station, config, file_classes, listed):
 def test_first_deployment_and_an_unchanged_second_one(station):
     first = station.deploy()
     assert ids(first) == ["cam1"] and first["sources"][0]["uri"] == URI
+    assert stat.S_IMODE(station.config.stat().st_mode) == 0o600
     assert first["mqtt"]["topic"].startswith("station-7/")
     assert station.deploy() == first
     if station.solution == "surface":
@@ -213,10 +214,10 @@ def test_a_broken_config_stops_the_deployment_before_anything_changes(station, b
     good = station.deploy()
     station.config.write_text(broken)
     files = {p: p.read_bytes() for p in station.dir.rglob("*") if p.is_file() and "config-backup" not in p.parts}
-    with pytest.raises(RuntimeError, match="STOPPED: [^\n]*cannot be used[^\n]*how to restore it.\nSTOPPED(.|\n)*Backup:(.|\n)*last good backup: cp '([^']+)' '([^']+)'") as e:
+    with pytest.raises(RuntimeError, match="STOPPED: [^\n]*cannot be used[^\n]*how to restore it.\nSTOPPED(.|\n)*Backup:(.|\n)*last good backup: cp \\S+ \\S+") as e:
         station.deploy()
     assert files == {p: p.read_bytes() for p in files}
-    command = re.search(r"cp '[^']+' '[^']+'", str(e.value))[0]      # what the message says works
+    command = re.search(r"cp /.*(?=;)", str(e.value))[0]      # what the message says works
     subprocess.run(command, shell=True, check=True)
     assert station.deploy() == good
 
@@ -232,6 +233,67 @@ def test_trying_a_broken_config_again_and_again_keeps_the_last_good_backup(devic
             station.act("Back up")
     names = [p for p in station.backups.iterdir() if p.is_file()]
     assert len(names) == 6 and good in [json.loads(p.read_text()) for p in names if "broker" in p.read_text()]
+
+
+def test_starting_over_after_an_interrupted_deployment_and_a_broken_config(device_local):
+    station = device_local
+    station.deploy()
+    station.edit(lambda c: c["rules"].update(min_area=0.5))
+    station.act("Back up")              # and the deployment failed after this
+    station.config.write_text("{")
+    with pytest.raises(RuntimeError, match="delete the file"):
+        station.act("Back up")
+    station.config.unlink()
+    assert station.deploy()["rules"]["min_area"] != 0.5
+
+
+def test_restore_command_with_a_quote_in_the_path(tmp_path):
+    home = tmp_path / "it's here"
+    home.mkdir()
+    station = Station("hailo_inspection", True, home)
+    (station.dir / "config").mkdir()
+    tool = [sys.executable, str(station.package / "assets/station_config.py"), "backup", str(station.dir)]
+    shipped = (station.package / station.assets / "config/config.template.json").read_text()
+    station.config.write_text(shipped)
+    subprocess.run(tool, check=True)
+    station.config.write_text("{")
+    done = subprocess.run(tool, capture_output=True, text=True)
+    subprocess.run(re.search(r"cp .*(?=;)", done.stderr)[0], shell=True, check=True)
+    assert station.config.read_text() == shipped
+
+
+@pytest.mark.parametrize("dotenv, environ, present, pulled, stops", [
+    (None, None, False, "default:1", False),
+    (None, None, True, None, False),
+    ("export INSPECTION_IMAGE='mine:2'  # offline", None, True, None, False),
+    ("INSPECTION_IMAGE=mine:2", None, False, "mine:2", True),
+    ("INSPECTION_IMAGE=mine:2", "other:3", False, "other:3", False),
+    ("INSPECTION_IMAGE=", None, False, "default:1", True)])
+def test_the_image_is_fetched_before_the_program_is_removed(tmp_path, dotenv, environ, present, pulled, stops):
+    log, docker = tmp_path / "log", tmp_path / "docker"
+    docker.write_text(f'#!/bin/sh\necho "$*" >> {log}\n[ "$1" = image ] && exit {int(not present)}\nexit {int(stops)}\n')
+    docker.chmod(0o755)
+    if dotenv is not None:
+        (tmp_path / ".env").write_text(dotenv + "\n")
+    env = {k: v for k, v in os.environ.items() if k != "INSPECTION_IMAGE"}
+    env.update(PATH=f"{tmp_path}:{env['PATH']}", **({"INSPECTION_IMAGE": environ} if environ else {}))
+    done = subprocess.run([sys.executable, str(ROOT / "edge_inspection_assembly/assets/station_config.py"), "pull",
+                           str(tmp_path), "INSPECTION_IMAGE", "default:1"], env=env, capture_output=True, text=True)
+    assert bool(done.returncode) == stops and ("was not stopped" in done.stdout) == stops
+    assert [line for line in log.read_text().splitlines() if line.startswith("pull")] == (
+        [f"pull -q {pulled}"] if pulled else [])
+
+
+@pytest.mark.parametrize("device", ["jetson_assembly", "hailo_assembly"])
+def test_the_image_step_names_the_image_of_the_compose_file(device):
+    package = ROOT / "edge_inspection_assembly"
+    doc = yaml.safe_load((package / f"devices/{device}.yaml").read_text())
+    image = yaml.safe_load((package / doc["docker"]["compose_file"]).read_text())["services"]["inspection"]["image"]
+    steps = doc["remote_overrides"]["actions"]["before"]
+    names = [s["name"] for s in steps]
+    step = steps[names.index("Get the runtime image")]
+    assert names.index("Send the configuration tool to the device") < names.index("Get the runtime image")
+    assert image == "${INSPECTION_IMAGE:-" + step["run"].split('"')[-2] + "}"
 
 
 def test_own_model_that_is_missing_or_has_other_classes_stops(station):

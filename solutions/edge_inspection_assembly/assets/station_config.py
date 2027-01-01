@@ -3,6 +3,8 @@
 
     station_config.py backup <work dir>     before anything on the device is replaced
     station_config.py restore <work dir>    after the upload; only acts if config/ was wiped
+    station_config.py pull <work dir> <variable> <image>
+                                            before the app removes the running program
 
 The deploy actions import `update()` and friends for the rest. The same file is in
 edge_inspection_assembly and edge_inspection_surface (tests/test_station_config.py
@@ -14,7 +16,9 @@ import copy
 import json
 import os
 import re
+import shlex
 import shutil
+import subprocess
 import sys
 import time
 
@@ -149,13 +153,15 @@ def backup(workdir):
             os.remove(os.path.join(folder, name))
     wrong = problem(data)
     if wrong:
+        done(workdir)       # or a config.json deleted to start over would come back from there
         raise Stop(
             "the configuration on this device cannot be used: %s.\n"
             "  File:   %s\n  Backup: %s\nNothing was changed. Do one of these, then deploy again:\n"
             "  - correct the file;\n  - %s;\n"
             "  - to start over with the default settings, delete the file."
             % (wrong, path, saved,
-               "go back to the last good backup: cp '%s' '%s'" % (os.path.join(folder, good[-1]), path)
+               "go back to the last good backup: cp %s %s"
+               % (shlex.quote(os.path.join(folder, good[-1])), shlex.quote(path))
                if good else "there is no earlier good backup to go back to"))
     print("Configuration backed up: %s" % saved)
     # Over SSH the program is still running now; the app stops it after this step.
@@ -348,7 +354,7 @@ def update(workdir, form, model, device_name, gauge_uri="", rules=None, modbus=N
     template = json.loads(_read(os.path.join(workdir, "config", "config.template.json")).decode("utf-8"))
     fresh = not os.path.exists(path)
     if fresh:
-        config, mode = copy.deepcopy(template), 0o644
+        config, mode = copy.deepcopy(template), 0o600     # it holds camera passwords
     else:
         data, mode = _read(path), os.stat(path).st_mode & 0o777
         wrong = problem(data)
@@ -371,19 +377,38 @@ def update(workdir, form, model, device_name, gauge_uri="", rules=None, modbus=N
     return config
 
 
+def _env_key(line):
+    return re.sub(r"^export\s+", "", line.strip()).split("=", 1)[0].strip()
+
+
+def pull(workdir, variable, image):
+    """Get the image while the old program still runs. The app would only do it after removing that."""
+    path, chosen = os.path.join(workdir, ".env"), ""
+    if os.path.exists(path):
+        for line in _read(path).decode("utf-8").splitlines():
+            if _env_key(line) == variable and "=" in line:
+                chosen = line.split("=", 1)[1].split(" #")[0].strip().strip("\"'")
+    image = os.environ.get(variable, chosen) or image       # the order Docker Compose uses
+    if subprocess.run(["docker", "image", "inspect", image], stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL).returncode == 0:
+        print("image present: %s" % image)
+        return
+    print("downloading %s" % image, flush=True)
+    if subprocess.run(["docker", "pull", "-q", image]).returncode != 0:
+        raise Stop("could not download the image %s. The program on this device was not stopped. Check the "
+                   "network and deploy again; for a device without internet access, follow \"Devices "
+                   "without internet access\" in the guide." % image)
+
+
 def set_env(workdir, values):
     """Set these variables in .env and keep the others."""
     path, lines = os.path.join(workdir, ".env"), []
-
-    def key(line):
-        return re.sub(r"^export\s+", "", line.strip()).split("=", 1)[0].strip()
-
     if os.path.exists(path):
-        lines = [line for line in _read(path).decode("utf-8").splitlines() if key(line) not in values]
+        lines = [line for line in _read(path).decode("utf-8").splitlines() if _env_key(line) not in values]
     for line in lines:
-        if key(line) in ("INSPECTION_IMAGE", "INSPECTION_RKNN_IMAGE"):
+        if _env_key(line) in ("INSPECTION_IMAGE", "INSPECTION_RKNN_IMAGE"):
             print("NOTE: %s in %s decides which image runs, not this version of the solution. Remove "
-                  "that line unless this device has no internet access." % (key(line), path))
+                  "that line unless this device has no internet access." % (_env_key(line), path))
     lines += ["%s=%s" % item for item in values.items()]
     _write(path, ("\n".join(lines) + "\n").encode("utf-8"), 0o644)
 
@@ -449,8 +474,14 @@ def map_usb_cameras(workdir, config):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("backup", "restore"):
+    command, args = (sys.argv[1:2] or [""])[0], sys.argv[2:]
+    if command == "backup" and len(args) == 1:
+        backup(*args)
+        if os.environ.get("STATION_IMAGE"):
+            use_image(args[0], os.environ["STATION_IMAGE"])
+    elif command == "restore" and len(args) == 1:
+        restore(*args)
+    elif command == "pull" and len(args) == 3:
+        pull(*args)
+    else:
         raise SystemExit(__doc__)
-    {"backup": backup, "restore": restore}[sys.argv[1]](sys.argv[2])
-    if sys.argv[1] == "backup" and os.environ.get("STATION_IMAGE"):
-        use_image(sys.argv[2], os.environ["STATION_IMAGE"])

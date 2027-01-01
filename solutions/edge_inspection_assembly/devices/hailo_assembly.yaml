@@ -351,18 +351,12 @@ remote_overrides:
       # The runtime image is published; its digest is in the reference below.
       # 0.2.3 was tested on a Raspberry Pi 5 with Hailo-8 on 2027-01-01 (RTSP,
       # including lost streams).
-      - name: Check the runtime image is available
-        run: |
-          set -e
-          IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.2.3@sha256:f86d7942bdedad97b1330f1279ce39a1a5c8a7b27ce2138058da1828aff8e5a6}"
-          if docker image inspect "$IMAGE" >/dev/null 2>&1; then
-            echo "image present:"
-            docker images "$IMAGE"
-            exit 0
-          fi
-          echo "image not on this device yet: $IMAGE (the app pulls it, or loads it from the offline package)"
+      - name: Get the runtime image
+        # Before the app removes the running program: if the download fails, the line keeps going.
+        timeout: 1800
+        run: python3 "/home/{{username}}/edge-inspection-assembly-hailo/hailo_assembly/station_config.py" pull "/home/{{username}}/edge-inspection-assembly-hailo/hailo_assembly" INSPECTION_IMAGE "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.2.3@sha256:f86d7942bdedad97b1330f1279ce39a1a5c8a7b27ce2138058da1828aff8e5a6"
         name_i18n:
-          zh: 检查运行镜像是否可用
+          zh: 准备运行镜像
 
       - name: Ensure docker compose command
         sudo: true

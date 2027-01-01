@@ -159,14 +159,24 @@ All versions before 0.2.3 are affected. The published ones are `edge-inspection-
 3. If you set `INSPECTION_IMAGE` or `INSPECTION_RKNN_IMAGE`, remove it. Otherwise the old image is still used. It can be in the `.env` file in the deployment folder or in the system environment.
 4. Deploy this solution again.
 5. Open `http://<device-ip>:8080/healthz` and confirm that `version` is `0.2.3`.
-6. Repeat the network-loss test above before turning automatic release back on.
+6. Open the preview at `http://<device-ip>:8080/` and confirm that the inspection zones are still in the right place. If the camera crops the left side, 0.2.3 may show an extra strip on the left. The zones are then off by up to about 3%, and the program does not report it. Set the zones again if they have moved.
+7. Repeat the network-loss test above before turning automatic release back on.
 
 **Deploying again keeps your settings:** cameras you added, your own model and classes, the rules and an external broker stay as they are. Only the camera entered on the deployment page and the options on that page are updated. Before that, `config/config.json` is backed up to `config-backup/` in the deployment folder, and the last 5 copies are kept. The backups contain camera passwords; only the account used for the deployment can read them.
 
-In these cases the deployment stops and says why. When you deploy from a computer, the program on the device keeps running. When you deploy directly on the device, the program is already stopped and only returns after you fix the problem and deploy again; until then the PLC reads fail:
+In these cases the deployment stops before it changes anything on the device, and says why:
 
 - `config.json` is damaged. The message gives the location of the backup and the command to restore it.
 - Your own model file is missing, or its number of classes does not match `classes`.
+- The image cannot be downloaded, when you deploy to Jetson or Hailo-8 from a computer.
+
+**Is the old program still running after the deployment stops?**
+
+- Deployed from a computer, in the cases above: yes.
+- Deployed from a computer, but a later step failed (for example, the image download on RK3588 / RK3576, or a duplicate stream ID there): no, and it does not come back by itself.
+- Deployed directly on the device: no. It is stopped at the very beginning and does not come back by itself.
+
+While the program is stopped, PLC reads fail. Fix the problem and deploy again to bring it back.
 
 With several cameras, the meaning of the coils has changed. They used to show only the camera judged most recently; in 0.2.3 they show the whole station. If any camera sees a defect, coil 0 is 1. If any camera is lost, no OK is given.
 
@@ -250,7 +260,7 @@ Modbus TCP, unit 1, port 502:
 
 When `HR 10 = 0`, read HR 11 first. MQTT publishes on `<station-name>/inspection/<stream-id>/results`; `verdict = NG` does not imply `defect_count > 0`.
 
-`verdict` is `OK`, `NG` or `PENDING`, and **only `OK` means good**. `PENDING` means there is no result, for example because the picture is not usable. Treat the part as not inspected; `pending_reason` says why. Do not treat "not `NG`" as good. No messages arrive while the video is lost, so check the time as well:
+`verdict` is `OK`, `NG` or `PENDING`, and **only `OK` means good**. `PENDING` means there is no result, for example because the picture is not usable. Treat the part as not inspected; `pending_reason` says why. Do not treat "not `NG`" as good. No messages arrive while the video is lost, so check the time as well. With several cameras, keep `seconds_since_last_message` separately for each one:
 
 ```python
 def is_good(event, seconds_since_last_message):
