@@ -425,22 +425,21 @@ pcb_anom:
   pretrained_on: "not stated"
   code_licence: "Apache-2.0"
   weights_licence: "未查到"
-  data_licence: "DeepPCB MIT；teacher 训练数据许可未查到"
-  evidence: "edge-inspection-surface/tracks/anomaly/PROVENANCE.md"
+  data_licence: "DeepPCB 说法冲突：LICENSE 为 MIT，README 写“You can only use this dataset for research purpose”；teacher 训练数据许可未查到"
+  evidence: "edge-inspection-surface/tracks/anomaly/PROVENANCE.md；https://github.com/tangsanli5201/DeepPCB/blob/master/LICENSE，https://github.com/tangsanli5201/DeepPCB/blob/master/README.md（末段 Notification）"
 
 deeppcb:
   name: "PCB defect detector (DeepPCB)"
-  label: {en: "DeepPCB", zh: "DeepPCB"}
-  commercial_use: allowed
-  source: https://github.com/tangsanli5201/DeepPCB/blob/master/LICENSE
+  label: {en: "PCB defect", zh: "PCB 缺陷检测"}
+  commercial_use: unconfirmed
   files: ["yolox_tiny_deeppcb6*"]
   origin: "Seeed 自训（YOLOX-Tiny）"
   training_data: "DeepPCB；COCO 预训练起步"
   pretrained_on: "COCO"
   code_licence: "Apache-2.0"
   weights_licence: "Seeed 自有；起步权重随 YOLOX Apache-2.0 发布"
-  data_licence: "DeepPCB MIT；COCO 标注 CC BY 4.0，图片归各作者"
-  evidence: "edge-inspection-assembly/README.md:31-34,87；data/DATASET.md:15；solutions/edge_inspection_assembly/LICENSES.md（#377 已合入）"
+  data_licence: "DeepPCB 说法冲突：LICENSE 为 MIT，README 写“You can only use this dataset for research purpose”；COCO 标注 CC BY 4.0，图片归各作者"
+  evidence: "https://github.com/tangsanli5201/DeepPCB/blob/master/LICENSE，https://github.com/tangsanli5201/DeepPCB/blob/master/README.md（末段 Notification）；edge-inspection-assembly/README.md:31-34,87；data/DATASET.md:15"
 
 waste:
   name: "Waste classifier (EfficientNet-Lite0)"

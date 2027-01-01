@@ -2,7 +2,7 @@
 
 完整质检版，在 `reComputer J30` / `reComputer J40`、`reComputer R2000`（Hailo-8）或 `reComputer RK3588` / `reComputer RK3576` 上运行缺陷检测、缺件比对、ArUco 尺寸测量、Modbus TCP 502、MQTT 与 HTTP 8080 面板。
 
-- **合规与模型：** 开箱仅预置可商用 DeepPCB（MIT）演示权重（绝不含 NEU-DET），真实产线通过 SenseCraft 上位机一键推送自有模型与 ROI（步骤 3）。
+- **合规与模型：** 开箱仅预置 DeepPCB 演示权重（不含 NEU-DET），真实产线通过 SenseCraft 上位机一键推送自有模型与 ROI（步骤 3）。
 - **机位与网络：** 建模板前先固定相机，保持 502/1883/8080 端口空闲。
 
 > ⚠️ **接 PLC 前：** 断流或断网后，合格信号可能不会清除，不要只凭它放行。使用 H.265 摄像头时，坏画面也可能被判为合格，请改用 H.264。先按步骤 3 的「接 PLC 前必读」加保护并做断网测试。
@@ -169,7 +169,7 @@ PLC 不能直接读这两项时，由网关或上位机判断后通知 PLC；做
 
 **推荐方式——SenseCraft 上位机一键推送：**
 
-优先使用 **SenseCraft 上位机** 一键推送自有产线重训模型（reComputer J30 / J40 用 `.engine`、reComputer R2000 Hailo-8 用 `.hef`；RK3588 / RK3576 请按下文手动替换模型），并同步下发 `assembly.expected[]` 期望件清单、ArUco 标定 ROI 与 `measurements[]` 尺寸公差。开箱仅预置可商用 DeepPCB（MIT）裸板铜箔缺陷演示权重（详见 `LICENSES.md`），绝不包含 NEU-DET 等非商用验证集权重。
+优先使用 **SenseCraft 上位机** 一键推送自有产线重训模型（reComputer J30 / J40 用 `.engine`、reComputer R2000 Hailo-8 用 `.hef`；RK3588 / RK3576 请按下文手动替换模型），并同步下发 `assembly.expected[]` 期望件清单、ArUco 标定 ROI 与 `measurements[]` 尺寸公差。开箱仅预置 DeepPCB 裸板铜箔缺陷演示权重（详见 `LICENSES.md`），不含 NEU-DET 权重。
 
 **高级回退——手动替换模型 / 配置与离线脚本：**
 
@@ -244,7 +244,7 @@ Modbus TCP，unit 1，端口 502：
 
 轻量工业缺陷检测单机版，直接跑在 reCamera Pro 机载 NPU 上（免主机），输出 Modbus TCP 502 与可选 MQTT。**不含缺件比对与 ArUco 尺寸测量**（这两项请选边缘 AI 主机完整版）。
 
-- **交付与合规：** 签名 `inspection-assembly` 通过应用中心或出厂预装交付；开箱仅预置可商用 DeepPCB（MIT）演示权重（绝不含 NEU-DET）。模型包含在应用内，随应用更新更换。
+- **交付与合规：** 签名 `inspection-assembly` 通过应用中心或出厂预装交付；开箱仅预置 DeepPCB 演示权重（不含 NEU-DET）。模型包含在应用内，随应用更新更换。
 
 > ⚠️ **接 PLC 前：** 断流或断网后，合格信号可能不会清除，不要只凭它放行。使用 H.265 摄像头时，坏画面也可能被判为合格，请改用 H.264。先按步骤 1 的「接 PLC 前必读」加保护并做断网测试。
 
@@ -270,7 +270,7 @@ Modbus TCP 端口 502、从站 1：线圈 0 为 NG、线圈 1 为 OK（互斥）
 
 #### 更换模型
 
-模型包含在签名的 `inspection-assembly` 应用内，为可商用的 DeepPCB（MIT）演示模型（详见 `LICENSES.md`）。要更换模型，请在相机**应用中心**安装包含新模型的应用版本。更新时应用会重启，检测会中断。
+模型包含在签名的 `inspection-assembly` 应用内，为 DeepPCB 演示模型（详见 `LICENSES.md`）。要更换模型，请在相机**应用中心**安装包含新模型的应用版本。更新时应用会重启，检测会中断。
 
 SenseCraft 上位机不能向 reCamera Pro 推送模型。要使用自有重训模型，请选「摄像头 + 边缘 AI 主机」套餐。
 

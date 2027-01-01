@@ -8,6 +8,7 @@ type: docker_deploy
 docker:
   compose_file: assets/docker/docker-compose.yml
   compose_dir: assets/docker
+  remote_path: /home/{{username}}/booth-kiosk-display
   options:
     project_name: booth_kiosk_display
     remove_orphans: true
@@ -35,3 +36,8 @@ deploy_timeout: 600
 post_deployment:
   open_browser: true
   url: "http://localhost:8088/"
+
+remote_overrides:
+  post_deployment:
+    open_browser: true
+    url: "http://{{host}}:8088/"
