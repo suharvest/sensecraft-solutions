@@ -207,7 +207,7 @@ Configure and activate the signed `inspection-assembly` app on reCamera Pro, bin
 
 ### Prerequisites
 
-- **Signed package delivery:** Install the signed `inspection-assembly` package from the camera Web Console **App Center** (or use a factory pre-installed unit). Keep at least 20 MB free on `/userdata`; model weights live outside the signed package under `/userdata/local/models/inspection-assembly/`.
+- **Signed package delivery:** Install the signed `inspection-assembly` package, version 0.1.4 or later, from the camera Web Console **App Center** (or use a factory pre-installed unit). Keep at least 20 MB free on `/userdata`; model weights live outside the signed package under `/userdata/local/models/inspection-assembly/`.
 - **Single active app:** The App Center runs one application at a time, so activating `inspection-assembly` stops any currently active app.
 - **Inputs:** Set `device_name` (used in MQTT payloads and topic `inspection/<device-name>/results`); leave `mqtt_host` empty for Modbus-only operation or provide an external broker address to forward verdicts to MES.
 
@@ -219,7 +219,7 @@ With an external broker configured, every processed frame publishes one JSON rec
 
 #### What the PLC reads
 
-Modbus TCP on port 502, unit 1: Coil 0 is NG, Coil 1 is OK (mutually exclusive), and HR 0–7 carry primary defect class, defect count, primary box (`cx, cy, w, h` x10000) and Unix-second heartbeat. HR 8–11 remain 0 because missing-part comparison and ArUco dimension measurement are not part of the reCamera Pro standalone edition.
+Modbus TCP on port 502, unit 1: Coil 0 is NG, Coil 1 is OK (mutually exclusive), and HR 0–7 carry primary defect class, defect count, primary box (`cx, cy, w, h` x10000) and Unix-second heartbeat. HR 8–10 remain 0 and HR 11 reads 4 (not calibrated), because missing-part comparison and ArUco dimension measurement are not part of the reCamera Pro standalone edition.
 
 #### Replacing the `.rknn` model without re-signing
 
@@ -250,7 +250,7 @@ Confirm that an NG/OK verdict leaves the camera over Modbus TCP 502.
 - **Coils:** Coil 0 and Coil 1 stay mutually exclusive.
 - **Defective board:** Coil 0 = 1, Coil 1 = 0 and HR 1 > 0.
 - **Clean board:** Coil 0 = 0, Coil 1 = 1 and HR 1 = 0.
-- **Reserved registers:** HR 8–11 all read 0 on both boards in standalone defect mode.
+- **Reserved registers:** on both boards HR 8–10 read 0 and HR 11 reads 4 (not calibrated) in standalone defect mode.
 
 #### MQTT check (if broker configured)
 

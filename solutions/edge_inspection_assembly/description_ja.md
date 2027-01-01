@@ -47,7 +47,7 @@
 | インターフェース | 内容 |
 |---|---|
 | MQTT（完全検査版：`<device-name>/inspection/<stream-id>/results` ／ reCamera Pro：`inspection/<device-name>/results`） | フレーム単位の判定、理由、検出枠（完全検査版は欠品・寸法詳細を含む） |
-| Modbus TCP 502（Unit 1） | Coil 0 NG / Coil 1 OK、HR 0–7 欠陥情報・ハートビート（両形態共通）；HR 8–11 欠品数・余剰数・寸法 mm×100・公差コード（完全検査版；reCamera Pro は 0） |
+| Modbus TCP 502（Unit 1） | Coil 0 NG / Coil 1 OK、HR 0–7 欠陥情報・ハートビート（両形態共通）；HR 8–11 欠品数・余剰数・寸法 mm×100・公差コード（完全検査版；reCamera Pro は HR 8–10 が 0、HR 11 が 4） |
 | HTTP 8080（完全検査版のみ） | `/healthz`、`/events`、`/preview.mjpg` による稼働カウンタ・最新イベント・ROI 重畳プレビュー |
 
 `HR 10 = 0` は 0 mm ではなく未計測の可能性があるため、必ず先に HR 11 の公差コードを確認してください。

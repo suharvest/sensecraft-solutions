@@ -207,7 +207,7 @@ Modbus TCP，unit 1，端口 502：
 
 ### 前置条件
 
-- **签名包交付：** 在相机 Web 控制台的**应用中心**安装签名的 `inspection-assembly` 应用包（或使用已出厂预装的整机）。`/userdata` 需保留约 20 MB 可用空间；模型权重独立存放在 `/userdata/local/models/inspection-assembly/`，不打进签名包内部。
+- **签名包交付：** 在相机 Web 控制台的**应用中心**安装签名的 `inspection-assembly` 应用包（0.1.4 或更高版本；或使用已出厂预装的整机）。`/userdata` 需保留约 20 MB 可用空间；模型权重独立存放在 `/userdata/local/models/inspection-assembly/`，不打进签名包内部。
 - **单应用互斥：** 应用中心同一时刻只运行一个应用，激活 `inspection-assembly` 会自动停止当前运行中的其他应用。
 - **参数填写：** 填写 `device_name`（写入事件 payload 与主题 `inspection/<设备名称>/results`）；仅需 Modbus TCP 时 `mqtt_host` 留空，需向 MES 转发事件时填写外部 broker 地址。
 
@@ -219,7 +219,7 @@ Modbus TCP，unit 1，端口 502：
 
 #### PLC 读到的内容
 
-Modbus TCP 端口 502、从站 1：线圈 0 为 NG、线圈 1 为 OK（互斥），保持寄存器 HR 0–7 依次为主缺陷类别、缺陷数、主缺陷框（`cx, cy, w, h` ×10000）与 Unix 秒心跳。HR 8–11 保持为 0（reCamera Pro 轻量单机版不含缺件比对与 ArUco 尺寸测量）。
+Modbus TCP 端口 502、从站 1：线圈 0 为 NG、线圈 1 为 OK（互斥），保持寄存器 HR 0–7 依次为主缺陷类别、缺陷数、主缺陷框（`cx, cy, w, h` ×10000）与 Unix 秒心跳。HR 8–10 保持为 0，HR 11 为 4（未标定），因为 reCamera Pro 轻量单机版不含缺件比对与 ArUco 尺寸测量。
 
 #### 上位机一键免签名推送新训 `.rknn` 模型
 
@@ -250,7 +250,7 @@ Modbus TCP 端口 502、从站 1：线圈 0 为 NG、线圈 1 为 OK（互斥）
 - **线圈：** 线圈 0 与线圈 1 始终互斥。
 - **缺陷板：** 线圈 0 = 1、线圈 1 = 0 且 HR 1 > 0。
 - **合格板：** 线圈 0 = 0、线圈 1 = 1 且 HR 1 = 0。
-- **预留寄存器：** 两块板上 HR 8–11 均为 0（单机缺陷版）。
+- **预留寄存器：** 两块板上 HR 8–10 均为 0，HR 11 均为 4（未标定，单机缺陷版）。
 
 #### MQTT 验收（配置了外部 broker 时）
 

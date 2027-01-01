@@ -47,7 +47,7 @@
 | 接口 | 内容 |
 |---|---|
 | MQTT（边缘 AI 主机：`<设备名>/inspection/<流编号>/results`；reCamera Pro 外接 broker 时：`inspection/<设备名>/results`） | 每帧判定、原因与检测框（完整质检版含缺件与尺寸明细） |
-| Modbus TCP 502（从站 1） | 线圈 0 NG / 线圈 1 OK；HR 0–7 缺陷信息与心跳（两形态通用）；HR 8–11 缺件数、多余件数、尺寸毫米 ×100、公差判定码（完整质检版，reCamera Pro 轻量单机版为 0） |
+| Modbus TCP 502（从站 1） | 线圈 0 NG / 线圈 1 OK；HR 0–7 缺陷信息与心跳（两形态通用）；HR 8–11 缺件数、多余件数、尺寸毫米 ×100、公差判定码（完整质检版；reCamera Pro 轻量单机版 HR 8–10 为 0、HR 11 为 4） |
 | HTTP 8080（`/healthz`、`/events`、`/preview.mjpg`，仅完整质检版） | 健康计数、最近事件、带框与缺件 ROI 的实时预览画面 |
 
 `HR 10 = 0` 不代表量到 0 mm，需先读 HR 11 的公差判定码。

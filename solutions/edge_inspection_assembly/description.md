@@ -47,7 +47,7 @@ Test device: reComputer J30 series (J3011, Orin Nano 8GB); dataset: DeepPCB6 val
 | Interface | Content |
 |---|---|
 | MQTT (`<device-name>/inspection/<stream-id>/results` on Edge AI Box; `inspection/<device-name>/results` on reCamera Pro when an external broker is configured) | Per-frame verdict, reasons, boxes; missing-part and dimension details included in the Full Edition |
-| Modbus TCP 502 (Unit 1) | Coil 0 NG / Coil 1 OK; HR 0–7 defect info & heartbeat (both forms); HR 8–11 missing count, extra count, millimetres ×100, tolerance code (Full Edition; 0 on reCamera Pro) |
+| Modbus TCP 502 (Unit 1) | Coil 0 NG / Coil 1 OK; HR 0–7 defect info & heartbeat (both forms); HR 8–11 missing count, extra count, millimetres ×100, tolerance code (Full Edition; on reCamera Pro HR 8–10 are 0 and HR 11 is 4) |
 | HTTP 8080 (`/healthz`, `/events`, `/preview.mjpg` — Full Edition only) | Health counters, recent events, live MJPEG view with boxes and slot ROIs |
 
 `HR 10 = 0` does not mean 0 mm was measured; read the tolerance code in HR 11 first.

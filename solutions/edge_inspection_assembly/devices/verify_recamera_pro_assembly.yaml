@@ -56,16 +56,16 @@ steps:
       again. Repeat for both a defective board and a clean board. Pass criteria:
       HR 6/7 heartbeat advances between reads, Coil 0 and Coil 1 remain mutually
       exclusive, the defective board sets Coil 0 = 1 / Coil 1 = 0 with HR 1 > 0,
-      the clean board sets Coil 0 = 0 / Coil 1 = 1 with HR 1 = 0, and reserved
-      registers HR 8-11 all read 0 on both boards in the reCamera Pro standalone
-      defect edition.
+      the clean board sets Coil 0 = 0 / Coil 1 = 1 with HR 1 = 0, and on both
+      boards the reserved registers HR 8-10 read 0 and HR 11 reads 4 (not
+      calibrated) in the reCamera Pro standalone defect edition.
     description_i18n:
       zh: >-
         在网络上任意一台机器读 <相机地址>:502、从站 1 的线圈 0、线圈 1 与保持
         寄存器 HR 0–11，等待 1 秒后再读一次，并分别对缺陷板与合格板各测一次。通过
         标准：两次读之间 HR 6/7 心跳递增、线圈 0 与线圈 1 始终互斥；缺陷板时线圈
         0 = 1、线圈 1 = 0 且 HR 1 > 0，合格板时线圈 0 = 0、线圈 1 = 1 且 HR 1 = 0，
-        且两块板上预留寄存器 HR 8–11 均为 0（reCamera Pro 轻量单机版不含缺件与尺寸检测）。
+        且两块板上预留寄存器 HR 8–10 均为 0、HR 11 均为 4（未标定；reCamera Pro 轻量单机版不含缺件与尺寸检测）。
     optional: false
 
   - id: check_mqtt

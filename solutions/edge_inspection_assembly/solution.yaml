@@ -92,10 +92,10 @@ intro:
     - type: modbus_tcp
       port: 502
       endpoint: unit 1, Coil 0/1 + HR 0-11 (HR 8-11 active on Edge AI Box full edition)
-      description: Coil 0 = NG / Coil 1 = OK (mutually exclusive), HR 0-7 defect class, count, primary bbox and heartbeat (both forms); HR 8-11 missing count, extra count, measured mm x100 and tolerance code (Edge AI Box full edition; 0 on reCamera Pro). Registers update before the coil flips.
+      description: Coil 0 = NG / Coil 1 = OK (mutually exclusive), HR 0-7 defect class, count, primary bbox and heartbeat (both forms); HR 8-11 missing count, extra count, measured mm x100 and tolerance code (Edge AI Box full edition; on reCamera Pro HR 8-10 are 0 and HR 11 is 4). Registers update before the coil flips.
       schema_type: binary
       description_i18n:
-        zh: Coil 0 = NG / Coil 1 = OK（互斥），HR 0–7 缺陷类别、数量、主框与心跳（两形态通用）；HR 8–11 缺件数、多余件数、测量值 mm ×100 与公差码（仅边缘 AI 主机完整版，reCamera Pro 轻量单机版为 0）。写线圈前寄存器已更新。
+        zh: Coil 0 = NG / Coil 1 = OK（互斥），HR 0–7 缺陷类别、数量、主框与心跳（两形态通用）；HR 8–11 缺件数、多余件数、测量值 mm ×100 与公差码（仅边缘 AI 主机完整版；reCamera Pro 轻量单机版 HR 8–10 为 0、HR 11 为 4）。写线圈前寄存器已更新。
     - type: http
       port: 8080
       endpoint: /healthz, /events, /preview.mjpg
