@@ -31,3 +31,4 @@ Open the SenseCraft UI dual-pane kiosk at `http://<device-ip>:8088/` (or `http:/
 ### Troubleshooting
 
 - If the page does not load, verify the container is running via `docker ps | grep booth-kiosk-display`.
+- If the left pane shows a message instead of the picture, it states the reason (wrong address, port or path, login required, stream stopped). For an MJPEG camera, enter the stream path in **Entry Path**, for example `/stream`.

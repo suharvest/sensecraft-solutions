@@ -1,7 +1,7 @@
-# Pinned to the immutable published tag `booth-kiosk-display:v1.0.0`.
+# Pinned to the immutable published tag `booth-kiosk-display:v1.0.1`.
 services:
   booth-kiosk:
-    image: sensecraft-missionpack.seeed.cn/solution/booth-kiosk-display:v1.0.0
+    image: sensecraft-missionpack.seeed.cn/solution/booth-kiosk-display:v1.0.1
     container_name: booth-kiosk-display
     restart: unless-stopped
     network_mode: host

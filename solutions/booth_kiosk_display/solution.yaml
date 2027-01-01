@@ -2,7 +2,7 @@ id: booth_kiosk_display
 name: Exhibition Booth Dual-Pane Kiosk
 name_i18n:
   zh: 展会双栏演示看板
-version: "1.0.0"
+version: "1.0.1"
 
 intro:
   summary: Dual-pane exhibition kiosk combining any live Edge AI device feed with Seeed official solution diagrams, scene cards, hardware selection, and UTM QR codes.
@@ -18,17 +18,17 @@ intro:
       src_i18n:
         zh: gallery/dashboard.png
         ja: gallery/dashboard-en.png
-      caption: Dual-pane SenseCraft UI booth kiosk — live Edge AI device feed on the left and official solution diagram, scene cards, hardware selection, and UTM QR code on the right
+      caption: Dual-pane SenseCraft UI booth kiosk (left pane plays a test stream) — live Edge AI device feed on the left and official solution diagram, scene cards, hardware selection, and UTM QR code on the right
       caption_i18n:
-        zh: SenseCraft UI 双栏展台看板——左栏实时边缘 AI 设备画面，右栏展示官方方案架构图、场景实拍、硬件选型与带 UTM 的二维码
+        zh: SenseCraft UI 双栏展台看板（左栏播放的是测试视频流）——左栏实时边缘 AI 设备画面，右栏展示官方方案架构图、场景实拍、硬件选型与带 UTM 的二维码
     - type: image
       src: gallery/config-modal-en.png
       src_i18n:
         zh: gallery/config-modal.png
         ja: gallery/config-modal-en.png
-      caption: Self-service configuration modal for setting device IP/port + entry path, UTM parameters, and adding or reordering rotating solutions from the catalog
+      caption: Self-service configuration modal for setting the device address, entry path and name, UTM parameters, and adding or reordering rotating solutions from the catalog
       caption_i18n:
-        zh: 自助配置弹窗——支持修改左栏设备 IP/端口与目录、UTM 参数，以及从方案目录增删和排序轮播方案
+        zh: 自助配置弹窗——支持修改左栏设备地址、目录与名称，UTM 参数，以及从方案目录增删和排序轮播方案
   category: vision_video_ai
   solution_type: solution
   tags:
