@@ -232,7 +232,7 @@ Optional. Runs EfficientAD-S (trained only on defect-free images; runs on CPU on
 
 The camera finds surface defects, judges OK or NG, and outputs the result over Modbus TCP and, if you want, MQTT. No external host is needed. You install an app, add a model, and check one result. All steps are done in a browser.
 
-- **Camera:** reCamera Pro with firmware V1.3.4 or later, and the admin login of its web console. Starting this app stops another app that needs the same resources.
+- **Camera:** reCamera Pro with firmware V1.3.4 or later, and the admin login of its web console. **Run only one inspection app at a time:** Assembly Inspection uses port 502 too, and the PLC then reads the app that was started first.
 - **Model: validation only.** The app contains no model. The one you add in Step 2 is trained on NEU-DET, for which no formal licence was found. Use it to check the camera, PLC and MQTT link. Before commercial use, replace it with a model trained on images from your own line (contact us for custom training).
 - **Network:** The PLC can reach port 502 on the camera. For MQTT, have the address of a broker ready.
 - **Not included:** the optional EfficientAD-S anomaly check.
@@ -249,6 +249,8 @@ Applies your settings to the app **Surface Inspection** (`inspection-surface`) a
 
 ### Deployment Complete
 
+This step stops the other running apps first. Do not start Assembly Inspection again while you use this app.
+
 The app is running but has no model yet, so there is no result: both coils are 0. Continue with Step 2.
 
 ### Troubleshooting
@@ -256,7 +258,7 @@ The app is running but has no model yet, so there is no result: both coils are 0
 | Symptom | Fix |
 |------|------|
 | `inspection-surface` is not installed on this device | Install **Surface Inspection** from the App Store of the camera, then run this step again |
-| Another app stopped | Expected if it needs the same resources |
+| Another app stopped | Expected. This step stops the other apps |
 | The app does not start | Open **App details** on its card and read the reason |
 
 ## Step 2: Add the Model {#add_recamera_pro_model type=manual required=true}
@@ -270,7 +272,7 @@ Add the model in the web console of the camera, then select it in the app. After
 3. Set **Model source** to **Import RKNN** and enter `steel/1` as **Workflow model ID**.
 4. Choose the `.json` under **Model configuration (model.json)** and the `.rknn` under **Model file**. Select **Prepare model** and wait until `steel/1` is in the list.
 5. Close the window. Open **Configure > Runtime**, enter `steel/1` in **Uploaded model**, and save. The app restarts.
-6. Select **View results**. The picture shows OK or NG after about 10 seconds.
+6. Select **View results**. The picture shows OK or NG after about 10 seconds. Check the model name and its classes below the picture: the app runs any model in the right format, and cannot tell whether it fits your product.
 
 To use your own model later, repeat these steps with a new ID. Running Step 1 again keeps the model.
 
@@ -280,6 +282,7 @@ To use your own model later, repeat these steps with a new ID. Running Step 1 ag
 |------|------|
 | The picture says `no model, see app card` | **Uploaded model** is empty. Enter the ID from the list under **Workflow models** |
 | The app fails after saving | The ID is not in the list, or the model is damaged. Clear **Uploaded model**, save, select **Retry**, and add the model again |
+| The card or the picture says `port 502 in use, not on the PLC` | Another inspection app is running, and the PLC reads that one. Stop it in the App Center. This app takes over within a few seconds |
 | The picture says `picture unusable` | The lens is covered, or the surface is so even that the picture has almost no contrast. Add light from the side |
 
 ## Step 3: Confirm One Verdict Leaves the Camera {#verify_recamera_pro_inspection type=manual required=true verify=true config=devices/verify_recamera_pro_inspection.yaml}
@@ -305,6 +308,7 @@ Read Modbus TCP from the network to confirm that results leave the camera.
 
 - Release a part only when coil 1 is 1. Treat a failed read, and 0/0, as no result.
 - If the picture stops, both coils go to 0 after 5 seconds, in some cases after up to 10. Until then the last result stays. The heartbeat keeps running and does not show that the picture is new.
+- **Only one inspection app may run.** The registers do not show which app wrote them. If both run, the PLC reads the one that was started first.
 - **An OK does not prove that a part is there.** An empty conveyor, a partly covered lens, or a blurred picture can be judged OK. Confirm separately that the part is in place.
 - Use the camera's own picture. Do not release parts with an external camera: some lost pictures are not noticed.
 - Measure missed defects and false alarms with your own good and defective parts before you release parts automatically. In the RV1126B simulator, at the default score of 0.35, the steel model judged 7 of 520 pictures with defects OK.
