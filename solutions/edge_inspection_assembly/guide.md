@@ -2,7 +2,7 @@
 
 Full inspection on `reComputer J30 / J40`, `reComputer R2000` (Hailo-8), or `reComputer RK3588 / RK3576`: defect, missing-part, ArUco dimension, Modbus 502, MQTT, and HTTP 8080 panel.
 
-- **Compliance:** Only DeepPCB (MIT) demo weights (never NEU-DET); push your model and ROIs via SenseCraft host (Step 3).
+- **Compliance:** Only DeepPCB demo weights (no NEU-DET); push your model and ROIs via SenseCraft host (Step 3).
 - **Setup:** Fix camera before setting ROIs; free ports 502/1883/8080.
 
 > ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. With an H.265 camera, a broken picture may also be judged OK; use H.264. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 3.
@@ -169,7 +169,7 @@ If the PLC cannot read either one directly, have a gateway or host computer chec
 
 **Recommended — SenseCraft companion host one-click push:**
 
-Use the SenseCraft companion host to push your own production-retrained model weights (`.engine` for reComputer J30 / J40, `.hef` for reComputer R2000 Hailo-8) together with your `assembly.expected[]` slot template, ArUco calibration ROI, and `measurements[]` tolerances in one click. On RK3588 / RK3576, replace the model by hand as described below. Remember: out-of-box packages contain only commercial-safe DeepPCB (MIT) demo weights (bare-board copper defects; see `LICENSES.md`) and never ship non-commercial validation weights such as NEU-DET.
+Use the SenseCraft companion host to push your own production-retrained model weights (`.engine` for reComputer J30 / J40, `.hef` for reComputer R2000 Hailo-8) together with your `assembly.expected[]` slot template, ArUco calibration ROI, and `measurements[]` tolerances in one click. On RK3588 / RK3576, replace the model by hand as described below. Remember: out-of-box packages contain only DeepPCB demo weights (bare-board copper defects; see `LICENSES.md`), not NEU-DET weights.
 
 **Advanced fallback — manual model/config replacement and offline scripts:**
 
@@ -244,7 +244,7 @@ Optional offline fallback for air-gapped or batch workflows. Prefer the SenseCra
 
 Lightweight standalone defect detection on reCamera Pro (no host): Modbus 502 and optional MQTT. **No missing-part or ArUco dimension checks** (use `IP Camera + Edge AI Box`).
 
-- **Delivery & Compliance:** Signed `inspection-assembly` via App Center/factory pre-install; only DeepPCB (MIT) demo weights (never NEU-DET). The model is part of the app and changes with an app update.
+- **Delivery & Compliance:** Signed `inspection-assembly` via App Center/factory pre-install; only DeepPCB demo weights (no NEU-DET). The model is part of the app and changes with an app update.
 
 > ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. With an H.265 camera, a broken picture may also be judged OK; use H.264. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 1.
 
@@ -270,7 +270,7 @@ Modbus TCP on port 502, unit 1: Coil 0 is NG, Coil 1 is OK (mutually exclusive),
 
 #### Changing the model
 
-The model is part of the signed `inspection-assembly` app. It is the commercial-safe DeepPCB (MIT) demo model (see `LICENSES.md`). To change it, install an app version that contains the new model from the camera **App Center**. The app restarts during the update, and inspection stops for that time.
+The model is part of the signed `inspection-assembly` app. It is the DeepPCB demo model (see `LICENSES.md`). To change it, install an app version that contains the new model from the camera **App Center**. The app restarts during the update, and inspection stops for that time.
 
 The SenseCraft companion host cannot push a model to reCamera Pro. To run your own retrained model, choose the `IP Camera + Edge AI Box` preset.
 

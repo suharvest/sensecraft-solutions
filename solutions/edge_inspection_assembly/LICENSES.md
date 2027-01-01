@@ -4,10 +4,11 @@ Maintainer and customer compliance record for `edge_inspection_assembly` (Assemb
 
 ## 1. Commercial Red Line (Mandatory Policy)
 
-- **Factory / out-of-box weights**: Commercial factory firmware, App Center packages, Docker deployments, and CDN model downloads for this solution **ONLY ship commercial-safe demo weights trained on DeepPCB (MIT License)**.
+- **Factory / out-of-box weights**: Commercial factory firmware, App Center packages, Docker deployments, and CDN model downloads for this solution only ship demo weights trained on DeepPCB. **Commercial use of these weights is not confirmed.**
+- **DeepPCB licence conflict (open)**: the repository's [LICENSE](https://github.com/tangsanli5201/DeepPCB/blob/master/LICENSE) is MIT, but its [README](https://github.com/tangsanli5201/DeepPCB/blob/master/README.md) ends with "You can only use this dataset for research purpose." Both were read on 2027-01-01. Before commercial use, get confirmation from the author or replace the model with your own. Until then, these weights do not meet the "license-unclear" rule in the next item.
 - **Strict exclusion of non-commercial validation weights**: **NEVER bundle any non-commercial or license-unclear validation dataset weights — explicitly including NEU-DET — into factory commercial firmware, App Center bundles, Docker images, or default CDN model manifests.**
 - **Zero copyleft YOLO code or weights**: No Ultralytics (AGPL-3.0) code, runtime dependencies, or weights are used anywhere in training, export, or inference.
-- **Customer production deployment**: The bundled DeepPCB (MIT) model is a commercial-safe demonstration weight for end-to-end commissioning (defect detection, Modbus TCP 502, MQTT, and web panel). For real assembly production lines, customers retrain on their own station images and deploy the custom weights on the Edge AI Box edition (see the deployment guide). On reCamera Pro the model is part of the signed app and changes with an app update from the App Center.
+- **Customer production deployment**: The bundled DeepPCB model is a demonstration weight for end-to-end commissioning (defect detection, Modbus TCP 502, MQTT, and web panel). For real assembly production lines, customers retrain on their own station images and deploy the custom weights on the Edge AI Box edition (see the deployment guide). On reCamera Pro the model is part of the signed app and changes with an app update from the App Center.
 
 ---
 
@@ -28,11 +29,11 @@ Maintainer and customer compliance record for `edge_inspection_assembly` (Assemb
 
 | Artifact | Target Platform | Base Code + Training Data | License | Commercial Demo Distribution | Notes |
 |---|---|---|---|---|---|
-| `yolox_tiny_deeppcb6.onnx` (compiled to FP16 `.engine` on device) | reComputer J30 / J40 (Jetson Orin) | YOLOX-Tiny (Apache-2.0) + DeepPCB (MIT) | Apache-2.0 code / MIT training data | Yes (with MIT notice) | Hosted on Seeed CDN; verified by SHA-256 on deploy. |
-| `yolox_tiny_deeppcb6.hef` | reComputer R2000 (Hailo-8) | YOLOX-Tiny (Apache-2.0) + DeepPCB (MIT) | Apache-2.0 code / MIT training data | Yes (with MIT notice) | Precompiled INT8 HEF hosted on Seeed CDN; verified by SHA-256 on deploy. |
-| `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` / `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` | reComputer RK3588 / RK3576 | YOLOX-Tiny (Apache-2.0) + DeepPCB (MIT) | Apache-2.0 code / MIT training data | Yes (with MIT notice) | Precompiled INT8 RKNN hosted on Seeed CDN; verified by SHA-256 on deploy. |
-| `yolox_tiny_deeppcb6` (RV1126B INT8 `.rknn`) | reCamera Pro (`inspection-assembly`) | YOLOX-Tiny (Apache-2.0) + DeepPCB (MIT) | Apache-2.0 code / MIT training data | Yes (with MIT notice) | Included in the signed `inspection-assembly` app package; changes with an app update. |
-| DeepPCB dataset (`tangsanli5201/DeepPCB`) | Training / validation provenance | `https://github.com/tangsanli5201/DeepPCB` | MIT | Yes (with MIT copyright notice) | Binarised bare-PCB copper defect scans; MIT notice preserved in `gallery/ATTRIBUTION.md`. |
+| `yolox_tiny_deeppcb6.onnx` (compiled to FP16 `.engine` on device) | reComputer J30 / J40 (Jetson Orin) | YOLOX-Tiny (Apache-2.0) + DeepPCB | Apache-2.0 code / training data: MIT licence file, README says research only | Not confirmed | Hosted on Seeed CDN; verified by SHA-256 on deploy. |
+| `yolox_tiny_deeppcb6.hef` | reComputer R2000 (Hailo-8) | YOLOX-Tiny (Apache-2.0) + DeepPCB | Apache-2.0 code / training data: MIT licence file, README says research only | Not confirmed | Precompiled INT8 HEF hosted on Seeed CDN; verified by SHA-256 on deploy. |
+| `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` / `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` | reComputer RK3588 / RK3576 | YOLOX-Tiny (Apache-2.0) + DeepPCB | Apache-2.0 code / training data: MIT licence file, README says research only | Not confirmed | Precompiled INT8 RKNN hosted on Seeed CDN; verified by SHA-256 on deploy. |
+| `yolox_tiny_deeppcb6` (RV1126B INT8 `.rknn`) | reCamera Pro (`inspection-assembly`) | YOLOX-Tiny (Apache-2.0) + DeepPCB | Apache-2.0 code / training data: MIT licence file, README says research only | Not confirmed | Included in the signed `inspection-assembly` app package; changes with an app update. |
+| DeepPCB dataset (`tangsanli5201/DeepPCB`) | Training / validation provenance | `https://github.com/tangsanli5201/DeepPCB` | MIT licence file; README says research only | Not confirmed | Binarised bare-PCB copper defect scans; MIT notice preserved in `gallery/ATTRIBUTION.md`. |
 
 ---
 
@@ -50,7 +51,7 @@ The following datasets, weights, and frameworks are **strictly excluded** from f
 
 ## 5. DeepPCB Upstream MIT License Notice
 
-The bundled demo weights and bare-PCB gallery overlays are derived from the **DeepPCB** dataset (`https://github.com/tangsanli5201/DeepPCB`). The upstream MIT copyright and permission notice is preserved verbatim below and in `gallery/ATTRIBUTION.md`:
+The bundled demo weights and bare-PCB gallery overlays are derived from the **DeepPCB** dataset (`https://github.com/tangsanli5201/DeepPCB`). The upstream MIT copyright and permission notice is preserved verbatim below and in `gallery/ATTRIBUTION.md`. The README's research-only statement conflicts with it; see section 1:
 
 ```text
 MIT License
