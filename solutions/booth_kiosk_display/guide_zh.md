@@ -1,6 +1,6 @@
 ## 套餐：展会双栏演示看板 {#standard}
 
-部署展会双栏演示看板到任意 ARM64 / Linux 主机（`generic_arm64_host`、reComputer R1000/R1100、RK3576/RK3588 或 Jetson Orin）。
+部署展会双栏演示看板到任意 ARM64 Linux 主机（`generic_arm64_host`、reComputer R1000/R1100、RK3576/RK3588 或 Jetson Orin）。
 
 ## 步骤 1：部署展台看板 {#deploy_host type=docker_deploy required=true config=devices/host.yaml}
 
@@ -14,11 +14,11 @@
 
 ### 部署目标：部署到本机 {#local type=local config=devices/host.yaml}
 
-直接在当前 ARM64 / Linux 设备上部署。
+直接在当前 ARM64 Linux 设备上部署。
 
 ### 部署目标：部署到远程主机 {#remote type=remote config=devices/host.yaml}
 
-通过 SSH 部署到远程 ARM64 / Linux 设备。
+通过 SSH 部署到远程 ARM64 Linux 设备。
 
 ### 故障排查
 
@@ -31,3 +31,4 @@
 ### 故障排查
 
 - 若页面无法打开，请执行 `docker ps | grep booth-kiosk-display` 确认容器处于运行状态。
+- 若左栏显示提示而不是画面，提示里会写明原因（地址、端口或路径错误，需要登录，视频流中断）。MJPEG 相机请在 **入口路径** 填写视频流路径，例如 `/stream`。

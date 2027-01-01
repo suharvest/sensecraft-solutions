@@ -32,11 +32,37 @@ The underlying image comes from the **DeepPCB** dataset:
 > https://github.com/tangsanli5201/DeepPCB
 > Licensed under the MIT License.
 
+Upstream MIT copyright and permission notice preserved verbatim:
+
+```text
+MIT License
+
+Copyright (c) 2018 tangsanli5201
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 The MIT licence permits redistribution and commercial use and requires the
-copyright notice to travel with copies and derivative works, which is what this
-file is for. The images are binarised greyscale scans of bare PCB copper layers;
-they contain no people and no customer-identifying content, so nothing is
-obscured.
+copyright notice and permission notice to travel with copies and derivative
+works, which is preserved above and in `../LICENSES.md`. The images are
+binarised greyscale scans of bare PCB copper layers; they contain no people and
+no customer-identifying content, so nothing is obscured.
 
 Note for anyone reusing this image on a page about assembly inspection: it shows
 **bare-board copper defects**, not missing assembly parts. The caption in

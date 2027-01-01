@@ -1,4 +1,4 @@
-> **Model licence**: Open-source models (Apache-2.0), deployable as-is. The weights are trained on the public NEU-DET dataset (Northeastern University Surface Defect Database); attribution is in gallery/ATTRIBUTION.md. To train on your own production line imagery, contact us.
+> **Bundled models: validation only.** Use them to check the camera, PLC and MQTT link. They are trained on NEU-DET (Northeastern University Surface Defect Database), for which no formal licence was found; attribution is in gallery/ATTRIBUTION.md. Before commercial use, replace them with a model trained on images from your own line. Contact us for custom training.
 
 ## What it does
 
@@ -45,6 +45,8 @@ Switch via "model.track" in "config/config.json".
 
 EfficientAD-S trains on defect-free reference images only and highlights regions that look unlike them. The result is a separate "anomaly_score" field and does not change the OK/NG verdict. Use it as a region heatmap, not a whole-frame switch; before enabling, collect OK samples with the real camera and recalibrate "anomaly.threshold".
 
+> ⚠️ **Add lost-stream protection before connecting a PLC.** In current versions, the OK signal (coil 1) may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. Do not release parts on the OK signal alone; stop the line or switch to manual inspection if a read fails, the heartbeat stops, or no new result arrives for more than 5 seconds. The deployment guide has the details and a network-loss test.
+
 ## Output Interfaces
 
 | Interface | Content |
@@ -76,4 +78,4 @@ EfficientAD-S trains on defect-free reference images only and highlights regions
 
 ## Licensing note
 
-The runtime code and every model (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights. Jetson, Hailo-8, and Rockchip RK3588 / RK3576 targets pull verified ONNX / HEF / RKNN models directly from the Seeed CDN (the RV1126B RKNN weight for reCamera Pro is also hosted on the Seeed CDN, while the signed `inspection-surface` app package is staged locally until App Center catalog publication). The detectors are trained on a Roboflow re-host of NEU-DET (CC BY 4.0 on the re-host; the original release has no formal licence statement), and EfficientAD-S on DeepPCB (MIT). For commercial use, retrain on your own images; contact us for custom training.
+The runtime code and the model code (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights. That licence does not cover the bundled weights or their training data. Jetson, Hailo-8, and Rockchip RK3588 / RK3576 targets pull verified ONNX / HEF / RKNN models directly from the Seeed CDN (the RV1126B RKNN weight for reCamera Pro is also hosted on the Seeed CDN, while the signed `inspection-surface` app package is staged locally until App Center catalog publication). The detectors are trained on a Roboflow re-host of NEU-DET (CC BY 4.0 on the re-host; the original release has no formal licence statement), and EfficientAD-S on DeepPCB (MIT). The bundled weights are for validation only. Before commercial use, replace them with a model trained on your own images; contact us for custom training.

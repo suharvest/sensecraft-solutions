@@ -1605,8 +1605,7 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
     # - edge_security/single_box must NOT claim preset-level hardware verification, and across all
     #   its device_groups only recomputer_j40 and recomputer_rk3576 carry option-level verified: [hardware].
     # - edge_security/hub_only keeps its independently documented preset-level verified: [hardware].
-    # - edge_security/ai_camera must NOT claim preset-level verification; only recamera_2002 is
-    #   hardware-verified while recamera_pro remains unmarked.
+    # - edge_security/ai_camera has no end-to-end run on record, so neither camera is marked.
     # - retail_voice makes no unverified hardware claim at preset or option level.
     sec = yaml.safe_load((REPO_ROOT / "solutions/edge_security/solution.yaml").read_text(encoding="utf-8"))
     sec_by_id = {p["id"]: p for p in sec["intro"]["presets"]}
@@ -1619,7 +1618,7 @@ def test_wave2_merged_docker_solutions_structure_and_reverse_coverage():
         for o in (g.get("options") or [])
         if o.get("verified")
     }
-    assert verified_ai_camera_opts == {"recamera_2002": ["hardware"]}
+    assert verified_ai_camera_opts == {}
     verified_single_box_opts = {
         o["device_ref"]: o.get("verified")
         for g in sec_by_id["single_box"]["device_groups"]
@@ -1706,6 +1705,9 @@ def test_wave3_recamera_ecosystem_split_and_catalog_integrity():
                     "recomputer_j30",
                     "recomputer_rk3588",
                 },
+                # Sources: hardware_runs in readiness/<id>.yaml
+                ("recamera_face_analysis", "ai_camera"): {"recamera_2002"},
+                ("recamera_drowsiness_detection", "ai_camera"): {"recamera_2002"},
             }
             for pr in presets:
                 assert not pr.get("verified"), f"{sol_id}/{pr['id']} must not fabricate hardware verification"

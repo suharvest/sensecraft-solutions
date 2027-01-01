@@ -1,0 +1,7 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models: []
+issues:
+  - level: pilot
+    text: {en: "Control limits are placeholders.", zh: "控制上下限是占位值。"}
+    fix: {en: "Set the plant limits and run in observe mode first.", zh: "先填现场限值，并以观察模式运行。"}
+    source: "solutions/smart_hvac_control/description.md Usage Notes"

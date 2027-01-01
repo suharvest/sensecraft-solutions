@@ -1,6 +1,6 @@
 ## 这个方案能帮你做什么
 
-在 **reCamera Pro**、**reCamera 2002** 或搭配 **reComputer J40 / J30 / RK3588 / RK3576** 边缘主机的现有 IP 摄像头上实时统计匿名人群属性，并默认对输出视频流中的人脸自动打码。reCamera Pro 与边缘 AI 主机运行商用合规两级神经网络级联——`YuNet-640`（人脸检测）与 `FairFace-R34`（年龄段、性别与族群估计）并支持端侧高斯打码；reCamera 2002 在 SG2002 TPU 上运行原生 C++ `face-analysis`（`yolov8n_face`、`fairface` 与 `enet_b0_8_best_afew`）——对外仅通过 MQTT 输出匿名结构化统计数据。
+在 **reCamera Pro**、**reCamera 2002** 或搭配 **reComputer J40 / J30 / RK3588 / RK3576** 边缘主机的现有 IP 摄像头上实时统计匿名人群属性，并默认对输出视频流中的人脸自动打码。reCamera Pro 与边缘 AI 主机运行两级神经网络级联——`YuNet-640`（人脸检测）与 `FairFace-R34`（年龄段、性别与族群估计）并支持端侧高斯打码；reCamera 2002 在 SG2002 TPU 上运行原生 C++ `face-analysis`（`yolov8n_face`、`fairface` 与 `enet_b0_8_best_afew`）——对外仅通过 MQTT 输出匿名结构化统计数据。
 
 ## 核心价值
 

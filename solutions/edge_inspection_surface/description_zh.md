@@ -1,4 +1,4 @@
-> **模型许可**：开源模型（Apache-2.0），可直接部署。权重基于公开数据集 NEU-DET（东北大学表面缺陷数据库）训练，署名见 gallery/ATTRIBUTION.md；需要基于自有产线数据训练模型，可联系我们。
+> **随附模型仅供验证。** 可用来验证相机、PLC 和 MQTT 链路。模型用 NEU-DET（东北大学表面缺陷数据库）训练，该数据集未查到正式许可，署名见 gallery/ATTRIBUTION.md。商用前需换成用自有产线图像训练的模型；需要定制训练可联系我们。
 
 ## 这个方案做什么
 
@@ -45,6 +45,8 @@
 
 EfficientAD-S 只用无缺陷参考图训练，标出与参考图不像的区域，结果作为独立的 「anomaly_score」 字段，不改变 OK/NG 判定。适合看区域热力图，不适合作为整帧开关；启用前需用现场相机采集 OK 样本并重新标定 「anomaly.threshold」。
 
+> ⚠️ **接 PLC 前请先加断流保护。** 现在的版本在视频断流或断网后，合格信号（线圈 1）可能不会清除，恢复后旧画面也可能被判为合格。不要只凭合格信号放行；读取失败、心跳停止或超过 5 秒没有新结果，都要停机或转人工。具体做法和断网测试步骤见部署指南。
+
 ## 输出接口
 
 | 接口 | 内容 |
@@ -76,4 +78,4 @@ EfficientAD-S 只用无缺陷参考图训练，标出与参考图不像的区域
 
 ## 许可说明
 
-运行时代码与全部模型（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。Jetson、Hailo-8 与 Rockchip RK3588 / RK3576 目标部署时直接从 Seeed CDN 下载校验后的 ONNX / HEF / RKNN 模型（reCamera Pro 所需的 RV1126B RKNN 权重亦托管于 Seeed CDN，签名 `inspection-surface` 应用包在应用中心目录发布前通过本地上传安装）。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（MIT）。商用可基于你的产线图像重新训练，联系我们。
+运行时代码与模型代码（YOLOX、D-FINE、RT-DETRv2、EfficientAD-S）为 Apache-2.0，不含 Ultralytics 代码或权重。该许可不覆盖随附权重和训练数据。Jetson、Hailo-8 与 Rockchip RK3588 / RK3576 目标部署时直接从 Seeed CDN 下载校验后的 ONNX / HEF / RKNN 模型（reCamera Pro 所需的 RV1126B RKNN 权重亦托管于 Seeed CDN，签名 `inspection-surface` 应用包在应用中心目录发布前通过本地上传安装）。检测模型训练自 Roboflow 转载的 NEU-DET（转载页标注 CC BY 4.0，原始发布未附正式许可声明），EfficientAD-S 训练自 DeepPCB（MIT）。随附权重仅供验证；商用前需换成用自有产线图像训练的模型，需要定制训练可联系我们。

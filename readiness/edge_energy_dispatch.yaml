@@ -1,0 +1,8 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: lgbm
+issues:
+  - level: pilot
+    text: {en: "Battery control is off by default and not proven on site.", zh: "电池控制默认关闭，没有现场验证。"}
+    fix: {en: "Compare its advice with real bills first.", zh: "先用建议值和真实账单对比。"}
+    source: "solutions/edge_energy_dispatch/description.md:5"

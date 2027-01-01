@@ -1,6 +1,6 @@
 ## Preset: Exhibition Booth Kiosk {#standard}
 
-Deploy the dual-pane booth kiosk on any ARM64 / Linux host (`generic_arm64_host`, reComputer R1000/R1100, RK3576/RK3588, or Jetson Orin).
+Deploy the dual-pane booth kiosk on any ARM64 Linux host (`generic_arm64_host`, reComputer R1000/R1100, RK3576/RK3588, or Jetson Orin).
 
 ## Step 1: Deploy Booth Kiosk {#deploy_host type=docker_deploy required=true config=devices/host.yaml}
 
@@ -14,11 +14,11 @@ Builds and starts the `booth-kiosk-display` container on port `8088`.
 
 ### Target: Deploy on This Host {#local type=local config=devices/host.yaml}
 
-Deploy directly on this ARM64 / Linux device.
+Deploy directly on this ARM64 Linux device.
 
 ### Target: Deploy to Remote Host {#remote type=remote config=devices/host.yaml}
 
-Deploy over SSH to a remote ARM64 / Linux device.
+Deploy over SSH to a remote ARM64 Linux device.
 
 ### Troubleshooting
 
@@ -31,3 +31,4 @@ Open the SenseCraft UI dual-pane kiosk at `http://<device-ip>:8088/` (or `http:/
 ### Troubleshooting
 
 - If the page does not load, verify the container is running via `docker ps | grep booth-kiosk-display`.
+- If the left pane shows a message instead of the picture, it states the reason (wrong address, port or path, login required, stream stopped). For an MJPEG camera, enter the stream path in **Entry Path**, for example `/stream`.

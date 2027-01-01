@@ -1,0 +1,8 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: yolo_det
+    presets: [object_detection]
+  - id: deepseek
+    presets: [llm_chat]
+  - id: qwen25vl
+    presets: [vlm_chat]

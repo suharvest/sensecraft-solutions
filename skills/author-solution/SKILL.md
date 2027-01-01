@@ -78,8 +78,10 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch
 **诚实标注验证等级（可选但推荐）**：在 preset 上加 `verified:` 列表对用户透明——
 - `deploy-smoke`：声明它能在 CI 里起得来。**前提**：该 preset 有一个 `type: docker_deploy` 的 device YAML 在 `docker:` 块里标了 `ci_smoke: true`（仅限轻量 x86 栈；GPU/Jetson/烧固件的别标，CI 起不来）。validate 会强制这个一致性，标了 deploy-smoke 却没 ci_smoke gate 会报错。
   > **注意**：`ci_smoke` 是校验器直接从 raw YAML 读取的键，**不在** Pydantic `DockerConfig` schema 里——照写就行，别因为 schema 里没有它就以为是多余字段而删掉。
-- `hardware`：你（或维护者）在真设备上跑过。
-- 结果对不对（模型准不准等）永远不自动验证，靠人。
+- `hardware`：你（或维护者）在真设备上跑过。出处写进 `readiness/<id>.yaml` 的 `hardware_runs`。
+- `results`：效果用现场数据验收过。结果对不对（模型准不准等）永远不自动验证，靠人。
+
+应用不直接显示这些值，而是由它们推导等级（可商用 / 可试点 / 仅供演示）。新方案要建 `readiness/<id>.yaml`，列出会安装的 AI 模型和已知问题，再运行 `python scripts/readiness.py --write`。没有真机记录就没有等级。规则见 `docs/readiness.md`。
 
 ---
 

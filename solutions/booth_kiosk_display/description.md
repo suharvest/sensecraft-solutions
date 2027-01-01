@@ -4,7 +4,7 @@ Serves a dual-pane SenseCraft UI exhibition kiosk on port `8088`: the left pane 
 
 ## What you get
 
-- **Live Device Reverse Proxy**: Supports HTTP, self-signed HTTPS, WebSocket tunneling, custom entry paths, and left-pane-only fullscreen confinement.
+- **Live Device Reverse Proxy**: Supports HTTP, self-signed HTTPS, WebSocket tunneling, MJPEG camera streams, custom entry paths, and left-pane-only fullscreen confinement.
 - **Offline-Ready Solution Carousel**: Bundles 68 catalog entries and caches downloaded architecture diagrams, scene photos, hardware thumbnails, and SVG QR codes locally so exhibitions run without internet.
 - **Self-Service Config Modal**: Press `C` or click Config to set the device IP/port + directory, customize UTM parameters, or add/reorder scenarios from any `seeedstudio.com/solutions/...` URL.
 
@@ -15,4 +15,6 @@ Serves a dual-pane SenseCraft UI exhibition kiosk on port `8088`: the left pane 
 
 ## Usage Notes
 
+- RTSP streams cannot be shown directly in a browser. Use the device web page or its MJPEG address, or convert the stream first, for example with MediaMTX.
+- An MJPEG address must work without a login; the kiosk does not store device passwords.
 - An internet connection is only required once when syncing `catalog.json` or adding a new solution from the catalog; previously cached slides and local LAN device proxies work fully offline.

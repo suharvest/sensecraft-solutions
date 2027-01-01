@@ -1,0 +1,10 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: qwen_asr
+    presets: [voice_respeaker, voice_reachy]
+  - id: matcha
+    presets: [voice_respeaker, voice_reachy]
+  - id: silero
+    presets: [voice_respeaker, voice_reachy]
+  - id: qwen_llm
+    presets: [voice_respeaker, voice_reachy]

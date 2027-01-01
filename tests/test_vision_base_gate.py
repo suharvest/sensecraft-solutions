@@ -1012,3 +1012,127 @@ def test_case10_m3_offline_execution_of_actual_platform_ci_workflow_script(tmp_p
     assert proc_post_chmod_fail.returncode != 0
     assert "unclassified service" in proc_post_chmod_fail.stdout
     assert list(runner_tmp.iterdir()) == [], "read-only temp dir leaked after post-chmod gate failure"
+
+
+# === Case 11: legacy image_ref may be pinned or upgraded, nothing else ===
+
+LEGACY_REPO = "sensecraft-missionpack.seeed.cn/solution/fire-smoke-rk"
+
+
+def _ref(tag: str, digest: str | None = None, repo: str = LEGACY_REPO) -> str:
+    return f"{repo}:{tag}" + (f"@{digest}" if digest else "")
+
+
+def _run_legacy_change(
+    tmp_path: Path,
+    base_ref: str,
+    cand_ref: str,
+    *,
+    solution_ref: str | None = None,
+    entry_changes: dict | None = None,
+    compose_extra: str = "",
+) -> list[str]:
+    """Ratchet fire_demo/rk3576_fire from base_ref to cand_ref, in both compose and allowlist."""
+
+    def _set(root: Path, allowlist_ref: str, compose_ref: str, changes: dict, extra: str) -> None:
+        al_path = root / "scripts" / "ci" / "vision_base_legacy_allowlist.json"
+        al = json.loads(al_path.read_text())
+        al["entries"][0].update(image_ref=allowlist_ref, **changes)
+        _write_json(al_path, al)
+        (root / "solutions" / "fire_demo" / "assets" / "rk" / "docker-compose.yml").write_text(
+            f"services:\n  fire-vision:\n    image: ${{FIRE_IMAGE:-{compose_ref}}}\n{extra}", encoding="utf-8"
+        )
+
+    base = _make_mini_solutions_repo(tmp_path / "base")
+    cand = tmp_path / "cand"
+    shutil.copytree(base, cand)
+    _set(base, base_ref, base_ref, {}, "")
+    _set(cand, cand_ref, solution_ref or cand_ref, entry_changes or {}, compose_extra)
+    assert gate.run_gate(base, mode="ratchet", base_dir=base / "scripts" / "ci").errors == []
+    return gate.run_gate(cand, mode="ratchet", base_dir=base / "scripts" / "ci").errors
+
+
+@pytest.mark.parametrize(
+    ("base_ref", "cand_ref"),
+    [
+        pytest.param(_ref("0.1.0"), _ref("0.1.0"), id="unchanged"),
+        pytest.param(_ref("slim"), _ref("slim", VALID_DIGEST_A), id="pin-same-tag"),
+        pytest.param(_ref("0.1.0-dev"), _ref("0.2.1", VALID_DIGEST_B), id="0.1.0-dev-to-0.2.1"),
+        pytest.param(_ref("0.1.1-dev"), _ref("0.2.1", VALID_DIGEST_B), id="0.1.1-dev-to-0.2.1"),
+        pytest.param(_ref("0.1.0", VALID_DIGEST_A), _ref("0.2.1", VALID_DIGEST_B), id="0.1.0-pinned-to-0.2.1"),
+        pytest.param(_ref("0.1.0-dev"), _ref("0.1.0", VALID_DIGEST_B), id="dev-to-release"),
+        pytest.param(_ref("0.1.0-dev"), _ref("0.1.0-rc1", VALID_DIGEST_B), id="dev-to-rc"),
+        pytest.param(_ref("0.1.0-rc7"), _ref("0.1.0-rc10", VALID_DIGEST_B), id="rc-number-is-numeric"),
+        pytest.param(_ref("0.9.0"), _ref("0.10.0", VALID_DIGEST_B), id="minor-is-numeric"),
+    ],
+)
+def test_case11_legacy_image_ref_allowed_changes(tmp_path, base_ref, cand_ref):
+    assert _run_legacy_change(tmp_path, base_ref, cand_ref) == []
+
+
+@pytest.mark.parametrize(
+    ("base_ref", "cand_ref", "expected"),
+    [
+        pytest.param(_ref("0.2.1"), _ref("0.1.0", VALID_DIGEST_B), "is not higher than", id="downgrade"),
+        pytest.param(_ref("0.1.0"), _ref("0.1.0-dev", VALID_DIGEST_B), "is not higher than", id="release-to-dev"),
+        pytest.param(_ref("0.1.0-rc1"), _ref("0.1.0-rc.1", VALID_DIGEST_B), "is not higher than", id="same-version"),
+        pytest.param(
+            _ref("0.1.0", VALID_DIGEST_A), _ref("0.1.0", VALID_DIGEST_B), "already pinned to", id="same-tag-new-digest"
+        ),
+        pytest.param(_ref("0.1.0", VALID_DIGEST_A), _ref("0.1.0"), "must be pinned", id="digest-dropped"),
+        pytest.param(_ref("0.1.0", VALID_DIGEST_A), _ref("0.2.1"), "must be pinned", id="upgrade-without-digest"),
+        pytest.param(_ref("0.1.0"), _ref("0.2.1", "sha256:abc"), "must be pinned", id="malformed-digest"),
+        pytest.param(
+            _ref("0.1.0"), f"{LEGACY_REPO}@{VALID_DIGEST_B}", "tag None is not a comparable version", id="tag-dropped"
+        ),
+        pytest.param(
+            _ref("0.1.0"),
+            _ref("0.2.1", VALID_DIGEST_B, LEGACY_REPO + "-v2"),
+            "image repository must stay",
+            id="other-repo",
+        ),
+        pytest.param(
+            _ref("0.1.0"),
+            _ref("0.2.1", VALID_DIGEST_B, LEGACY_REPO.replace("sensecraft-missionpack.seeed.cn", "docker.io")),
+            "image repository must stay",
+            id="other-registry",
+        ),
+        pytest.param(_ref("0.1.0"), _ref("latest", VALID_DIGEST_B), "'latest' is not a comparable", id="to-latest"),
+        pytest.param(_ref("slim"), _ref("0.2.1", VALID_DIGEST_B), "can only keep its tag", id="from-non-version"),
+        pytest.param(
+            _ref("0.16.0-rk"), _ref("0.17.0-standard-arm64", VALID_DIGEST_B), "can only keep its tag", id="variant-suffix"
+        ),
+        pytest.param(_ref("0.1.0"), _ref("0.2", VALID_DIGEST_B), "'0.2' is not a comparable", id="two-part-version"),
+        pytest.param(_ref("0.1.0"), _ref("0.02.1", VALID_DIGEST_B), "is not a comparable", id="leading-zero"),
+    ],
+)
+def test_case11_legacy_image_ref_rejected_changes(tmp_path, base_ref, cand_ref, expected):
+    errors = _run_legacy_change(tmp_path, base_ref, cand_ref)
+    assert len(errors) == 1, errors
+    assert "altered image_ref" in errors[0] and expected in errors[0]
+
+
+def test_case11_upgrade_does_not_loosen_other_legacy_rules(tmp_path):
+    old, new = _ref("0.1.0"), _ref("0.2.1", VALID_DIGEST_B)
+    mount = "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
+    compose_mount = f"    volumes:\n      - {mount}\n"
+
+    # Compose and allowlist must move together, in either direction.
+    for name, allowlist_ref, solution_ref in (("compose_only", old, new), ("allowlist_only", new, old)):
+        errors = _run_legacy_change(tmp_path / name, old, allowlist_ref, solution_ref=solution_ref)
+        assert len(errors) == 1 and "set both to the same reference" in errors[0], errors
+
+    errors = _run_legacy_change(tmp_path / "compose", old, new, entry_changes={"compose_file": "assets/other.yml"})
+    assert any("tampered compose_file" in e for e in errors)
+    errors = _run_legacy_change(tmp_path / "reason", old, new, entry_changes={"category_reason": "other"})
+    assert any("tampered category_reason" in e for e in errors)
+    errors = _run_legacy_change(
+        tmp_path / "mount_listed",
+        old,
+        new,
+        entry_changes={"legacy_host_python_mounts": [mount]},
+        compose_extra=compose_mount,
+    )
+    assert any("added forbidden host-python mounts" in e for e in errors)
+    errors = _run_legacy_change(tmp_path / "mount_unlisted", old, new, compose_extra=compose_mount)
+    assert any("newly added forbidden host-Python mount" in e for e in errors)

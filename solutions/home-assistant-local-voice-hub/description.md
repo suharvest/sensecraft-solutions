@@ -50,7 +50,7 @@ Bring the lights, curtains, air conditioner and Zigbee sensors in a home into Ho
 
 ### Speech-model licence
 
-- The speech models (Qwen3-ASR, Matcha TTS) download on first start and run as-is. Their licence for commercial redistribution has not been cleared; for a commercial delivery, contact us.
+- The speech models download on first start. Qwen3-ASR is Apache-2.0 and may be used commercially. The Matcha TTS voice is for validation only, because the source of its training recordings is not confirmed; replace it before a commercial delivery, or contact us.
 
 ### Measured results
 

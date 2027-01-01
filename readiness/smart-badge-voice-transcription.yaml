@@ -1,0 +1,6 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: sensevoice
+  - id: whisper
+  - id: campp
+  - id: silero

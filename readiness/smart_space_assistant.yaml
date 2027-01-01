@@ -1,0 +1,8 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: scrfd_mcu
+    presets: [face_recognition]
+  - id: swift
+    presets: [face_recognition]
+  - id: d1001face
+    presets: [d1001_touch_agent]

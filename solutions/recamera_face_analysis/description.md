@@ -1,6 +1,6 @@
 ## What This Solution Does
 
-Measure anonymous audience demographics directly on **reCamera Pro**, **reCamera 2002**, or an existing IP camera paired with a **reComputer J40 / J30 / RK3588 / RK3576** Edge AI Box while keeping faces blurred on the outgoing video stream by default. On reCamera Pro and Edge AI Box targets, a commercially clean two-stage neural cascade runs `YuNet-640` (face detection) and `FairFace-R34` (age bracket, gender, and race estimation) with optional Gaussian face blur; on reCamera 2002, the native C++ `face-analysis` package runs `yolov8n_face`, `fairface`, and `enet_b0_8_best_afew` on the SG2002 TPU — emitting only structured anonymous JSON over MQTT.
+Measure anonymous audience demographics directly on **reCamera Pro**, **reCamera 2002**, or an existing IP camera paired with a **reComputer J40 / J30 / RK3588 / RK3576** Edge AI Box while keeping faces blurred on the outgoing video stream by default. On reCamera Pro and Edge AI Box targets, a two-stage neural cascade runs `YuNet-640` (face detection) and `FairFace-R34` (age bracket, gender, and race estimation) with optional Gaussian face blur; on reCamera 2002, the native C++ `face-analysis` package runs `yolov8n_face`, `fairface`, and `enet_b0_8_best_afew` on the SG2002 TPU — emitting only structured anonymous JSON over MQTT.
 
 ## Key Benefits
 

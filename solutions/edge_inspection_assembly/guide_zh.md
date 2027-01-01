@@ -1,10 +1,11 @@
 ## 套餐: 摄像头 + 边缘 AI 主机 {#ip_camera_box}
 
-检测、缺件比对、尺寸测量、Modbus TCP 与 MQTT 都跑在一台边缘 AI 主机（运行 TensorRT 的 `reComputer J30` / `reComputer J40`、运行预编译 INT8 RKNN 的 `reComputer RK3588` / `reComputer RK3576`，或运行预编译 INT8 HEF 的 `reComputer R2000` Hailo-8）上。Jetson 与 Hailo 目标支持 RTSP / ONVIF 摄像头、USB 摄像头（需透传设备）或录制文件；RK3588 / RK3576 目标支持 RTSP / RTSPS 摄像头或放在 `data/` 下的录制文件（`/data/<文件名>`）。
+完整质检版，在 `reComputer J30` / `reComputer J40`、`reComputer R2000`（Hailo-8）或 `reComputer RK3588` / `reComputer RK3576` 上运行缺陷检测、缺件比对、ArUco 尺寸测量、Modbus TCP 502、MQTT 与 HTTP 8080 面板。
 
-- **模型：** 随包模型训练在 DeepPCB（裸板铜箔缺陷数据集）上，只用于跑通链路；真实工位需要用自己的图像重训。
-- **已知限制：** 期望件 ROI 是画面坐标，摄像头移动后模板失效；零件倾斜或标定物与被测面不共面会让测量偏差；所有摄像头共享一份 Modbus 寄存器，逐路结果只能从 MQTT 取。
-- **网络：** 摄像头对质检主机可达，PLC 能访问主机的 502 端口。RK3588 / RK3576 随包 Mosquitto 默认仅绑定 `127.0.0.1:1883` 用于本机联调；需要远程 MES 订阅时，请把 `config/config.json` 的 `mqtt.host` 指向带认证的外部 broker。
+- **合规与模型：** 开箱仅预置可商用 DeepPCB（MIT）演示权重（绝不含 NEU-DET），真实产线通过 SenseCraft 上位机一键推送自有模型与 ROI（步骤 3）。
+- **机位与网络：** 建模板前先固定相机，保持 502/1883/8080 端口空闲。
+
+> ⚠️ **接 PLC 前：** 断流或断网后，合格信号可能不会清除，不要只凭它放行。使用 H.265 摄像头时，坏画面也可能被判为合格，请改用 H.264。先按步骤 3 的「接 PLC 前必读」加保护并做断网测试。
 
 ## 步骤 1: 部署质检运行时 {#deploy_assembly type=docker_deploy required=true config=devices/jetson_assembly.yaml}
 
@@ -15,7 +16,10 @@
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/edge-assembly-inspection/#现场怎么部署)。
 
 - 设备端口 1883、502、8080 空闲。
-- RTSP 地址已用 VLC 测试过。
+- 主质检相机地址（`source_uri`，RTSP 地址先用 VLC 测试通过）；需要尺寸测量时准备第二路相机地址（`dimension_source_uri`，画面同时包含被测件与共面 ArUco 标定物）。
+- **各平台支持的视频输入：** Jetson（`reComputer J30 / J40`）与 Hailo-8（`reComputer R2000`）支持 RTSP/ONVIF 摄像头、USB 摄像头（需透传 `/dev/videoN`）或 `/data/<文件名>` 录制文件；`reComputer RK3588 / RK3576` 仅支持 RTSP/RTSPS 摄像头或放在 `data/` 下的录制文件（`/data/<文件名>`，不支持 USB 摄像头）。
+- **reComputer J30 / J40：** JetPack 6.x 并装有 TensorRT dev 包（`/usr/src/tensorrt/bin/trtexec`）、Docker 已配 NVIDIA runtime，至少 10 GB 可用磁盘。
+- **reComputer R2000（Hailo-8）：** Raspberry Pi OS bookworm（Python 3.11）、HailoRT 4.21.x 及其 Python 绑定（`apt-mark hold hailort hailort-pcie-driver`）、`/dev/hailo0` 存在、已为 `hailo_pci` 配置 `force_desc_page_size=4096`，至少 4 GB 可用磁盘。
 
 ### 故障排查
 
@@ -28,6 +32,7 @@
 | `No /dev/hailo0` 或 `libhailort.so.4.21.0 not found`（Hailo） | 检查加速卡是否插好（`lspci`/`dmesg`），把驱动、库与绑定装成 HailoRT 4.21.x（`apt-mark hold hailort hailort-pcie-driver`），且宿主 Python 为 3.11（Pi OS bookworm） |
 | `librknnrt.so not found` 或 `rknnlite is not importable`（RK3588 / RK3576） | 安装 Rockchip `rknpu2` 运行时（2.3.x）并在系统 `python3` 下安装 `rknn_toolkit_lite2` 后重试 |
 | 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 确认设备可访问 `sensecraft-statics.seeed.cc` 与 `sensecraft-missionpack.seeed.cn`（离线设备请预先加载 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` 或设置 `INSPECTION_RKNN_IMAGE`，并将 `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`（sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`）或 `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`（sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`）放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`，或填写自定义 `model_url`） |
+| `libhailort.so.4 not found` 或 `Python binding ... was not found`（Hailo） | 运行镜像使用宿主机的 HailoRT 文件与 Python 3.11：请使用 Raspberry Pi OS bookworm 并安装 HailoRT 4.21 软件包（trixie 自带 Python 3.13） |
 | identify 正常但 `configure(hef)` 崩（Hailo） | 在 `/etc/modprobe.d/` 里给 `hailo_pci` 加 `force_desc_page_size=4096` 并重启 |
 | ONNX / HEF 校验和不符 | 删掉模型文件，重新部署让它重新下载 |
 | 摄像头没有画面 | 用 VLC 测 RTSP 地址，检查路径和用户名密码 |
@@ -99,26 +104,90 @@
 
 ## 步骤 3: 查看判定结果 {#preview_assembly type=web_dashboard required=false config=devices/preview_assembly.yaml}
 
-打开 8080 端口面板，查看实时计数、最近事件和带检测框与缺件 ROI 的预览。
+打开 8080 端口页面，查看带检测框与缺件 ROI 的实时预览。Jetson 与 Hailo-8 的页面在预览下方以文本显示 `/healthz` 计数，最近事件在 `/events` 查看；RK3588 / RK3576 的页面以面板形式显示这两项。
 
 ### 部署完成
 
 工位每帧发一条 MQTT 事件，并持续更新 Modbus 寄存器与线圈。
 
+#### ⚠️ 接 PLC 前必读：断流保护
+
+现在的版本在视频断流或断网后，合格信号可能不会清除；恢复后，旧画面也可能被判为合格。**不要只凭合格信号放行。**
+
+| 线圈 0（不合格） | 线圈 1（合格） | 含义 |
+|---|---|---|
+| 1 | 0 | 不合格 |
+| 0 | 1 | 合格，但要先确认是新结果 |
+| 0 | 0 | 没有结果，不能放行 |
+
+在 PLC 程序里加上保护。出现下面任何一种情况，都按「没有结果」处理，停机或转人工：
+
+- Modbus 读取失败或超时。
+- 心跳（HR 6–7）停止变化。
+- 超过 5 秒没有新结果。
+
+**怎么判断有没有新结果：** 心跳只说明程序在运行，画面卡住时它仍会走。Modbus 里没有表示「新结果」的寄存器，要看下面两项之一：
+
+- MQTT 主题 `<工位名>/inspection/<流编号>/results`：每处理一帧发一条消息。每路摄像头单独计时，5 秒内 `frame_id` 没有变化，就是没有新结果。设备重启后 `frame_id` 会从 0 重新开始，所以只判断「有没有变」，不判断「有没有变大」。
+- `http://<设备IP>:8080/healthz` 里的 `frames_processed`：5 秒内没有增加，就是没有新结果。它是所有摄像头的合计，只适合接一路摄像头时用。
+
+PLC 不能直接读这两项时，由网关或上位机判断后通知 PLC；做不到就不要自动放行。RK3588 / RK3576 自带的 MQTT 服务只能在本机访问，要从外部订阅须改用外部 broker。
+
+**使用 H.265 摄像头时，坏画面可能被判为合格。** 影响目前发布的镜像：`edge-inspection-assembly-jetson:0.1.0-dev`、`edge-inspection-assembly-rpi-hailo:0.1.0-dev` / `0.2.1`、`edge-inspection-rknn:0.1.0`。每次连上摄像头后（启动、断网恢复都算），到下一个关键帧之前，解码出来的可能是灰屏。模型在灰屏上找不到缺陷，就会输出合格。接 PLC 前先改好摄像头：
+
+- 摄像头的视频编码改为 **H.264**，关闭「智能编码」（H.264+、H.265+、Smart 等名称）和逐行刷新。
+- 关键帧间隔（I 帧间隔）设为 1 到 2 秒。例如 10 帧/秒时设为 10 到 20。
+- 分辨率不超过 1920×1080。
+- 视频用 TCP 传输（默认就是），不要改成 UDP。
+
+**没检出缺陷不等于画面正常。** 改用 H.264 后，镜头被挡、画面全黑、模糊或没对准时，仍可能判为合格。自动放行前，要另外确认工件到位、画面清晰。
+
+**断网恢复后：** `frame_id` 变化只说明有新的判定，不保证画面是最新的。先保持人工模式，核对前几件的实物与判定一致，再由人工恢复自动放行。
+
+**断网测试（接执行机构之前做）：**
+
+1. 断开剔除、放行等执行机构，只保留 PLC 读取信号。
+2. 放一件合格品，确认线圈 1 为 1，`frame_id` 或 `frames_processed` 在变化。
+3. 拔掉摄像头的网线（USB 摄像头拔 USB 线），等待至少 1 分钟。PLC 应在约 5 秒后停机或转人工，即使线圈 1 仍为 1、心跳仍在走。
+4. 换上一件不合格品，再把线插回。确认 PLC 没有自动恢复放行，并人工核对前几件。
+5. 恢复正常后，拔掉 PLC 与设备之间的网线。PLC 应按读取失败停机或转人工。
+6. 全部通过后，再接回执行机构。
+
 #### 快速验证
 
-1. 打开 `http://<设备IP>:8080/healthz`，`frames_processed` 在增长、`mqtt_rejected` 为 0。
-2. 执行 `mosquitto_sub -h <设备IP> -t '<工位名>/inspection/#' -C 5`（RK3588 / RK3576 随包 Mosquitto 仅监听 `127.0.0.1:1883`，请在板卡本机或通过 SSH 隧道执行 `mosquitto_sub -h 127.0.0.1 -t '<工位名>/inspection/#' -C 5`），每条事件带 `assembly`、`dimension` 段和 `verdict_reasons`。
-3. 从工装上拿走一个期望件：`missing_count` 上升，`verdict` 变成 `NG`。
-4. 用 Modbus 客户端连 502 端口、unit 1：Coil 0（NG）与 Coil 1（OK）互斥，HR 8 等于缺件数。
+**A. 开箱链路验收（随包 DeepPCB 演示权重与示例模板）：**
 
-#### 配置期望件清单
+1. 打开 `http://<设备IP>:8080/` 与 `http://<设备IP>:8080/healthz`：确认 MJPEG 预览正常加载并叠加缺件 ROI，`frames_processed` 在增长、`mqtt.rejected` 为 0（输入已知含缺陷的 DeepPCB 兼容裸板样本时会显示检测框；合格板或非裸板装配体无检测框属正常）。
+2. 执行 `mosquitto_sub -h <设备IP> -t '<工位名>/inspection/#' -C 5`（RK3588 / RK3576 随包 Mosquitto 仅监听 `127.0.0.1:1883`，请在板卡本机或通过 SSH 隧道执行 `mosquitto_sub -h 127.0.0.1 -t '<工位名>/inspection/#' -C 5`）：确认每路流均正常发布包含 `verdict`、`verdict_reasons`、`assembly` 与 `dimension` 的事件。
+3. 用 Modbus TCP 客户端连 502 端口、从站 1：确认 Coil 0（NG）与 Coil 1（OK）互斥且 HR 6/7 心跳递增。由于多路视频流共用同一组 Modbus 寄存器（保留最新一帧判定），将 Modbus HR 8（`assembly.missing_count`）或 HR 10/11（测量值 mm ×100 / 公差判定码）与 MQTT 逐项比对时，请**仅启用单路输入**验证；多路并发时请按具体主题 `<工位名>/inspection/<流编号>/results` 单独验收各路 MQTT 事件。
 
-在 `config/config.json` 的 `sources[]` 下为每台摄像头单独配置 `assembly` 与 `dimension` 段：
+**B. 真实产线缺件验收（按下方步骤替换为自有重训模型与 `assembly.expected[]` 模板后执行）：**
 
-- `assembly.expected[]`：一个装配位一条，填 `class`（模型类别之一）、`roi`（该摄像头画面下归一化的 `[x1, y1, x2, y2]`）、`min_count` 和 `label`（缺件时显示的名字）。
-- `dimension`：挂在看得到标定物的那一路，`calibration` 框住标定物，`measurements[]` 每项填 ROI、名义尺寸与 `tolerance_mm`。
-- `rules.ng_on_defect`、`ng_on_missing`、`ng_on_extra`、`ng_on_dimension` 分别控制哪些原因判 NG。
+4. 模型类别是零件时，在完整 `config.json` 中把 `rules.ng_on_defect` 设为 `false`：随包默认值 `true` 会把检测到的每个零件都算作缺陷，合格件永远不会判 OK。仅启用装配质检单路（或按该路独立 MQTT 主题核对），在固定机位下放入合格装配体并确认所有期望槽位匹配（`missing_count = 0`）且 `verdict` 为 `OK`；拿走一个期望件后，确认 `missing_count` 上升、`verdict` 翻转为 `NG` 且 Modbus HR 8 等于 `missing_count`。
+
+#### 替换模型与配置期望件清单 / ROI
+
+**推荐方式——SenseCraft 上位机一键推送：**
+
+优先使用 **SenseCraft 上位机** 一键推送自有产线重训模型（reComputer J30 / J40 用 `.engine`、reComputer R2000 Hailo-8 用 `.hef`；RK3588 / RK3576 请按下文手动替换模型），并同步下发 `assembly.expected[]` 期望件清单、ArUco 标定 ROI 与 `measurements[]` 尺寸公差。开箱仅预置可商用 DeepPCB（MIT）裸板铜箔缺陷演示权重（详见 `LICENSES.md`），绝不包含 NEU-DET 等非商用验证集权重。
+
+**高级回退——手动替换模型 / 配置与离线脚本：**
+
+离线环境或脚本自动化场景下，可在当前部署目录手动替换模型并编辑 `config/config.json`：
+
+- **各平台部署目录与 Compose 项目名：**
+  - **reComputer J30 / J40：** 远程 SSH `~/edge-inspection-assembly/jetson_assembly`，本地 `assets/jetson`（或 `.`），项目名 `edge_inspection_assembly`。
+  - **reComputer R2000（Hailo-8）：** 远程 SSH `~/edge-inspection-assembly-hailo/hailo_assembly`，本地 `assets/rpi-hailo`（或 `.`），项目名 `edge_inspection_assembly_hailo`。
+  - **reComputer RK3588 / RK3576：** 远程 SSH `~/edge-inspection-assembly-rk3588/rk3588_assembly` 或 `~/edge-inspection-assembly-rk3576/rk3576_assembly`，本地 `assets/rk`（或 `.`），项目名 `edge_inspection_assembly_rk3588` 或 `edge_inspection_assembly_rk3576`。
+- **手动替换模型：**
+  - **reComputer J30 / J40：** 将自训 YOLOX `.onnx` 放入 `models/`，在 Jetson 上构建 FP16 TensorRT 引擎（`/usr/src/tensorrt/bin/trtexec --onnx=models/<模型名>.onnx --saveEngine=models/<模型名>.engine --fp16 --skipInference --builderOptimizationLevel=3`），并在 `config/config.json` 中更新 `model.path`（`/models/<模型名>.engine`）与 `classes[]`。
+  - **reComputer R2000（Hailo-8）：** 将与 HailoRT 4.21.x 兼容的 INT8 `.hef`（DFC 3.31.x 编译）放入 `models/`，并在 `config/config.json` 中更新 `model.path`（`/models/<模型名>.hef`）与 `classes[]`。
+  - **reComputer RK3588 / RK3576：** 将对应板卡 `.rknn` 放入 `models/`（或在重部署时通过 `model_url` 指定），并在 `config/config.json` 中更新 `model.path`（`/models/<模型名>.rknn`）与 `classes[]`。
+- **期望件清单与尺寸配置：** 编辑 `config/config.json` 的 `sources[]`（或使用步骤 4 离线 SAM2 脚本生成 `assembly.expected[]`）：
+  - `assembly.expected[]`：一个装配位一条，填 `class`（与 `classes[]` 一致）、`roi`（归一化 `[x1, y1, x2, y2]`）、`min_count` 与 `label`。
+  - `dimension`：挂在看得到 ArUco 标定物的那一路，`calibration` 框住标定物，`measurements[]` 每项填 ROI、名义尺寸与 `tolerance_mm`。
+  - `rules.ng_on_defect`、`ng_on_missing`、`ng_on_extra`、`ng_on_dimension` 分别控制哪些原因判 NG。只有模型类别是缺陷时才保留 `ng_on_defect` 为 `true`。
+- **重载生效与复验：** 在上述对应部署目录执行 `docker compose -p <项目名> restart inspection`（分别对应 `edge_inspection_assembly`、`edge_inspection_assembly_hailo`、`edge_inspection_assembly_rk3588` 或 `edge_inspection_assembly_rk3576`；若同时修改了环境变量，请改用 `up -d --force-recreate inspection`），随后复查 `http://<设备IP>:8080/healthz` 与 `docker logs --tail 30 edge-inspection-assembly-app`，确认新模型成功加载且 `frames_processed` 持续递增。
 
 #### 读取输出
 
@@ -138,7 +207,7 @@ Modbus TCP，unit 1，端口 502：
 
 #### 下一步
 
-- 把示例期望清单换成自己的装配位，并用自己的图像重训模型。
+- 产线上线前，通过 SenseCraft 上位机一键推送（或上述手动回退方式）替换随包 DeepPCB 演示模型与示例期望清单。
 - 生产环境接远程 MES 时，部署后把 `config/config.json` 里的 `mqtt.host` 改为带认证的外部 broker（RK3588 / RK3576 再次部署会保留非回环 `mqtt` 配置，含 `host`、`port`、自定义 `topic`、认证与 TLS；使用仅绑定本机回环地址的随包 mosquitto 时主题由部署参数写入 `<工位名>/inspection/<流编号>/results`；Jetson 与 Hailo 的随包 broker 运行在宿主机网络上用于本地调试）。
 - 加摄像头就往 `sources[]` 里追加。reComputer J30 系列（Orin Nano 8GB）在关闭 MQTT 与 Modbus 时最多稳定运行 8 路 × 10 fps，带完整 I/O 时按更少路数规划；Hailo-8 加路数前先测一路。
 
@@ -152,9 +221,9 @@ Modbus TCP，unit 1，端口 502：
 | 一开线全是 NG | 期望清单还是随包示例，按工位重建 |
 | 每条事件里 `dimension.enabled` 都是 false | 该路没有 `dimension` 段，查看标定摄像头那一路的事件 |
 
-## 步骤 4: 用 SAM2 生成期望件清单与 ROI（可选） {#annotate_sam2 type=manual required=false config=devices/annotate_with_sam2.yaml}
+## 步骤 4: 用 SAM2 生成期望件清单与 ROI（可选离线回退） {#annotate_sam2 type=manual required=false config=devices/annotate_with_sam2.yaml}
 
-可选。在 GPU 工作站上用上游半自动标注工具（`tools/annotation/`）从自己的图像生成 `assembly.expected[]` 模板和 ROI profile，不用手写 ROI。这一步不在质检设备上运行。
+可选离线回退方案。常规配置优先使用步骤 3 的 SenseCraft 上位机一键推送；需在 GPU 工作站离线批量生成 `assembly.expected[]` 模板与 ROI profile 时使用本步骤（`tools/annotation/`）。本步骤不在质检设备上运行。
 
 ### 前置条件
 
@@ -173,54 +242,122 @@ Modbus TCP，unit 1，端口 502：
 
 ## 套餐: reCamera Pro {#recamera_pro}
 
-检测、OK/NG 判定、Modbus TCP 与 MQTT 全部跑在 reCamera Pro 上，不需要主机。
+轻量工业缺陷检测单机版，直接跑在 reCamera Pro 机载 NPU 上（免主机），输出 Modbus TCP 502 与可选 MQTT。**不含缺件比对与 ArUco 尺寸测量**（这两项请选边缘 AI 主机完整版）。
 
-- **已知限制：** 本套餐只做缺陷检测，不做缺件比对与尺寸测量（需要的话选「摄像头 + 边缘 AI 主机」套餐）。相机同一时刻只运行一个应用中心应用，激活本应用会停掉正在运行的应用。
-- **账号：** 相机 Web 控制台的管理员凭据。
-- **网络：** PLC 能访问相机的 502 端口；需要 MQTT 时准备一个 broker 地址。
+- **交付与合规：** 签名 `inspection-assembly` 通过应用中心或出厂预装交付；开箱仅预置可商用 DeepPCB（MIT）演示权重（绝不含 NEU-DET）。模型包含在应用内，随应用更新更换。
+
+> ⚠️ **接 PLC 前：** 断流或断网后，合格信号可能不会清除，不要只凭它放行。使用 H.265 摄像头时，坏画面也可能被判为合格，请改用 H.264。先按步骤 1 的「接 PLC 前必读」加保护并做断网测试。
 
 ## 步骤 1: 在 reCamera Pro 上部署质检节点 {#deploy_recamera_pro_assembly type=recamera_pro_app required=true config=devices/recamera_pro_assembly.yaml}
 
-先在相机 Web 控制台的应用中心安装 `inspection-assembly`，这一步套用设置并把它设为活动应用。`/userdata` 需要约 20 MB 空间。
+配置并激活 reCamera Pro 上的签名 `inspection-assembly` 应用，启用 Modbus TCP 502 与可选外部 MQTT 上报。
 
-填写设备名称；需要把判定发到 broker 时再填 broker 地址，留空时判定仍通过 Modbus TCP 输出。
+### 前置条件
+
+- **签名包交付：** 在相机 Web 控制台的**应用中心**安装签名的 `inspection-assembly` 应用包（0.1.4 或更高版本；或使用已出厂预装的整机）。`/userdata` 需保留约 20 MB 可用空间。模型包含在应用包内。
+- **单应用互斥：** 应用中心同一时刻只运行一个应用，激活 `inspection-assembly` 会自动停止当前运行中的其他应用。
+- **参数填写：** 填写 `device_name`（写入事件 payload 与主题 `inspection/<设备名称>/results`）；仅需 Modbus TCP 时 `mqtt_host` 留空，需向 MES 转发事件时填写外部 broker 地址。
 
 ### 接线
 
 > 📖 **工程与技术参考：** 现场工勘约束与物理接线细节，请参阅 [工程 Wiki · 现场部署规范](https://wiki.seeedstudio.com/cn/solutions/edge-assembly-inspection/#现场怎么部署)。
 
-填了 broker 时，每处理一帧向 `inspection/<设备名称>/results` 发一条 JSON 记录（QoS 0），内含判定、缺陷数、检测框与推理耗时。
+配置外部 broker 后，每处理一帧向 `inspection/<设备名称>/results` 发一条 JSON 记录（QoS 0），包含 OK/NG 判定、缺陷数、检测框与推理耗时。
 
 #### PLC 读到的内容
 
-Modbus TCP 端口 502、从站 1：线圈 0 是 NG、线圈 1 是 OK，保持寄存器 0–11 为类别、缺陷数、主框、心跳，以及缺件与尺寸计数。
+Modbus TCP 端口 502、从站 1：线圈 0 为 NG、线圈 1 为 OK（互斥），保持寄存器 HR 0–7 依次为主缺陷类别、缺陷数、主缺陷框（`cx, cy, w, h` ×10000）与 Unix 秒心跳。HR 8–10 保持为 0，HR 11 为 4（未标定），因为 reCamera Pro 轻量单机版不含缺件比对与 ArUco 尺寸测量。
+
+#### 更换模型
+
+模型包含在签名的 `inspection-assembly` 应用内，为可商用的 DeepPCB（MIT）演示模型（详见 `LICENSES.md`）。要更换模型，请在相机**应用中心**安装包含新模型的应用版本。更新时应用会重启，检测会中断。
+
+SenseCraft 上位机不能向 reCamera Pro 推送模型。要使用自有重训模型，请选「摄像头 + 边缘 AI 主机」套餐。
+
+### 部署完成
+
+#### ⚠️ 接 PLC 前必读：断流保护
+
+现在的版本在视频断流或断网后，合格信号可能不会清除；恢复后，旧画面也可能被判为合格。**不要只凭合格信号放行。**
+
+| 线圈 0（不合格） | 线圈 1（合格） | 含义 |
+|---|---|---|
+| 1 | 0 | 不合格 |
+| 0 | 1 | 合格，但要先确认是新结果 |
+| 0 | 0 | 没有结果，不能放行 |
+
+在 PLC 程序里加上保护。出现下面任何一种情况，都按「没有结果」处理，停机或转人工：
+
+- Modbus 读取失败或超时。
+- 心跳（HR 6–7）停止变化。
+- 超过 5 秒没有新结果。
+
+**怎么判断有没有新结果：** 心跳只说明程序在运行，画面卡住时它仍会走。Modbus 里没有表示「新结果」的寄存器，要看 MQTT：
+
+- 主题 `inspection/<设备名称>/results` 每处理一帧发一条消息。5 秒内 `frame_id` 没有变化，就是没有新结果。应用重启后 `frame_id` 会从 0 重新开始，所以只判断「有没有变」，不判断「有没有变大」。
+- 需要在部署时填写 broker 地址。PLC 不能直接读 MQTT 时，由网关或上位机判断后通知 PLC。没有配置 broker 就无法判断有没有新结果，不要自动放行。
+
+**相机设为 H.265 时，坏画面可能被判为合格。** `inspection-assembly` 0.1.6 实测：相机设为 H.265 时，750 帧里有 567 帧是坏的。更早的版本也按受影响处理。模型在坏画面上找不到缺陷，就会输出合格。接 PLC 前先改好相机的视频设置：
+
+- 摄像头的视频编码改为 **H.264**，关闭「智能编码」（H.264+、H.265+、Smart 等名称）和逐行刷新。
+- 关键帧间隔（I 帧间隔）设为 1 到 2 秒。例如 10 帧/秒时设为 10 到 20。
+- 分辨率不超过 1920×1080。
+
+**没检出缺陷不等于画面正常。** 改用 H.264 后，镜头被挡、画面全黑、模糊或没对准时，仍可能判为合格。自动放行前，要另外确认工件到位、画面清晰。
+
+**断网恢复后：** `frame_id` 变化只说明有新的判定，不保证画面是最新的。先保持人工模式，核对前几件的实物与判定一致，再由人工恢复自动放行。
+
+**断网测试（接执行机构之前做）：**
+
+1. 断开剔除、放行等执行机构，只保留 PLC 读取信号。
+2. 放一件合格品，确认线圈 1 为 1，`frame_id` 在变化。
+3. 停掉 MQTT broker，相机与 PLC 保持连接。PLC 应在约 5 秒后停机或转人工，即使线圈 1 仍为 1、心跳仍在走。
+4. 恢复 broker，再拔掉相机网线，等待至少 1 分钟。PLC 应按读取失败停机或转人工。
+5. 换上一件不合格品，再把网线插回。确认 PLC 没有自动恢复放行，并人工核对前几件。
+6. 全部通过后，再接回执行机构。
 
 ### 故障排查
 
 | 现象 | 处理 |
 |------|------|
-| 应用中心里没有这个应用 | 先在应用中心安装 `inspection-assembly` |
+| 应用中心里没有 `inspection-assembly` | 先在相机 Web 控制台应用中心安装签名发布包（或确认设备为出厂预装版本） |
 | 激活后另一个应用停了 | 属正常，应用中心同一时刻只运行一个应用 |
-| broker 上收不到事件，但面板显示在处理帧 | 检查 broker 地址和凭据，查看状态面板的 `mqtt.last_error` |
-| Modbus 502 上什么都没有 | 确认本应用是活动应用，且相机上没有别的进程占用 502 |
+| broker 上收不到事件，但面板显示在处理帧 | 检查外部 broker 地址、凭据及相机状态面板中的 `mqtt.last_error` |
+| Modbus 502 上什么都没有 | 确认 `inspection-assembly` 为当前活动应用，且相机上无其他进程占用 502 端口 |
 
 ## 步骤 2: 确认判定真的出了设备 {#verify_recamera_pro_assembly type=manual required=true verify=true config=devices/verify_recamera_pro_assembly.yaml}
 
-从网络上读 Modbus TCP，确认判定已输出。
+确认 NG/OK 判定已通过 Modbus TCP 502 送出相机。
 
-1. 把相机对准工位，让板子在画面里
-2. 在网络上任意一台机器读端口 502、从站 1 的线圈 0/1 与保持寄存器 0–11
-3. 一秒后再读一次
+1. 让相机先后拍到一块缺陷板和一块合格板。
+2. 在同网段任意机器上，每块板都读取 `<相机IP>:502`、从站 1 的线圈 0/1 与保持寄存器 HR 0–11，间隔 1 秒读两次。
 
-两次读之间 HR 6/7 的心跳递增，且线圈 0 与线圈 1 恰有一个为 1，即通过。画面里是缺陷板时线圈 0 为 1、HR 1 是缺陷数；合格板时线圈 1 为 1、HR 1 为 0。
+**通过标准：** HR 6/7 心跳递增，缺陷板仅线圈 0（NG）为 1，合格板仅线圈 1（OK）为 1。逐项数值见下方；配置了外部 broker 时还需验收 MQTT。
+
+### 接线
+
+- **心跳：** 两次读取间 HR 6/7 递增。
+- **线圈：** 线圈 0 与线圈 1 始终互斥。
+- **缺陷板：** 线圈 0 = 1、线圈 1 = 0 且 HR 1 > 0。
+- **合格板：** 线圈 0 = 0、线圈 1 = 1 且 HR 1 = 0。
+- **预留寄存器：** 两块板上 HR 8–10 均为 0，HR 11 均为 4（未标定，单机缺陷版）。
+
+#### MQTT 验收（配置了外部 broker 时）
+
+分别在缺陷板与合格板上执行 `mosquitto_sub -h <brokerIP> -t 'inspection/<设备名称>/results' -C 5`，确认每处理一帧收到一条 JSON 记录：`verdict` 与线圈 0/1（NG/OK）一致、`defect_count` 与 HR 1 一致，且 payload 包含有效的 `detections` 与 `inference_time_ms`。
+
+#### 应用更新后
+
+应用更新可能带来新模型。请重做 Modbus 验收；使用 broker 时也重做 MQTT 验收。
 
 ### 故障排查
 
 | 现象 | 处理 |
 |------|------|
-| 502 连接被拒 | 确认本应用是活动应用，且没有别的进程占用该端口 |
-| 心跳不递增 | 应用从相机自带 `rkipc` 的 RTSP 子码流取图，确认 `rkipc` 在运行 |
-| 两个线圈都读到 0 | 第一帧尚未处理完，再读一次 |
+| 502 连接被拒 | 确认 `inspection-assembly` 为活动应用，且没有别的进程占用 502 端口 |
+| 心跳不递增 | 应用从相机自带 `rkipc` 的 RTSP 子码流取图，确认 `rkipc` 正在运行 |
+| 两个线圈都读到 0 | 第一帧尚未处理完，等待 1 秒后再读一次 |
+| Modbus 正常但 MQTT 收不到消息 | 核对外部 broker 地址、端口、凭据以及相机到 broker 的网络连通性 |
 
 ### 后续步骤
 - [查看完整工程 Wiki 与二次开发指南](https://wiki.seeedstudio.com/cn/solutions/edge-assembly-inspection/)
