@@ -1,22 +1,27 @@
-> ⚠️ **The bundled model is trained on DeepPCB (a bare-board copper-defect dataset), not assembly missing-part data.** For a real assembly station, retrain on your own data (real PCBA plus caliper measurements).
+> ⚠️ **Compliance & Scope Notice: Out-of-box factory packages ship ONLY with commercial-safe demo weights trained on DeepPCB (MIT License) — a bare-board copper-defect dataset, not real assembly missing-part data.** No non-commercial or license-unclear validation dataset weights (such as NEU-DET) are ever bundled into commercial firmware or deployment packages. For a real production station, retrain on your own assembly data (real PCBA plus caliper measurements) and replace the model on the Edge AI Box.
 
 ## What it does
 
-A camera watches one inspection station and checks every frame for defects, missing parts and dimensions out of tolerance; any failure makes the frame NG. The verdict goes to the PLC over Modbus TCP and to the MES or historian over MQTT at the same time.
+A fixed camera watches one inspection station and checks every frame locally, handing the OK/NG verdict to the PLC over Modbus TCP 502 and to the MES or historian over MQTT at the same time.
+
+This solution ships in **two deployment forms** to fit different line budgets and inspection scopes:
+
+- **Full Quality Inspection Edition (IP Camera + Edge AI Box)**: Runs on **reComputer J30 / J40 (Jetson Orin)**, **reComputer R2000 (Hailo-8)**, or **reComputer RK3588 / RK3576** with an external RTSP/ONVIF IP camera (USB camera passthrough is also supported on Jetson and Hailo-8; RK3588 / RK3576 accept RTSP/RTSPS cameras or recordings under `/data/`). Delivers **defect detection + missing-part comparison + ArUco dimension measurement + Modbus TCP 502 + MQTT + HTTP 8080 web panel**.
+- **Lightweight Standalone Defect Detection Edition (reCamera Pro)**: Runs directly on the camera's onboard NPU with no external host, delivering **defect detection + OK/NG verdict + Modbus TCP 502 + optional external MQTT** via a signed App Center package or factory pre-installation. **Does not include missing-part comparison or ArUco dimension measurement** (choose the Edge AI Box full edition for those).
 
 ## What you get
 
-- **Missing-part check**: shows which slot is empty and any extra parts.
-- **Dimension check**: converts to millimetres with a calibration reference and reports ok, undersize or oversize against nominal ± tolerance.
-- **Ready for the PLC**: the coil gives OK/NG, registers give missing count, dimension and tolerance result; PLC programs that read the surface-inspection registers keep working.
-- **One MQTT event per frame**: verdict reasons, boxes, missing-part and dimension details for traceability.
-- **Per-camera configuration**: missing-part template and measurement area are set per camera; each of the four NG rules can be switched off.
+- **Missing-part check (Full Edition)**: compares detections against your `assembly.expected[]` slot template to show missing and extra parts.
+- **ArUco dimension check (Full Edition)**: converts pixels to millimetres with an in-plane ArUco reference and reports ok, undersize, or oversize against nominal ± tolerance.
+- **Ready for the PLC (Both Forms)**: Coil 0 (NG) / Coil 1 (OK) are mutually exclusive; HR 0–7 carry defect class, count, primary box and heartbeat, and HR 8–11 (Full Edition) add missing count, extra count, measured mm ×100 and tolerance code.
+- **One MQTT event per frame**: structured JSON verdicts, boxes, and (in the Full Edition) missing-part and dimension details for MES traceability.
+- **One-click model and config replacement (reComputer J30 / J40 and R2000 Hailo-8)**: push your production weights and `assembly.expected[]` / ROI profiles from the SenseCraft companion host. On reCamera Pro the model is part of the signed app and changes with an app update from the App Center.
 
 ## Where it fits
 
-- PCBA and small-assembly stations where a fixed camera can see every part slot.
-- Incoming or outgoing inspection against drawing tolerances.
-- PLC lines already using an OK/NG coil that want a reason code.
+- PCBA and small-assembly stations where a fixed camera sees every part slot (Full Edition on reComputer J30 / J40 or reComputer R2000 Hailo-8).
+- Incoming or outgoing inspection against drawing tolerances using an in-plane ArUco marker (Full Edition).
+- Compact PLC stations that only need host-free defect detection with OK/NG coils and optional MQTT reporting (reCamera Pro Lightweight Standalone Edition).
 
 ## Measured results
 
@@ -43,35 +48,39 @@ Test device: reComputer J30 series (J3011, Orin Nano 8GB); dataset: DeepPCB6 val
 
 | Interface | Content |
 |---|---|
-| MQTT "&lt;device-name&gt;/inspection/&lt;stream-id&gt;/results" | Per-frame verdict, reasons, boxes, missing-part and dimension details |
-| Modbus TCP 502 | Coil 0 NG / coil 1 OK; HR 0–7 defect info, HR 8–11 missing count, extra count, millimetres ×100, tolerance code |
-| HTTP 8080 "/healthz" "/events" "/preview.mjpg" | Health counters, recent events, live view with boxes and slot areas |
+| MQTT (`<device-name>/inspection/<stream-id>/results` on Edge AI Box; `inspection/<device-name>/results` on reCamera Pro when an external broker is configured) | Per-frame verdict, reasons, boxes; missing-part and dimension details included in the Full Edition |
+| Modbus TCP 502 (Unit 1) | Coil 0 NG / Coil 1 OK; HR 0–7 defect info & heartbeat (both forms); HR 8–11 missing count, extra count, millimetres ×100, tolerance code (Full Edition; on reCamera Pro HR 8–10 are 0 and HR 11 is 4) |
+| HTTP 8080 (`/healthz`, `/events`, `/preview.mjpg` — Full Edition only) | Health counters, recent events, live MJPEG view with boxes and slot ROIs |
 
-"HR 10 = 0" does not mean 0 mm was measured; read the tolerance code in HR 11 first.
+`HR 10 = 0` does not mean 0 mm was measured; read the tolerance code in HR 11 first.
 
 ## Semi-automatic Annotation Tool
 
-"tools/annotation/" in the upstream repository runs on a PC: draw boxes, SAM 2.1 generates the slot areas, and the tool exports the missing-part template. See the optional annotation step in the deployment guide.
+For advanced offline workflows, `tools/annotation/` in the upstream repository runs on a GPU workstation: draw boxes, SAM 2.1 generates the slot areas, and the tool exports the `assembly.expected[]` template. For routine commissioning on reComputer J30 / J40 and R2000 Hailo-8, push models and `assembly.expected[]` / ROI updates directly from the SenseCraft companion host (see the deployment guide).
 
 ## Deployment Comparison
 
-| | Camera + reComputer J30 / J40 | Camera + reComputer R2000 (Hailo-8) | reCamera Pro |
+| | Full Edition: Camera + reComputer J30 / J40 | Full Edition: Camera + reComputer R2000 (Hailo-8) | Lightweight Edition: reCamera Pro |
 |---|---|---|---|
+| Positioning | Full assembly, dimension & defect inspection | Industrial full inspection (Hailo-8) | Lightweight standalone industrial defect detection |
 | mAP50 | **0.9876** | **0.9858** | **0.9870** |
 | Latency P50 | End to end **10.92 ms** | End to end **11.89 ms** | Inference **30.9 ms** |
-| Missing-part and dimension checks | Yes | Yes | No |
+| Defect detection | Yes | Yes | Yes |
+| Missing-part comparison & ArUco dimension check | Yes | Yes | **No** (choose Edge AI Box full edition) |
+| HTTP 8080 live preview & multi-camera | Yes | Yes | No (camera Web Console App Center status panel) |
 | Host required | Yes | Yes | No |
-| First deploy | TensorRT engine built on device, ~5 minutes | Three Hailo version checks must pass | — |
+| Delivery & model update | Docker deploy + SenseCraft companion one-click model/ROI push (manual `.engine`/config & offline SAM2 fallback) | Docker deploy + SenseCraft companion one-click model/ROI push (manual `.hef`/config & offline SAM2 fallback) | Signed app from the App Center or factory pre-install; the model changes with an app update |
+| First deploy | TensorRT engine built on device, ~5 minutes | Three HailoRT 4.21.x checks must pass | Install or enable signed `inspection-assembly` app |
 
 ## Usage Notes
 
 - Template slot areas are picture coordinates; moving or refocusing the camera means rebuilding them. Fix the camera first.
-- The bundled template is an example; replace it with your own product's slots before going live.
+- The bundled DeepPCB model and template are commercial-safe commissioning examples; replace them with your own product's slots and retrained model before going live.
 - Dimension measurement assumes a single plane: a tilted part, a reference at a different distance, or a low-contrast edge causes error or a failed measurement.
 - Reading coil and registers in two requests can span two verdicts; read registers first and treat the coil as the trigger.
 - Multiple streams share one register bank holding only the latest verdict; per-stream results come from MQTT.
-- The bundled MQTT broker is local and anonymous; use a broker with credentials in production.
+- The bundled Edge AI Box MQTT broker is local and anonymous; use an authenticated external broker in production.
 
-## Licensing note
+## Licensing & Compliance
 
-Runtime code and the YOLOX detector are Apache-2.0, with no Ultralytics code or weights. The training data DeepPCB is MIT-licensed; attribution is in "gallery/ATTRIBUTION.md".
+Runtime code and the YOLOX detector are Apache-2.0, with zero Ultralytics code or weights. Out-of-box factory firmware and deployment packages bundle **only commercial-safe demo weights trained on DeepPCB (MIT License)** and **never bundle non-commercial validation dataset weights (such as NEU-DET)**. Customers deploy their own retrained production weights on the Edge AI Box edition. Full component and dataset records are in `LICENSES.md` and `gallery/ATTRIBUTION.md`.
