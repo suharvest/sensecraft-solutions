@@ -27,10 +27,10 @@ Bring the lights, curtains, air conditioner and Zigbee sensors in a home into Ho
 
 | Device | Description | Required |
 |--------|-------------|----------|
-| ARM64 Linux host (64-bit OS, 8GB RAM) | Runs Home Assistant | ✓ Required |
-| Voice host: reComputer J40 (Orin NX 16GB), J30 (Orin Nano 8GB), RK3588 or RK3576 (8GB), any one | Runs local speech recognition and speech synthesis; the J40 and an RK3588 (16GB) with an RK1828 card also run a local LLM | ✓ Required |
-| Home Assistant Connect ZBT-2 | Plugs into a USB port on the Home Assistant host and connects Zigbee devices | ✓ Required |
-| Home Assistant Voice Preview Edition | Voice terminal in the room: listens for commands and plays replies | ✓ Required |
+| ARM64 Linux host (64-bit OS, 8GB RAM) | Runs Home Assistant in split-host presets (not needed in the RK3588 16GB single-host preset) | Optional (required for split-host) |
+| Voice host: reComputer RK3588 (16GB for single-host or RK1828; 8GB or 16GB for split-host cloud LLM), reComputer J40 (Orin NX 16GB), J30 (Orin Nano 8GB), or RK3576 (8GB, split-host only) | Runs local speech recognition and speech synthesis; reComputer RK3588 (16GB) can also run Home Assistant on the same host; J40 and RK3588 (16GB) with an RK1828 card also run a local LLM | ✓ Required |
+| Voice terminal: reSpeaker XVF3800 4-Mic Array 44mm (wired USB or wireless XIAO ESP32-S3 Plus) + 5W speaker expansion, or Home Assistant Voice Preview Edition | Listens for wake word and commands in the room and plays spoken replies | ✓ Required |
+| Home Assistant Connect ZBT-2 | Plugs into a USB port on the Home Assistant host and connects Zigbee devices | Optional |
 | SONOFF SNZB Zigbee sensor | Reports room temperature, humidity and similar states | Optional |
 
 ### Network requirements

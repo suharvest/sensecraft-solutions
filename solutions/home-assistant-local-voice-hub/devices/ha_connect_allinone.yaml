@@ -1,0 +1,161 @@
+version: "1.0"
+id: ha_connect_allinone
+name: Connect local voice to Home Assistant (single host)
+name_i18n: {zh: 把本机语音服务接入 Home Assistant（单机版）}
+type: ha_integration
+# Single-host RK3588 integration over Home Assistant's HTTP / WebSocket API:
+#   - Wyoming STT and TTS entries automatically point at loopback 127.0.0.1
+#     (no cross-host IP input needed);
+#   - Optional Wyoming Satellite entry on 127.0.0.1:{{wyoming_satellite_port}}
+#     when wired USB reSpeaker mode (usb-mic profile) is enabled;
+#   - LiteLLM entry + conversation agent (skipped when llm_api_key is empty);
+#   - Assist pipeline "Home Voice" (preferred, prefer_local_intents: true).
+inherit_host_from: rk3588_allinone_deploy
+ha_integration:
+  entries:
+    - id: stt
+      domain: wyoming
+      title: "Speech-to-text 127.0.0.1:{{wyoming_stt_port}}"
+      data:
+        - {name: host, value: "127.0.0.1"}
+        - {name: port, value_from: wyoming_stt_port, type: int}
+    - id: tts
+      domain: wyoming
+      title: "Text-to-speech 127.0.0.1:{{wyoming_tts_port}}"
+      data:
+        - {name: host, value: "127.0.0.1"}
+        - {name: port, value_from: wyoming_tts_port, type: int}
+    - id: satellite
+      domain: wyoming
+      title: "USB Voice Satellite 127.0.0.1:{{wyoming_satellite_port}}"
+      skip_if_empty: [wyoming_satellite_port]
+      data:
+        - {name: host, value: "127.0.0.1"}
+        - {name: port, value_from: wyoming_satellite_port, type: int}
+    - id: llm
+      domain: litellm
+      title: "{{llm_base_url}}"
+      skip_if_empty: [llm_api_key]
+      data:
+        - {name: url, value_from: llm_base_url}
+        - {name: api_key, value_from: llm_api_key}
+      subentries:
+        - id: agent
+          type: conversation
+          title_from_field: model
+          data:
+            - {name: model, value_from: llm_model}
+            - name: prompt
+              value: >-
+                You are the home voice assistant. Answer briefly in spoken
+                language, in the language the user speaks. You cannot control
+                devices in the home and cannot see their state. When the user
+                asks you to switch or adjust a device, do not say it is done;
+                ask them to say it again using the device's exact name.
+            - {name: llm_hass_api, value: "", type: list}
+  pipeline:
+    name: Home Voice
+    language_from: assistant_language
+    conversation: llm.agent
+    stt: stt
+    tts: tts
+    prefer_local_intents: true
+user_inputs:
+  - id: ha_host
+    name: RK3588 host address
+    name_i18n: {zh: RK3588 主机地址}
+    type: text
+    required: true
+    default_template: "{{rk3588_allinone_deploy.host}}"
+    validation: {pattern: "^([A-Za-z0-9-]+\\.)*[A-Za-z0-9-]+$|^\\[[0-9A-Fa-f:.]+\\]$"}
+    description: IP address of the reComputer RK3588 from step 1 (local voice connects inside the host over 127.0.0.1).
+    description_i18n: {zh: 步骤 1 的 reComputer RK3588 IP 地址（本机语音服务通过 127.0.0.1 自动对接，无需填写语音主机 IP）。}
+  - id: ha_port
+    name: Home Assistant port
+    name_i18n: {zh: Home Assistant 端口}
+    type: text
+    required: true
+    default: "8123"
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+    description: Filled in from step 1; change it only if you reinstalled on a different port.
+    description_i18n: {zh: 自动带入步骤 1 的端口；仅在改用其他端口重装时修改。}
+  - id: ha_username
+    name: Home Assistant username
+    name_i18n: {zh: Home Assistant 用户名}
+    type: text
+    required: true
+    description: The administrator account you created when you first opened Home Assistant.
+    description_i18n: {zh: 首次打开 Home Assistant 时创建的管理员账号。}
+  - id: ha_password
+    name: Home Assistant password
+    name_i18n: {zh: Home Assistant 密码}
+    type: password
+    required: true
+    description: Password of that administrator account. Used only to set up Home Assistant and not saved.
+    description_i18n: {zh: 该管理员账号的密码，只用于这次配置 Home Assistant，不会保存。}
+  - id: wyoming_stt_port
+    name: Speech-to-text port
+    name_i18n: {zh: 语音转文字端口}
+    type: text
+    required: true
+    default: "10300"
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+    description: Filled in from step 1; connected on 127.0.0.1.
+    description_i18n: {zh: 自动带入步骤 1 的端口，默认连接本机 127.0.0.1。}
+  - id: wyoming_tts_port
+    name: Text-to-speech port
+    name_i18n: {zh: 文字转语音端口}
+    type: text
+    required: true
+    default: "10200"
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+    description: Filled in from step 1; connected on 127.0.0.1.
+    description_i18n: {zh: 自动带入步骤 1 的端口，默认连接本机 127.0.0.1。}
+  - id: wyoming_satellite_port
+    name: USB voice satellite port (wired USB mode only)
+    name_i18n: {zh: USB 语音卫星端口（仅限有线 USB 模式）}
+    type: text
+    required: false
+    placeholder: "10700"
+    validation:
+      pattern: "^(|[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+    description: If you enabled the wired USB reSpeaker mode in step 1, enter 10700 to register the local Wyoming Satellite on 127.0.0.1. Leave empty for wireless ESPHome or Voice Preview Edition.
+    description_i18n: {zh: 若步骤 1 选择了有线 USB reSpeaker 模式，填 10700 自动注册本机 127.0.0.1 的 Wyoming Satellite；使用无线 ESPHome 卫星或 Voice 预览版请留空。}
+  - id: assistant_language
+    name: Voice assistant language
+    name_i18n: {zh: 语音助手语言}
+    type: select
+    required: true
+    default: en
+    default_i18n: {zh: zh-cn}
+    options:
+      - {value: zh-cn, label: 中文}
+      - {value: en, label: English}
+  - id: llm_base_url
+    name: LLM API address
+    name_i18n: {zh: 大模型服务地址}
+    type: text
+    required: true
+    placeholder: https://api.deepseek.com
+    validation: {pattern: "^https?://([A-Za-z0-9.-]+|\\[[0-9A-Fa-f:.]+\\])(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$"}
+    description: Filled in from step 1.
+    description_i18n: {zh: 自动带入步骤 1 填写的地址。}
+  - id: llm_api_key
+    name: API key (optional)
+    name_i18n: {zh: 服务密钥（可选）}
+    type: password
+    required: false
+    description: Enter it to finish setup now, so you can talk to the voice assistant right after this step. Leave it empty to enter it in Home Assistant later. Sent only to Home Assistant.
+    description_i18n: {zh: 填写后本步完成即可直接对话；留空则之后在 Home Assistant 中填写。只发送给 Home Assistant。}
+  - id: llm_model
+    name: Model name
+    name_i18n: {zh: 模型名称}
+    type: text
+    required: false
+    placeholder: deepseek-flash
+    validation: {pattern: "^[A-Za-z0-9._:/@+-]*$"}
+    description: Needed only with an API key. The model name from your LLM provider, for example deepseek-flash.
+    description_i18n: {zh: 填写服务密钥时需要。大模型服务商提供的模型名称，例如 deepseek-flash。}

@@ -1,0 +1,33 @@
+version: "1.0"
+id: verify_ha_allinone
+name: Verify Home Assistant and local voice
+name_i18n: {zh: 验证 Home Assistant 与本地语音}
+type: web_dashboard
+inherit_host_from: rk3588_allinone_deploy
+web_dashboard:
+  url: "http://{{ha_host}}:{{ha_port}}/"
+  title: Home Assistant
+  title_i18n: {zh: Home Assistant}
+  description: Open Home Assistant on the reComputer RK3588 and test the Home Voice assistant with "Turn on the living room light".
+  description_i18n: {zh: 打开 reComputer RK3588 上的 Home Assistant，用「打开客厅灯」测试 Home Voice 语音助手。}
+user_inputs:
+  - id: ha_host
+    name: RK3588 host address
+    name_i18n: {zh: RK3588 主机地址}
+    type: text
+    required: true
+    default_template: "{{rk3588_allinone_deploy.host}}"
+    validation: {pattern: "^([A-Za-z0-9-]+\\.)*[A-Za-z0-9-]+$|^\\[[0-9A-Fa-f:.]+\\]$"}
+    description: IP address of the reComputer RK3588 from step 1.
+    description_i18n: {zh: 步骤 1 的 reComputer RK3588 IP 地址。}
+  - id: ha_port
+    name: Home Assistant port
+    name_i18n: {zh: Home Assistant 端口}
+    type: text
+    required: true
+    default: "8123"
+    default_template: "{{ha_port}}"
+    validation:
+      pattern: "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+    description: Auto-filled from step 1; change it only if you reinstalled on a different port.
+    description_i18n: {zh: 自动带入步骤 1 填写的端口；仅在改用其他端口重装时修改。}

@@ -51,8 +51,8 @@ intro:
       description: The voice terminal, the Home Assistant host and the voice host are on the same local network.
       description_i18n: {zh: 语音终端、Home Assistant 主机和语音主机在同一局域网。}
     - type: usb
-      description: The ZBT-2 plugs into a USB port on the Home Assistant host.
-      description_i18n: {zh: ZBT-2 插在 Home Assistant 主机的 USB 口上。}
+      description: Optional ZBT-2 Zigbee coordinator or wired USB reSpeaker XVF3800 44mm plugs into a USB port on the host.
+      description_i18n: {zh: 可选的 ZBT-2 Zigbee 协调器或有线 USB reSpeaker XVF3800 44mm 插在主机的 USB 口上。}
   device_catalog:
     external_raspberry_pi_5:
       name: ARM64 Linux host (8GB)
@@ -68,18 +68,30 @@ intro:
       description_i18n: {zh: 运行本地语音识别和语音合成；设备控制之外的问题交给你填写的云端大模型。选 Jetson Orin Nano 8GB 模组。}
       purchase: {require: {module: [orin_nano_8]}}
     # No product family exists for the RK1828 / RM182X card; this entry covers
-    # both the card variant (local LLM) and the cloud-LLM variant, as in
-    # conversational_voice_ai.
+    # the 16GB single-host preset, the card variant (local LLM), and the
+    # split-host cloud-LLM variant, as in conversational_voice_ai.
+    # Keep purchase unrestricted at the shared catalog level so existing
+    # rpi_rk_cloud split-host users with 8GB RK3588 boards stay eligible;
+    # the rk3588_allinone preset enforces 16GB RAM via its preflight guard.
     recomputer_rk3588:
-      description: Runs local speech recognition and speech synthesis. With an RK1828 card (16GB board) it also runs a local LLM; without it, questions other than device control go to the cloud LLM you enter.
-      description_i18n: {zh: 运行本地语音识别和语音合成。装 RK1828 加速卡（16GB 主板）时同时运行本地大模型；不装时，设备控制之外的问题交给你填写的云端大模型。}
+      description: Runs local speech recognition and speech synthesis, and can host Home Assistant together on a single 16GB board (single-host preset). With an RK1828 card (16GB board) it also runs a local LLM; without it, questions other than device control go to the cloud LLM you enter.
+      description_i18n: {zh: 运行本地语音识别和语音合成，16GB 主板也可在同一台设备上合并运行 Home Assistant 与本地语音（单机套餐）。装 RK1828 加速卡（16GB 主板）时同时运行本地大模型；不装时，设备控制之外的问题交给你填写的云端大模型。}
     recomputer_rk3576:
       description: Runs local speech recognition and speech synthesis; questions other than device control go to the cloud LLM you enter.
       description_i18n: {zh: 运行本地语音识别和语音合成；设备控制之外的问题交给你填写的云端大模型。}
       purchase: {require: {ram_gb: [8]}}
+    respeaker_xvf3800_44mm:
+      description: 4-microphone array with hardware echo cancellation (44mm with case). Supports wired USB connection to the RK3588 or wireless Wi-Fi ESPHome satellite mode with XIAO ESP32-S3 Plus; pair with a 5W speaker expansion.
+      description_i18n: {zh: 带外壳 44mm 四麦阵列（硬件回声消除）。支持 USB 有线直连 RK3588 或搭配 XIAO ESP32-S3 Plus 作为 Wi-Fi ESPHome 无线语音卫星，配合 5W 扬声器扩展底座使用。}
+      purchase: {require: {enclosure: [case]}}
+    generic_speaker_5w:
+      name: 5W speaker expansion (4 Ω JST / 3.5 mm)
+      name_i18n: {zh: 5W 扬声器扩展底座（4 Ω JST / 3.5 mm）}
+      description: Connects to the reSpeaker XVF3800 44mm JST speaker header or 3.5 mm jack to play spoken replies.
+      description_i18n: {zh: 接入 reSpeaker XVF3800 44mm 的 JST 扬声器接口或 3.5 mm 音频口播报语音回复。}
     home_assistant_connect_zbt:
-      description: Plugs into the Home Assistant host so Zigbee sensors and switches can join.
-      description_i18n: {zh: 插在 Home Assistant 主机上，让 Zigbee 传感器和开关接入。}
+      description: Optional Zigbee coordinator that plugs into the Home Assistant host so Zigbee sensors and switches can join.
+      description_i18n: {zh: 可选 Zigbee 协调器，插在 Home Assistant 主机上即可接入 Zigbee 传感器和开关。}
     home_assistant_voice:
       description: Voice terminal in the room; listens for commands and plays the replies.
       description_i18n: {zh: 放在房间里的语音终端，听指令、播报回复。}
@@ -136,7 +148,7 @@ intro:
       device_groups:
         - {id: hub, name: Home Assistant host, name_i18n: {zh: Home Assistant 主机}, role: hub, type: single, required: true, options: [{device_ref: external_raspberry_pi_5}], default: external_raspberry_pi_5}
         - {id: voice_host, name: Voice host, name_i18n: {zh: 语音主机}, role: primary_host, type: single, required: true, options: [{device_ref: recomputer_j40}, {device_ref: recomputer_rk3588}, {device_ref: recomputer_j30}], default: recomputer_j40}
-        - {id: radio, name: Zigbee coordinator, name_i18n: {zh: Zigbee 协调器}, role: accessory, type: single, required: true, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
+        - {id: radio, name: Zigbee coordinator (optional), name_i18n: {zh: Zigbee 协调器（可选）}, role: accessory, type: single, required: false, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
         - {id: satellite, name: Voice terminal, name_i18n: {zh: 语音终端}, role: accessory, type: single, required: true, options: [{device_ref: home_assistant_voice}], default: home_assistant_voice}
     - id: rpi_rk_cloud
       readiness:  # generated by scripts/readiness.py
@@ -174,8 +186,30 @@ intro:
       device_groups:
         - {id: hub, name: Home Assistant host, name_i18n: {zh: Home Assistant 主机}, role: hub, type: single, required: true, options: [{device_ref: external_raspberry_pi_5}], default: external_raspberry_pi_5}
         - {id: voice_host, name: Voice host, name_i18n: {zh: 语音主机}, role: primary_host, type: single, required: true, options: [{device_ref: recomputer_rk3588}, {device_ref: recomputer_rk3576}], default: recomputer_rk3588}
-        - {id: radio, name: Zigbee coordinator, name_i18n: {zh: Zigbee 协调器}, role: accessory, type: single, required: true, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
+        - {id: radio, name: Zigbee coordinator (optional), name_i18n: {zh: Zigbee 协调器（可选）}, role: accessory, type: single, required: false, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
         - {id: satellite, name: Voice terminal, name_i18n: {zh: 语音终端}, role: accessory, type: single, required: true, options: [{device_ref: home_assistant_voice}], default: home_assistant_voice}
+    - id: rk3588_allinone
+      name: RK3588 Single-Host (Cloud LLM)
+      name_i18n: {zh: RK3588 单机合并版（云端大模型）}
+      badge: Single host
+      badge_i18n: {zh: 单机一体}
+      description: Home Assistant, local speech recognition and speech synthesis all run on one reComputer RK3588 (16GB); questions other than device control go to the cloud LLM you enter. Supports wired USB or wireless Wi-Fi reSpeaker XVF3800 44mm voice terminals, or Home Assistant Voice Preview Edition; Zigbee ZBT-2 is optional.
+      description_i18n: {zh: Home Assistant、本地语音识别与语音合成合并运行在同一台 reComputer RK3588（16GB）上，设备控制之外的问题交给你填写的云端大模型。支持有线 USB 或无线 Wi-Fi 版 reSpeaker XVF3800 44mm 语音终端（或 Home Assistant Voice 预览版），ZBT-2 协调器为可选配件。}
+      # Not marked verified yet: physical RK3588 16GB (SKU 100086238) 24-72h
+      # single-host stability run, wired USB XVF3800 44mm (100020767) 48 kHz
+      # wyoming-satellite + openwakeword AEC/wake acceptance, and wireless
+      # XVF3800 44mm + XIAO ESP32-S3 Plus (100065276) ESPHome I2S acoustic
+      # bench acceptance are pending physical hardware verification.
+      # OVS_PROFILE defaults to rk3588-default (Qwen3-ASR Apache-2.0 + Matcha TTS
+      # fetched on first start via OVS_AUTO_DOWNLOAD_ARTIFACTS=1; third-party
+      # matcha-icefall-zh-en weights are never pre-bundled). Custom commercial
+      # model-steps-3.onnx can drop in with zero code changes via
+      # RK_TTS_MODELS_SOURCE / MATCHA_ONNX_PATH / SHERPA_TTS_MODEL_DIR / OVS_PROFILE.
+      device_groups:
+        - {id: host, name: Home Assistant & voice host, name_i18n: {zh: Home Assistant 与语音一体主机}, role: primary_host, type: single, required: true, options: [{device_ref: recomputer_rk3588}], default: recomputer_rk3588}
+        - {id: satellite, name: Voice terminal, name_i18n: {zh: 语音终端}, role: accessory, type: single, required: true, options: [{device_ref: respeaker_xvf3800_44mm}, {device_ref: home_assistant_voice}], default: respeaker_xvf3800_44mm}
+        - {id: speaker, name: Speaker expansion (for reSpeaker 44mm), name_i18n: {zh: 5W 扬声器扩展底座（配 reSpeaker 44mm）}, role: accessory, type: single, required: false, options: [{device_ref: generic_speaker_5w}], default: generic_speaker_5w}
+        - {id: radio, name: Zigbee coordinator (optional), name_i18n: {zh: Zigbee 协调器（可选）}, role: accessory, type: single, required: false, options: [{device_ref: home_assistant_connect_zbt}], default: home_assistant_connect_zbt}
   stats: {difficulty: advanced, estimated_time: 90min}
   links:
     github: https://github.com/Seeed-Solution/openvoicestream
