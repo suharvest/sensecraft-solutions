@@ -23,13 +23,17 @@ def load(path):
 checker = load(SKILL / "scripts" / "check_solution_repo.py")
 
 
-@pytest.fixture
-def repo(tmp_path, monkeypatch):
-    """The template with every placeholder filled in."""
-    # Git hooks export GIT_DIR and friends; left set, `git init` and
-    # `git ls-files` below would act on the repository running the hook.
+@pytest.fixture(autouse=True)
+def no_git_hook_env(monkeypatch):
+    """Git hooks export GIT_DIR and friends; left set, `git init` and `git remote add`
+    in a test would act on the repository running the hook."""
     for var in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         monkeypatch.delenv(var, raising=False)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """The template with every placeholder filled in."""
     root = tmp_path / "repo"
     shutil.copytree(TEMPLATE, root, ignore=shutil.ignore_patterns("__pycache__"))
     project = root / "project.yaml"
