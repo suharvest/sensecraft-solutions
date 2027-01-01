@@ -435,6 +435,7 @@ remote_overrides:
           zh: 校验 Hailo 运行环境与 ABI 锁
 
       - name: Get the runtime image
+        sudo: true      # the login user need not be in the docker group
         # Before the app removes the running program: if the download fails, the line keeps going.
         timeout: 1800
         run: python3 "/home/{{username}}/edge-inspection-surface/hailo_inspection/station_config.py" pull "/home/{{username}}/edge-inspection-surface/hailo_inspection" INSPECTION_IMAGE "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.2.3@sha256:b30a0c7842b67ad666baac598a333dd42c368c88d61480e69f349ffa597c960f"

@@ -292,6 +292,7 @@ def test_the_image_step_names_the_image_of_the_compose_file(device):
     steps = doc["remote_overrides"]["actions"]["before"]
     names = [s["name"] for s in steps]
     step = steps[names.index("Get the runtime image")]
+    assert step["sudo"] is True         # the login user need not be in the docker group
     assert names.index("Send the configuration tool to the device") < names.index("Get the runtime image")
     assert image == "${INSPECTION_IMAGE:-" + step["run"].split('"')[-2] + "}"
 
