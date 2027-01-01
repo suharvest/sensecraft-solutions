@@ -1,0 +1,7 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: swift
+hardware_runs:
+  - presets: [grove_vision_ai_v2]
+    device: "Grove Vision AI Module V2"
+    source: "solutions/people_counting/description.md:35; guide.md:16"

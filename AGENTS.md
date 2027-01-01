@@ -69,7 +69,7 @@ Use `skills/preview-solution-content/SKILL.md` (installed desktop app ≥ 0.6.1)
 
 Human-facing guide: [`docs/AE-提交指南.md`](docs/AE-提交指南.md). Workflow: **author → validate → preview → PR**.
 
-1. **Author:** load `skills/author-solution/SKILL.md` (plus matching `prepare-*` and `skills/solution-copywriting/SKILL.md`). Keep flat layout (`solution.yaml`, bilingual `description*.md`/`guide*.md`, `devices/`, `assets/`, `gallery/`), ≥1 verify step per preset, host large binaries on CDN.
+1. **Author:** load `skills/author-solution/SKILL.md` (plus matching `prepare-*` and `skills/solution-copywriting/SKILL.md`). Keep flat layout (`solution.yaml`, bilingual `description*.md`/`guide*.md`, `devices/`, `assets/`, `gallery/`), ≥1 verify step per preset, `readiness/<id>.yaml` with the installed AI models and known issues (see [`docs/readiness.md`](docs/readiness.md)), host large binaries on CDN.
 2. **Validate (single CI entrypoint — `scripts/check.py`):**
    ```bash
    uv sync --all-packages

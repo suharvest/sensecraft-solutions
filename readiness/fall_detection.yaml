@@ -1,0 +1,9 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models:
+  - id: yolo_pose
+  - id: falltemp
+issues:
+  - level: pilot
+    text: {en: "1 in 5 everyday actions raised a false alarm in testing.", zh: "测试中每 5 个日常动作有 1 个误报。"}
+    fix: {en: "Have a person confirm alarms.", zh: "由人确认报警。"}
+    source: "solutions/fall_detection/description.md:25（日常动作不误报 80%）"

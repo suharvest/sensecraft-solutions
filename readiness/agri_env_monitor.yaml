@@ -1,0 +1,8 @@
+# Evidence behind the readiness label. Rules: docs/readiness.md
+models: []
+issues:
+  - level: pilot
+    presets: [local_lns]
+    text: {en: "The bundled MQTT server has no password.", zh: "自带的 MQTT 服务器没有密码。"}
+    fix: {en: "Switch to one with accounts before going live.", zh: "上线前换成带账号的。"}
+    source: "solutions/agri_env_monitor/description.md Usage Notes"

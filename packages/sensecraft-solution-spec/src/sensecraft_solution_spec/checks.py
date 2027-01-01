@@ -328,18 +328,18 @@ def check_device_ref_integrity(sol_data: dict) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-_ALLOWED_VERIFIED = {"deploy-smoke", "hardware"}
+_ALLOWED_VERIFIED = {"deploy-smoke", "hardware", "results"}
 
 
 def check_verification_claims(sol_dir: Path, sol_data: dict) -> list[str]:
     """Guard against fake verification badges.
 
     A preset may declare attained verification levels in ``verified`` (a list of
-    strings). Only ``deploy-smoke`` and ``hardware`` are legal. When a preset
+    strings): ``deploy-smoke``, ``hardware`` or ``results``. When a preset
     claims ``deploy-smoke`` it MUST be backed by at least one ``docker_deploy``
     device YAML carrying ``docker.ci_smoke: true`` (the CI compose smoke gate),
-    otherwise the badge would be unearned. ``hardware`` is a maintainer
-    attestation and is not machine-checkable here.
+    otherwise the badge would be unearned. ``hardware`` and ``results`` are
+    maintainer attestations and are not machine-checkable here.
     """
     errors: list[str] = []
     presets = (sol_data.get("intro") or {}).get("presets") or []
@@ -359,7 +359,7 @@ def check_verification_claims(sol_dir: Path, sol_data: dict) -> list[str]:
             if claim not in _ALLOWED_VERIFIED:
                 errors.append(
                     f"illegal verified claim: preset={preset_id} verified[{i}]={claim!r} "
-                    f"(allowed: deploy-smoke, hardware)"
+                    f"(allowed: deploy-smoke, hardware, results)"
                 )
 
     # Pass 2: deploy-smoke claims must be backed by a ci_smoke device
