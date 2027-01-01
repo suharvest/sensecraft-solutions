@@ -452,8 +452,8 @@ actions:
 
 pre_checks:
   - type: disk_space
-    min_gb: 2
-    description: At least 2GB for OpenClaw Docker image
+    min_gb: 3
+    description: At least 3GB for the OpenClaw Docker image and its data
 
 post_deployment:
   open_browser: true
@@ -491,13 +491,15 @@ remote_overrides:
           }
 
           # Disk/memory thresholds depend on whether Ollama is enabled
-          # OpenClaw alone: ~12GB disk, 4GB RAM
-          # OpenClaw + Ollama: ~20GB disk, 8GB RAM
+          # Keep these numbers the same as in guide.md and guide_zh.md.
+          # Images on disk, compressed and unpacked copies together (arm64):
+          #   OpenClaw 1.4GB; Ollama 7.0GB; largest model in the form 3.3GB.
+          # The rest is room for data and logs.
           if [ "{{enable_ollama}}" = "true" ]; then
-            MIN_DISK=20
+            MIN_DISK=14
             MIN_MEM=8
           else
-            MIN_DISK=12
+            MIN_DISK=3
             MIN_MEM=4
           fi
 

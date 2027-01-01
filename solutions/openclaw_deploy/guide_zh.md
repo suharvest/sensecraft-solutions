@@ -75,7 +75,7 @@ OpenClaw（龙虾机器人）AI 网关已部署完成。按照上方步骤中的
 3. 可选勾选 **启用本地模型** 并选择模型
 4. 点击 **部署** 启动服务
 
-> 资源要求：仅 OpenClaw 需要 4GB 磁盘 + 4GB 内存；加 Ollama 需要 12GB 磁盘 + 8GB 内存。
+> 资源要求：仅 OpenClaw 需要 3GB 空闲磁盘 + 4GB 内存；加 Ollama 需要 14GB 空闲磁盘 + 8GB 内存。
 
 ### 部署完成
 
@@ -95,7 +95,7 @@ OpenClaw（龙虾机器人）AI 网关已部署完成。按照上方步骤中的
 | 未检测到 NVIDIA 运行时 | 确保已安装 NVIDIA 容器运行时：`nvidia-smi` 应能正常执行 |
 | Docker Compose 不可用 | 安装：`sudo apt-get install -y docker-compose-plugin` |
 | 模型下载慢 | 首次下载需要获取完整模型，后续使用缓存 |
-| 磁盘空间不足 | 仅部署 OpenClaw 至少需要 4GB 空闲磁盘；启用 Ollama 后需要 12GB。用 `df -h /` 检查 |
+| 磁盘空间不足 | 仅部署 OpenClaw 至少需要 3GB 空闲磁盘；启用 Ollama 后需要 14GB。用 `df -h /` 检查 |
 | 部署日志已关闭，找不到 Token | 在设备上执行 `cat ~/openclaw/*/.env`（文件权限 600，仅部署用户可读） |
 | 系统内存不足 | 仅部署 OpenClaw 至少需要 4GB 内存；启用 Ollama 后需要 8GB。用 `awk '/^MemTotal:/ {print int(($2 + 1048575) / 1048576) "GB"}' /proc/meminfo` 检查 |
 | 端口 11434 被占用 | 部署器会先尝试停止本机原生 Ollama；端口仍被占用时，停止 Jetson 上其他 Ollama 服务或进程后重试 |
@@ -187,6 +187,6 @@ OpenClaw（龙虾机器人）AI 网关已部署完成。按照上方步骤中的
 |------|----------|
 | SSH 连接失败 | 检查设备 IP 地址、用户名、密码和 SSH 服务是否运行 |
 | Docker Compose 不可用 | 安装：`sudo apt-get install -y docker-compose-plugin` |
-| 磁盘空间不足 | 至少需要 4GB 空闲空间，用 `df -h /` 检查 |
+| 磁盘空间不足 | 至少需要 3GB 空闲空间，用 `df -h /` 检查 |
 | OpenClaw 容器反复重启 | 查看日志：`docker logs openclaw-gateway` |
 | 部署日志已关闭，找不到 Token | 在设备上执行 `cat ~/openclaw_recomputer_r/*/.env`（文件权限 600，仅部署用户可读） |
