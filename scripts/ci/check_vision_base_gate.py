@@ -15,6 +15,19 @@ Classifies every service in `solutions/*/devices/*.yaml` (`docker_deploy`) under
   3. Audited legacy detection allowlist
      (`scripts/ci/vision_base_legacy_allowlist.json`, monotonic shrink-only)
 
+Legacy allowlist ratchet (entries may be deleted, never added):
+  - `compose_file` and `category_reason` are frozen; `legacy_host_python_mounts` may
+    only shrink; the image the solution actually uses must equal `image_ref`.
+  - `image_ref` may only change in one of two ways, always within the same repository:
+      a. pin:     `repo:tag` -> `repo:tag@sha256:<64-hex>` (same tag)
+      b. upgrade: `repo:old[@sha256:...]` -> `repo:new@sha256:<64-hex>`, new > old
+  - Versions are `MAJOR.MINOR.PATCH`, optionally followed by `-dev`, `-alpha`, `-beta`
+    or `-rc` with an optional number (`-rc3`, `-rc.3`). Order within one
+    MAJOR.MINOR.PATCH: dev < alpha < beta < rc < release. Any other tag (`slim`,
+    `0.16.0-rk`, `jetson-v1.0.3`) cannot be compared, so it can be pinned but not upgraded.
+  - Downgrades, a different digest for the same tag, dropping a digest and switching
+    repositories fail.
+
 Two-step reviewed registration workflow (M1):
   - Step 1 (registration-only PR): modifies ONLY
     `scripts/ci/vision_base_compliant_registry.json` (protected by CODEOWNERS),
@@ -54,6 +67,11 @@ VALID_SERVICE_STATUSES = {"active", "staged"}
 DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+VERSION_TAG_RE = re.compile(
+    r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-(dev|alpha|beta|rc)(?:\.?(0|[1-9][0-9]*))?)?"
+)
+# Release stages in ascending order; None is the final release.
+VERSION_STAGES = ("dev", "alpha", "beta", "rc", None)
 TEMPLATE_VAR_RE = re.compile(r"\{\{[^}]+\}\}")
 ENV_EXPR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:[-?]|[-?])([^}]*))?\}|\$([A-Za-z_][A-Za-z0-9_]*)")
 FORBIDDEN_HOST_PYTHON_RE = re.compile(
@@ -593,15 +611,46 @@ def compute_git_changed_files(repo_root: Path, base_sha: str) -> tuple[list[str]
     return sorted(set(changed)), []
 
 
-def _is_image_ref_tightening(base_ref: str, cand_ref: str) -> bool:
-    """Allow exact match or tightening `repo:tag` -> `repo:tag@sha256:<64-hex>`."""
+def _parse_version_tag(tag: str | None) -> tuple[int, int, int, int, int] | None:
+    """Return a sortable version, or None when the tag is not a comparable version.
+
+    Unknown suffixes are not comparable on purpose: `0.16.0-rk` names a platform
+    variant, so ordering it against another suffix could switch variants.
+    """
+    match = VERSION_TAG_RE.fullmatch(tag or "")
+    if match is None:
+        return None
+    major, minor, patch, stage, number = match.groups()
+    return int(major), int(minor), int(patch), VERSION_STAGES.index(stage), int(number or 0)
+
+
+def _image_ref_change_error(base_ref: str, cand_ref: str) -> str | None:
+    """Return why an image_ref change is forbidden and how to fix it, or None if allowed."""
     if cand_ref == base_ref:
-        return True
+        return None
     b_repo, b_tag, b_digest = split_image_ref(base_ref)
     c_repo, c_tag, c_digest = split_image_ref(cand_ref)
-    if b_digest is None and c_digest is not None and DIGEST_RE.fullmatch(c_digest):
-        return b_repo == c_repo and b_tag == c_tag
-    return False
+    if c_repo != b_repo:
+        return f"image repository must stay {b_repo!r}; publish the new version there"
+    if c_digest is None or not DIGEST_RE.fullmatch(c_digest):
+        return "new image_ref must be pinned; write it as repo:tag@sha256:<64 lowercase hex>"
+    if c_tag == b_tag:
+        if b_digest is None:
+            return None
+        return (
+            f"tag {b_tag!r} is already pinned to {b_digest}; restore that digest, "
+            "or publish the new image under a higher version tag"
+        )
+    expected = "is not a comparable version (MAJOR.MINOR.PATCH, optionally with -dev/-alpha/-beta/-rc and a number)"
+    b_version = _parse_version_tag(b_tag)
+    if b_version is None:
+        return f"tag {b_tag!r} {expected}; this entry can only keep its tag or migrate to vision-base"
+    c_version = _parse_version_tag(c_tag)
+    if c_version is None:
+        return f"tag {c_tag!r} {expected}; use a version tag higher than {b_tag!r}"
+    if c_version <= b_version:
+        return f"tag {c_tag!r} is not higher than {b_tag!r}; use a higher version tag"
+    return None
 
 
 def _compare_ratchet_policies(
@@ -665,10 +714,11 @@ def _compare_ratchet_policies(
                 f"ratchet: legacy allowlist entry {key} tampered category_reason "
                 f"({b_entry['category_reason']!r} -> {c_entry['category_reason']!r})"
             )
-        if not _is_image_ref_tightening(b_entry["image_ref"], c_entry["image_ref"]):
+        image_error = _image_ref_change_error(b_entry["image_ref"], c_entry["image_ref"])
+        if image_error:
             errors.append(
                 f"ratchet: legacy allowlist entry {key} altered image_ref "
-                f"({b_entry['image_ref']!r} -> {c_entry['image_ref']!r})"
+                f"({b_entry['image_ref']!r} -> {c_entry['image_ref']!r}): {image_error}"
             )
         extra_mounts = set(c_entry["legacy_host_python_mounts"]) - set(b_entry["legacy_host_python_mounts"])
         if extra_mounts:
@@ -1013,7 +1063,7 @@ def run_gate(
             if rec.effective_image != entry["image_ref"]:
                 errors.append(
                     f"legacy {rec.key}: effective image {rec.effective_image!r} does not match "
-                    f"allowlist image_ref {entry['image_ref']!r}"
+                    f"allowlist image_ref {entry['image_ref']!r}; set both to the same reference in one PR"
                 )
             allowed_mounts = set(entry.get("legacy_host_python_mounts", []))
             new_mounts = set(rec.host_python_mounts) - allowed_mounts
