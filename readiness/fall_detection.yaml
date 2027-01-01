@@ -7,3 +7,7 @@ issues:
     text: {en: "1 in 5 everyday actions raised a false alarm in testing.", zh: "测试中每 5 个日常动作有 1 个误报。"}
     fix: {en: "Have a person confirm alarms.", zh: "由人确认报警。"}
     source: "solutions/fall_detection/description.md:25（日常动作不误报 80%）"
+hardware_runs:
+  - presets: [hailo]
+    device: "Raspberry Pi 5 with Hailo-8 (same chip as reComputer R2000 with Hailo-8), image 0.1.0-rc3, 2027-01-01. Deployed on the device by sensecraft-engine 0.0.20. Video was a recording streamed over RTSP, no real camera"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/397 (Hardware run)"

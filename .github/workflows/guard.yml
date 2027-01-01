@@ -78,6 +78,11 @@ jobs:
               solution-cli validate --require-full "$sol"
             fi
           done
+      # Uses the engine the step above installed. `package validate` does not run
+      # the loader, so a file the engine refuses could pass it and then fail for
+      # every user.
+      - name: Load every preset with the engine (no deployment)
+        run: python3 scripts/ci/check_engine_load.py
       - name: Install minisign (required by publish unit tests)
         run: |
           sudo apt-get install -y -qq minisign

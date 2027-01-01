@@ -77,6 +77,7 @@ Human-facing guide: [`docs/AE-提交指南.md`](docs/AE-提交指南.md). Workfl
    uv run python scripts/check.py --scope full               # full offline CI gate (linters + tests + solutionctl validate)
    uv run python scripts/check.py --check solutionctl-network # dead URL check
    sh scripts/public-repo-guard.sh                           # open/closed boundary & skills symlink guard
+   python3 scripts/ci/check_engine_load.py                   # load every preset with the installed engine, no deployment
    uv run --package sensecraft-solutionctl solutionctl validate solutions/<id> --spec-dir spec --check-urls
    ```
 3. **Preview & Submit:** verify on real hardware before `verified: [hardware]`; submit one solution per PR with DCO sign-off (`git commit -s`; see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
