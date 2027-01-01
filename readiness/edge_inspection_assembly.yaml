@@ -7,6 +7,12 @@ issues:
     fix: {en: "Retrain on photos of your own parts.", zh: "用自己产品的照片重新训练。"}
     source: "solutions/edge_inspection_assembly/description.md:1"
   - level: pilot
+    text: {en: "A covered lens can read OK if a time overlay is shown.", zh: "镜头被挡时，画面上有时间条仍会判合格。"}
+    fix: {en: "Turn off the overlay in the camera.", zh: "在摄像头上关掉画面叠加。"}
+    source: "solutions/edge_inspection_assembly/description.md:45"
+    presets: [ip_camera_box]
+  - level: pilot
     text: {en: "The OK signal may stay on after the video drops.", zh: "视频中断后，合格信号可能还亮着。"}
     fix: {en: "Add lost-stream protection in the PLC, or wait for the fixed image.", zh: "在 PLC 里加断流保护，或等修复版镜像。"}
     source: "solutions/edge_inspection_assembly/description.md:45"
+    presets: [recamera_pro]

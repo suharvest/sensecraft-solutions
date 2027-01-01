@@ -88,7 +88,7 @@ actions:
     - name: Check the runtime image is available
       run: |
         set -e
-        IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.1.0-dev}"
+        IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.2.3@sha256:@@DIGEST_AH@@}"
         if docker image inspect "$IMAGE" >/dev/null 2>&1; then
           echo "present: $IMAGE"
           docker images "$IMAGE"
@@ -466,16 +466,15 @@ remote_overrides:
         name_i18n:
           zh: 校验 Hailo 运行环境
 
-      # The runtime image is published (2026-09-07, linux/arm64, 9 layers,
-      # 104,619,382 B compressed, digest
-      # sha256:695aa8011186595764e0cbb680c2cad6b88d6c0fe54e075ad6e19eae3d33f944).
-      # Run on a Raspberry Pi 5 with Hailo-8 on 2027-01-01 (one looped file, 10 fps).
+      # The runtime image is published; its digest is in the reference below.
+      # 0.2.3 was tested on a Raspberry Pi 5 with Hailo-8 on 2027-01-01 (RTSP,
+      # including lost streams).
       # This step pulls it if it is not local,
       # so a registry problem fails here rather than inside the compose pull.
       - name: Check the runtime image is available
         run: |
           set -e
-          IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.1.0-dev}"
+          IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.2.3@sha256:@@DIGEST_AH@@}"
           if docker image inspect "$IMAGE" >/dev/null 2>&1; then
             echo "image present:"
             docker images "$IMAGE"

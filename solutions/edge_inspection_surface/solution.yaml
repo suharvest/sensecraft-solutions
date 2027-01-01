@@ -198,10 +198,10 @@ intro:
             fix: "Retrain on images from your own line."
             fix_i18n: {zh: "用自有产线的图像重新训练。"}
           - kind: issue
-            text: "The OK signal may stay on after the video drops."
-            text_i18n: {zh: "视频中断后，合格信号可能还亮着。"}
-            fix: "Add lost-stream protection in the PLC, or wait for the fixed image."
-            fix_i18n: {zh: "在 PLC 里加断流保护，或等修复版镜像。"}
+            text: "A covered lens can read OK if a time overlay is shown."
+            text_i18n: {zh: "镜头被挡时，画面上有时间条仍会判合格。"}
+            fix: "Turn off the overlay in the camera."
+            fix_i18n: {zh: "在摄像头上关掉画面叠加。"}
           - kind: licence
             text: "Commercial use is not confirmed for the steel defect and PCB anomaly models."
             text_i18n: {zh: "钢材缺陷、PCB 异常检测模型能否商用还没确认。"}

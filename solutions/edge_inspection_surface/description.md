@@ -45,7 +45,7 @@ Switch via "model.track" in "config/config.json".
 
 EfficientAD-S trains on defect-free reference images only and highlights regions that look unlike them. The result is a separate "anomaly_score" field and does not change the OK/NG verdict. Use it as a region heatmap, not a whole-frame switch; before enabling, collect OK samples with the real camera and recalibrate "anomaly.threshold".
 
-> ⚠️ **Add lost-stream protection before connecting a PLC.** In current versions, the OK signal (coil 1) may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. Do not release parts on the OK signal alone; stop the line or switch to manual inspection if a read fails, the heartbeat stops, or no new result arrives for more than 5 seconds. The deployment guide has the details and a network-loss test.
+> ⚠️ **Add lost-stream protection before connecting a PLC.** In version 0.2.3, both coils become 0 when the video is lost for more than 5 seconds. Earlier versions may keep showing OK, so upgrade first. Stop the line or switch to manual inspection if a read fails, the heartbeat stops, or both coils are 0. If the lens is covered, a time or text overlay on the picture is enough for the result to be OK; turn the overlay off in the camera. The reCamera Pro version does not have this fix yet; follow the guide and use MQTT to tell whether a result is new. The deployment guide has the details and a network-loss test.
 
 ## Output Interfaces
 

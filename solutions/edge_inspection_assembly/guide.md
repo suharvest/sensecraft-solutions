@@ -5,7 +5,7 @@ Full inspection on `reComputer J30 / J40`, `reComputer R2000` (Hailo-8), or `reC
 - **Compliance:** Only DeepPCB demo weights (no NEU-DET); push your model and ROIs via SenseCraft host (Step 3).
 - **Setup:** Fix camera before setting ROIs; free ports 502/1883/8080.
 
-> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. With an H.265 camera, a broken picture may also be judged OK; use H.264. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 3.
+> ⚠️ **Before connecting a PLC:** in versions before 0.2.3, the OK signal may not clear after the stream or network drops, and a broken picture may be judged OK, so upgrade first. If the lens is covered, a time or text overlay on the picture is enough for the result to be OK; turn the overlay off in the camera. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 3.
 
 ## Step 1: Deploy the Inspection Runtime {#deploy_assembly type=docker_deploy required=true config=devices/jetson_assembly.yaml}
 
@@ -31,7 +31,7 @@ Downloads or verifies the model, prepares the runtime (builds the TensorRT engin
 | Engine build fails (Jetson) | Confirm `/usr/src/tensorrt/bin/trtexec` exists and 10 GB is free; delete a half-built `*.engine.part` before retrying |
 | `No /dev/hailo0` or `libhailort.so.4.21.0 not found` (Hailo) | Check the accelerator is seated (`lspci`/`dmesg`), install HailoRT 4.21.x (`apt-mark hold hailort hailort-pcie-driver`), and match host Python 3.11 (Pi OS bookworm) |
 | `librknnrt.so not found` or `rknnlite is not importable` (RK3588 / RK3576) | Install Rockchip `rknpu2` runtime (2.3.x) and `rknn_toolkit_lite2` under system `python3`, then redeploy |
-| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, pre-load `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` / set `INSPECTION_RKNN_IMAGE` and stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`, sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`, or `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`, sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`, under `assets/rk/models/` or `/home/<user>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`, or supply a custom `model_url`) |
+| Missing RKNN model or `edge-inspection-rknn` image (RK3588 / RK3576) | Confirm the device can reach `sensecraft-statics.seeed.cc` and `sensecraft-missionpack.seeed.cn` (or for offline boards, pre-load `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` / set `INSPECTION_RKNN_IMAGE` and stage `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`, sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`, or `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`, sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`, under `assets/rk/models/` or `/home/<user>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`, or supply a custom `model_url`) |
 | `libhailort.so.4 not found` or `Python binding ... was not found` (Hailo) | The runtime image uses the host's HailoRT files and Python 3.11: use Raspberry Pi OS bookworm with the HailoRT 4.21 packages (trixie ships Python 3.13) |
 | `configure(hef)` crashes after clean identify (Hailo) | Add `force_desc_page_size=4096` for `hailo_pci` in `/etc/modprobe.d/` and reboot |
 | ONNX / HEF checksum mismatch | Delete the model file and deploy again so it is downloaded again |
@@ -58,7 +58,7 @@ Deploy directly on this reComputer J40 (Orin NX 16GB). Same requirements as the 
 
 ### Target {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
 
-Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, RTSP or `/data/<file>` input, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` image and downloads `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` (sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`) from the Seeed CDN automatically (for offline boards, pre-stage under `/home/<user>/edge-inspection-assembly-rk3588/rk3588_assembly/models/` or override via `model_url` / `INSPECTION_RKNN_IMAGE`).
+Deploy over SSH to a reComputer RK3588 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, RTSP or `/data/<file>` input, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` image and downloads `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn` (sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`) from the Seeed CDN automatically (for offline boards, pre-stage under `/home/<user>/edge-inspection-assembly-rk3588/rk3588_assembly/models/` or override via `model_url` / `INSPECTION_RKNN_IMAGE`).
 
 ### Target {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
 
@@ -66,7 +66,7 @@ Deploy directly on this reComputer RK3588 (6 TOPS RKNN NPU). Downloads the verif
 
 ### Target {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
 
-Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, RTSP or `/data/<file>` input, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` image and downloads `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` (sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`) from the Seeed CDN automatically (for offline boards, pre-stage under `/home/<user>/edge-inspection-assembly-rk3576/rk3576_assembly/models/` or override via `model_url` / `INSPECTION_RKNN_IMAGE`).
+Deploy over SSH to a reComputer RK3576 (6 TOPS RKNN NPU). Needs Rockchip `rknpu2` runtime (2.3.x), `rknn_toolkit_lite2`, RTSP or `/data/<file>` input, and at least 3 GB free disk. Pulls the digest-pinned `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` image and downloads `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn` (sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`) from the Seeed CDN automatically (for offline boards, pre-stage under `/home/<user>/edge-inspection-assembly-rk3576/rk3576_assembly/models/` or override via `model_url` / `INSPECTION_RKNN_IMAGE`).
 
 ### Target {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
 
@@ -112,46 +112,56 @@ The station publishes one MQTT event per frame and keeps the Modbus registers an
 
 #### ⚠️ Before connecting a PLC: protect against a lost stream
 
-In current versions, the OK signal may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. **Do not release parts on the OK signal alone.**
+When the video drops, arrives late or is not usable, version 0.2.3 clears the OK signal: both coils become 0 when there is no new result for more than 5 seconds. Older versions do not. Update them first, as described under "Upgrading from an older version" below.
 
 | Coil 0 (NG) | Coil 1 (OK) | Meaning |
 |---|---|---|
-| 1 | 0 | NG |
-| 0 | 1 | OK, but first confirm it is a new result |
+| 1 | 0 | Defective |
+| 0 | 1 | Good |
 | 0 | 0 | No result; do not release |
 
-Add protection in the PLC program. Treat any of the following as "no result", and stop the line or switch to manual inspection:
+Use only these two coils. Do not treat HR 1 (defect count) = 0 as good: it can also be 0 when the video is lost. When you test with a video file, both coils also become 0 at the end of the file.
+
+If the program exits or a network cable is unplugged, the device cannot clear the signal, so the PLC still needs its own protection. Stop the line or switch to manual inspection in any of these cases:
 
 - A Modbus read fails or times out.
 - The heartbeat (HR 6–7) stops changing.
-- No new result arrives for more than 5 seconds.
+- Both coils are 0.
 
-**How to tell whether a result is new:** the heartbeat only shows that the program is running, and it keeps advancing when the picture is frozen. Modbus has no register that marks a new result, so check one of these:
+**Camera settings:**
 
-- MQTT topic `<station-name>/inspection/<stream-id>/results`: one message per processed frame. Time each camera separately; if `frame_id` does not change for 5 seconds, there is no new result. `frame_id` starts again from 0 after a restart, so check that it changed, not that it increased.
-- `frames_processed` at `http://<device-ip>:8080/healthz`: if it does not increase for 5 seconds, there is no new result. It is the total for all cameras, so use it only with a single camera.
+- Set the keyframe interval (I-frame interval) to 1 to 2 seconds. At 10 frames per second, that is 10 to 20. With a longer interval, a picture from several seconds ago may be used right after connecting.
+- Turn off smart encoding (named H.264+, H.265+, Smart and so on) and intra refresh.
+- **Turn off the time and text overlay on the picture.** If the lens is covered or the picture is black, a time bar on it is enough for the result to be OK.
+- Use a resolution of 1920×1080 or lower, and keep video on TCP, which is the default.
 
-If the PLC cannot read either one directly, have a gateway or host computer check it and notify the PLC. If that is not possible, do not release parts automatically. The MQTT service bundled on RK3588 / RK3576 is reachable only on the device itself; use an external broker to subscribe from elsewhere.
+Both H.264 and H.265 can be used.
 
-**With an H.265 camera, a broken picture may be judged OK.** This affects the images published so far: `edge-inspection-assembly-jetson:0.1.0-dev`, `edge-inspection-assembly-rpi-hailo:0.1.0-dev` / `0.2.1`, `edge-inspection-rknn:0.1.0`. After every connection to the camera, at startup and after a network drop, the decoded picture can be grey until the next keyframe. The model finds no defects in a grey picture and reports OK. Set up the camera before connecting a PLC:
-
-- Set the camera's video encoding to **H.264**. Turn off smart encoding (named H.264+, H.265+, Smart and so on) and intra refresh.
-- Set the keyframe interval (I-frame interval) to 1 to 2 seconds. At 10 frames per second, that is 10 to 20.
-- Use a resolution of 1920×1080 or lower.
-- Keep video on TCP, which is the default. Do not change it to UDP.
-
-**"Nothing detected" does not mean the picture is normal.** Even with H.264, a covered lens, a black or blurred picture, or a misplaced part may still be judged OK. Before releasing parts automatically, confirm separately that the part is in place and the picture is sharp.
-
-**After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
+**"Nothing detected" does not mean the picture is normal.** A picture that is all black, all grey or blank is not judged OK, but one that is blurred, misaligned, partly covered or has no part in it may be. Before releasing parts automatically, confirm separately that the part is in place and the picture is sharp.
 
 **Network-loss test (do this before connecting actuators):**
 
 1. Disconnect the reject, release and other actuators, leaving the PLC only reading signals.
-2. Place a good part and confirm that coil 1 is 1 and that `frame_id` or `frames_processed` is changing.
-3. Unplug the camera's network cable (or the USB cable for a USB camera) and wait at least 1 minute. The PLC should stop the line or switch to manual after about 5 seconds, even if coil 1 is still 1 and the heartbeat is still advancing.
-4. Swap in a defective part, then plug the cable back in. Confirm that the PLC does not resume automatic release, and check the first few parts by hand.
+2. Place a good part and confirm that coil 1 is 1.
+3. Unplug the camera's network cable (the USB cable for a USB camera). Within 10 seconds both coils should become 0, and the PLC should stop the line or switch to manual.
+4. Swap in a defective part, then plug the cable back in. Coil 1 should not become 1, and coil 0 should become 1 after recovery.
 5. Once everything is back to normal, unplug the network cable between the PLC and the device. The PLC should treat this as a read failure and stop the line or switch to manual.
 6. Reconnect the actuators only after every check passes.
+
+#### Upgrading from an older version
+
+All versions before 0.2.3 are affected. The published ones are `edge-inspection-assembly-jetson:0.1.0-dev`, `edge-inspection-assembly-rpi-hailo` `0.1.0-dev`, `0.2.0` and `0.2.1`, and `edge-inspection-rknn:0.1.0`. The OK signal may not clear after the video drops, and an old or broken picture may be judged OK after it recovers. Upgrade on Jetson, Hailo-8, RK3588 and RK3576.
+
+1. Stop the line or switch the PLC to manual.
+2. Back up `config/config.json` on the device. On Jetson and Hailo-8, redeploying replaces the video sources with the one entered on the deployment page; add any other cameras back afterwards.
+3. If you set `INSPECTION_IMAGE` or `INSPECTION_RKNN_IMAGE`, remove it. Otherwise the old image is still used.
+4. Deploy this solution again. The model does not change.
+5. Open `http://<device-ip>:8080/healthz` and confirm that `version` is `0.2.3`.
+6. Repeat the network-loss test above before turning automatic release back on.
+
+With several cameras, the meaning of the coils has changed. They used to show only the camera judged most recently; in 0.2.3 they show the whole station. If any camera sees a defect, coil 0 is 1. If any camera is lost, no OK is given.
+
+To go back, set the variable above to the old image, deploy again, and restore the PLC protection used with the old version.
 
 #### Quick verification
 

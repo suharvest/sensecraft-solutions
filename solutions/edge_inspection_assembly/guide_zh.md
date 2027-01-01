@@ -5,7 +5,7 @@
 - **合规与模型：** 开箱仅预置 DeepPCB 演示权重（不含 NEU-DET），真实产线通过 SenseCraft 上位机一键推送自有模型与 ROI（步骤 3）。
 - **机位与网络：** 建模板前先固定相机，保持 502/1883/8080 端口空闲。
 
-> ⚠️ **接 PLC 前：** 断流或断网后，合格信号可能不会清除，不要只凭它放行。使用 H.265 摄像头时，坏画面也可能被判为合格，请改用 H.264。先按步骤 3 的「接 PLC 前必读」加保护并做断网测试。
+> ⚠️ **接 PLC 前：** 0.2.3 之前的版本在断流或断网后，合格信号可能不会清除，坏画面也可能被判为合格，请先升级。镜头被挡时，只要画面上叠加了时间或文字，仍会判为合格，请在摄像头上关掉叠加。先按步骤 3 的「接 PLC 前必读」加保护并做断网测试。
 
 ## 步骤 1: 部署质检运行时 {#deploy_assembly type=docker_deploy required=true config=devices/jetson_assembly.yaml}
 
@@ -31,7 +31,7 @@
 | engine 构建失败（Jetson） | 确认 `/usr/src/tensorrt/bin/trtexec` 存在、磁盘有 10 GB 可用；删掉上次中断留下的 `*.engine.part` 后重试 |
 | `No /dev/hailo0` 或 `libhailort.so.4.21.0 not found`（Hailo） | 检查加速卡是否插好（`lspci`/`dmesg`），把驱动、库与绑定装成 HailoRT 4.21.x（`apt-mark hold hailort hailort-pcie-driver`），且宿主 Python 为 3.11（Pi OS bookworm） |
 | `librknnrt.so not found` 或 `rknnlite is not importable`（RK3588 / RK3576） | 安装 Rockchip `rknpu2` 运行时（2.3.x）并在系统 `python3` 下安装 `rknn_toolkit_lite2` 后重试 |
-| 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 确认设备可访问 `sensecraft-statics.seeed.cc` 与 `sensecraft-missionpack.seeed.cn`（离线设备请预先加载 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37` 或设置 `INSPECTION_RKNN_IMAGE`，并将 `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`（sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`）或 `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`（sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`）放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`，或填写自定义 `model_url`） |
+| 缺少 RKNN 模型或 `edge-inspection-rknn` 镜像（RK3588 / RK3576） | 确认设备可访问 `sensecraft-statics.seeed.cc` 与 `sensecraft-missionpack.seeed.cn`（离线设备请预先加载 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3` 或设置 `INSPECTION_RKNN_IMAGE`，并将 `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`（sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`）或 `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`（sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`）放到本地 `assets/rk/models/` 或 SSH 路径 `/home/<用户名>/edge-inspection-assembly-rk<soc>/rk<soc>_assembly/models/`，或填写自定义 `model_url`） |
 | `libhailort.so.4 not found` 或 `Python binding ... was not found`（Hailo） | 运行镜像使用宿主机的 HailoRT 文件与 Python 3.11：请使用 Raspberry Pi OS bookworm 并安装 HailoRT 4.21 软件包（trixie 自带 Python 3.13） |
 | identify 正常但 `configure(hef)` 崩（Hailo） | 在 `/etc/modprobe.d/` 里给 `hailo_pci` 加 `force_desc_page_size=4096` 并重启 |
 | ONNX / HEF 校验和不符 | 删掉模型文件，重新部署让它重新下载 |
@@ -58,7 +58,7 @@
 
 ### 部署目标 {#rk3588_remote type=remote device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
 
-通过 SSH 部署到 reComputer RK3588（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`，输入为 RTSP 或 `/data/<文件名>`，至少 3 GB 可用磁盘。部署时自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37`，并从 Seeed CDN 下载 `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`（sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`；离线设备可预先放到 `/home/<用户名>/edge-inspection-assembly-rk3588/rk3588_assembly/models/` 或通过 `model_url` / `INSPECTION_RKNN_IMAGE` 覆盖）。
+通过 SSH 部署到 reComputer RK3588（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`，输入为 RTSP 或 `/data/<文件名>`，至少 3 GB 可用磁盘。部署时自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3`，并从 Seeed CDN 下载 `yolox_tiny_deeppcb6.rk3588.int8.calib64.normal.rknn`（sha256 `7a3128e24d7cc04ae69d296d71ad7f3e8ee12acf72e87061c13477da68689e60`；离线设备可预先放到 `/home/<用户名>/edge-inspection-assembly-rk3588/rk3588_assembly/models/` 或通过 `model_url` / `INSPECTION_RKNN_IMAGE` 覆盖）。
 
 ### 部署目标 {#rk3588_local type=local device=recomputer_rk3588 device_name="reComputer RK3588" config=devices/rk3588_assembly.yaml}
 
@@ -66,7 +66,7 @@
 
 ### 部署目标 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
 
-通过 SSH 部署到 reComputer RK3576（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`，输入为 RTSP 或 `/data/<文件名>`，至少 3 GB 可用磁盘。部署时自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37`，并从 Seeed CDN 下载 `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`（sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`；离线设备可预先放到 `/home/<用户名>/edge-inspection-assembly-rk3576/rk3576_assembly/models/` 或通过 `model_url` / `INSPECTION_RKNN_IMAGE` 覆盖）。
+通过 SSH 部署到 reComputer RK3576（6 TOPS RKNN NPU）。设备须装有 Rockchip `rknpu2`（2.3.x）与 `rknn_toolkit_lite2`，输入为 RTSP 或 `/data/<文件名>`，至少 3 GB 可用磁盘。部署时自动拉取固定 digest 镜像 `sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3`，并从 Seeed CDN 下载 `yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn`（sha256 `95f6e7a94d488f86dc1182596efffb02a3b55d9a6db5f01368da41acedf01170`；离线设备可预先放到 `/home/<用户名>/edge-inspection-assembly-rk3576/rk3576_assembly/models/` 或通过 `model_url` / `INSPECTION_RKNN_IMAGE` 覆盖）。
 
 ### 部署目标 {#rk3576_local type=local device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_assembly.yaml}
 
@@ -112,46 +112,56 @@
 
 #### ⚠️ 接 PLC 前必读：断流保护
 
-现在的版本在视频断流或断网后，合格信号可能不会清除；恢复后，旧画面也可能被判为合格。**不要只凭合格信号放行。**
+视频断流、画面晚到或画面无效时，0.2.3 版会清除合格信号：超过 5 秒没有新结果，两个线圈都变为 0。旧版不会，请先按下面的「从旧版升级」更新。
 
 | 线圈 0（不合格） | 线圈 1（合格） | 含义 |
 |---|---|---|
 | 1 | 0 | 不合格 |
-| 0 | 1 | 合格，但要先确认是新结果 |
+| 0 | 1 | 合格 |
 | 0 | 0 | 没有结果，不能放行 |
 
-在 PLC 程序里加上保护。出现下面任何一种情况，都按「没有结果」处理，停机或转人工：
+只看这两个线圈。不要用 HR 1（缺陷数）为 0 判断合格，断流时它也可能是 0。用视频文件测试时，文件放完后两个线圈也会变为 0。
+
+程序退出或网线断开时，设备没法清除信号，PLC 里仍要加保护。出现下面任何一种情况，都停机或转人工：
 
 - Modbus 读取失败或超时。
 - 心跳（HR 6–7）停止变化。
-- 超过 5 秒没有新结果。
+- 两个线圈都是 0。
 
-**怎么判断有没有新结果：** 心跳只说明程序在运行，画面卡住时它仍会走。Modbus 里没有表示「新结果」的寄存器，要看下面两项之一：
+**摄像头设置：**
 
-- MQTT 主题 `<工位名>/inspection/<流编号>/results`：每处理一帧发一条消息。每路摄像头单独计时，5 秒内 `frame_id` 没有变化，就是没有新结果。设备重启后 `frame_id` 会从 0 重新开始，所以只判断「有没有变」，不判断「有没有变大」。
-- `http://<设备IP>:8080/healthz` 里的 `frames_processed`：5 秒内没有增加，就是没有新结果。它是所有摄像头的合计，只适合接一路摄像头时用。
+- 关键帧间隔（I 帧间隔）设为 1 到 2 秒。例如 10 帧/秒时设为 10 到 20。设得太长，刚连上时可能用到几秒前的旧画面。
+- 关闭「智能编码」（H.264+、H.265+、Smart 等名称）和逐行刷新。
+- **关闭画面上叠加的时间和文字。** 镜头被挡或黑屏时，只要画面上还有时间条，就仍会判为合格。
+- 分辨率不超过 1920×1080，视频用 TCP 传输（默认就是）。
 
-PLC 不能直接读这两项时，由网关或上位机判断后通知 PLC；做不到就不要自动放行。RK3588 / RK3576 自带的 MQTT 服务只能在本机访问，要从外部订阅须改用外部 broker。
+H.264 和 H.265 都可以用。
 
-**使用 H.265 摄像头时，坏画面可能被判为合格。** 影响目前发布的镜像：`edge-inspection-assembly-jetson:0.1.0-dev`、`edge-inspection-assembly-rpi-hailo:0.1.0-dev` / `0.2.1`、`edge-inspection-rknn:0.1.0`。每次连上摄像头后（启动、断网恢复都算），到下一个关键帧之前，解码出来的可能是灰屏。模型在灰屏上找不到缺陷，就会输出合格。接 PLC 前先改好摄像头：
-
-- 摄像头的视频编码改为 **H.264**，关闭「智能编码」（H.264+、H.265+、Smart 等名称）和逐行刷新。
-- 关键帧间隔（I 帧间隔）设为 1 到 2 秒。例如 10 帧/秒时设为 10 到 20。
-- 分辨率不超过 1920×1080。
-- 视频用 TCP 传输（默认就是），不要改成 UDP。
-
-**没检出缺陷不等于画面正常。** 改用 H.264 后，镜头被挡、画面全黑、模糊或没对准时，仍可能判为合格。自动放行前，要另外确认工件到位、画面清晰。
-
-**断网恢复后：** `frame_id` 变化只说明有新的判定，不保证画面是最新的。先保持人工模式，核对前几件的实物与判定一致，再由人工恢复自动放行。
+**没检出缺陷不等于画面正常。** 全黑、全灰或一片空白的画面不会判合格，但模糊、没对准、没有工件或只挡住一部分时，仍可能判为合格。自动放行前，要另外确认工件到位、画面清晰。
 
 **断网测试（接执行机构之前做）：**
 
 1. 断开剔除、放行等执行机构，只保留 PLC 读取信号。
-2. 放一件合格品，确认线圈 1 为 1，`frame_id` 或 `frames_processed` 在变化。
-3. 拔掉摄像头的网线（USB 摄像头拔 USB 线），等待至少 1 分钟。PLC 应在约 5 秒后停机或转人工，即使线圈 1 仍为 1、心跳仍在走。
-4. 换上一件不合格品，再把线插回。确认 PLC 没有自动恢复放行，并人工核对前几件。
+2. 放一件合格品，确认线圈 1 为 1。
+3. 拔掉摄像头的网线（USB 摄像头拔 USB 线）。10 秒内两个线圈都应变为 0，PLC 停机或转人工。
+4. 换上一件不合格品，再把线插回。线圈 1 不应变为 1，恢复后线圈 0 变为 1。
 5. 恢复正常后，拔掉 PLC 与设备之间的网线。PLC 应按读取失败停机或转人工。
 6. 全部通过后，再接回执行机构。
+
+#### 从旧版升级
+
+0.2.3 之前的版本都受影响，已发布的有：`edge-inspection-assembly-jetson:0.1.0-dev`、`edge-inspection-assembly-rpi-hailo` 的 `0.1.0-dev`、`0.2.0` 和 `0.2.1`、`edge-inspection-rknn:0.1.0`。断流后合格信号可能不清除，恢复后旧画面或坏画面可能判为合格。Jetson、Hailo-8、RK3588 和 RK3576 都要升级。
+
+1. 让 PLC 停机或转人工。
+2. 备份设备上的 `config/config.json`。Jetson 和 Hailo-8 重新部署时，视频源会改成部署页面上填的那一路，手动加的其他摄像头要再加回去。
+3. 如果设置过 `INSPECTION_IMAGE` 或 `INSPECTION_RKNN_IMAGE`，先删掉，否则还会用旧镜像。
+4. 重新部署本方案。模型不用换。
+5. 打开 `http://<设备IP>:8080/healthz`，确认 `version` 是 `0.2.3`。
+6. 重做上面的断网测试，再恢复自动放行。
+
+接多路摄像头时，线圈的含义变了：旧版只表示最近判定的那一路，0.2.3 表示整个工位。任一路不合格，线圈 0 为 1；有一路断流，就不会给出合格。
+
+需要退回旧版时，把上面的变量设为旧镜像地址后重新部署，并改回旧版的 PLC 保护。
 
 #### 快速验证
 

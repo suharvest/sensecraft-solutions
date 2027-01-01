@@ -82,7 +82,7 @@ actions:
     - name: Check the runtime image is available
       run: |
         set -e
-        IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.1.0-dev}"
+        IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:@@DIGEST_AJ@@}"
         if docker image inspect "$IMAGE" >/dev/null 2>&1; then
           echo "present: $IMAGE"
           docker images "$IMAGE"
@@ -457,15 +457,14 @@ remote_overrides:
         name_i18n:
           zh: 校验 Jetson 运行环境
 
-      # The runtime image is published (2026-09-07, linux/arm64, digest
-      # sha256:755f4b1d96052bf97e0cb84fc529d3cd61e6459f6a988144e593b06bdb7af997).
+      # The runtime image is published; its digest is in the reference below.
       # This step pulls it if it is not already local, so a registry or network
       # problem fails here with a clear message instead of inside
       # `docker compose up`.
       - name: Check the runtime image is available
         run: |
           set -e
-          IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.1.0-dev}"
+          IMAGE="${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:@@DIGEST_AJ@@}"
           if docker image inspect "$IMAGE" >/dev/null 2>&1; then
             echo "image present:"
             docker images "$IMAGE"

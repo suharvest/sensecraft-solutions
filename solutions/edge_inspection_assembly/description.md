@@ -42,7 +42,7 @@ Test device: reComputer J30 series (J3011, Orin Nano 8GB); dataset: DeepPCB6 val
 
 > 📖 **Engineering Reference:** Full architecture internals, measured benchmarks, and failure modes are documented in the [Engineering Wiki · Edge Assembly Inspection](https://wiki.seeedstudio.com/solutions/edge-assembly-inspection/).
 
-> ⚠️ **Add lost-stream protection before connecting a PLC.** In current versions, the OK signal (coil 1) may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. Do not release parts on the OK signal alone; stop the line or switch to manual inspection if a read fails, the heartbeat stops, or no new result arrives for more than 5 seconds. The deployment guide has the details and a network-loss test.
+> ⚠️ **Add lost-stream protection before connecting a PLC.** In version 0.2.3, both coils become 0 when the video is lost for more than 5 seconds. Earlier versions may keep showing OK, so upgrade first. Stop the line or switch to manual inspection if a read fails, the heartbeat stops, or both coils are 0. If the lens is covered, a time or text overlay on the picture is enough for the result to be OK; turn the overlay off in the camera. The reCamera Pro version does not have this fix yet; follow the guide and use MQTT to tell whether a result is new. The deployment guide has the details and a network-loss test.
 
 ## Output Interfaces
 

@@ -23,7 +23,7 @@ device_class: rk3588
 # SFTP fetch is declared so air-gapped pre-staged and internal-mirror SSH
 # deployments work without public CDN access) and the shared ARM64 runtime image
 # is digest-pinned at
-# sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37.
+# sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:@@DIGEST_RK@@.
 # Full containerized E2E on a reComputer RK3588 chassis is pending, so
 # verified: [hardware] is withheld.
 
@@ -431,7 +431,7 @@ actions:
 
         # Resolve effective image with exact Compose precedence:
         # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
-        default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+        default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:@@DIGEST_RK@@"
         if "INSPECTION_RKNN_IMAGE" in os.environ:
             image = os.environ["INSPECTION_RKNN_IMAGE"] or default_image
         else:
@@ -1325,7 +1325,7 @@ remote_overrides:
 
           # Resolve effective image with exact Compose precedence:
           # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
-          default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+          default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:@@DIGEST_RK@@"
           if "INSPECTION_RKNN_IMAGE" in os.environ:
               image = os.environ["INSPECTION_RKNN_IMAGE"] or default_image
           else:
