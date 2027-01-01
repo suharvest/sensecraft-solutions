@@ -107,6 +107,28 @@
         "base_image_digest": "sha256:8595b2531d5730dd2a7c591d8e078c9cf9b35d8ae7e3b5f56a03bca39f3dc886",
         "build_record": "orin-nano-w1-3-20261231"
       }
+    },
+    "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
+      "tag": "0.2.0-f01e0ba8",
+      "provenance_status": "verified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": "019f7b545776f609080cb688432221ef340f2a7a",
+        "base_image_digest": "sha256:08a96f368b280a536b0a24b30c17048c462582f063a9448665cff007e1fcfd15",
+        "build_record": "spark-w1-4-20270101"
+      }
+    },
+    "sha256:fb786bd46df19b347dbba78c953539f1899ecd45d5fd7e9fc96eeec67b91793c": {
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson",
+      "tag": "0.2.0-f01e0ba8",
+      "provenance_status": "verified",
+      "base_provenance": {
+        "base_repo": "Seeed-Solution/retail-vision",
+        "base_commit": "019f7b545776f609080cb688432221ef340f2a7a",
+        "base_image_digest": "sha256:4cd2edbdacf29268e61e73192af18e636eabab6c43e44bf9d8a387b0a37d4195",
+        "build_record": "orin-nano-w1-4-20270101"
+      }
     }
   },
   "services": [
@@ -226,6 +248,60 @@
       "pinned_digest": "sha256:5c0be4ef9a98def84ad7640c2f939cd1123403bbe3126fbefef2363579e756af",
       "allowed_env_vars": [],
       "status": "active"
+    },
+    {
+      "solution": "fire_smoke_detection",
+      "device_id": "jetson_fire_smoke",
+      "service": "fire-smoke-vision",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson",
+      "pinned_digest": "sha256:fb786bd46df19b347dbba78c953539f1899ecd45d5fd7e9fc96eeec67b91793c",
+      "allowed_env_vars": [],
+      "status": "staged"
+    },
+    {
+      "solution": "fire_smoke_detection",
+      "device_id": "jetson_fire_smoke",
+      "service": "fire-smoke-web",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-jetson",
+      "pinned_digest": "sha256:fb786bd46df19b347dbba78c953539f1899ecd45d5fd7e9fc96eeec67b91793c",
+      "allowed_env_vars": [],
+      "status": "staged"
+    },
+    {
+      "solution": "fire_smoke_detection",
+      "device_id": "rk3576_fire_smoke",
+      "service": "fire-smoke-vision",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
+      "pinned_digest": "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd",
+      "allowed_env_vars": [],
+      "status": "staged"
+    },
+    {
+      "solution": "fire_smoke_detection",
+      "device_id": "rk3576_fire_smoke",
+      "service": "fire-smoke-web",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
+      "pinned_digest": "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd",
+      "allowed_env_vars": [],
+      "status": "staged"
+    },
+    {
+      "solution": "fire_smoke_detection",
+      "device_id": "rk3588_fire_smoke",
+      "service": "fire-smoke-vision",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
+      "pinned_digest": "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd",
+      "allowed_env_vars": [],
+      "status": "staged"
+    },
+    {
+      "solution": "fire_smoke_detection",
+      "device_id": "rk3588_fire_smoke",
+      "service": "fire-smoke-web",
+      "image_repo": "sensecraft-missionpack.seeed.cn/solution/fire-smoke-vision-rk",
+      "pinned_digest": "sha256:2ef5882ca0d9a525d2a83c8d38e99c2b219311bb311ff76c3307e141879039dd",
+      "allowed_env_vars": [],
+      "status": "staged"
     }
   ]
 }
