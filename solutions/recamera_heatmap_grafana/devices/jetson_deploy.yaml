@@ -108,7 +108,7 @@ actions:
       timeout: 2400
       run: |
         set -e
-        IMAGE="sensecraft-missionpack.seeed.cn/solution/app-retail-jetson:w1-3-b7252074@sha256:6a0b5b137f372acc9f5b4ed81e3dd276b10c311e9667a16728e9746af54d6ef1"
+        IMAGE="sensecraft-missionpack.seeed.cn/solution/app-retail-jetson:0.2.1-856f12c5@sha256:db8102ac00233acc79d88f8ddccfe8a0a6da6035e62717406d7aaef03ad63f9b"
         BUILDER=crpi-z7h4oz0xl00q2129.cn-hangzhou.personal.cr.aliyuncs.com/lorraine-jetson/yolo11-jetson@sha256:bd17225df0f5bf10d89f945b7730c45d3e7f408f8cc835ee270e775906cff96e
         VOLUME=retail-vision-jetson-models
 
@@ -263,7 +263,7 @@ remote_overrides:
         timeout: 2400
         run: |
           set -e
-          IMAGE="sensecraft-missionpack.seeed.cn/solution/app-retail-jetson:w1-3-b7252074@sha256:6a0b5b137f372acc9f5b4ed81e3dd276b10c311e9667a16728e9746af54d6ef1"
+          IMAGE="sensecraft-missionpack.seeed.cn/solution/app-retail-jetson:0.2.1-856f12c5@sha256:db8102ac00233acc79d88f8ddccfe8a0a6da6035e62717406d7aaef03ad63f9b"
           BUILDER=crpi-z7h4oz0xl00q2129.cn-hangzhou.personal.cr.aliyuncs.com/lorraine-jetson/yolo11-jetson@sha256:bd17225df0f5bf10d89f945b7730c45d3e7f408f8cc835ee270e775906cff96e
           VOLUME=retail-vision-jetson-models
 

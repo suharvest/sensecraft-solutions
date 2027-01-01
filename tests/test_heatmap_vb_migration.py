@@ -13,9 +13,10 @@ TOOL_PATH = SOL_DIR / "docker" / "vb_migration_tool.py"
 COMPLIANT_REGISTRY = REPO_ROOT / "scripts" / "ci" / "vision_base_compliant_registry.json"
 LEGACY_ALLOWLIST = REPO_ROOT / "scripts" / "ci" / "vision_base_legacy_allowlist.json"
 RK_DIGEST = "sha256:5c0be4ef9a98def84ad7640c2f939cd1123403bbe3126fbefef2363579e756af"
-JETSON_DIGEST = "sha256:6a0b5b137f372acc9f5b4ed81e3dd276b10c311e9667a16728e9746af54d6ef1"
+JETSON_DIGEST = "sha256:db8102ac00233acc79d88f8ddccfe8a0a6da6035e62717406d7aaef03ad63f9b"
 RK_IMAGE = f"sensecraft-missionpack.seeed.cn/solution/app-retail-rk:w1-3-b7252074@{RK_DIGEST}"
-JETSON_IMAGE = f"sensecraft-missionpack.seeed.cn/solution/app-retail-jetson:w1-3-b7252074@{JETSON_DIGEST}"
+JETSON_IMAGE = f"sensecraft-missionpack.seeed.cn/solution/app-retail-jetson:0.2.1-856f12c5@{JETSON_DIGEST}"
+OLD_JETSON_DIGEST = "sha256:6a0b5b137f372acc9f5b4ed81e3dd276b10c311e9667a16728e9746af54d6ef1"  # kept in the registry for history
 RK_HYBRID_SHA = {"rk3588": "8ad20c8f95f74c6c0291549965d360753a86f7839f9f2ecd7297f64111271b3f", "rk3576": "93481030260c6a7c655cdea719cdf3014dfff7f93ef720580b58736b2eab9de7"}
 FORBIDDEN_HOST_PY_RE = re.compile(r"(?:^|/)(?:rknnlite|ruamel|psutil|host-python)(?:/|$)|dist-packages/tensorrt(?:_dispatch|_lean)?(?:/|$)|site-packages/(?:rknnlite|ruamel|psutil)(?:/|$)|/usr/lib/python[0-9.]*/dist-packages(?:/|$)")
 def _load_tool():
@@ -57,6 +58,19 @@ def test_compose_hardening_verified_digests_and_ci_policies() -> None:
     assert {e["device_id"] for e in json.loads(LEGACY_ALLOWLIST.read_text(encoding="utf-8"))["entries"] if e["solution"] == "recamera_heatmap_grafana"} == {"hailo_deploy"}
     files = {f["when"]["value"]: f for f in yaml.safe_load(RK_YAML.read_text(encoding="utf-8"))["files"]}
     for b, sha in RK_HYBRID_SHA.items(): assert files[b]["checksum"]["sha256"] == sha
+def test_jetson_image_is_the_same_in_compose_device_yaml_and_registry() -> None:
+    compose = yaml.safe_load(JETSON_COMPOSE.read_text(encoding="utf-8"))["services"]["retail-vision"]["image"]
+    builders = [re.findall(r'^IMAGE="([^"]+)"$', _get_action(JETSON_YAML, scope, "before", "Build the TensorRT engine for this board")["run"], re.M) for scope in ("local", "remote")]
+    reg = json.loads(COMPLIANT_REGISTRY.read_text(encoding="utf-8"))
+    svc, = (s for s in reg["services"] if (s["solution"], s["device_id"]) == ("recamera_heatmap_grafana", "jetson_deploy"))
+    image = reg["images"][svc["pinned_digest"]]
+    assert compose == f"{svc['image_repo']}:{image['tag']}@{svc['pinned_digest']}" == JETSON_IMAGE and builders == [[JETSON_IMAGE], [JETSON_IMAGE]]
+    assert image["image_repo"] == svc["image_repo"] and image["base_provenance"]["base_repo"] == "Seeed-Solution/vision-base"
+    # No other reference may be left behind anywhere in the solution.
+    refs = [m for p in SOL_DIR.rglob("*") if p.suffix in {".yml", ".yaml", ".json", ".sh", ".py", ".md"} for m in re.findall(r"[\w./-]*app-retail-jetson[\w.:@-]*", p.read_text(encoding="utf-8"))]
+    assert refs == [JETSON_IMAGE] * 3
+    old = reg["images"][OLD_JETSON_DIGEST]
+    assert old["tag"] == "w1-3-b7252074" and old["base_provenance"]["base_repo"] == "Seeed-Solution/retail-vision"
 @pytest.mark.parametrize("scope", ["local", "remote"])
 def test_jetson_builder_pins_verified_image_even_with_env_override(tmp_path: Path, scope: str) -> None:
     log_file, fake_bin = tmp_path / "docker.log", tmp_path / "bin"; fake_bin.mkdir(); fd = fake_bin / "docker"
