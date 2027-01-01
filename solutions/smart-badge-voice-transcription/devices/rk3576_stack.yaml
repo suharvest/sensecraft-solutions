@@ -280,8 +280,8 @@ user_inputs:
     name_i18n: {zh: API key（可选）}
     type: password
     required: false
-    description: Protects the results page and the HTTP API. Leave empty to generate one on the first deploy and keep it on later deploys; it is shown at the end of the deploy log.
-    description_i18n: {zh: 保护结果页和 HTTP 接口。留空时首次部署自动生成，之后重新部署沿用同一个；部署日志末尾会显示它。}
+    description: Protects the results page and the HTTP API. Leave empty to generate one on the first deploy and keep it on later deploys. To read it after the deploy, run `sudo cat /opt/clip-private-transcription/config/api_key` on the reComputer.
+    description_i18n: {zh: 保护结果页和 HTTP 接口。留空时首次部署自动生成，之后重新部署沿用同一个。部署后在 reComputer 上运行 `sudo cat /opt/clip-private-transcription/config/api_key` 查看。}
     validation: {pattern: "^([0-9a-f]{64})?$"}
   - id: summary_enabled
     name: AI summary (optional)

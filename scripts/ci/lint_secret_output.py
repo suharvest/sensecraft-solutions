@@ -8,6 +8,10 @@ Three patterns are reported when their output is not redirected or captured:
 reading a secret file (`cat /data/initial-password.txt`), printing a secret
 variable (`echo "$TOKEN"`), and searching a container log for a password.
 
+This catches common forms only, so a pass does not prove that nothing leaks. Not
+covered: commands inside quotes (`sh -c "cat ..."`, `echo "$(cat ...)"`), variables
+with an ordinary name, `sed`, and printing a whole `.env` file.
+
 Usage: python scripts/ci/lint_secret_output.py [solutions_dir]
 """
 
