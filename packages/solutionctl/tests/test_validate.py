@@ -2635,3 +2635,18 @@ def test_validate_rejects_concatenated_when_device_after_quoted_verify(tmp_path,
     err = capsys.readouterr().err
     assert rc == 1
     assert "concatenated directly onto preceding quoted attribute" in err
+
+
+def test_docker_deploy_configs_declare_remote_path():
+    """The engine refuses to load a docker_deploy device without remote_path, for local targets too."""
+    import yaml
+
+    missing = []
+    for path in sorted((REPO_ROOT / "solutions").glob("*/devices/**/*.yaml")):
+        cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(cfg, dict) or cfg.get("type") != "docker_deploy":
+            continue
+        declared = (cfg.get("docker") or {}).get("remote_path") or (cfg.get("remote_overrides") or {}).get("remote_path")
+        if not (declared or cfg.get("remote_path")):
+            missing.append(str(path.relative_to(REPO_ROOT)))
+    assert not missing, f"docker_deploy without remote_path: {missing}"
