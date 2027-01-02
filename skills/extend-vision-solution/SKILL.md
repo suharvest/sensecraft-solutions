@@ -243,6 +243,9 @@ uv run skills/extend-vision-solution/scripts/check_solution_repo.py <方案仓�
 
 构建前的核对命令见 `references/repo-layout.md`。
 
+更新方案的 PR 合并前，在装有 `ffmpeg` 的本机跑 `uv run python scripts/check.py --scope full`；演示视频的本地检查见
+[`verification-and-demo-video.md`](../author-solution/references/verification-and-demo-video.md) 第 4.5 节。
+
 ---
 
 ## Phase 4：文档呈现
