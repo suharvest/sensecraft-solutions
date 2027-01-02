@@ -99,10 +99,10 @@ intro:
         level: pilot
         reasons:
           - kind: hardware
-            text: "Only checked on reComputer RK3588."
-            text_i18n: {zh: "只在 reComputer RK3588 上验证过。"}
-            fix: "Do a trial run first on any other model."
-            fix_i18n: {zh: "用其他型号时先试跑。"}
+            text: "Not checked yet on reComputer R1000 and reComputer R1100."
+            text_i18n: {zh: "还没有在 reComputer R1000、reComputer R1100 上验证过。"}
+            fix: "Do a trial run first on these models."
+            fix_i18n: {zh: "用这些型号时先试跑。"}
       name: Exhibition Booth Kiosk
       name_i18n:
         zh: 展会双栏演示看板
@@ -118,13 +118,17 @@ intro:
           required: true
           options:
             - device_ref: generic_arm64_host
+              verified: [hardware]
             - device_ref: recomputer_r10
             - device_ref: recomputer_r11
             - device_ref: recomputer_rk3576
+              verified: [hardware]
             - device_ref: recomputer_rk3588
               verified: [hardware]
             - device_ref: recomputer_j30
+              verified: [hardware]
             - device_ref: recomputer_j40
+              verified: [hardware]
           default: generic_arm64_host
 
 deployment:
