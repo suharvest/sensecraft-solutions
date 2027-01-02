@@ -1,10 +1,10 @@
 ## 这个方案做什么
 
-在单台边缘主机上完成多路摄像头行人追踪与平面空间融合。现有 RTSP 摄像头接入 reComputer J30 / J40（NVIDIA TensorRT FP16）或 reComputer RK3588 / RK3576（瑞芯微 RKNNLite NPU），在重叠视场与盲区走廊间保持连续全局 ID。
+在单台边缘主机上完成多路摄像头行人追踪与平面空间融合。现有 RTSP 摄像头接入 reComputer J30 / J40（NVIDIA TensorRT FP16）或 reComputer RK3588 / RK3576（瑞芯微 RKNNLite NPU），在视场重叠区域内跨镜追踪行人，并使用统一的全局 ID。
 
 ## 你会得到什么
 
-- **跨摄像头全局 ID 融合**：结合单应矩阵地面投影、马氏距离 $\chi^2$ 门控与 **OpenVINO `person-reidentification-retail-0287`** Re-ID 外观相似度（5 场景标定融合基准下 IDF1 达 `0.8411`；默认校准阈值 `0.25`，支持 `REID_BACKEND=histogram` 零权重直方图回退）。
+- **跨摄像头全局 ID 融合**：结合单应矩阵地面投影、马氏距离 $\chi^2$ 门控与 **OpenVINO `person-reidentification-retail-0287`** Re-ID 外观相似度（默认阈值 `0.25`，支持 `REID_BACKEND=histogram` 零权重直方图回退）。
 - **零 PyTorch 精简运行时**：预置 `jetson-v1.0.3` / `rk-v1.0.3` ARM64 容器镜像，默认使用 Apache-2.0 **YOLOX-Tiny** 检测，部署阶段自动校验下载模型与 CC0 演示视频。
 - **双语 SenseCraft 控制台**：在 `8000` 端口（默认监听 `127.0.0.1`；局域网远程访问请设置 `API_HOST=0.0.0.0` 并配合防火墙/反代）提供多路实景控制台、摄像头预览接口与 WebSocket/REST 轨迹输出。
 

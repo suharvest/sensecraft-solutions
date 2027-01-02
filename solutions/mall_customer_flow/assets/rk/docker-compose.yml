@@ -32,5 +32,5 @@ services:
         bind:
           # Stop instead of starting with an empty folder.
           create_host_path: false
-      # Optional: mount ./configs:/opt/mall_tracking/configs:ro to override cameras/homographies.
+      # Optional: mount your own camera, floor and homography files at /opt/mall_tracking/configs:ro.
       - ./logs:/opt/mall_tracking/logs
