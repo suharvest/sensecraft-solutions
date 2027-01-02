@@ -193,7 +193,7 @@ The hub is running and waiting for detectors on port 1883.
 
 #### Connecting a detector
 
-On each detector device, edit `config/detector.yaml` next to its compose file, set `mqtt_host` to this machine's address, and run `docker compose up -d detector`.
+On each detector device, edit `config/detector.yaml` next to its compose file and set `mqtt_host` to this machine's address. Then run `docker compose -p <project> restart detector`. The project is `edge_security`, `edge_security_rk3588`, `edge_security_rk3576` or `edge_security_hailo`, for Jetson, RK3588, RK3576 and Hailo.
 
 #### What is stored here
 

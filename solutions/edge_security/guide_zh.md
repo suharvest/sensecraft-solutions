@@ -193,7 +193,7 @@ hub 已运行，在 1883 端口等待检测器接入。
 
 #### 接入检测器
 
-在每台检测设备上编辑 compose 文件旁边的 `config/detector.yaml`，把 `mqtt_host` 改成这台机器的地址，再执行 `docker compose up -d detector`。
+在每台检测设备上编辑 compose 文件旁边的 `config/detector.yaml`，把 `mqtt_host` 改成这台机器的地址，再执行 `docker compose -p <项目名> restart detector`。项目名：Jetson 为 `edge_security`，RK3588 为 `edge_security_rk3588`，RK3576 为 `edge_security_rk3576`，Hailo 为 `edge_security_hailo`。
 
 #### 数据存放位置
 

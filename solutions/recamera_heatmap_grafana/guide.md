@@ -286,7 +286,7 @@ Deploy directly on the board you are using. The board needs Docker and HailoRT *
 
 Keep your existing IP cameras; an NVIDIA Jetson runs people-flow detection locally.
 
-- **Devices:** NVIDIA Jetson (Orin series); an IP camera with RTSP output. The dashboard can run on the same Jetson or on another computer.
+- **Devices:** reComputer J30 (8 GB version), J40 or J50; an IP camera with RTSP output. The dashboard can run on the same Jetson or on another computer.
 - **Software:** Docker on the dashboard machine, at least 2 GB free disk.
 - **Network:** camera and Jetson on the same network.
 
@@ -309,7 +309,9 @@ Start the MQTT broker, database, Grafana dashboard and video gateway. Skip if al
 
 ## Step 2: Deploy the Detector {#jetson_deploy type=docker_deploy required=true config=devices/jetson_deploy.yaml}
 
-Deploy the detector to the Jetson. The first deployment builds a TensorRT engine, which takes 2-10 minutes; later deployments reuse it.
+Deploy the detector to the Jetson. The first deployment downloads about 1 GB and builds a TensorRT engine; later deployments reuse it.
+
+**Tested on a Jetson Orin Nano 8 GB (same module as the 8 GB reComputer J30):** this step took about 10 minutes the first time. Free memory fell to 2.4 GB during the build, with other services running; the detector then used about 0.3 GB. One 720p stream ran at 15 fps for 10 minutes. The picture was a recorded video, not a real camera, and the dashboard ran on another machine.
 
 ### Target {#jetson_remote type=remote config=devices/jetson_deploy.yaml default=true}
 

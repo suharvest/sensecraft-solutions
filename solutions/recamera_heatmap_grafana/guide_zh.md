@@ -286,7 +286,7 @@
 
 保留现有 IP 摄像头，用 NVIDIA Jetson 在本地跑人流检测。
 
-- **设备：** NVIDIA Jetson（Orin 系列）；支持 RTSP 输出的 IP 摄像头。看板可以和检测器在同一台 Jetson 上，也可以在另一台电脑上。
+- **设备：** reComputer J30（8 GB 版）、J40 或 J50；支持 RTSP 输出的 IP 摄像头。看板可以和检测器在同一台 Jetson 上，也可以在另一台电脑上。
 - **软件：** 看板所在机器已安装 Docker，至少 2 GB 可用磁盘。
 - **网络：** 摄像头和 Jetson 在同一网络。
 
@@ -309,7 +309,9 @@
 
 ## 步骤 2: 部署检测器 {#jetson_deploy type=docker_deploy required=true config=devices/jetson_deploy.yaml}
 
-把检测器部署到 Jetson。首次部署会编译 TensorRT engine，需要 2-10 分钟，之后的部署直接复用。
+把检测器部署到 Jetson。首次部署会下载约 1 GB 并编译 TensorRT engine，之后的部署直接复用。
+
+**在 Jetson Orin Nano 8 GB（与 8 GB 版 reComputer J30 同一模组）上实测：** 这一步首次运行用了约 10 分钟。编译时可用内存最低 2.4 GB，当时还运行着其他服务；之后检测器占用约 0.3 GB。一路 720p 视频连续 10 分钟保持 15 帧/秒。画面是录像，不是真实摄像头；看板运行在另一台机器上。
 
 ### 部署目标 {#jetson_remote type=remote config=devices/jetson_deploy.yaml default=true}
 

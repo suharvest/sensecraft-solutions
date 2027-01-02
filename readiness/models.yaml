@@ -361,7 +361,7 @@ viol_yolo:
   code_licence: "AGPL-3.0（Ultralytics）"
   weights_licence: "AGPL-3.0（YOLO11 微调件）"
   data_licence: "CC BY-NC 4.0"
-  evidence: "solutions/bus_violence_detection/description.md:44-46"
+  evidence: "solutions/bus_violence_detection/description.md:53-55"
 
 gun4:
   name: "Gun detector (YOLOv4-tiny)"
@@ -387,7 +387,7 @@ viol_clip:
   code_licence: "Apache-2.0"
   weights_licence: "非商用"
   data_licence: "CC BY-NC 4.0；RWF-2000 仅研究"
-  evidence: "solutions/bus_violence_detection/description.md:44-46"
+  evidence: "solutions/bus_violence_detection/description.md:53-55"
 
 crayfish:
   name: "Crayfish detection and behaviour models"
