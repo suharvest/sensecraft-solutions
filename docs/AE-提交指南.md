@@ -116,6 +116,8 @@ sh scripts/public-repo-guard.sh
 
 想在改文案时做秒级快检，可先跑 `uv run python scripts/check.py --scope fast`。**有红色报错就让 AI 帮你修，改到全绿**。
 
+方案带演示视频时，本机要先装 `ffmpeg`：GitHub CI 没有装，不检查视频。上传 CDN 前和从 CDN 下载后，各跑一次 `qa_video.sh`，命令见[演示视频规范](../skills/author-solution/references/verification-and-demo-video.md#45-check-before-publishing)。
+
 其中几条容易踩的规则，报错时会解释原因，这里提前说明白：
 
 - **步骤 id 不能跨套餐撞车**：`## 步骤 N: …… {#id}` 里的 `#id` 是全文件级别的。两个套餐用同一个 id，引擎会"先到先得"——后面那个套餐显示的是前面套餐的内容。同 id 仅在**两处内容逐字一致**（有意共享）时允许；内容有差异必须改名（如 `#dashboard_edge_computing`）。

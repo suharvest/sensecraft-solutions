@@ -116,6 +116,8 @@ uv run --package sensecraft-solutionctl solutionctl export jetson_voice_assistan
 uv run --package sensecraft-solutionctl solutionctl deploy jetson_voice_assistant --connection '{...}'
 ```
 
+合并或发布前，在装有 `ffmpeg` 的本机跑一遍 `--scope full`：GitHub CI 没有 `ffmpeg`，会跳过 `demo-video-test`，但仍显示 `[PASS]`。演示视频存放在 CDN、不进 git，上传前和从 CDN 下载后都要在本地检查，命令见[演示视频规范](skills/author-solution/references/verification-and-demo-video.md#45-check-before-publishing)。
+
 `solutionctl` 会自动定位引擎二进制：先看 `$SENSECRAFT_ENGINE_BIN` 环境变量 → 再走 `~/.sensecraft/engine.json` 握手 → 最后按平台原生方式发现（macOS `mdfind`、Windows 注册表、Linux `dpkg`）。
 
 ---

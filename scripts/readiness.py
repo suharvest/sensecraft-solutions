@@ -126,23 +126,23 @@ def licence_reasons(used: list[tuple[dict, bool]]) -> list[dict]:
     return out
 
 
-def hardware_options(preset: dict) -> tuple[list[str], bool]:
-    """Options with a hardware run, and whether the run covers the whole preset."""
+def hardware_options(preset: dict) -> tuple[list[str], list[str], bool]:
+    """Options with and without a hardware run, and whether the run covers the whole preset."""
     done: list[str] = []
-    total = 0
+    todo: list[str] = []
     for group in preset.get("device_groups") or []:
         options = group.get("options") or []
         run = [o["device_ref"] for o in options if "hardware" in (o.get("verified") or [])]
         if run:
             done += run
-            total += len(options)
-    covered = "hardware" in (preset.get("verified") or []) or (done and len(done) == total)
-    return done, bool(covered)
+            todo += [o["device_ref"] for o in options if o["device_ref"] not in run]
+    covered = "hardware" in (preset.get("verified") or []) or (done and not todo)
+    return done, todo, bool(covered)
 
 
 def derive(preset: dict, record: dict, models: dict, families: dict) -> dict | None:
     """The `readiness` value of a preset, or None without a hardware run."""
-    done, covered = hardware_options(preset)
+    done, todo, covered = hardware_options(preset)
     if not done and not covered:
         return None
     pid = preset["id"]
@@ -158,17 +158,25 @@ def derive(preset: dict, record: dict, models: dict, families: dict) -> dict | N
     ]
     reasons += licence_reasons(used)
     if not covered:
-        names = {
-            lang: [family_name(families, ref, key) for ref in done]
-            for lang, key in (("en", "en"), ("zh", "zh-hans"))
-        }
-        reasons.append(reason(
-            "pilot", "hardware",
-            f"Only checked on {' and '.join(names['en'])}.",
-            f"只在 {'、'.join(names['zh'])} 上验证过。".replace("） 上", "）上"),
-            "Do a trial run first on any other model.",
-            "用其他型号时先试跑。",
-        ))
+        def names(refs: list[str], lang: str, joiner: str) -> str:
+            return joiner.join(family_name(families, ref, lang) for ref in refs)
+
+        if len(todo) < len(done):  # name the shorter list
+            text = (
+                f"Not checked yet on {names(todo, 'en', ' and ')}.",
+                f"还没有在 {names(todo, 'zh-hans', '、')} 上验证过。",
+                "Do a trial run first on these models.",
+                "用这些型号时先试跑。",
+            )
+        else:
+            text = (
+                f"Only checked on {names(done, 'en', ' and ')}.",
+                f"只在 {names(done, 'zh-hans', '、')} 上验证过。",
+                "Do a trial run first on any other model.",
+                "用其他型号时先试跑。",
+            )
+        en, zh, fix_en, fix_zh = text
+        reasons.append(reason("pilot", "hardware", en, zh.replace("） 上", "）上"), fix_en, fix_zh))
     if used and "results" not in (preset.get("verified") or []):
         reasons.append(reason(
             "pilot", "results",

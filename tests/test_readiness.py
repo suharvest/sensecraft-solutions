@@ -83,6 +83,14 @@ def test_a_run_on_some_devices_only_is_a_pilot():
     assert derive(preset(options=[("box_a", True), ("box_b", True)]))["level"] == "ready"
 
 
+def test_when_most_devices_are_checked_the_unchecked_ones_are_named():
+    value = derive(preset(options=[("box_a", True), ("box_b", True), ("box_c", False)]))
+    assert (value["level"], kinds(value)) == ("pilot", ["hardware"])
+    assert value["reasons"][0]["text"].startswith("Not checked yet on ")
+    assert "box_c" in value["reasons"][0]["text"].lower().replace(" ", "_")
+    assert "Box A" not in value["reasons"][0]["text"]
+
+
 def test_worst_reason_wins_and_three_are_shown():
     value = derive(
         preset(options=[("box_a", True), ("box_b", False)]),

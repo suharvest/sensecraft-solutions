@@ -619,7 +619,7 @@ uv run --package sensecraft-solutionctl solutionctl validate <solution_path> --s
 - **演示视频**（规则只在上述文件第 4、5 节维护，这里只列动作）：
   1. 找测试素材并判断授权，登记来源；授权不是 `allowed` 的先问负责人。
   2. 真机、真实时间轴一次录完；可以裁剪画面、叠加标注，不可以改时间轴或重画界面。
-  3. 中英文各出一条，用 `scripts/qa_video.sh` 检查，卡顿阈值按本方案实测帧率传 `--content-fps`。
+  3. 中英文各出一条，上传 CDN 前和从 CDN 下载后都在本地用 `scripts/qa_video.sh` 检查，卡顿阈值按本方案实测帧率传 `--content-fps`。
   4. 完整看一遍成片和脚本生成的缩略图。
 
 **Step 14**：确保 description / guide 文件完整。所有文件存在、步骤定义齐全。
@@ -641,6 +641,8 @@ uv run python scripts/check.py --scope full
 uv run --package sensecraft-solutionctl solutionctl validate solutions/<solution_id> --spec-dir spec --check-urls
 sh scripts/public-repo-guard.sh
 ```
+
+合并或发布前必须在装有 `ffmpeg` 的本机跑 `--scope full`：GitHub CI 没有 `ffmpeg`，会跳过 `demo-video-test` 但仍显示 `[PASS]`。
 
 **强制浏览器视觉检查（`app_collaboration`）**：用 `preview-solution-content` 或 `solution-app-preview` 加载本地改动，在真实浏览器里分别切 **EN** 和 **ZH** 检查三屏——只看原始 Markdown 很容易漏掉真实渲染问题：
 - [ ] **首页方案卡片**：封面图正常加载、有真实运行数据（无空白灰块、无 SVG/抠图占位、无中英文错配），卡片摘要与 `estimated_time` 清晰准确

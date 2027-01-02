@@ -80,6 +80,7 @@ Human-facing guide: [`docs/AE-提交指南.md`](docs/AE-提交指南.md). Workfl
    python3 scripts/ci/check_engine_load.py                   # load every preset with the installed engine, no deployment
    uv run --package sensecraft-solutionctl solutionctl validate solutions/<id> --spec-dir spec --check-urls
    ```
+   Run `--scope full` locally with `ffmpeg` installed before merging or releasing: GitHub CI has no `ffmpeg`, so `demo-video-test` is skipped there but still shows `[PASS]`. Demo videos live on the CDN, not in git, so check each one locally with `qa_video.sh` before upload and again on the file downloaded from the CDN ([rules](skills/author-solution/references/verification-and-demo-video.md#45-check-before-publishing)).
 3. **Preview & Submit:** verify on real hardware before `verified: [hardware]`; submit one solution per PR with DCO sign-off (`git commit -s`; see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
 ---

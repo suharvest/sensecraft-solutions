@@ -63,6 +63,11 @@ and should be green too:
 | `docker-smoke` | For presets that opt in with `docker.ci_smoke: true`, brings the compose stack up on a CI runner and checks each declared service's health endpoint — proves the solution **can deploy**. |
 
 **What CI does NOT check** (and the maintainer reviews by hand):
+- **Demo videos** — CI has no `ffmpeg`, so `demo-video-test` is skipped but still
+  shows `[PASS]`, and the videos are on the CDN, not in git. Before merging, run
+  `uv run python scripts/check.py --scope full` locally with `ffmpeg` installed.
+  Check each video with `qa_video.sh` before upload and again after downloading it
+  from the CDN ([commands](skills/author-solution/references/verification-and-demo-video.md#45-check-before-publishing)).
 - **Rendering** — that your solution looks right in the app (no broken images,
   no leaked `{#...}` markers). Run `solutionctl validate` + preview via the
   desktop app's import feature; the maintainer also runs an internal

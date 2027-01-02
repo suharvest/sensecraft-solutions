@@ -194,6 +194,6 @@ CLI **一把梭覆盖**：方案发现（`solution list`）、部署信息（`de
 目前 CLI **只有 `manage list-apps`**，其余全部走 `sensecraft-engine` 或 **`serve --headless` + REST 端点**。
 `solutionctl manage` 内部就是起这个 headless server，所以任何 REST 端点都够得着；
 完整端点与操作手册见 `skills/solution-cli/references/device-management.md` 与 `skills/solution-cli/references/app-only.md`。
-提交 PR 前请统一运行 `uv run python scripts/check.py --scope full`（与 CI 门禁一致）。
+提交 PR 前请统一运行 `uv run python scripts/check.py --scope full`（与 CI 门禁一致；本机需装 `ffmpeg`，否则与 CI 一样跳过 `demo-video-test`）。
 
 > 简言之：**部署 / 校验 / 发现 / meta 用 CLI；细粒度设备运维走 `sensecraft-engine` 或 REST。**
