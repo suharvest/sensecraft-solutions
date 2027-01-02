@@ -43,4 +43,4 @@ Detects physical altercations on public buses and outdoor CCTV using a two-stage
 
 - Training data: `Bus Violence` (Zenodo `10.5281/zenodo.7044203`, `CC BY-NC 4.0`) and `RWF-2000` (non-commercial research terms).
 - Stage-1 detector: YOLO11n (Ultralytics, `AGPL-3.0`).
-- Model licence: non-commercial (CC BY-NC). The bundled models are for validation only. Before commercial use, retrain them on your own site data and clear the Ultralytics licence; contact us.
+- Model licence: non-commercial (CC BY-NC). The bundled models are for evaluation only and must not be used commercially. Before commercial use, retrain them on your own site data and clear the Ultralytics licence; contact us.
