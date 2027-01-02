@@ -14,10 +14,10 @@ web_dashboard:
   title_i18n:
     zh: 边缘安防工作台
   description: >-
-    The hub generates a random password on first start. The deploy step above
-    prints it, but some CLI output modes truncate action output — if you did not
-    see it, read it off the device with
-    `docker exec edge_security_hub-hub-1 cat /data/initial-password.txt`
+    The hub generates a random password on first start. The deploy log shows
+    the command that reads it, not the password. On the machine that runs the
+    hub: `docker exec edge_security_hub-hub-1 cat /data/initial-password.txt`.
+    From another computer, put `ssh <user>@<hub-ip>` in front
     (line 1 username, line 2 password). The hub forces a change on
     first login. The
     Devices page is empty — that is expected, since this machine has no
@@ -28,10 +28,9 @@ web_dashboard:
     list, one alert list and one preview proxy on this preset.
   description_i18n:
     zh: >-
-      hub 首次启动会生成随机密码。上面的部署步骤会打印出来，但部分 CLI 输出模式会截断
-      动作输出——没看到的话，在设备上执行
-      `docker exec edge_security_hub-hub-1 cat /data/initial-password.txt`
-      取回（第一行用户名，第二行密码）。首次登录后 hub 会强制改密。设备页是空的——这台机器本身不带检测
+      hub 首次启动会生成随机密码。部署日志只给出读取命令，不显示密码。在运行 hub 的机器上执行
+      `docker exec edge_security_hub-hub-1 cat /data/initial-password.txt`；
+      从另一台电脑读取时，在前面加上 `ssh <用户名>@<Hub 的 IP>`（第一行用户名，第二行密码）。首次登录后 hub 会强制改密。设备页是空的——这台机器本身不带检测
       器，属正常状态。部署步骤会打印 broker 地址与需要改的那一行：把每台检测器
       detector.yaml 里的 `mqtt_host` 改成该地址并重启该检测器即可。各检测器不必是同一
       平台——TensorRT 的 Jetson 与 RKNN 的 RK3588 已实测汇入同一份设备列表、同一份告警
