@@ -1,7 +1,8 @@
+# No container_name: the engine removes containers with a fixed name before the
+# downloads start, and a failed download would then leave no running service.
 services:
   mosquitto:
     image: eclipse-mosquitto:2
-    container_name: mosquitto
     restart: unless-stopped
     ports:
       - "1883:1883"
@@ -13,7 +14,6 @@ services:
           memory: 256M
 
   frigate:
-    container_name: frigate
     image: ghcr.io/blakeblackshear/frigate:0.16.0-beta4-tensorrt-jp6
     privileged: true
     runtime: nvidia
@@ -26,6 +26,20 @@ services:
     volumes:
       - ./config:/config
       - ./storage:/media/frigate
+      # Downloaded files have their own folders: Frigate writes ./storage and
+      # ./config as root, so a later deployment cannot add files there.
+      - type: bind
+        source: ./demo/handgun.mp4
+        target: /media/frigate/handgun.mp4
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./demo/machinegun.mov
+        target: /media/frigate/machinegun.mov
+        read_only: true
+        bind:
+          create_host_path: false
       - ./download_yolo.sh:/usr/local/src/tensorrt_demos/yolo/download_yolo.sh
     ports:
       - "5000:5000"

@@ -52,18 +52,102 @@ post_deployment:
   open_browser: false
   url: "http://{{host}}:8081/"
 
+# A local deployment does not use files:, so it downloads them here.
+actions:
+  before:
+    - name: Check the Docker Compose version
+      name_i18n:
+        zh: 检查 Docker Compose 版本
+      run: &check_compose |
+        set -e
+        # Without any Compose the engine installs it or says so itself.
+        if ! docker compose version >/dev/null 2>&1 &&
+           docker-compose version --short 2>/dev/null | grep -Eq '^v?1\.'; then
+          echo "This solution needs Docker Compose v2, and this device has v1." >&2
+          echo "Install the docker-compose-plugin or docker-compose-v2 package, then deploy again." >&2
+          exit 1
+        fi
+
+    - name: Prepare the folders for the downloaded files
+      name_i18n:
+        zh: 准备存放下载文件的目录
+      env: {DEPLOY_DIR: "assets/rk"}
+      # Docker creates a missing mount folder as root, and then nothing can be
+      # uploaded to it. Replace such a folder while it is empty.
+      run: &prepare_folders |
+        set -e
+        for name in models; do
+          dir="$DEPLOY_DIR/$name"
+          [ -d "$dir" ] || mkdir -p "$dir"
+          [ -w "$dir" ] && continue
+          new=$(mktemp -d "$dir.XXXXXX")
+          chmod 755 "$new"
+          if ! mv -fT "$new" "$dir"; then
+            rmdir "$new"
+            echo "Cannot write to $dir. Run: sudo chown -R $(id -un) \"$(cd "$dir" && pwd)\"" >&2
+            exit 1
+          fi
+        done
+
+    - name: Download and check the models
+      name_i18n:
+        zh: 下载并校验模型
+      timeout: 900
+      env: {DEPLOY_DIR: "assets/rk"}
+      run: &fetch_files |
+        set -e
+        fetch() {
+          dest="$DEPLOY_DIR/$1"
+          if echo "$2  $dest" | sha256sum -c - >/dev/null 2>&1; then
+            echo "$1 is in place"
+            return 0
+          fi
+          echo "Downloading $1 ..."
+          mkdir -p "$(dirname "$dest")"
+          curl -fSL --retry 3 -o "$dest.part" "$3"
+          if ! echo "$2  $dest.part" | sha256sum -c -; then
+            rm -f "$dest.part"
+            return 1
+          fi
+          mv -f "$dest.part" "$dest"
+        }
+        fetch models/violence_yolo11n.rk3576.rknn a784a2dda7d262fc97bfaaa7903738361daf5ec12a90bebec5f5a4e5c8ff6738 \
+          https://sensecraft-statics.seeed.cc/solution-app/bus_violence_detection/models/violence_yolo11n.rk3576.rknn
+        fetch models/violence_clip_mbv3.rk3576.rknn 475bcd89b5120af536ac62d08effb829c09034ecb43b7d421d4e00f39c1b4114 \
+          https://sensecraft-statics.seeed.cc/solution-app/bus_violence_detection/models/violence_clip_mbv3.rk3576.rknn
+
 files:
   - url: https://sensecraft-statics.seeed.cc/solution-app/bus_violence_detection/models/violence_yolo11n.rk3576.rknn
-    remote_path: /home/{{username}}/violence-vision/models/violence_yolo11n.rk3576.rknn
+    remote_path: models/violence_yolo11n.rk3576.rknn
     checksum:
       sha256: a784a2dda7d262fc97bfaaa7903738361daf5ec12a90bebec5f5a4e5c8ff6738
   - url: https://sensecraft-statics.seeed.cc/solution-app/bus_violence_detection/models/violence_clip_mbv3.rk3576.rknn
-    remote_path: /home/{{username}}/violence-vision/models/violence_clip_mbv3.rk3576.rknn
+    remote_path: models/violence_clip_mbv3.rk3576.rknn
     checksum:
       sha256: 475bcd89b5120af536ac62d08effb829c09034ecb43b7d421d4e00f39c1b4114
 
 remote_overrides:
+  # The engine deploys to <remote_path>/<id>; a relative path in files: starts there.
   remote_path: /home/{{username}}/violence-vision
   compose_dir: assets/rk
   detection:
     method: network_scan
+  actions:
+    before:
+      - name: Check the Docker Compose version
+        name_i18n:
+          zh: 检查 Docker Compose 版本
+        run: *check_compose
+
+      - name: Prepare the folders for the downloaded files
+        name_i18n:
+          zh: 准备存放下载文件的目录
+        env: {DEPLOY_DIR: "/home/{{username}}/violence-vision/rk3576_violence"}
+        run: *prepare_folders
+    after_upload:
+      - name: Download and check the models
+        name_i18n:
+          zh: 下载并校验模型
+        timeout: 900
+        env: {DEPLOY_DIR: "/home/{{username}}/violence-vision/rk3576_violence"}
+        run: *fetch_files

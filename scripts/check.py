@@ -96,6 +96,14 @@ def check_solution_assets_lint() -> tuple[int, str]:
     return run_command([sys.executable, "scripts/ci/lint_solution_assets.py"])
 
 
+def check_secret_output_lint() -> tuple[int, str]:
+    return run_command([sys.executable, "scripts/ci/lint_secret_output.py"])
+
+
+def check_secret_output_test() -> tuple[int, str]:
+    return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_secret_output_lint.py", "-q"])
+
+
 def check_guides_lint_test() -> tuple[int, str]:
     return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_lint_guides.py", "-q"])
 
@@ -114,6 +122,14 @@ def check_solutionctl_validate_test() -> tuple[int, str]:
 
 def check_no_local_gifs_lint() -> tuple[int, str]:
     return run_command([sys.executable, "scripts/ci/lint_no_local_gifs.py"])
+
+
+def check_deploy_files_lint() -> tuple[int, str]:
+    return run_command([sys.executable, "scripts/ci/lint_deploy_files.py"])
+
+
+def check_deploy_files_test() -> tuple[int, str]:
+    return run_command(["uv", "run", "--with", "pytest", "pytest", "tests/test_deploy_files_lint.py", "-q"])
 
 
 def check_readiness() -> tuple[int, str]:
@@ -225,18 +241,22 @@ CHECKS = [
     ("untested-wording-lint", "Lint customer-facing untested disclaimer patterns", check_untested_wording_lint, True, True, False, True),
     ("solution-content-lint", "Lint 4-part structure, headers and forbidden terms", check_solution_content_lint, True, True, False, True),
     ("content-consistency-lint", "Lint durations, preset forms, links and names (baselined)", check_content_consistency_lint, True, True, False, True),
+    ("secret-output-lint", "Deployment steps do not print passwords, tokens or keys", check_secret_output_lint, True, True, False, True),
     ("guides-lint", "Lint guides for leaks, personal refs, completeness and structure (baselined)", check_guides_lint, True, True, False, True),
     ("solution-assets-lint", "Lint solution packages for forbidden dev/test/lock/cache files", check_solution_assets_lint, True, True, False, True),
     ("no-local-gifs-lint", "Lint solutions to ensure no local GIFs exist or are referenced", check_no_local_gifs_lint, True, True, False, True),
+    ("deploy-files-lint", "Downloaded models land where the containers mount them", check_deploy_files_lint, True, True, False, True),
     ("readiness", "Readiness labels match the recorded evidence", check_readiness, True, True, False, True),
     ("product-names-test", "Unit tests for product name linting rules", check_product_names_test, False, True, False, True),
     ("untested-wording-test", "Unit tests for untested wording rules", check_untested_wording_test, False, True, False, True),
     ("solution-content-test", "Unit tests for solution content rules", check_solution_content_test, False, True, False, True),
     ("solution-assets-test", "Unit tests for solution asset linting rules", check_solution_assets_test, False, True, False, True),
     ("content-consistency-test", "Unit tests for content consistency and markdown link rules", check_content_consistency_test, False, True, False, True),
+    ("secret-output-test", "Unit tests for the secret output rules", check_secret_output_test, False, True, False, True),
     ("guides-lint-test", "Unit tests for CI guide lint rules and baseline ratchet", check_guides_lint_test, False, True, False, True),
     ("spec-checks-test", "Unit tests for sensecraft-solution-spec static checks", check_spec_checks_test, False, True, False, True),
     ("solutionctl-validate-test", "Unit tests for solutionctl offline validate rules", check_solutionctl_validate_test, False, True, False, True),
+    ("deploy-files-test", "Unit tests for the deployment file path rules", check_deploy_files_test, False, True, False, True),
     ("readiness-test", "Unit tests for the readiness rules", check_readiness_test, False, True, False, True),
     ("target-mode-test", "Unit tests for target deployment mode exclusivity", check_target_mode_test, False, True, False, True),
     ("vision-repo-test", "Unit tests for the multi-device repository template and check script", check_vision_repo_test, False, True, False, True),

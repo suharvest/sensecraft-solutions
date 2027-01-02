@@ -202,6 +202,13 @@ engine consumes unchanged. The split follows these rules (source:
    drops `remote_overrides` and `docker` (its docker config is re-attached as a
    `docker_remote` block), and is tagged `type: docker_remote` (`:431-437`).
    `device_class` is a meta hint and is stripped from **both** views (`:416-421`).
+
+6. **`files:` is for the remote view only.** The engine deploys to
+   `<remote_path>/<device id>` and runs compose there. A relative
+   `files[].remote_path` such as `models/a.onnx` starts in that directory;
+   `<remote_path>/models/a.onnx` is one level too high, and the container mounts
+   an empty folder. The local view ignores `files:`, so download the same files
+   in the top-level `actions`. Checked by `scripts/ci/lint_deploy_files.py`.
 <!-- AUTHORED:docker_deploy_view END -->
 
 ### 资源路径解析

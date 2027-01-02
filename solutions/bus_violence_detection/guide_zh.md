@@ -8,7 +8,7 @@
 | reComputer J40（Jetson Orin NX） | 运行两阶段 TensorRT FP16 推理、MQTT 发布与 SenseCraft Web 面板 |
 | IP 摄像头 | 现有 RTSP 监控或公交车厢摄像头，提供视频流输入 |
 
-**重要提示**：本方案不是人身安全认证产品。模型许可：非商用（训练数据 CC BY-NC 4.0 与 RWF-2000；检测器 YOLO11n 为 AGPL-3.0）；商用可基于你的现场数据重新训练，联系我们。
+**重要提示**：本方案不是人身安全认证产品。随附模型仅供评估，不能商用（训练数据 CC BY-NC 4.0 与 RWF-2000；检测器 YOLO11n 为 AGPL-3.0）；商用可基于你的现场数据重新训练，联系我们。
 
 ## 步骤 1: 部署暴力检测服务栈 {#deploy_host type=docker_deploy required=true config=devices/rk3576_violence.yaml}
 
@@ -36,6 +36,7 @@
 | 问题 | 解决方法 |
 |---|---|
 | 找不到 `librknnrt.so` 或版本不匹配（RK3576 / RK3588） | 核对宿主内核 NPU 驱动与 `/usr/lib/librknnrt.so`（`2.3.2`）挂载路径 |
+| 部署失败，`mosquitto` 反复重启：端口 `1883` 已被占用 | 本方案固定使用 `1883` 端口。运行 `sudo ss -ltnp "sport = :1883"` 查看是哪个程序在用。不需要它就先停掉，再重新部署；需要保留它，就把本方案部署到另一台设备。 |
 | 容器内报 CUDA error 999（Jetson） | 检查 `NVIDIA_VISIBLE_DEVICES=all` 与 `runtime: nvidia` 配置 |
 
 ### 部署目标 {#rk3576_remote type=remote device=recomputer_rk3576 device_name="reComputer RK3576" config=devices/rk3576_violence.yaml default=true}

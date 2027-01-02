@@ -43,4 +43,4 @@
 
 - 训练数据：`Bus Violence`（Zenodo `10.5281/zenodo.7044203`，`CC BY-NC 4.0`）与 `RWF-2000`（非商用科研条款）。
 - 一阶段检测器：YOLO11n（Ultralytics，`AGPL-3.0`）。
-- 模型许可：非商用（CC BY-NC）。随附模型仅供验证；商用前需用自有现场数据重新训练，并处理 Ultralytics 许可，可联系我们。
+- 模型许可：非商用（CC BY-NC）。随附模型仅供评估，不能商用；商用前需用自有现场数据重新训练，并处理 Ultralytics 许可，可联系我们。

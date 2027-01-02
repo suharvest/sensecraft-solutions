@@ -90,6 +90,32 @@ actions:
         echo "JetPack 6 CUDA/TensorRT 10/trtexec/NVDEC preflight OK."
 
   after_upload:
+    # A local deployment does not use files:, so it downloads them here.
+    - name: Download and check the model
+      name_i18n:
+        zh: 下载并校验模型
+      timeout: 900
+      env: {DEPLOY_DIR: "assets/jetson"}
+      run: |
+        set -e
+        fetch() {
+          dest="$DEPLOY_DIR/$1"
+          if echo "$2  $dest" | sha256sum -c - >/dev/null 2>&1; then
+            echo "$1 is in place"
+            return 0
+          fi
+          echo "Downloading $1 ..."
+          mkdir -p "$(dirname "$dest")"
+          curl -fSL --retry 3 -o "$dest.part" "$3"
+          if ! echo "$2  $dest.part" | sha256sum -c -; then
+            rm -f "$dest.part"
+            return 1
+          fi
+          mv -f "$dest.part" "$dest"
+        }
+        fetch models/fire_smoke_yolo11n.onnx ecd33c4f32f909fef808aea7330f24667c5578ed1a172fee84fd88be3335115c \
+          https://sensecraft-statics.seeed.cc/solution-app/fire_smoke_detection/models/fire_smoke_yolo11n.onnx
+
     - name: Build or reuse immutable TensorRT FP16 engine cache and update rollback artifacts
       name_i18n: {zh: "构建或复用不可变 TensorRT FP16 缓存并更新回滚归档"}
       timeout: 2400

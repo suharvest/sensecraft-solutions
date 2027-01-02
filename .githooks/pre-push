@@ -2,6 +2,10 @@
 # Pre-push hook: runs full offline checks before pushing to remote.
 set -e
 
+# In a worktree git sets GIT_DIR for hooks. Tests that run git in a temporary
+# folder would then change this repository instead (git init made it bare).
+unset $(git rev-parse --local-env-vars)
+
 echo "🛡️  [pre-push] Running full offline checks before pushing..."
 if ! uv run python scripts/check.py --scope full; then
     echo ""
