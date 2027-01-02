@@ -58,6 +58,7 @@ Every preset must clearly state prerequisites before Step 1 (or in Step 1's `###
 
 1. **Directory Context + Restart Command for Every Config Edit / Log Check**:
    - Never write bare `docker compose logs` or `edit config.yaml` without telling the user **where** the deployed files live on the target machine (matching `docker_remote.remote_path`, e.g., `cd /opt/<project>` or `cd ~/my_solution`).
+   - Never print a generated password, token or key in a deployment step: the log is kept and shared. Print the command that reads it, for a local deployment and with `ssh <user>@<host>` in front for a remote one. Checked by `scripts/ci/lint_secret_output.py`.
    - Always include the apply/restart command after editing compose or `.env` files: use **`docker compose up -d <service>`** (not `docker compose restart`, which does not reload compose/env changes).
 2. **Never Put `localhost:` in a Remote Target**:
    - Remote target instructions, post-deploy URLs, and troubleshooting must use `http://\<device-ip\>:<port>` (in Markdown prose) or `http://{{deploy.host}}:<port>` (in `devices/*.yaml`), never `http://localhost:...`.
