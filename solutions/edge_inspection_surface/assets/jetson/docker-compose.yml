@@ -13,15 +13,13 @@
 # dist-packages, because the host's numpy 2.2.6 and its broken cv2 would
 # shadow the image's own pinned numpy 1.26.4 (upstream IMPL-NOTES 41/42).
 #
-# Image published 2026-09-07 (built natively for arm64 and pushed from spark):
-# sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.1.1-dev
-# digest sha256:0d1b42e20a61a7aa89d072921dfe9e07e078bcb88ec9699b3f579caa1f28fe3b,
-# linux/arm64, 9 layers, 95,198,631 B compressed. Base is ubuntu:22.04; TensorRT
+# Image published 2027-01-02; its digest is on the `image:` line below.
+# linux/arm64, about 96 MB compressed with gzip. Base is ubuntu:22.04; TensorRT
 # and CUDA stay mounted from the host, no GPU component is baked in.
 # Set INSPECTION_IMAGE to override with a local build.
 services:
   inspection:
-    image: ${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.1.1-dev}
+    image: ${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.2.3@sha256:5713c5d412bfeff5ff32f5e81f7b1f3ac7f323fa33b35d78c90a2700909e8c5d}
     container_name: edge-inspection-app
     command: ["--config", "/app/config/config.json", "--device", "${DEVICE_NAME:-orin-nx}"]
     restart: unless-stopped

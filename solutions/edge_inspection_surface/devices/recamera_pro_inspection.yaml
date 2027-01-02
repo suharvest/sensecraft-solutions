@@ -5,24 +5,23 @@ name_i18n:
   zh: reCamera Pro
 type: recamera_pro_app
 
-# Configures and starts the App Center app `inspection-surface` (Surface
-# Inspection). The user installs it from the App Store first. It runs the same
-# code as `inspection-assembly`.
+# Configures and starts the App Center app Industrial Inspection, the same app
+# as in edge_inspection_assembly. Its id is still `inspection-assembly`.
 #
-# The app contains no model: the steel model is trained on NEU-DET, for which no
-# formal licence was found. The user adds it in Step 2 of the guide. Settings are
-# merged on the camera, so running this step again keeps the selected model.
+# The app judges only after the user has chosen a model (Step 2 of the guide).
+# Settings are merged on the camera, so running this step again keeps the model.
 #
-# Files for Step 2, made with export_recamera_model.py (rknn-toolkit2 2.3.2) from
-# yolox_tiny_neu6.onnx (sha256 4eb5e4ff6144810e919f2a63ad8f7dcd1c1ac5309d207b1d9ff832ba6cd63aba):
+# Steel evaluation model for Step 2, made with export_recamera_model.py
+# (rknn-toolkit2 2.3.2) from yolox_tiny_neu6.onnx (sha256 4eb5e4ff6144810e919f2a63ad8f7dcd1c1ac5309d207b1d9ff832ba6cd63aba):
 #   yolox_tiny_neu6.rv1126b.int8.rknn  sha256 b28dbf35797c255dd1197b8f9bfb419465624ff41875ff0e0cb79f777eca15c6
+#   yolox_tiny_neu6.rv1126b.int8.json  sha256 0eb5f832eb747f2bebe3738f17adf48bac144d0a4c8c1b8a9d79465f5d9fd0ad
 # The older ...int8.calib64.normal.rknn has another input and output format and
 # cannot be added in the web console.
 #
 # Not tested on a camera yet; verified: [hardware] is intentionally withheld.
 
 recamera_pro_app:
-  app_id: inspection-surface
+  app_id: inspection-assembly
   activation_timeout: 90
   config:
     stream_id: "{{device_name}}"

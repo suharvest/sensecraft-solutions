@@ -20,7 +20,13 @@ services:
     volumes:
       - /usr/lib/librknnrt.so:/usr/lib/librknnrt.so:ro
       - ./config/config.yaml:/app/config.yaml:ro
-      - ./models:/app/models:ro
+      - type: bind
+        source: ./models
+        target: /app/models
+        read_only: true
+        bind:
+          # Stop instead of starting with an empty folder.
+          create_host_path: false
       - ./data:/app/data
     tmpfs:
       - /root/.cache:size=64m

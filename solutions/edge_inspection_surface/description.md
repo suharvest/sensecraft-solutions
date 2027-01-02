@@ -45,7 +45,7 @@ Switch via "model.track" in "config/config.json".
 
 EfficientAD-S trains on defect-free reference images only and highlights regions that look unlike them. The result is a separate "anomaly_score" field and does not change the OK/NG verdict. Use it as a region heatmap, not a whole-frame switch; before enabling, collect OK samples with the real camera and recalibrate "anomaly.threshold".
 
-> ⚠️ **Add lost-stream protection before connecting a PLC.** In current versions, the OK signal (coil 1) may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. Do not release parts on the OK signal alone; stop the line or switch to manual inspection if a read fails, the heartbeat stops, or no new result arrives for more than 5 seconds. The deployment guide has the details and a network-loss test.
+> ⚠️ **Add lost-stream protection before connecting a PLC.** In version 0.2.3, both coils become 0 when the video is lost for more than 5 seconds. Earlier versions may keep showing OK, so upgrade first. Stop the line or switch to manual inspection if a read fails, the heartbeat stops, or both coils are 0. If the lens is covered, a time or text overlay on the picture is enough for the result to be OK; turn the overlay off in the camera. The reCamera Pro version does not have this fix yet; follow the guide and use MQTT to tell whether a result is new. The deployment guide has the details and a network-loss test.
 
 ## Output Interfaces
 
@@ -72,10 +72,10 @@ EfficientAD-S trains on defect-free reference images only and highlights regions
 - The threshold is a business decision: raising it from 0.35 to 0.6 moves precision 0.765→0.865 and whole-frame misses from 7 to 39.
 - Every validation image has a defect; measure the false-alarm rate on your own line images.
 - On the Edge AI Box preset, the deploy steps configure one camera; add more to the on-device `sources` list in `config/config.json` and restart the container.
-- Multiple streams share one Modbus register bank and the latest verdict wins; per-stream results come from MQTT.
+- With several cameras, the coils show the whole station: a defect on any camera reads NG, and OK needs a good result from every camera. Per-stream results come from MQTT.
 - The measured input was synthetic video; stress-test with your own video source before fixing a stream count.
 - On Edge AI Box targets, the bundled MQTT broker is anonymous for local debugging (loopback-only on RK3588 / RK3576); point `mqtt.host` at an authenticated broker in production. On reCamera Pro, configure an external authenticated broker if MQTT is needed.
 
 ## Licensing note
 
-The runtime code and the model code (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights. That licence does not cover the bundled weights or their training data. Jetson, Hailo-8, and Rockchip RK3588 / RK3576 targets pull verified ONNX / HEF / RKNN models directly from the Seeed CDN (on reCamera Pro, the app contains no model; the user downloads the RV1126B model and adds it in the web console). The detectors are trained on a Roboflow re-host of NEU-DET (CC BY 4.0 on the re-host; the original release has no formal licence statement), and EfficientAD-S on DeepPCB. The bundled weights are for validation only. Before commercial use, replace them with a model trained on your own images; contact us for custom training.
+The runtime code and the model code (YOLOX, D-FINE, RT-DETRv2, EfficientAD-S) are Apache-2.0, with no Ultralytics code or weights. That licence does not cover the bundled weights or their training data. Jetson, Hailo-8, and Rockchip RK3588 / RK3576 targets pull verified ONNX / HEF / RKNN models directly from the Seeed CDN (on reCamera Pro, the user downloads the RV1126B model, for evaluation only, and adds it in the web console). The detectors are trained on a Roboflow re-host of NEU-DET (CC BY 4.0 on the re-host; the original release has no formal licence statement), and EfficientAD-S on DeepPCB. The bundled weights are for validation only. Before commercial use, replace them with a model trained on your own images; contact us for custom training.

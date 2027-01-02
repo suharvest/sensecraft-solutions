@@ -83,6 +83,9 @@ def _copy_rk_assets(src: Path, dst: Path) -> None:
         dirs_exist_ok=True,
         ignore=shutil.ignore_patterns(".env", ".staged", ".tmp.*", "config.json", "calibration.state.json", "deployment.state.json", "models", "data"),
     )
+    # The shared tool: next to rk/ for a deployment on the same computer, sent into the folder over SSH.
+    for folder in (dst.parent, dst):
+        shutil.copy(src.parent / "station_config.py", folder)
 
 
 def _compute_tree_digest(root: Path) -> str:
@@ -137,8 +140,8 @@ def test_vision_expand_industrial_and_security_contract():
     ]
 
     expected_rknn_image = (
-        "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0"
-        "@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+        "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3"
+        "@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
     )
     expected_shas = {
         ("edge_inspection_assembly", "devices/rk3576_assembly.yaml"): (
@@ -384,8 +387,8 @@ def test_vision_expand_operator_config_and_remote_overlay(tmp_path):
 
             # R11-M2: Empty INSPECTION_RKNN_IMAGE="" in process env MUST resolve to default published digest image (matching Compose!), NOT .env
             default_rknn_img = (
-                "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0"
-                "@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+                "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3"
+                "@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
             )
             docker_log.write_text("", encoding="utf-8")
             r_empty_env = subprocess.run(
@@ -1116,8 +1119,8 @@ def test_vision_expand_operator_config_and_remote_overlay(tmp_path):
             text=True,
         )
         assert json.loads(out_empty)["services"]["inspection"]["image"] == (
-            "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0"
-            "@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+            "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3"
+            "@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
         )
 
 

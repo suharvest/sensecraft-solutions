@@ -15,7 +15,7 @@ This solution ships in **two deployment forms** to fit different line budgets an
 - **ArUco dimension check (Full Edition)**: converts pixels to millimetres with an in-plane ArUco reference and reports ok, undersize, or oversize against nominal ± tolerance.
 - **Ready for the PLC (Both Forms)**: Coil 0 (NG) / Coil 1 (OK) are mutually exclusive; HR 0–7 carry defect class, count, primary box and heartbeat, and HR 8–11 (Full Edition) add missing count, extra count, measured mm ×100 and tolerance code.
 - **One MQTT event per frame**: structured JSON verdicts, boxes, and (in the Full Edition) missing-part and dimension details for MES traceability.
-- **One-click model and config replacement (reComputer J30 / J40 and R2000 Hailo-8)**: push your production weights and `assembly.expected[]` / ROI profiles from the SenseCraft companion host. On reCamera Pro the model is part of the signed app and changes with an app update from the App Center.
+- **One-click model and config replacement (reComputer J30 / J40 and R2000 Hailo-8)**: push your production weights and `assembly.expected[]` / ROI profiles from the SenseCraft companion host. On reCamera Pro you choose the model in the app: the built-in circuit board demo, or your own, added in the web console or pushed from the desktop app.
 
 ## Where it fits
 
@@ -42,7 +42,7 @@ Test device: reComputer J30 series (J3011, Orin Nano 8GB); dataset: DeepPCB6 val
 
 > 📖 **Engineering Reference:** Full architecture internals, measured benchmarks, and failure modes are documented in the [Engineering Wiki · Edge Assembly Inspection](https://wiki.seeedstudio.com/solutions/edge-assembly-inspection/).
 
-> ⚠️ **Add lost-stream protection before connecting a PLC.** In current versions, the OK signal (coil 1) may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. Do not release parts on the OK signal alone; stop the line or switch to manual inspection if a read fails, the heartbeat stops, or no new result arrives for more than 5 seconds. The deployment guide has the details and a network-loss test.
+> ⚠️ **Add lost-stream protection before connecting a PLC.** In version 0.2.3, both coils become 0 when the video is lost for more than 5 seconds. Earlier versions may keep showing OK, so upgrade first. Stop the line or switch to manual inspection if a read fails, the heartbeat stops, or both coils are 0. If the lens is covered, a time or text overlay on the picture is enough for the result to be OK; turn the overlay off in the camera. The reCamera Pro version does not have this fix yet; follow the guide and use MQTT to tell whether a result is new. The deployment guide has the details and a network-loss test.
 
 ## Output Interfaces
 
@@ -70,7 +70,7 @@ For advanced offline workflows, `tools/annotation/` in the upstream repository r
 | HTTP 8080 live preview & multi-camera | Yes | Yes | No (camera Web Console App Center status panel) |
 | Host required | Yes | Yes | No |
 | Delivery & model update | Docker deploy + SenseCraft companion one-click model/ROI push (manual `.engine`/config & offline SAM2 fallback) | Docker deploy + SenseCraft companion one-click model/ROI push (manual `.hef`/config & offline SAM2 fallback) | Signed app from the App Center or factory pre-install; the model changes with an app update |
-| First deploy | TensorRT engine built on device, ~5 minutes | Three HailoRT 4.21.x checks must pass | Install or enable signed `inspection-assembly` app |
+| First deploy | TensorRT engine built on device, ~5 minutes | Three HailoRT 4.21.x checks must pass | Install the app Industrial Inspection and choose a model |
 
 ## Usage Notes
 
@@ -78,7 +78,7 @@ For advanced offline workflows, `tools/annotation/` in the upstream repository r
 - The bundled DeepPCB model and template are commissioning examples; replace them with your own product's slots and retrained model before going live.
 - Dimension measurement assumes a single plane: a tilted part, a reference at a different distance, or a low-contrast edge causes error or a failed measurement.
 - Reading coil and registers in two requests can span two verdicts; read registers first and treat the coil as the trigger.
-- Multiple streams share one register bank holding only the latest verdict; per-stream results come from MQTT.
+- With several cameras, the coils show the whole station: a defect on any camera reads NG, and OK needs a good result from every camera. Per-stream results come from MQTT.
 - The bundled Edge AI Box MQTT broker is local and anonymous; use an authenticated external broker in production.
 
 ## Licensing & Compliance

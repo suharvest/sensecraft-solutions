@@ -57,6 +57,32 @@ actions:
       run: python3 "$PWD/assets/fs_deploy_tool.py" preserve --target rk3588_fire_smoke --board rk3588 --workdir "$PWD/assets/rk" --backup-dir "${FIRE_SMOKE_BACKUP_DIR:-$PWD/.fire-smoke-backup/rk3588_fire_smoke}"
 
   after_upload:
+    # A local deployment does not use files:, so it downloads them here.
+    - name: Download and check the model
+      name_i18n:
+        zh: 下载并校验模型
+      timeout: 900
+      env: {DEPLOY_DIR: "assets/rk"}
+      run: |
+        set -e
+        fetch() {
+          dest="$DEPLOY_DIR/$1"
+          if echo "$2  $dest" | sha256sum -c - >/dev/null 2>&1; then
+            echo "$1 is in place"
+            return 0
+          fi
+          echo "Downloading $1 ..."
+          mkdir -p "$(dirname "$dest")"
+          curl -fSL --retry 3 -o "$dest.part" "$3"
+          if ! echo "$2  $dest.part" | sha256sum -c -; then
+            rm -f "$dest.part"
+            return 1
+          fi
+          mv -f "$dest.part" "$dest"
+        }
+        fetch models/fire_smoke_yolo11n_fp16_dfl6.rk3588.rknn 81213930534cbd2641e287f6cebac2c43ffa6341ed50b606f050eca09d09650a \
+          https://sensecraft-statics.seeed.cc/solution-app/fire_smoke_detection/models/fire_smoke_yolo11n_fp16_dfl6.rk3588.rknn
+
     - name: Verify RK3588 FP16 DFL6 model and update rollback artifacts
       name_i18n: {zh: "校验 RK3588 FP16 DFL6 模型并更新回滚归档"}
       env: {INPUT_RTSP_URL: "{{rtsp_url}}"}

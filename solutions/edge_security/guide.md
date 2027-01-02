@@ -22,7 +22,7 @@ Choose your hardware platform and deployment method (remote SSH or local), enter
 ### What to check
 
 - On Jetson, wait for `Engine written:` without interrupting the first build.
-- The deploy output confirms the hub health response; retrieve the initial random `admin` password directly from the hub container over an authenticated SSH session (`docker exec <hub-container> cat /data/initial-password.txt`).
+- The deploy output confirms the hub health response and shows the command that reads the initial `admin` password. The password itself is not in the log.
 - Jetson, RK3588 and RK3576 report `"decode": "hw"`; Hailo-8 reports `"decode": "sw"` (expected — no H.264 hardware decoder).
 
 ### Troubleshooting
@@ -92,7 +92,7 @@ The broker, the hub and the detector are running on this machine.
 #### First login
 
 1. Open `http://<machine>:8090`.
-2. Log in as `admin` using the initial random password stored in `/data/initial-password.txt` inside the hub container. Retrieve it over an authenticated SSH session with `docker exec <hub-container> cat /data/initial-password.txt` (`edge_security-hub-1`, `edge_security_rk3588-hub-1`, `edge_security_rk3576-hub-1`, or `edge_security_hailo-hub-1`; line 2 is the password — RK3576 deploy logs do not print plaintext credentials). You must change it on first login.
+2. Read the initial password. Deployed on this computer: run `docker exec <hub-container> cat /data/initial-password.txt` in a terminal. Deployed over SSH: run `ssh <user>@<device-ip> docker exec <hub-container> cat /data/initial-password.txt` on your computer (macOS, Linux, or Windows PowerShell). The deploy log shows the complete command; the container is `edge_security-hub-1`, `edge_security_rk3588-hub-1`, `edge_security_rk3576-hub-1`, or `edge_security_hailo-hub-1`. Line 1 is the user name `admin`, line 2 the password. You must change it on first login.
 3. Open **Devices**. Jetson, RK3588 and RK3576 should show online with decode `hw`; Hailo-8 shows decode `sw` (`fallback_active: false`), which is expected.
 
 #### Draw your first rule
@@ -136,7 +136,7 @@ For one shared alert list across several detector boards, deploy the **Shared Hu
 
 | Symptom | Action |
 |---------|--------|
-| Login rejects the password | Over an authenticated SSH session on the board, read `/data/initial-password.txt` inside the hub container (`docker exec <hub-container> cat /data/initial-password.txt`). |
+| Login rejects the password | Read the initial password again with the command in First login, step 2. It no longer works after you change it. |
 | Rule editor shows a grey canvas instead of a frame | Set `preview_advertise_host` in `config/detector.yaml` to the machine's LAN address, not `127.0.0.1`. |
 | Alerts have no snapshot thumbnail | Check the detector log; if the broker restarted, wait 30 s for the detector to reconnect. |
 | Nothing fires when you cross the line | On the Devices page, confirm the detection rate is normal and the person is detected continuously. |
@@ -188,7 +188,7 @@ The hub is running and waiting for detectors on port 1883.
 #### First login
 
 1. Open `http://<machine>:8090`.
-2. Log in as `admin` with the random password the deploy step printed (also in `/data/initial-password.txt` inside the hub container), and set a new password when prompted.
+2. Read the initial password. Hub on this computer: run `docker exec edge_security_hub-hub-1 cat /data/initial-password.txt` in a terminal. Hub deployed over SSH: run `ssh <user>@<hub-ip> docker exec edge_security_hub-hub-1 cat /data/initial-password.txt` on your computer (macOS, Linux, or Windows PowerShell). Line 1 is the user name `admin`, line 2 the password. Log in and set a new password when prompted.
 3. **Devices** is empty until a detector connects.
 
 #### Connecting a detector
