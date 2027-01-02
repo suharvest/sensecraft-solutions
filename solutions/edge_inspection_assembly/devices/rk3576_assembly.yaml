@@ -23,7 +23,7 @@ device_class: rk3576
 # SFTP fetch is declared so air-gapped pre-staged and internal-mirror SSH
 # deployments work without public CDN access) and the shared ARM64 runtime image
 # is digest-pinned at
-# sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37.
+# sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168.
 # Full containerized E2E on a reComputer RK3576 chassis is pending, so
 # verified: [hardware] is withheld.
 
@@ -89,6 +89,16 @@ actions:
         print("rknnlite site-packages:", os.path.dirname(os.path.dirname(spec.origin)))
         PY
         echo "RKNN runtime OK"
+
+    - name: Back up the current configuration
+      env:
+        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
+      run: |
+        set -e
+        if [ -d "assets/rk" ]; then WORKDIR="assets/rk"; TOOLS="assets"; else WORKDIR="."; TOOLS=".."; fi
+        python3 "$TOOLS/station_config.py" backup "$WORKDIR"
+      name_i18n:
+        zh: 备份现有配置
 
     - name: Ensure docker compose command
       name_i18n:
@@ -266,12 +276,16 @@ actions:
           exit 1
         fi
         ABS_WORKDIR=$(cd "$WORKDIR" && pwd)
-        python3 - "$ABS_WORKDIR" "yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn" <<'PY'
+        export PYTHONDONTWRITEBYTECODE=1
+        python3 - "$ABS_WORKDIR" "yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn" "$(dirname "$ABS_WORKDIR")" <<'PY'
         from __future__ import annotations
         import copy, hashlib, importlib.util, json, os, posixpath, re, shutil, signal, subprocess, sys, tempfile, unicodedata
         from urllib.parse import urlsplit
 
         workdir, model_name = sys.argv[1:3]
+        sys.path.insert(0, sys.argv[3])
+        import station_config
+        station_config.restore(workdir)
         template_path = os.path.join(workdir, "config", "config.template.json")
         config_path = os.path.join(workdir, "config", "config.json")
         state_path = os.path.join(workdir, "config", "calibration.state.json")
@@ -420,7 +434,7 @@ actions:
 
         # Resolve effective image with exact Compose precedence:
         # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
-        default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+        default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
         if "INSPECTION_RKNN_IMAGE" in os.environ:
             image = os.environ["INSPECTION_RKNN_IMAGE"] or default_image
         else:
@@ -599,8 +613,9 @@ actions:
             seen_sids.add(sid)
 
         config["sources"] = new_sources
-        config.setdefault("model", {})["path"] = "/models/" + model_name
-        config["model"]["accelerator"] = "rknn"
+        station_config.set_model(config, {"path": "/models/" + model_name, "accelerator": "rknn"})
+        station_config.check_model(config, workdir, template_cfg)
+        station_config.say_kept(config, stream_id)
         mqtt_cfg = config.get("mqtt")
         if not isinstance(mqtt_cfg, dict):
             mqtt_cfg = copy.deepcopy(template_cfg.get("mqtt") or {})
@@ -727,6 +742,7 @@ actions:
         finally:
             signal.pthread_sigmask(signal.SIG_UNBLOCK, COMMIT_SIGNALS)
 
+        station_config.done(workdir)
         print("Staged RKNN runtime and updated configuration cleanly.")
         PY
 
@@ -1016,6 +1032,20 @@ remote_overrides:
           PY
           echo "RKNN runtime OK"
 
+      # Before the upload: it replaces files on the device and keeps no copy.
+      - name: Send the configuration tool to the device
+        copy:
+          src: assets/station_config.py
+          dest: /home/{{username}}/edge-inspection-assembly-rk3576/rk3576_assembly/station_config.py
+          mode: "0644"
+        name_i18n:
+          zh: 把配置工具发送到设备
+
+      - name: Back up the current configuration
+        run: python3 "/home/{{username}}/edge-inspection-assembly-rk3576/rk3576_assembly/station_config.py" backup "/home/{{username}}/edge-inspection-assembly-rk3576/rk3576_assembly"
+        name_i18n:
+          zh: 备份现有配置
+
       - name: Ensure docker compose command
         name_i18n:
           zh: 确保 docker compose 可用
@@ -1187,12 +1217,16 @@ remote_overrides:
             exit 1
           fi
           ABS_WORKDIR=$(cd "$WORKDIR" && pwd)
-          python3 - "$ABS_WORKDIR" "yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn" <<'PY'
+          export PYTHONDONTWRITEBYTECODE=1
+          python3 - "$ABS_WORKDIR" "yolox_tiny_deeppcb6.rk3576.int8.calib64.normal.rknn" "$ABS_WORKDIR" <<'PY'
           from __future__ import annotations
           import copy, hashlib, importlib.util, json, os, posixpath, re, shutil, signal, subprocess, sys, tempfile, unicodedata
           from urllib.parse import urlsplit
 
           workdir, model_name = sys.argv[1:3]
+          sys.path.insert(0, sys.argv[3])
+          import station_config
+          station_config.restore(workdir)
           template_path = os.path.join(workdir, "config", "config.template.json")
           config_path = os.path.join(workdir, "config", "config.json")
           state_path = os.path.join(workdir, "config", "calibration.state.json")
@@ -1341,7 +1375,7 @@ remote_overrides:
 
           # Resolve effective image with exact Compose precedence:
           # if INSPECTION_RKNN_IMAGE is present in process env (even empty), Compose uses it (falling back to default when empty), NOT .env.
-          default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37"
+          default_image = "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168"
           if "INSPECTION_RKNN_IMAGE" in os.environ:
               image = os.environ["INSPECTION_RKNN_IMAGE"] or default_image
           else:
@@ -1520,8 +1554,9 @@ remote_overrides:
               seen_sids.add(sid)
 
           config["sources"] = new_sources
-          config.setdefault("model", {})["path"] = "/models/" + model_name
-          config["model"]["accelerator"] = "rknn"
+          station_config.set_model(config, {"path": "/models/" + model_name, "accelerator": "rknn"})
+          station_config.check_model(config, workdir, template_cfg)
+          station_config.say_kept(config, stream_id)
           mqtt_cfg = config.get("mqtt")
           if not isinstance(mqtt_cfg, dict):
               mqtt_cfg = copy.deepcopy(template_cfg.get("mqtt") or {})
@@ -1648,6 +1683,7 @@ remote_overrides:
           finally:
               signal.pthread_sigmask(signal.SIG_UNBLOCK, COMMIT_SIGNALS)
 
+          station_config.done(workdir)
           print("Staged RKNN runtime and updated configuration cleanly.")
           PY
 
