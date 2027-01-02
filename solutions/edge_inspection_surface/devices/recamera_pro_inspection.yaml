@@ -5,30 +5,23 @@ name_i18n:
   zh: reCamera Pro
 type: recamera_pro_app
 
-# Mirrors edge_inspection_assembly/devices/recamera_pro_assembly.yaml (shared
-# YOLOX-Tiny RKNN + Modbus TCP 502 + MQTT Pro App architecture).
+# Configures and starts the App Center app Industrial Inspection, the same app
+# as in edge_inspection_assembly. Its id is still `inspection-assembly`.
 #
-# The App Center on reCamera Pro runs one app at a time. This step configures
-# the `inspection-surface` app and makes it the active one; installing the
-# signed `.tar.gz` release bundle (via local upload in App Center until catalog
-# publication — no unpublished App Center URL is referenced here) and placing
-# the published RV1126B model into `/userdata/local/models/inspection-surface/`
-# is performed first.
+# The app judges only after the user has chosen a model (Step 2 of the guide).
+# Settings are merged on the camera, so running this step again keeps the model.
 #
-# RV1126B model artifacts converted with rknn-toolkit2 2.3.2 from
-# yolox_tiny_neu6.onnx (sha256 4eb5e4ff6144810e919f2a63ad8f7dcd1c1ac5309d207b1d9ff832ba6cd63aba):
-#   INT8 calib64 normal (default, published on Seeed CDN):
-#     https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn
-#     6,678,608 B, sha256 a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f
-#   FP16 (reference, not published): yolox_tiny_neu6.rv1126b.fp16.rknn
-#     11,583,350 B, sha256 b3b7b9142abc1435890611070a9614ba01c4c278523651ebaeaea63e9f1782af
+# Steel evaluation model for Step 2, made with export_recamera_model.py
+# (rknn-toolkit2 2.3.2) from yolox_tiny_neu6.onnx (sha256 4eb5e4ff6144810e919f2a63ad8f7dcd1c1ac5309d207b1d9ff832ba6cd63aba):
+#   yolox_tiny_neu6.rv1126b.int8.rknn  sha256 b28dbf35797c255dd1197b8f9bfb419465624ff41875ff0e0cb79f777eca15c6
+#   yolox_tiny_neu6.rv1126b.int8.json  sha256 0eb5f832eb747f2bebe3738f17adf48bac144d0a4c8c1b8a9d79465f5d9fd0ad
+# The older ...int8.calib64.normal.rknn has another input and output format and
+# cannot be added in the web console.
 #
-# Release gate: complete signed package publication + on-device RV1126B
-# activation and Modbus verdict verification before promoting to customer
-# release; verified: [hardware] is intentionally withheld.
+# Not tested on a camera yet; verified: [hardware] is intentionally withheld.
 
 recamera_pro_app:
-  app_id: inspection-surface
+  app_id: inspection-assembly
   activation_timeout: 90
   config:
     stream_id: "{{device_name}}"

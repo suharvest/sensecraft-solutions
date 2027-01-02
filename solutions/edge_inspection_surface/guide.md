@@ -292,101 +292,98 @@ Optional. Runs EfficientAD-S (trained only on defect-free images; runs on CPU on
 
 ## Preset: reCamera Pro {#recamera_pro}
 
-Surface defect detection (`yolox_tiny_neu6` INT8), the OK/NG verdict and Modbus TCP (plus optional external MQTT forwarding when a broker is configured) all run on the reCamera Pro (RV1126B NPU); no external host is needed.
+The camera finds surface defects, judges OK or NG, and outputs the result over Modbus TCP and, if you want, MQTT. No external host is needed. You install the app **Industrial Inspection**, choose a model, and check one result, all in a browser.
 
-- **Known limits:** Runs the `yolox_tiny_neu6` detector only (no optional EfficientAD-S anomaly pass). The camera runs one App Center application at a time, so activating this one stops the running app.
-- **Account:** Admin credentials for the camera's web console.
-- **Network:** The PLC can reach port 502 on the camera; prepare a broker address if you want MQTT.
-
-> ⚠️ **Before connecting a PLC:** the OK signal may not clear after the stream or network drops, so do not release parts on it alone. With an H.265 camera, a broken picture may also be judged OK; use H.264. First add the protection and run the network-loss test under "Before connecting a PLC" in Step 1.
+- **Camera:** reCamera Pro with firmware V1.3.4 or later, and the admin login of its web console.
+- **Model:** **Evaluation only.** The steel model you download in Step 2 is trained on NEU-DET, for which no formal licence was found. Use it to check the camera, PLC and MQTT link. For commercial use, change to a model trained on images from your own line (contact us for custom training).
+- **Network:** The PLC can reach port 502 on the camera. For MQTT, have the address of a broker ready.
+- **Not included:** the optional EfficientAD-S anomaly check.
 
 ## Step 1: Deploy the Inspection Node on reCamera Pro {#deploy_recamera_pro_inspection type=recamera_pro_app required=true config=devices/recamera_pro_inspection.yaml}
 
-Applies your settings and makes `inspection-surface` the active app on reCamera Pro (requires about 20 MB free on `/userdata`). Fill in a device name, and a broker address if you want verdicts over MQTT; leave the broker empty for Modbus TCP only.
+Applies your settings to the app **Industrial Inspection** (`inspection-assembly`) and starts it. It stops the other running apps first. Enter a device name, and a broker address if you want results over MQTT.
 
 ### Prerequisites
 
-Before running this step, complete two staging prerequisites on the camera (App Center catalog distribution is enabled only after catalog publication):
-
-1. Upload and install the signed `inspection-surface` `.tar.gz` release package locally in the camera web console (**App Center → Local Upload**).
-2. Separately download the RV1126B model [yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn](https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn) (sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`) into `/userdata/local/models/inspection-surface/` (the application package does not bundle the model).
-
-### Wiring
-
-With a broker configured, every processed frame publishes one JSON record to `inspection/<device name>/results` (QoS 0) carrying the verdict, defect count, boxes and inference time. (The HTTP 8080 commissioning page is provided by the IP Camera + Edge AI Box preset; on reCamera Pro, use the camera's App Center status panel and Modbus TCP 502.)
-
-#### What the PLC reads
-
-Modbus TCP on port 502, unit 1: coil 0 is NG, coil 1 is OK, and holding registers 0-7 carry the primary class, defect count, primary box and heartbeat.
+1. Open the web console of the camera and go to **App Center > App Store**.
+2. Install **Industrial Inspection**, version 0.1.8 or later. If an earlier version, called Assembly Inspection, is installed, update it. Keep about 20 MB of storage free.
+3. In **OSD Settings**, turn off the time and any other text on the picture. With text on it, a covered lens may still be judged OK.
 
 ### Deployment Complete
 
-#### ⚠️ Before connecting a PLC: protect against a lost stream
+After a new installation no model is chosen yet, so there is no result: both coils are 0. Continue with Step 2. After an update, the app goes on with the model it used before.
 
-In current versions, the OK signal may not clear after the video stream or network drops, and an old picture may be judged OK after it recovers. **Do not release parts on the OK signal alone.**
+### Troubleshooting
+
+| Symptom | Fix |
+|------|------|
+| `inspection-assembly` is not installed on this device | Install **Industrial Inspection** from the App Store of the camera, then run this step again |
+| Another app stopped | Expected. This step stops the other apps |
+| The app does not start | Open **Details** on its card and read the reason. Another program may use port 502 |
+
+## Step 2: Choose the Model {#choose_recamera_pro_model type=manual required=true}
+
+Add the steel evaluation model in the web console of the camera, then choose it in the app.
+
+### Prerequisites
+
+1. Download both files: [yolox_tiny_neu6.rv1126b.int8.rknn](https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.rknn) and [yolox_tiny_neu6.rv1126b.int8.json](https://sensecraft-statics.seeed.cc/solution-app/edge_inspection_surface/models/yolox_tiny_neu6.rv1126b.int8.json).
+2. On the card of the app, select **Workflow models > Upload model > Advanced import**.
+3. Set **Model source** to **Import RKNN** and enter `steel/1` as **Workflow model ID**.
+4. Choose the `.json` under **Model configuration (model.json)** and the `.rknn` under **Model file**. Select **Prepare model** and wait until `steel/1` is in the list.
+5. Close the window. Open **Configure > Runtime**, enter `steel/1` in **Uploaded model**, and save. The app restarts.
+
+To use your own model later, repeat these steps with a new ID. The SenseCraft desktop app does the same in one step (Devices, Push Model & Config).
+
+### Check the model
+
+Select **View results**. After about 10 seconds the picture shows OK or NG. Below it are the name of the model and the classes it can find. **Check them after every change:** the app runs any model in the right format, and cannot tell whether it fits your product. Running Step 1 again keeps the model.
+
+### Troubleshooting
+
+| Symptom | Fix |
+|------|------|
+| The picture says `no model, see app card` | **Uploaded model** is empty. Enter the ID from the list under **Workflow models** |
+| The app fails after saving | The ID is not in the list, or the model is damaged. Clear **Uploaded model**, save, and select **Retry**. Then choose a model again |
+| The picture says `picture unusable` | The lens is covered, or the surface is so even that the picture has almost no contrast. Add light from the side |
+
+## Step 3: Confirm One Verdict Leaves the Camera {#verify_recamera_pro_inspection type=manual required=true verify=true config=devices/verify_recamera_pro_inspection.yaml}
+
+Read Modbus TCP from the network to confirm that results leave the camera.
+
+1. Put a part with a known defect in the picture.
+2. From any machine on the network, read coils 0-1 and holding registers 0-12 on port 502, unit 1. Coil 0 must be 1.
+3. Put a good part in the picture and read again. Coil 1 must be 1.
+
+### Wiring
 
 | Coil 0 (NG) | Coil 1 (OK) | Meaning |
 |---|---|---|
 | 1 | 0 | NG |
-| 0 | 1 | OK, but first confirm it is a new result |
-| 0 | 0 | No result; do not release |
+| 0 | 1 | OK |
+| 0 | 0 | No valid result. **Do not release the part** |
 
-Add protection in the PLC program. Treat any of the following as "no result", and stop the line or switch to manual inspection:
+- HR 0-5 carry the class, defect count and position of the main defect, HR 6-7 the heartbeat. HR 12 is 1 while the result is valid.
+- With a broker, every judged picture sends one JSON message to `inspection/<device name>/results` (QoS 0). `PENDING` means no result.
 
-- A Modbus read fails or times out.
-- The heartbeat (HR 6–7) stops changing.
-- No new result arrives for more than 5 seconds.
+#### ⚠️ Before connecting a PLC
 
-**How to tell whether a result is new:** the heartbeat only shows that the program is running, and it keeps advancing when the picture is frozen. Modbus has no register that marks a new result, so use MQTT:
+- Release a part only when coil 1 is 1. Treat a failed read, and 0/0, as no result.
+- If the picture stops, both coils go to 0 after 5 seconds, in some cases after up to 10. Until then the last result stays. The heartbeat keeps running and does not show that the picture is new.
+- **An OK does not prove that a part is there.** An empty conveyor, a partly covered lens, or a blurred picture can be judged OK. Confirm separately that the part is in place.
+- Use the camera's own picture. Do not release parts with an external camera: some lost pictures are not noticed.
+- Measure missed defects and false alarms with your own good and defective parts before you release parts automatically. In the RV1126B simulator, at the default score of 0.35, the steel model judged 7 of 520 pictures with defects OK.
 
-- Topic `inspection/<device name>/results` carries one message per processed frame. If `frame_id` does not change for 5 seconds, there is no new result. `frame_id` starts again from 0 after the app restarts, so check that it changed, not that it increased.
-- This needs a broker address, entered during deployment. If the PLC cannot read MQTT directly, have a gateway or host computer check it and notify the PLC. Without a broker there is no way to tell whether a result is new, so do not release parts automatically.
-
-**With the camera set to H.265, a broken picture may be judged OK.** Measured on the same camera with `inspection-assembly` 0.1.6: with H.265 set, 567 of 750 frames were broken. Treat `inspection-surface` as affected too. The model finds no defects in a broken picture and reports OK. Set up the camera's video settings before connecting a PLC:
-
-- Set the camera's video encoding to **H.264**. Turn off smart encoding (named H.264+, H.265+, Smart and so on) and intra refresh.
-- Set the keyframe interval (I-frame interval) to 1 to 2 seconds. At 10 frames per second, that is 10 to 20.
-- Use a resolution of 1920×1080 or lower.
-
-**"Nothing detected" does not mean the picture is normal.** Even with H.264, a covered lens, a black or blurred picture, or a misplaced part may still be judged OK. Before releasing parts automatically, confirm separately that the part is in place and the picture is sharp.
-
-**After the network recovers:** a changing `frame_id` shows that there is a new verdict, not that the picture is current. Stay in manual mode, check that the verdicts for the first few parts match the actual parts, and then have a person turn automatic release back on.
-
-**Network-loss test (do this before connecting actuators):**
-
-1. Disconnect the reject, release and other actuators, leaving the PLC only reading signals.
-2. Place a good part and confirm that coil 1 is 1 and that `frame_id` is changing.
-3. Stop the MQTT broker while the camera and PLC stay connected. The PLC should stop the line or switch to manual after about 5 seconds, even if coil 1 is still 1 and the heartbeat is still advancing.
-4. Restore the broker, then unplug the camera's network cable and wait at least 1 minute. The PLC should treat this as a read failure and stop the line or switch to manual.
-5. Swap in a defective part, then plug the cable back in. Confirm that the PLC does not resume automatic release, and check the first few parts by hand.
-6. Reconnect the actuators only after every check passes.
+**Test before connecting actuators:** disconnect the reject and release outputs, unplug the network cable of the camera for a minute, and check that the PLC stops the line or switches to manual. Plug it in again and check the first parts by hand.
 
 ### Troubleshooting
 
 | Symptom | Fix |
 |------|------|
-| The app is not in the App Center list | Upload and install the signed `inspection-surface` `.tar.gz` release package locally in App Center first, and separately place `yolox_tiny_neu6.rv1126b.int8.calib64.normal.rknn` (sha256 `a0b5a9e90da377db565996a4afec400c18909dab0ddf8759bbe58e1d27c6223f`) in `/userdata/local/models/inspection-surface/` |
-| Activation stops another app | Expected; the App Center runs one application at a time |
-| No events on the broker, but the panel shows frames processed | Check the broker address and credentials, and `mqtt.last_error` on the status panel |
-| Nothing on Modbus 502 | Confirm the app is the active one and nothing else on the camera holds port 502 |
-
-## Step 2: Confirm One Verdict Leaves the Camera {#verify_recamera_pro_inspection type=manual required=true verify=true config=devices/verify_recamera_pro_inspection.yaml}
-
-Read Modbus TCP from the network to confirm verdicts are leaving the camera.
-
-1. Point the camera at the inspection station so the strip or workpiece is in frame
-2. From any machine on the network, read coil 0/1 and holding registers 0-7 on port 502, unit 1
-3. Read them again a second later
-
-The check passes when the heartbeat in HR 6/7 has advanced between the two reads and exactly one of coil 0 and coil 1 is set. With a defective sample in frame, coil 0 is set and HR 1 is the defect count; with a clean sample, coil 1 is set and HR 1 is 0.
-
-### Troubleshooting
-
-| Symptom | Fix |
-|------|------|
-| Connection refused on 502 | Confirm the app is the active one and no other process holds the port |
-| The heartbeat does not advance | The app reads the RTSP substream from the camera's built-in `rkipc`; confirm `rkipc` is running |
-| Both coils read 0 | The first frame has not completed yet; read again |
+| Connection refused on 502 | Check in the App Center that the app is running and that nothing else uses port 502 |
+| Both coils are 0 | Open **View results**. It shows the reason, for example that no model is chosen |
+| A known defect is judged OK | Check that the right model is in use. Then lower **Frozen defect score** under **Configure > Inspection**, and check your light and focus |
+| No messages on the broker | Check the broker address and login under **Configure > MQTT** |
 
 ### Next Steps
 
