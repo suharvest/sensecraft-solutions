@@ -14,15 +14,13 @@
 # and must hold BOTH packages: `apt-mark hold hailort hailort-pcie-driver`.
 # Holding only the driver lets apt silently upgrade the user-space library.
 #
-# Image published 2026-09-07 (built natively for arm64 and pushed from spark):
-# sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.1.0-dev
-# digest sha256:f078a2875dcdfd1a00a2bb5763baded9b251ea9d98c44114704b57a025384fb3,
-# linux/arm64, 10 layers, 104,620,820 B compressed. Its python3 is 3.11.2, the
-# same minor as Pi OS bookworm's hailo_platform bindings. The image has not been
-# run on a Pi. Set INSPECTION_IMAGE to override with a local build.
+# Image published 2027-01-02; its digest is on the `image:` line below.
+# linux/arm64, about 106 MB compressed with gzip. Its python3 has the
+# same minor as Pi OS bookworm's hailo_platform bindings. 0.2.3 was tested on a
+# Raspberry Pi 5 with Hailo-8 on 2027-01-01 (RTSP, including lost streams). Set INSPECTION_IMAGE to override with a local build.
 services:
   inspection:
-    image: ${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.1.0-dev}
+    image: ${INSPECTION_IMAGE:-sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.2.3@sha256:b30a0c7842b67ad666baac598a333dd42c368c88d61480e69f349ffa597c960f}
     container_name: edge-inspection-app
     command: ["--config", "/app/config/config.json", "--device", "${DEVICE_NAME:-harvest-pi}"]
     restart: unless-stopped

@@ -43,7 +43,7 @@
       "device_id": "hailo_assembly",
       "service": "inspection",
       "compose_file": "assets/rpi-hailo/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.1.0-dev",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-rpi-hailo:0.2.3@sha256:f86d7942bdedad97b1330f1279ce39a1a5c8a7b27ce2138058da1828aff8e5a6",
       "category_reason": "legacy_hailo_detector",
       "legacy_host_python_mounts": [
         "/usr/lib/python3/dist-packages/hailo_platform:/usr/lib/python3/dist-packages/hailo_platform"
@@ -54,7 +54,7 @@
       "device_id": "jetson_assembly",
       "service": "inspection",
       "compose_file": "assets/jetson/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.1.0-dev",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-assembly-jetson:0.2.3@sha256:708567e038f01483959ee3fe7416891d59b65c747aa0c37d0d4a4199f87a71bd",
       "category_reason": "legacy_jetson_detector",
       "legacy_host_python_mounts": [
         "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
@@ -65,7 +65,7 @@
       "device_id": "rk3576_assembly",
       "service": "inspection",
       "compose_file": "assets/rk/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168",
       "category_reason": "legacy_rknn_detector"
     },
     {
@@ -73,7 +73,7 @@
       "device_id": "rk3588_assembly",
       "service": "inspection",
       "compose_file": "assets/rk/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168",
       "category_reason": "legacy_rknn_detector"
     },
     {
@@ -81,7 +81,7 @@
       "device_id": "hailo_inspection",
       "service": "inspection",
       "compose_file": "assets/hailo/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.1.0-dev",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rpi-hailo:0.2.3@sha256:b30a0c7842b67ad666baac598a333dd42c368c88d61480e69f349ffa597c960f",
       "category_reason": "legacy_hailo_detector",
       "legacy_host_python_mounts": [
         "/usr/lib/python3/dist-packages/hailo_platform:/usr/lib/python3/dist-packages/hailo_platform"
@@ -92,7 +92,7 @@
       "device_id": "jetson_inspection",
       "service": "inspection",
       "compose_file": "assets/jetson/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.1.1-dev",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.2.3@sha256:5713c5d412bfeff5ff32f5e81f7b1f3ac7f323fa33b35d78c90a2700909e8c5d",
       "category_reason": "legacy_jetson_detector",
       "legacy_host_python_mounts": [
         "/usr/lib/python3.10/dist-packages/tensorrt:/host-python/tensorrt"
@@ -103,7 +103,7 @@
       "device_id": "rk3576_inspection",
       "service": "inspection",
       "compose_file": "assets/rk/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168",
       "category_reason": "legacy_rknn_detector"
     },
     {
@@ -111,7 +111,7 @@
       "device_id": "rk3588_inspection",
       "service": "inspection",
       "compose_file": "assets/rk/docker-compose.yml",
-      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.1.0@sha256:b4f107009c07e2d8e116c5488499f6ef4a5806613442679030a21e09724e7e37",
+      "image_ref": "sensecraft-missionpack.seeed.cn/solution/edge-inspection-rknn:0.2.3@sha256:a0d09635a12b124d70f1e833beb6eea3758559d355fdba39159add9b00195168",
       "category_reason": "legacy_rknn_detector"
     },
     {

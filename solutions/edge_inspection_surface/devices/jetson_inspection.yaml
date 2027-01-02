@@ -59,6 +59,18 @@ name_i18n:
 
 actions:
   before:
+    - name: Back up the current configuration
+      env:
+        STATION_IMAGE: "sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.2.3@sha256:5713c5d412bfeff5ff32f5e81f7b1f3ac7f323fa33b35d78c90a2700909e8c5d"
+        INPUT_STREAM_ID: "{{stream_id}}"
+        INPUT_SOURCE_URI: "{{source_uri}}"
+      run: |
+        set -e
+        if [ -d "assets/jetson" ]; then WORKDIR="assets/jetson"; TOOLS="assets"; else WORKDIR="."; TOOLS=".."; fi
+        python3 "$TOOLS/station_config.py" backup "$WORKDIR"
+      name_i18n:
+        zh: 备份现有配置
+
     - name: Validate the Jetson runtime
       run: |
         set -e
@@ -217,70 +229,32 @@ actions:
         INPUT_SOURCE_FPS: "{{source_fps}}"
       run: |
         set -e
-        if [ -d "assets/jetson" ]; then WORKDIR="assets/jetson"; else WORKDIR="."; fi
-        CONFIG="$WORKDIR/config/config.json"
+        export PYTHONDONTWRITEBYTECODE=1
+        if [ -d "assets/jetson" ]; then WORKDIR="assets/jetson"; TOOLS="assets"; else WORKDIR="."; TOOLS=".."; fi
         mkdir -p "$WORKDIR/data"
-        python3 - "$CONFIG" <<'PY'
-        import json, os, sys
+        python3 - "$WORKDIR" "$TOOLS" <<'PY'
+        import os, sys
+        workdir = sys.argv[1]
+        sys.path.insert(0, sys.argv[2])
+        import station_config
 
-        path = sys.argv[1]
-        with open(path) as handle:
-            config = json.load(handle)
-
-        track = os.environ["INPUT_DETECTOR_TRACK"]
-        model_names = {
-            "yolox": "yolox_tiny_neu6",
-            "dfine": "dfine_s_neu6",
-            "rtdetrv2": "rtdetrv2_s_neu6",
-        }
-        if track == "yolox":
-            config["model"]["path"] = f"/models/{model_names[track]}.engine"
-            config["model"]["accelerator"] = "tensorrt"
-        else:
-            config["model"]["path"] = f"/models/{model_names[track]}.onnx"
-            config["model"]["accelerator"] = "cpu"
-        config["model"]["track"] = track
-        config["rules"]["min_score"] = float(os.environ["INPUT_MIN_SCORE"])
-        config["mqtt"]["topic"] = os.environ["INPUT_DEVICE_NAME"] + "/inspection/{stream_id}/results"
-        config["modbus"]["unit_id"] = int(os.environ["INPUT_MODBUS_UNIT_ID"])
-        config["sources"] = [{
-            "stream_id": os.environ["INPUT_STREAM_ID"],
-            "uri": os.environ["INPUT_SOURCE_URI"],
-            "kind": "rtsp",
-            "fps": int(os.environ["INPUT_SOURCE_FPS"]),
-        }]
-
-        tmp = path + ".tmp"
-        with open(tmp, "w") as handle:
-            json.dump(config, handle, indent=2)
-            handle.write("\n")
-        os.replace(tmp, path)
-
-        device_name = os.environ["INPUT_DEVICE_NAME"]
-        env_file = os.path.normpath(
-            os.path.join(os.path.dirname(path), os.pardir, ".env")
+        env = os.environ
+        uri = env["INPUT_SOURCE_URI"]
+        track = env["INPUT_DETECTOR_TRACK"]
+        name = {"yolox": "yolox_tiny_neu6", "dfine": "dfine_s_neu6", "rtdetrv2": "rtdetrv2_s_neu6"}[track]
+        on_gpu = track == "yolox"
+        config = station_config.update(
+            workdir,
+            form={"stream_id": env["INPUT_STREAM_ID"], "uri": uri, "kind": "rtsp", "fps": int(env["INPUT_SOURCE_FPS"])},
+            # 0.35 is the threshold measured on the held-out set; raising it trades recall for precision.
+            rules={"min_score": float(env["INPUT_MIN_SCORE"])},
+            modbus={"unit_id": int(env["INPUT_MODBUS_UNIT_ID"])},
+            model={"path": f"/models/{name}." + ("engine" if on_gpu else "onnx"),
+                   "accelerator": "tensorrt" if on_gpu else "cpu", "track": track},
+            device_name=env["INPUT_DEVICE_NAME"],
         )
-        def _is_device_name(line):
-            text = line.strip()
-            if text.startswith("export"):
-                text = text[len("export"):].lstrip()
-            return text.split("=", 1)[0].strip() == "DEVICE_NAME"
-
-        env_lines = []
-        if os.path.exists(env_file):
-            with open(env_file) as handle:
-                env_lines = [
-                    line for line in handle.read().splitlines()
-                    if not _is_device_name(line)
-                ]
-        env_lines.append(f"DEVICE_NAME={device_name}")
-        with open(env_file, "w") as handle:
-            handle.write("\n".join(env_lines) + "\n")
-        print(f"device     = {device_name} ({env_file})")
-
-        print(f"model      = {config['model']['path']} (track={track})")
-        print(f"min_score  = {config['rules']['min_score']}")
-        print(f"stream     = {config['sources'][0]['stream_id']} @ {config['sources'][0]['fps']} fps")
+        station_config.map_usb_cameras(workdir, config)
+        station_config.set_env(workdir, {"DEVICE_NAME": env["INPUT_DEVICE_NAME"]})
         PY
       name_i18n:
         zh: 写入视频源、MQTT 与 Modbus 配置
@@ -441,6 +415,23 @@ remote_overrides:
 
   actions:
     before:
+      # Before the upload: it replaces files on the device and keeps no copy.
+      - name: Send the configuration tool to the device
+        copy:
+          src: assets/station_config.py
+          dest: /home/{{username}}/edge-inspection-surface/jetson_inspection/station_config.py
+          mode: "0644"
+        name_i18n:
+          zh: 把配置工具发送到设备
+
+      - name: Back up the current configuration
+        env:
+          INPUT_STREAM_ID: "{{stream_id}}"
+          INPUT_SOURCE_URI: "{{source_uri}}"
+        run: python3 "/home/{{username}}/edge-inspection-surface/jetson_inspection/station_config.py" backup "/home/{{username}}/edge-inspection-surface/jetson_inspection"
+        name_i18n:
+          zh: 备份现有配置
+
       - name: Validate the Jetson runtime
         run: |
           set -e
@@ -464,6 +455,14 @@ remote_overrides:
           echo "Jetson runtime OK"
         name_i18n:
           zh: 校验 Jetson 运行环境
+
+      - name: Get the runtime image
+        sudo: true      # the login user need not be in the docker group
+        # Before the app removes the running program: if the download fails, the line keeps going.
+        timeout: 1800
+        run: python3 "/home/{{username}}/edge-inspection-surface/jetson_inspection/station_config.py" pull "/home/{{username}}/edge-inspection-surface/jetson_inspection" INSPECTION_IMAGE "sensecraft-missionpack.seeed.cn/solution/edge-inspection-jetson:0.2.3@sha256:5713c5d412bfeff5ff32f5e81f7b1f3ac7f323fa33b35d78c90a2700909e8c5d"
+        name_i18n:
+          zh: 准备运行镜像
 
       - name: Ensure docker compose command
         sudo: true
@@ -490,8 +489,7 @@ remote_overrides:
 
     # These run AFTER the deployer uploads assets/jetson/ to
     # remote_path/<device-yaml-id>/ and BEFORE `docker compose up`. They must
-    # not move into `before`: config/config.json does not exist on the device
-    # until the upload finishes, and anything written earlier is overwritten.
+    # not move into `before`: the uploaded files are not on the device until then.
     after_upload:
       - name: Clean macOS sidecar files from the uploaded assets
         # Uploading assets from a Mac can carry AppleDouble sidecars (._name)
@@ -605,47 +603,30 @@ remote_overrides:
           INPUT_SOURCE_FPS: "{{source_fps}}"
         run: |
           set -e
+          export PYTHONDONTWRITEBYTECODE=1
           WORKDIR="/home/{{username}}/edge-inspection-surface/jetson_inspection"
-          CONFIG="$WORKDIR/config/config.json"
           mkdir -p "$WORKDIR/data"
-          python3 - "$CONFIG" <<'PY'
-          import json, os, sys
+          python3 - "$WORKDIR" "$WORKDIR" <<'PY'
+          import os, sys
+          workdir = sys.argv[1]
+          sys.path.insert(0, sys.argv[2])
+          import station_config
 
-          path = sys.argv[1]
-          with open(path) as handle:
-              config = json.load(handle)
-
-          track = os.environ["INPUT_DETECTOR_TRACK"]
-          model_names = {
-              "yolox": "yolox_tiny_neu6",
-              "dfine": "dfine_s_neu6",
-              "rtdetrv2": "rtdetrv2_s_neu6",
-          }
-          config["model"]["path"] = f"/models/{model_names[track]}.engine"
-          config["model"]["accelerator"] = "tensorrt"
-          config["model"]["track"] = track
-          # The freeze threshold measured on the held-out val set. 0.35 gives
-          # box P 0.765 / R 0.697; raising it trades recall for precision.
-          config["rules"]["min_score"] = float(os.environ["INPUT_MIN_SCORE"])
-          # The topic prefix is the device name the user chose, so one broker
-          # can carry several lines without collisions.
-          config["mqtt"]["topic"] = os.environ["INPUT_DEVICE_NAME"] + "/inspection/{stream_id}/results"
-          config["modbus"]["unit_id"] = int(os.environ["INPUT_MODBUS_UNIT_ID"])
-          config["sources"] = [{
-              "stream_id": os.environ["INPUT_STREAM_ID"],
-              "uri": os.environ["INPUT_SOURCE_URI"],
-              "kind": "rtsp",
-              "fps": int(os.environ["INPUT_SOURCE_FPS"]),
-          }]
-
-          tmp = path + ".tmp"
-          with open(tmp, "w") as handle:
-              json.dump(config, handle, indent=2)
-              handle.write("\n")
-          os.replace(tmp, path)
-          print(f"model      = {config['model']['path']} (track={track})")
-          print(f"min_score  = {config['rules']['min_score']}")
-          print(f"stream     = {config['sources'][0]['stream_id']} @ {config['sources'][0]['fps']} fps")
+          env = os.environ
+          uri = env["INPUT_SOURCE_URI"]
+          track = env["INPUT_DETECTOR_TRACK"]
+          name = {"yolox": "yolox_tiny_neu6", "dfine": "dfine_s_neu6", "rtdetrv2": "rtdetrv2_s_neu6"}[track]
+          config = station_config.update(
+              workdir,
+              form={"stream_id": env["INPUT_STREAM_ID"], "uri": uri, "kind": "rtsp", "fps": int(env["INPUT_SOURCE_FPS"])},
+              # 0.35 is the threshold measured on the held-out set; raising it trades recall for precision.
+              rules={"min_score": float(env["INPUT_MIN_SCORE"])},
+              modbus={"unit_id": int(env["INPUT_MODBUS_UNIT_ID"])},
+              model={"path": f"/models/{name}.engine", "accelerator": "tensorrt", "track": track},
+              device_name=env["INPUT_DEVICE_NAME"],
+          )
+          station_config.map_usb_cameras(workdir, config)
+          station_config.set_env(workdir, {"DEVICE_NAME": env["INPUT_DEVICE_NAME"]})
           PY
         name_i18n:
           zh: 写入视频源、MQTT 与 Modbus 配置
