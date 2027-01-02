@@ -1,10 +1,10 @@
 ## What it does
 
-Runs multi-camera pedestrian tracking and floor-plan spatial fusion on a single edge host. Existing RTSP IP cameras stream to reComputer J30 / J40 (NVIDIA TensorRT FP16) or reComputer RK3588 / RK3576 (Rockchip RKNNLite NPU), maintaining continuous global visitor IDs across overlapping and blind-zone views.
+Runs multi-camera pedestrian tracking and floor-plan spatial fusion on a single edge host. Existing RTSP IP cameras stream to reComputer J30 / J40 (NVIDIA TensorRT FP16) or reComputer RK3588 / RK3576 (Rockchip RKNNLite NPU), tracking visitors across cameras under shared global IDs where the views overlap.
 
 ## What you get
 
-- **Cross-Camera Global ID Fusion**: Combines homography ground projection, Mahalanobis $\chi^2$ gating, and **OpenVINO `person-reidentification-retail-0287`** Re-ID (`0.8411` IDF1 on the 5-situation calibrated fusion benchmark; calibrated default `reid_threshold=0.25`, with zero-weight `REID_BACKEND=histogram` fallback at `0.90`).
+- **Cross-Camera Global ID Fusion**: Combines homography ground projection, Mahalanobis $\chi^2$ gating, and **OpenVINO `person-reidentification-retail-0287`** Re-ID (default `reid_threshold=0.25`, with zero-weight `REID_BACKEND=histogram` fallback at `0.90`).
 - **Zero-Torch Slim Runtime**: Prebuilt ARM64 containers (`jetson-v1.0.3` / `rk-v1.0.3`) running Apache-2.0 **YOLOX-Tiny** without PyTorch or Ultralytics, auto-downloading verified models and CC0 demo clips on deployment.
 - **Bilingual SenseCraft Console**: Exposes port `8000` (`127.0.0.1` by default; set `API_HOST=0.0.0.0` on a trusted LAN or behind a reverse proxy) serving the multi-camera web console, camera preview endpoints, and WebSocket/REST trajectory feeds.
 

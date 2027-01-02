@@ -9,11 +9,11 @@ intro:
   summary: >-
     On-device multi-camera pedestrian tracking and floor-plan fusion. Combine
     homography ground projection, Mahalanobis gating, and Re-ID across
-    overlapping and blind-zone cameras on Jetson Orin or Rockchip NPU.
+    cameras with overlapping views on Jetson Orin or Rockchip NPU.
   summary_i18n:
     zh: >-
       端侧多摄像头行人追踪与平面空间融合方案。结合单应地面投影、马氏门控与 Re-ID，在
-      Jetson Orin 或瑞芯微 NPU 上实现跨镜及盲区接力追踪。
+      Jetson Orin 或瑞芯微 NPU 上实现视场重叠区域的跨镜追踪。
   description_file: description.md
   description_file_i18n:
     zh: description_zh.md
