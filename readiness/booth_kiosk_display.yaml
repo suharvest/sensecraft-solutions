@@ -4,3 +4,15 @@ hardware_runs:
   - presets: [standard]
     device: "Radxa ROCK 5T (RK3588, same chip as reComputer RK3588), image v1.0.1, 2027-01-01. Deployed over SSH by sensecraft-engine 0.0.20, both guide steps passed. The left pane showed the web page of another service on the same board"
     source: "https://github.com/suharvest/sensecraft-solutions/pull/396 (Hardware run)"
+  - presets: [standard]
+    device: "NVIDIA DGX Spark (ARM64, Ubuntu 24.04, stands for a generic ARM64 Linux host), image v1.0.1, 2027-01-02. Deployed on the same machine (\"This Host\" target) by sensecraft-engine 0.0.20, both guide steps passed. The left pane played an MJPEG test stream served by the same machine. No real camera"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/413 (Hardware runs)"
+  - presets: [standard]
+    device: "EmbedFire LubanCat-3 (RK3576, same chip as reComputer RK3576), image v1.0.1, 2027-01-02. Deployed over SSH by sensecraft-engine 0.0.20, both guide steps passed. The left pane played an MJPEG test stream from another machine. No real camera"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/413 (Hardware runs)"
+  - presets: [standard]
+    device: "Jetson Orin Nano 8GB developer kit (module P3767-0003, as in the 8 GB reComputer J30), image v1.0.1, 2027-01-02. Deployed over SSH by sensecraft-engine 0.0.20, both guide steps passed. The left pane played an MJPEG test stream from another machine. No real camera"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/413 (Hardware runs)"
+  - presets: [standard]
+    device: "Seeed reComputer with Jetson Orin NX 16GB (module P3767-0000, as in the 16 GB reComputer J40), image v1.0.1, 2027-01-02. Deployed over SSH by sensecraft-engine 0.0.20, both guide steps passed. The left pane played an MJPEG test stream from another machine. No real camera"
+    source: "https://github.com/suharvest/sensecraft-solutions/pull/413 (Hardware runs)"
