@@ -83,6 +83,8 @@ uv run --package sensecraft-solutionctl solutionctl export jetson_voice_assistan
 uv run --package sensecraft-solutionctl solutionctl deploy jetson_voice_assistant --connection '{...}'
 ```
 
+Before merging or releasing, run `--scope full` on a machine with `ffmpeg`: GitHub CI has no `ffmpeg`, so `demo-video-test` is skipped there but still shows `[PASS]`. Demo videos live on the CDN, not in git; check them locally before upload and again after downloading them from the CDN. Commands are in the [demo video rules](skills/author-solution/references/verification-and-demo-video.md#45-check-before-publishing).
+
 `solutionctl` auto-locates the engine binary: `$SENSECRAFT_ENGINE_BIN` env → `~/.sensecraft/engine.json` handshake → platform-native discovery (macOS `mdfind`, Windows registry, Linux `dpkg`).
 
 ---

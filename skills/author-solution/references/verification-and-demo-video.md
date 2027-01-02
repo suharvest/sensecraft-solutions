@@ -22,6 +22,12 @@ uv run --package sensecraft-solutionctl solutionctl validate solutions/<solution
 sh scripts/public-repo-guard.sh
 ```
 
+Install `ffmpeg` (with `ffprobe`) and run `--scope full` locally before merging or releasing, and always after changing `qa_video.sh` or its tests. GitHub CI has no `ffmpeg`: `demo-video-test` is skipped there but still shows `[PASS]`. To confirm the tests really ran:
+
+```bash
+uv run --with pytest pytest skills/author-solution/tests -q   # expect "passed", not "skipped"
+```
+
 Also inspect the assembled steps and rendered localized guide payload:
 
 ```bash
@@ -127,7 +133,7 @@ ffmpeg -i raw.mkv -i hud_en.png -filter_complex "[0:v][1:v]overlay=0:0" \
 
 ### 4.5 Check before publishing
 
-Run [`scripts/qa_video.sh`](../scripts/qa_video.sh) on **the file downloaded back from the CDN**, for both languages:
+Videos are not in git, so CI never checks them. Run [`scripts/qa_video.sh`](../scripts/qa_video.sh) locally for both languages, once **before upload** and again on **the file downloaded back from the CDN**:
 
 ```bash
 # Live picture: pass the rate measured for this solution, not the container's 30 fps
